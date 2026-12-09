@@ -4,7 +4,7 @@ object ChoicePort: TChoicePort
   BorderIcons = [biSystemMenu, biMinimize]
   BorderStyle = bsSingle
   Caption = #1053#1072#1089#1090#1088#1086#1081#1082#1072
-  ClientHeight = 505
+  ClientHeight = 532
   ClientWidth = 249
   Color = clBtnFace
   DragMode = dmAutomatic
@@ -20,7 +20,7 @@ object ChoicePort: TChoicePort
   TextHeight = 13
   object Button1: TButton
     Left = 24
-    Top = 464
+    Top = 496
     Width = 75
     Height = 25
     Caption = 'Ok'
@@ -29,7 +29,7 @@ object ChoicePort: TChoicePort
   end
   object Button2: TButton
     Left = 120
-    Top = 464
+    Top = 496
     Width = 75
     Height = 25
     Caption = #1054#1090#1084#1077#1085#1072
@@ -38,7 +38,7 @@ object ChoicePort: TChoicePort
   end
   object gbPort: TGroupBox
     Left = 8
-    Top = 264
+    Top = 296
     Width = 225
     Height = 193
     Caption = #1042#1099#1073#1086#1088' '#1087#1086#1088#1090#1072
@@ -94,7 +94,7 @@ object ChoicePort: TChoicePort
   end
   object GroupBox1: TGroupBox
     Left = 8
-    Top = 120
+    Top = 152
     Width = 225
     Height = 129
     Caption = #1057#1082#1086#1088#1086#1089#1090#1100
@@ -138,7 +138,7 @@ object ChoicePort: TChoicePort
     Left = 8
     Top = 16
     Width = 225
-    Height = 97
+    Height = 129
     Caption = #1040#1076#1072#1087#1090#1077#1088
     TabOrder = 4
     object RB_A1: TRadioButton
@@ -166,6 +166,14 @@ object ChoicePort: TChoicePort
       Height = 17
       Caption = 'USB Stend'
       TabOrder = 2
+    end
+    object RB_A4: TRadioButton
+      Left = 16
+      Top = 96
+      Width = 113
+      Height = 17
+      Caption = 'WiFiAdapter'
+      TabOrder = 3
     end
   end
 end

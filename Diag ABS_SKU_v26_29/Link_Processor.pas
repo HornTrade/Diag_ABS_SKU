@@ -150,8 +150,8 @@ begin
           Link_ProcBufOut[Loop*2+3]:=HI(Vx);
           Link_ProcBufOut[Loop*2+4]:=LO(Vx);
         end;
-        WriteFile(hhhCOM,Link_ProcBufOut,32,Bytes,nil);
-        ReadFile(hhhCOM,Link_ProcBufIn,32,Bytes,nil);
+        LinkWrite(hhhCOM,Link_ProcBufOut,32,Bytes);
+        LinkRead(hhhCOM,Link_ProcBufIn,32,Bytes);
         if Bytes=32 then
         begin
            For Loop:=1 to 13 do
@@ -181,8 +181,8 @@ begin
      Link_ProcBufOut[13]:=DSC_OmegaZ;
      Link_ProcBufOut[14]:=DSC_AccY;
      Link_ProcBufOut[15]:=DSC_AccX;
-     WriteFile(hhhCOM,Link_ProcBufOut,32,Bytes,nil);
-     ReadFile(hhhCOM,Link_ProcBufIn,32,Bytes,nil);
+     LinkWrite(hhhCOM,Link_ProcBufOut,32,Bytes);
+     LinkRead(hhhCOM,Link_ProcBufIn,32,Bytes);
      if Bytes=32 then
      begin
            For Loop:=1 to 13 do
@@ -274,8 +274,8 @@ begin
      Link_ProcBufOut[2]:=$C0;//
      Link_ProcBufOut[3]:=$55;
      Link_ProcBufOut[4]:=$FA;//$AA;
-     WriteFile(hCOM,Link_ProcBufOut,4,Bytes,nil);
-     ReadFile(hCOM,Link_ProcBufIn,2,Bytes,nil);
+     LinkWrite(hCOM,Link_ProcBufOut,4,Bytes);
+     LinkRead(hCOM,Link_ProcBufIn,2,Bytes);
      if (Bytes<>2) and
         (Link_ProcBufIn[1]<>Link_ProcBufOut[1]) and
         (Link_ProcBufIn[2]<>Link_ProcBufOut[2])
@@ -284,8 +284,8 @@ begin
      Link_ProcBufOut[1]:=$AF;
      Link_ProcBufOut[2]:=$B0;//
      Link_ProcBufOut[3]:=$AA;
-     WriteFile(hCOM,Link_ProcBufOut,4,Bytes,nil);
-     ReadFile(hCOM,Link_ProcBufIn,2,Bytes,nil);
+     LinkWrite(hCOM,Link_ProcBufOut,4,Bytes);
+     LinkRead(hCOM,Link_ProcBufIn,2,Bytes);
      if (Bytes<>2) and
         (Link_ProcBufIn[1]<>Link_ProcBufOut[1]) and
         (Link_ProcBufIn[2]<>Link_ProcBufOut[2])
@@ -306,11 +306,11 @@ begin
         Link_ProcBufOut[5]:=(Adr mod 65536) mod 256;
         for loop:=0 to (SizePaketSTM-1) do
             Link_ProcBufOut[loop+6]:=PaketData[loop];
-        WriteFile(hCOM,Link_ProcBufOut,$25,Bytes,nil);
+        LinkWrite(hCOM,Link_ProcBufOut,$25,Bytes);
         if Command = Moto_ClearFlashEEPROM then
              ComTimeOut.ReadTotalTimeoutConstant:=200
         else ComTimeOut.ReadTotalTimeoutConstant:=50;
-        ReadFile(hCOM,Link_ProcBufIn,2,Bytes,nil);
+        LinkRead(hCOM,Link_ProcBufIn,2,Bytes);
         if (Bytes<>2) or
            (Link_ProcBufIn[1] = 5) or
            (Link_ProcBufIn[1] <> Command) then
@@ -332,8 +332,8 @@ begin
         Link_ProcBufOut[2]:=Hi(Cmd);
         Link_ProcBufOut[3]:=Lo(Cmd);
         Link_ProcBufOut[4]:=$FA;
-        WriteFile(hCOM,Link_ProcBufOut,4,Bytes,nil);
-        ReadFile(hCOM,Link_ProcBufIn,13,Bytes,nil);
+        LinkWrite(hCOM,Link_ProcBufOut,4,Bytes);
+        LinkRead(hCOM,Link_ProcBufIn,13,Bytes);
         if Bytes=13 then
         begin
            For Loop:=1 to 13 do
@@ -362,9 +362,9 @@ begin
           Link_ProcBufOut[5+Loop]:=CANUSB_Data[Loop];
         end;
         Link_ProcBufOut[5+Num]:=$FA;
-        WriteFile(hCOM,Link_ProcBufOut,Size,Bytes,nil);
+        LinkWrite(hCOM,Link_ProcBufOut,Size,Bytes);
 
-        ReadFile(hCOM,Link_ProcBufIn,13,Bytes,nil);
+        LinkRead(hCOM,Link_ProcBufIn,13,Bytes);
         if Bytes=13 then
         begin
            For Loop:=1 to 12 do
@@ -381,8 +381,8 @@ begin
     PGM_Error_Ask:=true;
     Link_ProcBufOut[1]:=Init_Programm_Flash;
     Link_ProcBufOut[2]:=MCnum;
-    WriteFile(hCOM,Link_ProcBufOut,4,Bytes,nil);
-    ReadFile(hCOM,Link_ProcBufIn,13,Bytes,nil);
+    LinkWrite(hCOM,Link_ProcBufOut,4,Bytes);
+    LinkRead(hCOM,Link_ProcBufIn,13,Bytes);
     if (Bytes=13) and (Link_ProcBufIn[1] = Init_Programm_Flash) then
  //   Com_Link_Command(Init_Programm_Flash,Link_ProcBufOut,Link_ProcBufIn);
  //   if Link_ProcBufIn[1] <> Init_Programm_Flash then
@@ -445,8 +445,8 @@ begin
      // чтение SP
                     sleep(1);
                     TestComBuf[1]:=$0C;
-                    WriteFile(hCOM,TestComBuf,1,Bytes,nil);
-                    ReadFile(hCOM,ComBufIn,4,Bytes,nil);
+                    LinkWrite(hCOM,TestComBuf,1,Bytes);
+                    LinkRead(hCOM,ComBufIn,4,Bytes);
                     Adr_ProgFlash_SP:=ComBufIn[3]*256+ComBufIn[4];
     // запись PC в стек
                     DatM:=Hi(Adr_ProgFlash_Start);;
@@ -458,28 +458,28 @@ begin
     // run
                     sleep(1);
                     TestComBuf[1]:=$28;
-                    WriteFile(hCOM,TestComBuf,1,Bytes,nil);
-                    ReadFile(hCOM,ComBufIn,3,Bytes,nil);
+                    LinkWrite(hCOM,TestComBuf,1,Bytes);
+                    LinkRead(hCOM,ComBufIn,3,Bytes);
 end;
 
 Procedure TFormISO.WriteProg_Mon(Adr:word;Dat:byte);
 begin
                     sleep(1);
                     TestComBuf[1]:=$49;
-                    WriteFile(hCOM,TestComBuf,1,Bytes,nil);
-                    ReadFile(hCOM,ComBufIn,2,Bytes,nil);
+                    LinkWrite(hCOM,TestComBuf,1,Bytes);
+                    LinkRead(hCOM,ComBufIn,2,Bytes);
                     if ((ComBufIn[1]<>ComBufIn[2]) or (Bytes<>2)) then Fl_Error_Prog:=True;
                     TestComBuf[1]:=Hi(Adr);
-                    WriteFile(hCOM,TestComBuf,1,Bytes,nil);
-                    ReadFile(hCOM,ComBufIn,2,Bytes,nil);
+                    LinkWrite(hCOM,TestComBuf,1,Bytes);
+                    LinkRead(hCOM,ComBufIn,2,Bytes);
                     if ((ComBufIn[1]<>ComBufIn[2]) or (Bytes<>2)) then Fl_Error_Prog:=True;
                     TestComBuf[1]:=Lo(Adr);
-                    WriteFile(hCOM,TestComBuf,1,Bytes,nil);
-                    ReadFile(hCOM,ComBufIn,2,Bytes,nil);
+                    LinkWrite(hCOM,TestComBuf,1,Bytes);
+                    LinkRead(hCOM,ComBufIn,2,Bytes);
                     if ((ComBufIn[1]<>ComBufIn[2]) or (Bytes<>2)) then Fl_Error_Prog:=True;
                     TestComBuf[1]:=Dat;
-                    WriteFile(hCOM,TestComBuf,1,Bytes,nil);
-                    ReadFile(hCOM,ComBufIn,2,Bytes,nil);
+                    LinkWrite(hCOM,TestComBuf,1,Bytes);
+                    LinkRead(hCOM,ComBufIn,2,Bytes);
                     if ((ComBufIn[1]<>ComBufIn[2]) or (Bytes<>2)) then Fl_Error_Prog:=True;
 end;
 
@@ -487,31 +487,31 @@ Procedure TFormISO.IWriteProg_Mon(Dat:byte);
 begin
                     sleep(1);
                     TestComBuf[1]:=$19;
-                    WriteFile(hCOM,TestComBuf,1,Bytes,nil);
-                    ReadFile(hCOM,ComBufIn,2,Bytes,nil);
+                    LinkWrite(hCOM,TestComBuf,1,Bytes);
+                    LinkRead(hCOM,ComBufIn,2,Bytes);
                     if ((ComBufIn[1]<>ComBufIn[2]) or (Bytes<>2)) then Fl_Error_Prog:=True;
                     TestComBuf[1]:=Dat;
-                    WriteFile(hCOM,TestComBuf,1,Bytes,nil);
-                    ReadFile(hCOM,ComBufIn,2,Bytes,nil);
+                    LinkWrite(hCOM,TestComBuf,1,Bytes);
+                    LinkRead(hCOM,ComBufIn,2,Bytes);
                     if ((ComBufIn[1]<>ComBufIn[2]) or (Bytes<>2)) then Fl_Error_Prog:=True;
 end;
 
 Procedure TFormISO.ReadProg_Mon(Adr:word;var Dat:byte);
 begin
                     TestComBuf[1]:=$4A;
-                    WriteFile(hCOM,TestComBuf,1,Bytes,nil);
-                    ReadFile(hCOM,ComBufIn,2,Bytes,nil);
+                    LinkWrite(hCOM,TestComBuf,1,Bytes);
+                    LinkRead(hCOM,ComBufIn,2,Bytes);
                 //    if ((ComBufIn[1]<>ComBufIn[2]) or (Bytes<>2)) then Fl_Error_Prog:=True;
                     sleep(1);
                     TestComBuf[1]:=Hi(Adr);
-                    WriteFile(hCOM,TestComBuf,1,Bytes,nil);
-                    ReadFile(hCOM,ComBufIn,2,Bytes,nil);
+                    LinkWrite(hCOM,TestComBuf,1,Bytes);
+                    LinkRead(hCOM,ComBufIn,2,Bytes);
                 //    if ((ComBufIn[1]<>ComBufIn[2]) or (Bytes<>2)) then Fl_Error_Prog:=True;
                     sleep(1);
                     TestComBuf[1]:=Lo(Adr);
-                    WriteFile(hCOM,TestComBuf,1,Bytes,nil);
-                    //ReadFile(hCOM,ComBufIn,7,Bytes,nil);
-                    ReadFile(hCOM,ComBufIn,3,Bytes,nil);
+                    LinkWrite(hCOM,TestComBuf,1,Bytes);
+                    //LinkRead(hCOM,ComBufIn,7,Bytes);
+                    LinkRead(hCOM,ComBufIn,3,Bytes);
                 //    if ((ComBufIn[1]<>ComBufIn[2]) or (Bytes<>3)) then Fl_Error_Prog:=True;
                     Dat:=ComBufIn[3];
                     sleep(1);
@@ -527,11 +527,11 @@ begin
                     TestComBuf[3]:=Hi(Adr);
                     TestComBuf[4]:=Lo(Adr);
                     BytesTr:=Cnt+4;
-                    WriteFile(hCOM,TestComBuf,BytesTr,Bytes,nil);
-                    ReadFile(hCOM,ComBufIn,BytesTr,Bytes,nil);
+                    LinkWrite(hCOM,TestComBuf,BytesTr,Bytes);
+                    LinkRead(hCOM,ComBufIn,BytesTr,Bytes);
                     if Bytes<>BytesTr then
                     Fl_Error_Prog:=True;
-              //      ReadFile(hCOM,ComBufIn,BytesTr+Cnt,Bytes,nil);
+              //      LinkRead(hCOM,ComBufIn,BytesTr+Cnt,Bytes);
               //      sleep(0);
               //      for loop:=0 to Cnt-1 do
               //       if ComBufIn[5+loop]<> ComBufIn[Cnt+5+loop] then
@@ -550,8 +550,8 @@ begin
                     TestComBuf[3]:=Hi(Adr);
                     TestComBuf[4]:=Lo(Adr);
                     BytesTr:=Cnt+4;
-                    WriteFile(hCOM,TestComBuf,BytesTr,Bytes,nil);
-                    ReadFile(hCOM,ComBufIn,BytesTr+1,Bytes,nil);
+                    LinkWrite(hCOM,TestComBuf,BytesTr,Bytes);
+                    LinkRead(hCOM,ComBufIn,BytesTr+1,Bytes);
                     if ((Bytes<>BytesTr+1) or (ComBufIn[BytesTr+1]<>85)) then
                     Fl_Error_Prog:=True;
 end;
@@ -562,8 +562,8 @@ begin
                     TestComBuf[2]:=0;
                     TestComBuf[3]:=0;
                     TestComBuf[4]:=0;
-                    WriteFile(hCOM,TestComBuf,4,Bytes,nil);
-                    ReadFile(hCOM,ComBufIn,7,Bytes,nil);
+                    LinkWrite(hCOM,TestComBuf,4,Bytes);
+                    LinkRead(hCOM,ComBufIn,7,Bytes);
                     sleep(0);
 end;
 
@@ -594,7 +594,7 @@ begin
      Form1.Label337.Repaint;
      PGM_Null_Ask:=false;
      repeat
-       ReadFile(hCOM,ComBufIn,1,Bytes,nil);
+       LinkRead(hCOM,ComBufIn,1,Bytes);
        PGM_Null_Ask:=true;
      until Bytes=1;
      PGM_Null_Ask:=true;
@@ -654,10 +654,10 @@ begin
         end
         else
         begin  // лодырь
-          WriteFile(hCOM,Link_ProcBufOut,$27,Bytes,nil);
+          LinkWrite(hCOM,Link_ProcBufOut,$27,Bytes);
           if Fl_ProgCAN_STM then
           begin //CAN
-            ReadFile(hCOM,Link_ProcBufIn,2,Bytes,nil);
+            LinkRead(hCOM,Link_ProcBufIn,2,Bytes);
             if  (Link_ProcBufIn[2] <> Command) then
             begin
               PGM_Error:=Link_ProcBufIn[1];
@@ -666,7 +666,7 @@ begin
           end
           else
           begin  // лодырь  UART
-            ReadFile(hCOM,Link_ProcBufIn,41,Bytes,nil);
+            LinkRead(hCOM,Link_ProcBufIn,41,Bytes);
             if  ((Link_ProcBufIn[41] = 5) or (Link_ProcBufIn[41] <> Command)) then
             begin
               PGM_Error:=Link_ProcBufIn[40];

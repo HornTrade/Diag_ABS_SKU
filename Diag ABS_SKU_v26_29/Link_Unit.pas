@@ -2,8 +2,9 @@ unit Link_Unit;
 
 interface
 uses
-  Windows,Dialogs,Classes,Sysutils, Forms;
-
+  Windows,Dialogs,Classes,Sysutils, Forms,
+  WinSock, Winsock2;
+  
 const
         Com_Init_Char = 85;
         W_Busy = 1;
@@ -43,14 +44,19 @@ const
 
 type
         ComBuf = Array [1..256] of Byte;
-
+        TBytes = ComBuf; // Define TBytes for Delphi 7 and earlier
+        
 procedure Com_Init;
 procedure Com2_Init;
 function  Com_InitBlock:Boolean;
 function  Com_Link_Command(Command_Name:Byte; ArrayToSend:ComBuf;var ArrayToReceive:ComBuf):boolean;
 procedure Com_Baudrate(Com_Baudrate:Integer);
+function LinkWrite(hfile:Cardinal; var Buffer:ComBuf; buffBytes:Cardinal; var Bytes:Cardinal):LongBool;
+function LinkRead(hfile:Cardinal; var Buffer:ComBuf; buffBytes:Cardinal; var Bytes:Cardinal):LongBool;
 procedure Com_Close;
 procedure Com_Baudrate_Fail;
+procedure SendBinaryWinsock(AData: TBytes);
+procedure OpenBinaryWinsock(const AHost: string; APort: Word);
 
 var
         ComBufIn,ComBufOut,TestComBuf:ComBuf;
@@ -63,23 +69,51 @@ var
         Com_Busy_F,Com_RealTime_F,Com_Connected_F:Boolean;
         Port_Num:Byte;
         Com_Result:Boolean;
+        tcpAdapterSock: TSocket;
 
 implementation
 
 uses Com_Thread,Screen_Thread,mainABSdiag;
 
 procedure Com_Init;
+var
+  // LBuffer: TIdBytes;
+   errors : integer;
+
 begin
+    if ComAdapter = 4 then
+    begin
+    OpenBinaryWinsock('192.168.4.1', 5555);
+
+
+      // Открываем именованный канал
+{      
+     hCOM := CreateFile(PChar('\\.\pipe\EkranAdapterEmulator'),
+                      GENERIC_READ or GENERIC_WRITE,
+                      0, nil,
+                      Open_Existing,
+                      FILE_ATTRIBUTE_NORMAL, 0);
+ }
+    end
+     else
+     begin
      hCOM:=CreateFile(PChar('COM'+IntToStr(Port_Num)),
                     Generic_Read or Generic_Write,
                     0,nil,
                     Open_Existing,
                     FILE_ATTRIBUTE_NORMAL,0);
+
+
+     end;
+
+     errors := GetLastError;
+
      If hCOM=Invalid_Handle_Value then
      begin
           Form1.MainStatBar.Panels[0].Text := 'Не могу открыть порт';
           Form1.MainStatBar.Refresh;
           Fl_ComCreate:=false;
+          ShowMessage('Не могу открыть порт'#13#10 + 'Ошибка №: ' + inttostr(errors));
           hhhCOM:=0;
      end
      else
@@ -125,7 +159,7 @@ procedure Com_Baudrate(Com_Baudrate:Integer);
 begin
      If hCOM=Invalid_Handle_Value then exit;
      ClearCommError(hCOM,Errors,@Stat);
-     ReadFile(hCOM,ComBufIn,Stat.cbInQue,Bytes,nil);
+     LinkRead(hCOM,ComBufIn,Stat.cbInQue,Bytes);
      with DCB do begin
         BaudRate:=Com_Baudrate;
         ByteSize:=8;
@@ -183,6 +217,7 @@ end;
 function Com_Link_Command(Command_Name:Byte; ArrayToSend:ComBuf;var ArrayToReceive:ComBuf):boolean;
 Label   W_Commands;
 var     Loop:Integer;
+        tmpBuff:ComBuf;
         BytesToSend,BytesToReceive:Byte;
         HandShake:Boolean;
 begin
@@ -317,9 +352,9 @@ begin
         ArrayToSend[1]:=Command_Name;
         Command_Buf:=ArrayToSend[1] and $3F;
         if HandShake then goto W_Commands;
-     WriteFile(hCom,ArrayToSend,BytesToSend+2,Bytes,nil);
+     LinkWrite(hCom,ArrayToSend,BytesToSend+2,Bytes);
         for loop:=1 to 100 do TestComBuf[loop]:=$ff;
-     ReadFile(hCom,TestComBuf,BytesToSend+3+BytesToReceive,Bytes,nil);
+     LinkRead(hCom,TestComBuf,BytesToSend+3+BytesToReceive,Bytes);
         if Bytes<>(BytesToSend+3+BytesToReceive) then
         begin
                 Result:=False;
@@ -355,8 +390,9 @@ begin
 W_Commands:
         For Loop:=1 to BytesToSend do
         begin
-                WriteFile(hCOM,ArrayToSend[Loop],1,Bytes,nil);
-                ReadFile(hCOM,TestComBuf,2,Bytes,nil);
+                tmpBuff[1] := ArrayToSend[Loop];
+                LinkWrite(hCOM,tmpBuff,1,Bytes);
+                LinkRead(hCOM,TestComBuf,2,Bytes);
                 if Bytes<>2 then
                         begin
                                 Result:=False;
@@ -368,8 +404,8 @@ W_Commands:
         if Result then
         begin
                 TestComBuf[1]:=$80;
-                WriteFile(hCOM,TestComBuf,1,Bytes,nil);
-                ReadFile(hCOM,TestComBuf,1,Bytes,nil);
+                LinkWrite(hCOM,TestComBuf,1,Bytes);
+                LinkRead(hCOM,TestComBuf,1,Bytes);
         end;
         Com_Busy_F:=False;
 end;
@@ -433,6 +469,31 @@ begin
    end;
 end;
 
+function LinkWrite(hfile:Cardinal; var Buffer:ComBuf; buffBytes:Cardinal; var Bytes:Cardinal):LongBool;
+begin
+  if ComAdapter = 4 then
+  begin
+     SendBinaryWinsock(Buffer);
+  end
+  else
+  begin
+    Result := WriteFile(hfile, Buffer, buffBytes, Bytes, nil);
+  end
+end;
+
+function LinkRead(hfile:Cardinal; var Buffer:ComBuf; buffBytes:Cardinal; var Bytes:Cardinal):LongBool;
+begin
+  if ComAdapter = 4 then
+  begin
+
+  end
+  else
+  begin
+    Result := ReadFile(hfile, Buffer, buffBytes, Bytes, nil);
+  end
+end;
+
+
 function Com_InitBlock;
 Var code:Byte;
     r:LongBool;
@@ -446,13 +507,13 @@ begin
         Com_RealTime_F:=False;
         Com_Baudrate(5); //Установка 5 бод
         TestComBuf[1]:=DiagIni.ReadInteger('Init','codinit',0);//Com_Init_Char;
-        WriteFile(hCOM,TestComBuf,1,Bytes,nil);
+        LinkWrite(hCOM,TestComBuf,1,Bytes);
         sleep(2500);
         Com_Baudrate(ComBaudrate);
         TestComBuf[1]:=Moto_Ident;
         TestComBuf[2]:=2;
-        WriteFile(hCOM,TestComBuf,2,Bytes,nil);
-        ReadFile(hCOM,ComBufIn,6,Bytes,nil);
+        LinkWrite(hCOM,TestComBuf,2,Bytes);
+        LinkRead(hCOM,ComBufIn,6,Bytes);
         If Bytes=0 then  Cabel_F:=False else  Cabel_F:=True;
         If Bytes=6 then begin          // XP
                 KeyByte1:=ComBufIn[4];
@@ -491,9 +552,9 @@ begin
         Sleep(200);
         TestComBuf[1]:=Moto_Ident;
         TestComBuf[2]:=2;
-        WriteFile(hCOM,TestComBuf,2,Bytes,nil);
+        LinkWrite(hCOM,TestComBuf,2,Bytes);
         Sleep(10);
-        ReadFile(hCOM,ComBufIn,5,Bytes,nil);
+        LinkRead(hCOM,ComBufIn,5,Bytes);
         if Bytes = 5 then
             begin
                 KeyByte1:=ComBufIn[3];  //KeyByte1=85
@@ -566,9 +627,9 @@ begin
         TestComBuf[2]:=Moto_Ident; //$72;
         TestComBuf[3]:=3;
         TestComBuf[4]:=4;
-        WriteFile(hCOM,TestComBuf,4,Bytes,nil);
+        LinkWrite(hCOM,TestComBuf,4,Bytes);
         Sleep(1);
-        ReadFile(hCOM,ComBufIn,15,Bytes,nil);
+        LinkRead(hCOM,ComBufIn,15,Bytes);
 
         if Bytes = 5 then
         begin
@@ -588,7 +649,124 @@ begin
         end;
    end;
 
+   if ComAdapter = 4 then
+   begin
+        Com_Connected_F:=False;
+        Result:=False;
+        Com_Busy_F:=False;
+        Com_RealTime_F:=False;
+        TestComBuf[1]:=131;//Com_Init_Char;
+        LinkWrite(hCOM,TestComBuf,1,Bytes);
+        sleep(2500);
+        TestComBuf[1]:=Moto_Ident;
+        TestComBuf[2]:=2;
+        LinkWrite(hCOM,TestComBuf,2,Bytes);
+        LinkRead(hCOM,ComBufIn,6,Bytes);
+        If Bytes=0 then  Cabel_F:=False else  Cabel_F:=True;
+        If Bytes=6 then begin          // XP
+                KeyByte1:=ComBufIn[4];
+                KeyByte2:=ComBufIn[5];
+                KeyByte3:=ComBufIn[6];
+                Com_Connected_F:=True;
+                Result:=True;
+                end
+                else
+        If Bytes=5 then
+                begin          // 98
+                KeyByte1:=ComBufIn[3];
+                KeyByte2:=ComBufIn[4];
+                KeyByte3:=ComBufIn[5];
+                Com_Connected_F:=True;
+                Result:=True;
+                end
+                else
+                begin
+                KeyByte1:=0;
+                KeyByte2:=0;
+                KeyByte3:=0;
+                Result:=False;
+                end;
+   end;
 end;
+
+procedure SendBinaryWinsock(AData: TBytes);
+var
+  Len: Integer;
+begin
+      // 1. Send 4-byte length prefix
+      Len := Length(AData);
+      if send(tcpAdapterSock, Len, SizeOf(Len), 0) = SOCKET_ERROR then
+        RaiseLastOSError;
+
+      // 2. Send binary data
+      if Len > 0 then
+        if send(tcpAdapterSock, AData, Len, 0) = SOCKET_ERROR then
+          RaiseLastOSError;
+end;
+
+procedure OpenBinaryWinsock(const AHost: string; APort: Word);
+var
+  WSAData: TWSAData;
+  Addr: TSockAddrIn;
+  HostEnt: PHostEnt;
+  Len: Integer;
+begin
+  if WSAStartup(MakeWord(2, 2), WSAData) <> 0 then
+    RaiseLastOSError;
+  try
+    tcpAdapterSock := socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
+    if tcpAdapterSock = INVALID_SOCKET then
+      RaiseLastOSError;
+    try
+      FillChar(Addr, SizeOf(Addr), 0);
+      Addr.sin_family := AF_INET;
+      Addr.sin_port := htons(APort);
+      Addr.sin_addr.S_addr := inet_addr(PChar(AHost));
+
+      // Resolve hostname if AHost is not an IP address
+      if Addr.sin_addr.S_addr = INADDR_NONE then
+      begin
+        HostEnt := gethostbyname(PChar(AHost));
+        if HostEnt = nil then
+          raise Exception.Create('Host not found');
+        Addr.sin_addr.S_addr := PInAddr(HostEnt^.h_addr_list^)^.S_addr;
+      end;
+
+      // Pass pointer @Addr instead of TSockAddr(Addr)
+      if connect(tcpAdapterSock, @Addr, SizeOf(Addr)) = SOCKET_ERROR then
+        RaiseLastOSError;
+
+    finally
+//      closesocket(tcpAdapterSock);
+    end;
+  finally
+//    WSACleanup;
+  end;
+end;
+
+
+function RecvAll(ASock: TSocket; var ABuf; ALen: Integer): Boolean;
+var
+  TotalReceived, BytesRead: Integer;
+  P: PByte;
+begin
+  TotalReceived := 0;
+  P := @ABuf;
+  while TotalReceived < ALen do
+  begin
+    BytesRead := recv(ASock, P^, ALen - TotalReceived, 0);
+    if BytesRead <= 0 then
+    begin
+      Result := False; // Connection closed or error
+      Exit;
+    end;
+    Inc(P, BytesRead);
+    Inc(TotalReceived, BytesRead);
+  end;
+  Result := True;
+end;
+
+
 
 end.
 

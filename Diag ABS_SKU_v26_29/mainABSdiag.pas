@@ -4228,6 +4228,7 @@ procedure TForm1.FormClose(Sender: TObject; var Action: TCloseAction);
 begin
      SaveABSIniFile;
      BtnStopClick(Sender);
+     ChoicePort.MainFormClose;
 end;
 
 procedure TForm1.Button9Click(Sender: TObject);
@@ -11059,7 +11060,7 @@ begin
         EscapeCommFunction(hCOM, CLRDTR);
         sleep(1);
         EscapeCommFunction(hCOM, CLRRTS);
-        ReadFile(hCOM,ComBufIn,1,Bytes,nil);
+        LinkRead(hCOM,ComBufIn,1,Bytes);
         sleep(10);
 end;
 
@@ -11187,8 +11188,8 @@ begin
             Com_Baudrate(38400);
             for Loop:=1 to 255 do TestComBuf[Loop]:=$55;
 
-            WriteFile(hCOM,TestComBuf,255,Bytes,nil);
-            ReadFile(hCOM,ComBufIn,255,Bytes,nil);
+            LinkWrite(hCOM,TestComBuf,255,Bytes);
+            LinkRead(hCOM,ComBufIn,255,Bytes);
             for Loop:=1 to 255 do
             begin
               Memo3.SelText:=IntToStr(ComBufIn[Loop]);
@@ -12852,11 +12853,11 @@ begin
         ProgPit;
         TestComBuf[1]:=$FF;
         for loop:=0 to 7 do begin
-            WriteFile(hCOM,TestComBuf,1,Bytes,nil);
-            ReadFile(hCOM,ComBufIn,2,Bytes,nil);
+            LinkWrite(hCOM,TestComBuf,1,Bytes);
+            LinkRead(hCOM,ComBufIn,2,Bytes);
         end;
         with DCB do   Parity:=1;//EVENPARITY;
-        ReadFile(hCOM,ComBufIn,1,Bytes,nil);
+        LinkRead(hCOM,ComBufIn,1,Bytes);
         if ComBufIn[1] = 0 then
         begin
         Memo3.SelText:='получен бреaк';
@@ -12932,7 +12933,7 @@ begin
         CloseFile(RomFile);
         FormISO.Prog_Run_Mon;
         sleep(150);
-         ReadFile(hCOM,ComBufIn,1,Bytes,nil);
+         LinkRead(hCOM,ComBufIn,1,Bytes);
      {   EscapeCommFunction(hCOM, SETBREAK);
         sleep(1);
         EscapeCommFunction(hCOM, CLRBREAK);
@@ -12940,11 +12941,11 @@ begin
         ProgPit;
          TestComBuf[1]:=$FF;
         for loop:=0 to 7 do begin
-            WriteFile(hCOM,TestComBuf,1,Bytes,nil);
-            ReadFile(hCOM,ComBufIn,2,Bytes,nil);
+            LinkWrite(hCOM,TestComBuf,1,Bytes);
+            LinkRead(hCOM,ComBufIn,2,Bytes);
         end;
         with DCB do   Parity:=1;//EVENPARITY;
-        ReadFile(hCOM,ComBufIn,1,Bytes,nil);
+        LinkRead(hCOM,ComBufIn,1,Bytes);
         if ComBufIn[1] = 0 then
         begin
         Memo3.SelText:='получен бреaк';
@@ -13024,12 +13025,12 @@ begin
         sleep(1);
         EscapeCommFunction(hCOM, CLRBREAK);
         PurgeComm(hCOM, PURGE_TXABORT or PURGE_RXABORT or PURGE_TXCLEAR or PURGE_RXCLEAR);
-        ReadFile(hCOM,ComBufIn,1,Bytes,nil);
+        LinkRead(hCOM,ComBufIn,1,Bytes);
         Com_Baudrate(57600);
         sleep(10);
         TestComBuf[1]:=Erase_Programm_Flash;
-        WriteFile(hCOM,TestComBuf,1,Bytes,nil);
-        ReadFile(hCOM,ComBufIn,2,Bytes,nil);
+        LinkWrite(hCOM,TestComBuf,1,Bytes);
+        LinkRead(hCOM,ComBufIn,2,Bytes);
         if ((Bytes<>2) or (ComBufIn[1]<> ComBufIn[2]))  then goto Mon_error;
         Memo3.SelText:=IntToStr(ComBufIn[1])+' '+IntToStr(ComBufIn[2]);
         Memo3.Lines.Add('');
@@ -13635,7 +13636,7 @@ begin
        STM_Cnt:=0;
        // ждем ответа платы
        repeat
-           LBool:= ReadFile(hCOM,Link_ProcBufIn,2,Bytes,nil);
+           LBool:= LinkRead(hCOM,Link_ProcBufIn,2,Bytes);
            if (Bytes = 2) and (Link_ProcBufIn[2] = $33) then STM_Cnt:=STM_Cnt+1;
            if (Bytes = 2) and (Link_ProcBufIn[2] = $34) then STM_Cnt:=STM_Cnt+1;
            Link_ProcBufIn[2]:=0;
@@ -13644,8 +13645,8 @@ begin
        // инициализация
        Link_ProcBufOut[1]:=$73;
        Link_ProcBufOut[2]:=MCnum;//
-       WriteFile(hCOM,Link_ProcBufOut,2,Bytes,nil);
-       ReadFile(hCOM,Link_ProcBufIn,18,Bytes,nil);
+       LinkWrite(hCOM,Link_ProcBufOut,2,Bytes);
+       LinkRead(hCOM,Link_ProcBufIn,18,Bytes);
        if ((Link_ProcBufIn[3] <> Init_Programm_Flash) or
            (Bytes <> 18))
        then PGM_Error_Ask:=true
@@ -13660,7 +13661,7 @@ begin
        MCnum_Find:=False;
        // ждем ответа платы 2x2=4
        repeat
-           LBool:= ReadFile(hCOM,Link_ProcBufIn,4,Bytes,nil);
+           LBool:= LinkRead(hCOM,Link_ProcBufIn,4,Bytes);
            if (Bytes = 4) and (Link_ProcBufIn[1] = $73)
                           and (Link_ProcBufIn[2] = MCnum) then MCnum_Find:=true;
            Repeat_Cnt:=Repeat_Cnt+1;
@@ -15407,7 +15408,7 @@ Label_Repeat:
          repeat Application.ProcessMessages until Cmd_CANUSB_Ask;
          if not CANUSB_Error then
   {     Link_ProcBufOut[1]:=$55;
-        WriteFile(hCOM,Link_ProcBufOut,1,Bytes,nil);  }
+        LinkWrite(hCOM,Link_ProcBufOut,1,Bytes);  }
            begin
            Edit375.Text:=IntToStr(CANUSB_Rx_Cnt);
            Str:='';
