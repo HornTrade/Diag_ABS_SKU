@@ -5,6 +5,13 @@ program ABS_Diag_v26_29;
 uses
   Forms,
   mainABSdiag in 'mainABSdiag.pas' {Form1},
+  u_Constants in 'u_Constants.pas',
+  u_IniConfig in 'u_IniConfig.pas',
+  u_Oscilloscope in 'u_Oscilloscope.pas',
+  u_RoadTest in 'u_RoadTest.pas',
+  u_EEPROM in 'u_EEPROM.pas',
+  u_FlashProg in 'u_FlashProg.pas',
+  u_AGSSAS_CFG in 'u_AGSSAS_CFG.pas',
   UnitPath in 'UnitPath.pas' {FormPath},
   ChoiceDir in 'ChoiceDir.pas' {FormChoiceDir},
   UnitViewError in 'UnitViewError.pas' {FormError},
@@ -41,7 +48,7 @@ uses
 
 begin
   Application.Initialize;
-  Application.Title := '';
+  Application.Title := 'ABS Diag';
   Application.CreateForm(TForm1, Form1);
   Application.CreateForm(TForm4, Form4);
   Application.CreateForm(TFormPath, FormPath);

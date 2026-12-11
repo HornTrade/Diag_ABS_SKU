@@ -44,7 +44,7 @@ const
 
 type
         ComBuf = Array [1..256] of Byte;
-        TBytes = ComBuf; // Define TBytes for Delphi 7 and earlier
+//        TBytes = ComBuf; // Define TBytes for Delphi 7 and earlier
         
 procedure Com_Init;
 procedure Com2_Init;
@@ -55,8 +55,9 @@ function LinkWrite(hfile:Cardinal; var Buffer:ComBuf; buffBytes:Cardinal; var By
 function LinkRead(hfile:Cardinal; var Buffer:ComBuf; buffBytes:Cardinal; var Bytes:Cardinal):LongBool;
 procedure Com_Close;
 procedure Com_Baudrate_Fail;
-procedure SendBinaryWinsock(AData: TBytes);
-procedure OpenBinaryWinsock(const AHost: string; APort: Word);
+function SendBinaryWinsock(AData: ComBuf; Len: Integer):Integer;
+function ReadBinaryWinsock(AData: ComBuf; Len: Integer): Integer;
+procedure OpenBinaryWinsock();
 
 var
         ComBufIn,ComBufOut,TestComBuf:ComBuf;
@@ -69,11 +70,19 @@ var
         Com_Busy_F,Com_RealTime_F,Com_Connected_F:Boolean;
         Port_Num:Byte;
         Com_Result:Boolean;
-        tcpAdapterSock: TSocket;
+        tcpAdapterSock: TSocket = INVALID_SOCKET;
 
 implementation
 
-uses Com_Thread,Screen_Thread,mainABSdiag;
+
+uses Com_Thread,Screen_Thread,mainABSdiag, ChPort;
+
+procedure DebugLog(const Msg: string);
+begin
+  {$IFDEF DEBUG} // Optional: strip from release builds
+  OutputDebugString(PChar(Msg));
+  {$ENDIF}
+end;
 
 procedure Com_Init;
 var
@@ -83,7 +92,7 @@ var
 begin
     if ComAdapter = 4 then
     begin
-    OpenBinaryWinsock('192.168.4.1', 5555);
+    OpenBinaryWinsock();
 
 
       // Открываем именованный канал
@@ -473,7 +482,19 @@ function LinkWrite(hfile:Cardinal; var Buffer:ComBuf; buffBytes:Cardinal; var By
 begin
   if ComAdapter = 4 then
   begin
-     SendBinaryWinsock(Buffer);
+   if buffBytes > 13 then
+   begin
+     Result := True;
+     Exit;
+   end;
+
+   Result := False;
+   Bytes := SendBinaryWinsock(Buffer, buffBytes);
+   if Bytes <= 0 then Exit;
+
+   Result := True;
+   Form1.MainStatBar.Panels[0].Text := 'LinkWrite bytes: ' + inttostr(Bytes);
+//     DebugLog('LinkWrite bytes: ' + inttostr(Bytes));
   end
   else
   begin
@@ -485,6 +506,15 @@ function LinkRead(hfile:Cardinal; var Buffer:ComBuf; buffBytes:Cardinal; var Byt
 begin
   if ComAdapter = 4 then
   begin
+   Bytes := ReadBinaryWinsock(Buffer, buffBytes);
+   if Bytes <= 0 then
+    Result := False
+   else
+   begin
+     Result := True;
+     Form1.MainStatBar.Panels[0].Text := 'Прочитано bytes: ' + inttostr(Bytes);
+//     DebugLog('Прочитано bytes: ' + inttostr(Bytes));
+   end;
 
   end
   else
@@ -655,62 +685,59 @@ begin
         Result:=False;
         Com_Busy_F:=False;
         Com_RealTime_F:=False;
-        TestComBuf[1]:=131;//Com_Init_Char;
+        TestComBuf[1]:=$83;//CAN_MODE_START_TX;
         LinkWrite(hCOM,TestComBuf,1,Bytes);
-        sleep(2500);
-        TestComBuf[1]:=Moto_Ident;
-        TestComBuf[2]:=2;
-        LinkWrite(hCOM,TestComBuf,2,Bytes);
-        LinkRead(hCOM,ComBufIn,6,Bytes);
-        If Bytes=0 then  Cabel_F:=False else  Cabel_F:=True;
-        If Bytes=6 then begin          // XP
-                KeyByte1:=ComBufIn[4];
-                KeyByte2:=ComBufIn[5];
-                KeyByte3:=ComBufIn[6];
-                Com_Connected_F:=True;
-                Result:=True;
-                end
-                else
-        If Bytes=5 then
-                begin          // 98
-                KeyByte1:=ComBufIn[3];
-                KeyByte2:=ComBufIn[4];
-                KeyByte3:=ComBufIn[5];
-                Com_Connected_F:=True;
-                Result:=True;
-                end
-                else
-                begin
-                KeyByte1:=0;
-                KeyByte2:=0;
-                KeyByte3:=0;
-                Result:=False;
-                end;
+        if Bytes > 0 then
+        begin
+          Com_Connected_F:=True;
+        end;
+
+        Tip_Block:=8;
+        sleep(500);
+        Result:=True;
    end;
 end;
 
-procedure SendBinaryWinsock(AData: TBytes);
-var
-  Len: Integer;
+function SendBinaryWinsock(AData: ComBuf; Len: Integer): Integer;
 begin
       // 1. Send 4-byte length prefix
+      {
       Len := Length(AData);
       if send(tcpAdapterSock, Len, SizeOf(Len), 0) = SOCKET_ERROR then
         RaiseLastOSError;
-
+      }
       // 2. Send binary data
       if Len > 0 then
-        if send(tcpAdapterSock, AData, Len, 0) = SOCKET_ERROR then
+      begin
+        Result := send(tcpAdapterSock, AData, Len, 0);
+        if Result  <= 0 then
           RaiseLastOSError;
+      end
 end;
 
-procedure OpenBinaryWinsock(const AHost: string; APort: Word);
+function ReadBinaryWinsock(AData: ComBuf; Len: Integer):Integer;
+begin
+      if Len > 0 then
+      begin
+        Result := recv(tcpAdapterSock, AData, Len, 0);
+        if Result  <= 0 then
+          RaiseLastOSError;
+      end
+end;
+
+procedure OpenBinaryWinsock();
 var
   WSAData: TWSAData;
   Addr: TSockAddrIn;
   HostEnt: PHostEnt;
   Len: Integer;
 begin
+  if not(tcpAdapterSock = INVALID_SOCKET) then
+  begin
+    closesocket(tcpAdapterSock);
+    WSACleanup;
+
+  end;
   if WSAStartup(MakeWord(2, 2), WSAData) <> 0 then
     RaiseLastOSError;
   try
@@ -720,13 +747,13 @@ begin
     try
       FillChar(Addr, SizeOf(Addr), 0);
       Addr.sin_family := AF_INET;
-      Addr.sin_port := htons(APort);
-      Addr.sin_addr.S_addr := inet_addr(PChar(AHost));
+      Addr.sin_port := htons(5555);
+      Addr.sin_addr.S_addr := inet_addr(PChar(ChoicePort.Edit_WiFi_IP.Text));
 
       // Resolve hostname if AHost is not an IP address
       if Addr.sin_addr.S_addr = INADDR_NONE then
       begin
-        HostEnt := gethostbyname(PChar(AHost));
+        HostEnt := gethostbyname(PChar(ChoicePort.Edit_WiFi_IP.Text));
         if HostEnt = nil then
           raise Exception.Create('Host not found');
         Addr.sin_addr.S_addr := PInAddr(HostEnt^.h_addr_list^)^.S_addr;

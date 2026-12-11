@@ -2379,6 +2379,8 @@ procedure DumpMOTLoad(Adr_Start,Adr_Stop:Word);
 var
    Bl_num,i,Adr: integer;
 begin
+      if ComAdapter = 4 then Exit;
+      
      Fl_FlashLoad:=False;
      Bl_num:=Adr_Start;
      if Tip_Block < 8 then

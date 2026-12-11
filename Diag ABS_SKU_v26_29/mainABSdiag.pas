@@ -3264,6 +3264,8 @@ begin
    ButtonConnected; //Обновляем состояние кнопок и пунктов меню
 
  //  проверка Версия диагностической программы New!!
+   if not (ComAdapter = 4)
+   then
    if not (
       ((KeyByte1=KeyIni1) and (KeyByte2=70) and (KeyByte3=24)) or
       ((KeyByte1=KeyIni1) and (KeyByte2=KeyIni2) and (KeyByte3=KeyIni3)) or

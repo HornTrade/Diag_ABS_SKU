@@ -28,6 +28,7 @@ type
     RB_A3: TRadioButton;
     RB_S4: TRadioButton;
     RB_A4: TRadioButton;
+    Edit_WiFi_IP: TEdit;
     procedure FormShow(Sender: TObject);
     procedure Button1Click(Sender: TObject);
     procedure Button2Click(Sender: TObject);
@@ -72,6 +73,7 @@ begin
 
    if ComAdapter = 1 then  RB_A1.Checked := true;
    if ComAdapter = 2 then  RB_A2.Checked := true;
+   if Edit_WiFi_IP.Text = ''  then    Edit_WiFi_IP.Text := '192.168.4.1';
 end;
 
 // ќбъ€вл€ем GetProcessId вручную, так как в Delphi 7 еЄ нет в Windows.pas

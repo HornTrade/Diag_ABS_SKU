@@ -4,8 +4,8 @@ object ChoicePort: TChoicePort
   BorderIcons = [biSystemMenu, biMinimize]
   BorderStyle = bsSingle
   Caption = #1053#1072#1089#1090#1088#1086#1081#1082#1072
-  ClientHeight = 532
-  ClientWidth = 249
+  ClientHeight = 525
+  ClientWidth = 241
   Color = clBtnFace
   DragMode = dmAutomatic
   Font.Charset = DEFAULT_CHARSET
@@ -20,7 +20,7 @@ object ChoicePort: TChoicePort
   TextHeight = 13
   object Button1: TButton
     Left = 24
-    Top = 496
+    Top = 488
     Width = 75
     Height = 25
     Caption = 'Ok'
@@ -29,7 +29,7 @@ object ChoicePort: TChoicePort
   end
   object Button2: TButton
     Left = 120
-    Top = 496
+    Top = 488
     Width = 75
     Height = 25
     Caption = #1054#1090#1084#1077#1085#1072
@@ -38,7 +38,7 @@ object ChoicePort: TChoicePort
   end
   object gbPort: TGroupBox
     Left = 8
-    Top = 296
+    Top = 288
     Width = 225
     Height = 193
     Caption = #1042#1099#1073#1086#1088' '#1087#1086#1088#1090#1072
@@ -174,6 +174,13 @@ object ChoicePort: TChoicePort
       Height = 17
       Caption = 'WiFiAdapter'
       TabOrder = 3
+    end
+    object Edit_WiFi_IP: TEdit
+      Left = 104
+      Top = 92
+      Width = 105
+      Height = 21
+      TabOrder = 4
     end
   end
 end
