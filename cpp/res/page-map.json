@@ -3,202 +3,242 @@
     {
       "name": "DataSheet",
       "resource": 200,
-      "controls": 102
+      "controls": 102,
+      "resourceSymbol": "IDD_DataSheet"
     },
     {
       "name": "ErrorSheet",
       "resource": 201,
-      "controls": 70
+      "controls": 70,
+      "resourceSymbol": "IDD_ErrorSheet"
     },
     {
       "name": "pol",
       "resource": 202,
-      "controls": 19
+      "controls": 19,
+      "resourceSymbol": "IDD_pol"
     },
     {
       "name": "RoadTestPage",
       "resource": 203,
-      "controls": 52
+      "controls": 52,
+      "resourceSymbol": "IDD_RoadTestPage"
     },
     {
       "name": "TabSheet4",
       "resource": 204,
-      "controls": 1
+      "controls": 1,
+      "resourceSymbol": "IDD_TabSheet4"
     },
     {
       "name": "TabSheet5",
       "resource": 205,
-      "controls": 30
+      "controls": 30,
+      "resourceSymbol": "IDD_TabSheet5"
     },
     {
       "name": "TabSheet6",
       "resource": 206,
-      "controls": 72
+      "controls": 72,
+      "resourceSymbol": "IDD_TabSheet6"
     },
     {
       "name": "TabSheet7",
       "resource": 207,
-      "controls": 108
+      "controls": 108,
+      "resourceSymbol": "IDD_TabSheet7"
     },
     {
       "name": "PropKl",
       "resource": 208,
-      "controls": 16
+      "controls": 16,
+      "resourceSymbol": "IDD_PropKl"
     },
     {
       "name": "TabSheet11",
       "resource": 209,
-      "controls": 34
+      "controls": 34,
+      "resourceSymbol": "IDD_TabSheet11"
     },
     {
       "name": "TabSheet16",
       "resource": 210,
-      "controls": 125
+      "controls": 125,
+      "resourceSymbol": "IDD_TabSheet16"
     },
     {
       "name": "TabSheet17",
       "resource": 211,
-      "controls": 66
+      "controls": 66,
+      "resourceSymbol": "IDD_TabSheet17"
     },
     {
       "name": "TabSheet23",
       "resource": 212,
-      "controls": 66
+      "controls": 66,
+      "resourceSymbol": "IDD_TabSheet23"
     },
     {
       "name": "OscPage",
       "resource": 213,
-      "controls": 100
+      "controls": 100,
+      "resourceSymbol": "IDD_OscPage"
     },
     {
       "name": "TabSheet1",
       "resource": 214,
-      "controls": 1
+      "controls": 1,
+      "resourceSymbol": "IDD_TabSheet1"
     },
     {
       "name": "TabSheet2",
       "resource": 215,
-      "controls": 25
+      "controls": 25,
+      "resourceSymbol": "IDD_TabSheet2"
     },
     {
       "name": "TabSheet3",
       "resource": 216,
-      "controls": 5
+      "controls": 5,
+      "resourceSymbol": "IDD_TabSheet3"
     },
     {
       "name": "TabSheet8",
       "resource": 217,
-      "controls": 9
+      "controls": 9,
+      "resourceSymbol": "IDD_TabSheet8"
     },
     {
       "name": "TabSheet9",
       "resource": 218,
-      "controls": 34
+      "controls": 34,
+      "resourceSymbol": "IDD_TabSheet9"
     },
     {
       "name": "TabSheet10",
       "resource": 219,
-      "controls": 46
+      "controls": 46,
+      "resourceSymbol": "IDD_TabSheet10"
     },
     {
       "name": "TabSheet13",
       "resource": 220,
-      "controls": 95
+      "controls": 95,
+      "resourceSymbol": "IDD_TabSheet13"
     },
     {
       "name": "TabSheet18",
       "resource": 221,
-      "controls": 1
+      "controls": 1,
+      "resourceSymbol": "IDD_TabSheet18"
     },
     {
       "name": "TabSheet19",
       "resource": 222,
-      "controls": 66
+      "controls": 66,
+      "resourceSymbol": "IDD_TabSheet19"
     },
     {
       "name": "TabSheet20",
       "resource": 223,
-      "controls": 92
+      "controls": 92,
+      "resourceSymbol": "IDD_TabSheet20"
     },
     {
       "name": "TabSheet21",
       "resource": 224,
-      "controls": 58
+      "controls": 58,
+      "resourceSymbol": "IDD_TabSheet21"
     },
     {
       "name": "TabSheet15",
       "resource": 225,
-      "controls": 10
+      "controls": 10,
+      "resourceSymbol": "IDD_TabSheet15"
     },
     {
       "name": "TabSheet14",
       "resource": 226,
-      "controls": 62
+      "controls": 62,
+      "resourceSymbol": "IDD_TabSheet14"
     },
     {
       "name": "TabSheet26",
       "resource": 227,
-      "controls": 66
+      "controls": 66,
+      "resourceSymbol": "IDD_TabSheet26"
     },
     {
       "name": "TabSheet22",
       "resource": 228,
-      "controls": 1
+      "controls": 1,
+      "resourceSymbol": "IDD_TabSheet22"
     },
     {
       "name": "TabSheet25",
       "resource": 229,
-      "controls": 68
+      "controls": 68,
+      "resourceSymbol": "IDD_TabSheet25"
     },
     {
       "name": "TabSheet27",
       "resource": 230,
-      "controls": 94
+      "controls": 94,
+      "resourceSymbol": "IDD_TabSheet27"
     },
     {
       "name": "TabSheet24",
       "resource": 231,
-      "controls": 44
+      "controls": 44,
+      "resourceSymbol": "IDD_TabSheet24"
     },
     {
       "name": "TabSheet31",
       "resource": 232,
-      "controls": 60
+      "controls": 60,
+      "resourceSymbol": "IDD_TabSheet31"
     },
     {
       "name": "TabSheet30",
       "resource": 233,
-      "controls": 55
+      "controls": 55,
+      "resourceSymbol": "IDD_TabSheet30"
     },
     {
       "name": "TabSheet28",
       "resource": 234,
-      "controls": 7
+      "controls": 7,
+      "resourceSymbol": "IDD_TabSheet28"
     },
     {
       "name": "TabSheet29",
       "resource": 235,
-      "controls": 88
+      "controls": 88,
+      "resourceSymbol": "IDD_TabSheet29"
     },
     {
       "name": "TabSheet32",
       "resource": 236,
-      "controls": 69
+      "controls": 69,
+      "resourceSymbol": "IDD_TabSheet32"
     },
     {
       "name": "ts1",
       "resource": 237,
-      "controls": 32
+      "controls": 32,
+      "resourceSymbol": "IDD_ts1"
     },
     {
       "name": "TabSheet12",
       "resource": 238,
-      "controls": 72
+      "controls": 72,
+      "resourceSymbol": "IDD_TabSheet12"
     },
     {
       "name": "Form1",
       "resource": 123,
-      "controls": 15
+      "controls": 15,
+      "resourceSymbol": "IDD_Form1"
     }
   ],
   "counts": {

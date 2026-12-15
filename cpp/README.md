@@ -19,3 +19,7 @@
 
 ## 0.1.2 UI split
 VS2017 v141, SDK 10.0.19041.0. Form1 opens directly. First-level tabs open owned modeless windows; nested tabs use child dialogs. Other forms remain accessible through Other forms menu. RC UTF-16LE BOM, winres.h. Preview only; diagnostic handlers are not implemented. Nonvisual components are not rendered. Layout uses approximate DLU conversion; Windows build and visual testing not performed.
+
+
+## v0.1.3 — symbolic resource IDs
+All dialog and emitted control IDs use original Delphi names in res/resource.h. Numeric values, layout and behavior are unchanged. Control names are scoped by original form (including nested pages of Form1). Windows compilation not verified.
