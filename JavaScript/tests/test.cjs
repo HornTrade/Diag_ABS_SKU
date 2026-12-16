@@ -89,3 +89,13 @@ vm.runInContext(`
     if (EventRegistry.dispatch("Form2", "TestClick", 1, 2) || nCalls !== 1) throw Error("scope");
 ` , ctx);
 console.log('0.1.11 tests passed');
+
+vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'Ini.js'), 'utf8'), ctx);
+vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'UnitPath.js'), 'utf8'), ctx);
+vm.runInContext(`
+    const objPathTest = new TFormPath(parseIni(''), 'default');
+    if (objPathTest.FormShow() !== 'default') throw Error('default path');
+    objPathTest.btnOkClick('reports');
+    if (objPathTest.FormShow() !== 'reports') throw Error('saved path');
+`, ctx);
+console.log('0.1.12 path tests passed');

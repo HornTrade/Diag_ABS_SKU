@@ -301,9 +301,57 @@ const UI = (() => {
 
         $("forms").value = "Form1";
 
-        function show() {
-            mountForm($("view"), render(forms[$("forms").value], true));
+        let objIni = parseIni("");
+        let objPath = new TFormPath(objIni);
+        let elCurrent = null;
+        let strCurrent = "";
+        const setCreated = new Set();
+
+        function lifecycle(strEvent) {
+            if (elCurrent) {
+                const strHandler = forms[strCurrent].props[strEvent];
+                if (strHandler) EventRegistry.dispatch(strCurrent, strHandler, elCurrent);
+            }
         }
+
+        function show() {
+            lifecycle("OnClose");
+            strCurrent = $("forms").value;
+            elCurrent = render(forms[strCurrent], true);
+            mountForm($("view"), elCurrent);
+            if (!setCreated.has(strCurrent)) {
+                setCreated.add(strCurrent);
+                lifecycle("OnCreate");
+            }
+            lifecycle("OnShow");
+        }
+
+        function pathInput(Sender) {
+            return Sender.closest(".form").querySelector('[data-component="cbPath"]');
+        }
+
+        EventRegistry.register("FormPath", "FormShow", Sender => {
+            pathInput(Sender).value = objPath.FormShow();
+        });
+        EventRegistry.register("FormPath", "btnOkClick", Sender => {
+            objPath.btnOkClick(pathInput(Sender).value);
+            $("forms").value = "Form1";
+            show();
+            status("Путь сохранён в памяти сеанса");
+        });
+        EventRegistry.register("FormPath", "btnCloseClick", () => {
+            $("forms").value = "Form1";
+            show();
+        });
+        EventRegistry.register("FormPath", "btnViewClick", async Sender => {
+            const elInput = pathInput(Sender);
+            try {
+                const strPath = await objPath.btnViewClick(elInput.value);
+                if (elInput.isConnected) elInput.value = strPath;
+            } catch (objError) {
+                status("Выбор папки недоступен: " + objError.message);
+            }
+        });
 
         $("forms").onchange = show;
 
@@ -348,6 +396,9 @@ const UI = (() => {
                     let result;
                     if (id === "ini") {
                         const ini = decodeIni(b);
+                        objIni = ini;
+                        objPath = new TFormPath(objIni);
+                        if (strCurrent === "FormPath") lifecycle("OnShow");
                         result = [...ini.sections.keys()].join("\n");
                     }
                     else if (id === "dump") {

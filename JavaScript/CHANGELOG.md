@@ -67,3 +67,9 @@
 - Added form-scoped event registry and UI dispatch for click/change.
 - Ported CAN_SAE; added independent wheel-state factory (Model not implemented).
 - OnShow, UnitPath and ChoiceDir changes deferred. No ECU changes.
+
+## 0.1.12
+- UnitPath: session-local INI path settings, directory picker integration and cancel/confirm.
+- UI: root-form OnCreate (once per session), OnShow and OnClose on form switching.
+- Browser directory picker returns a name, not an absolute OS path. No automatic INI disk write.
+- Overlay lifecycle, full ChoiceDir port and Model remain pending.
