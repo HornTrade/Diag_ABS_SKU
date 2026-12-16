@@ -62,3 +62,8 @@
 - Road file import/export for all four record sizes.
 - No ECU communication changes.
 - Model and additional TForm1 methods deferred.
+
+## 0.1.11
+- Added form-scoped event registry and UI dispatch for click/change.
+- Ported CAN_SAE; added independent wheel-state factory (Model not implemented).
+- OnShow, UnitPath and ChoiceDir changes deferred. No ECU changes.

@@ -69,3 +69,23 @@ vm.runInContext(`
 `, ctx);
 assert.throws(() => vm.runInContext("new TDumpEditor([1]).GdumpSetEditText(null, 1, 1, '256')", ctx), /Byte/);
 console.log('0.1.9 tests passed');
+
+for (const strFile of ['EventRegistry.js']) {
+    vm.runInContext(fs.readFileSync(path.join(__dirname, '..', strFile), 'utf8'), ctx);
+}
+vm.runInContext(`
+    for (const [B, strExpected] of [[-1,"0"],[0,"0"],[102,"Err"],[130,"Not"],[255,"255"]]) {
+        if (CAN_SAE(B) !== strExpected) throw Error("CAN_SAE");
+    }
+    const objA = createModelState(), objB = createModelState();
+    objA.Ph[0] = 3;
+    if (objB.Ph[0] !== 0 || objA.Ph.length !== 4) throw Error("Model state");
+    let nCalls = 0;
+    EventRegistry.register("Form1", "TestClick", (Sender, objEvent) => {
+        if (Sender !== 1 || objEvent !== 2) throw Error("arguments");
+        nCalls++;
+    });
+    if (!EventRegistry.dispatch("Form1", "TestClick", 1, 2)) throw Error("dispatch");
+    if (EventRegistry.dispatch("Form2", "TestClick", 1, 2) || nCalls !== 1) throw Error("scope");
+` , ctx);
+console.log('0.1.11 tests passed');

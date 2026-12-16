@@ -38,3 +38,14 @@ function addP(P, Kp, PIn) {
 function subP(P, Ks) {
     return P / Math.exp(Ks * dt / cikl);
 }
+
+// Независимое состояние колёс для будущего переноса Model.
+// Нулевые значения не являются параметрами реального автомобиля.
+function createModelState() {
+    const objState = { i: 0, QueryStop: false, Poly_Abort_F: false };
+    for (const strName of ["Sh", "Wkh", "Gh", "Mti", "Mdi", "Mj",
+        "Mpo", "FS", "Ph", "dWidt", "Wki", "klap"]) {
+        objState[strName] = new Float64Array(4);
+    }
+    return objState;
+}

@@ -7,3 +7,5 @@
 - Outputs/state: W1..W4, pressure, qt, mas_gt, QueryStop, Poly_Abort_F.
 - Limit at i=6000. Preserve stopping behavior and numeric precision.
 - Next: extract explicit state and inputs, then compare reference traces from Delphi. Model is not implemented in this release.
+
+createModelState() allocates independent wheel arrays and stop flags only; it does not initialize vehicle parameters or execute Model.

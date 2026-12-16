@@ -120,7 +120,7 @@ const UI = (() => {
             bar.append(title, zoom, close);
             const body = document.createElement("div");
             body.className = "overlay-body";
-            mountForm(body, render({ ...n, props: { ...n.props, ClientWidth: String(width), ClientHeight: String(height) } }, true));
+            mountForm(body, render({ ...n, props: { ...n.props, ClientWidth: String(width), ClientHeight: String(height) } }, true, document, "Form1"));
             const message = document.createElement("p");
             message.className = "overlay-status";
             message.setAttribute("role", "status");
@@ -134,14 +134,15 @@ const UI = (() => {
         updateScale(dialog.querySelector(".overlay-body"));
     }
 
-    function render(n, root = false, doc = document) {
+    function render(n, root = false, doc = document, strForm = root ? n.name : "Form1") {
         const p = n.props, t = n.type;
         let e;
         const make = tag => doc.createElement(tag);
         if (/^(TButton|TBitBtn|TSpeedButton|TToolButton)$/.test(t)) {
             e = make("button");
             e.textContent = text(p.Caption) || n.name;
-            e.onclick = () => {
+            e.onclick = objEvent => {
+                if (EventRegistry.dispatch(strForm, p.OnClick, e, objEvent)) return;
                 const msg = `${n.name}: ${p.OnClick || "нет обработчика"} — не перенесён`;
                 status(msg);
                 const local = e.closest("dialog")?.querySelector(".overlay-status");
@@ -212,6 +213,16 @@ const UI = (() => {
             }
         }
         e.dataset.component = n.name;
+        if (p.OnChange) {
+            e.addEventListener("change", objEvent => {
+                EventRegistry.dispatch(strForm, p.OnChange, e, objEvent);
+            });
+        }
+        if (p.OnClick && e.tagName !== "BUTTON") {
+            e.addEventListener("click", objEvent => {
+                EventRegistry.dispatch(strForm, p.OnClick, e, objEvent);
+            });
+        }
         if (p["Font.Height"]) {
             const size = Math.abs(Number(p["Font.Height"]));
             if (size > 0)
@@ -250,7 +261,7 @@ const UI = (() => {
                 e.append(tabs);
             }
             else {
-                const children = n.children.map(c => render(c, false, doc));
+                const children = n.children.map(c => render(c, false, doc, strForm));
                 const visible = n.children.map((c, i) => c.props.TabVisible !== "False" && c.props.Visible !== "False" ? i : -1).filter(i => i >= 0);
                 let active = visible.find(i => n.children[i].name === p.ActivePage) ?? visible[0];
                 children.forEach((c, i) => {
@@ -271,7 +282,7 @@ const UI = (() => {
         }
         else
             for (const c of n.children)
-                e.append(render(c, false, doc));
+                e.append(render(c, false, doc, strForm));
         return e;
     }
 
