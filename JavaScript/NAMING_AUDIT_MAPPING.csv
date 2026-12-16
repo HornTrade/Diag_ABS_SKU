@@ -1,0 +1,5 @@
+﻿Form;DelphiName;DocumentedName;ActualName
+Form7;GroupBox1;grpDatchiki;grpSensors
+Form7;GroupBox8;grpModulyatory;grpModulators
+FormPCB;GroupBox15;grpSkorost;grpSpeed
+ChoicePort;GroupBox1;grpSkorost;grpSpeed

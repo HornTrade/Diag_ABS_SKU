@@ -12488,7 +12488,7 @@ const forms = {
                 },
                 "children": [
                     {
-                        "name": "rdo38400",
+                        "name": "rdoBaud38400",
                         "type": "TRadioButton",
                         "props": {
                             "Left": "16",
@@ -12502,7 +12502,7 @@ const forms = {
                         "legacyName": "RB_S1"
                     },
                     {
-                        "name": "rdo57600",
+                        "name": "rdoBaud57600",
                         "type": "TRadioButton",
                         "props": {
                             "Left": "16",
@@ -12516,7 +12516,7 @@ const forms = {
                         "legacyName": "RB_S2"
                     },
                     {
-                        "name": "rdo100000",
+                        "name": "rdoBaud100000",
                         "type": "TRadioButton",
                         "props": {
                             "Left": "16",
@@ -12530,7 +12530,7 @@ const forms = {
                         "legacyName": "RB_S3"
                     },
                     {
-                        "name": "rdo115200",
+                        "name": "rdoBaud115200",
                         "type": "TRadioButton",
                         "props": {
                             "Left": "16",
@@ -12591,7 +12591,7 @@ const forms = {
                         "legacyName": "RB_A2"
                     },
                     {
-                        "name": "rdoUSBStend",
+                        "name": "rdoUSBTestBench",
                         "type": "TRadioButton",
                         "props": {
                             "Left": "16",
@@ -15211,7 +15211,7 @@ const forms = {
                                                 "legacyName": "SB27"
                                             },
                                             {
-                                                "name": "lblCANPritsepa",
+                                                "name": "lblTrailerCAN",
                                                 "type": "TLabel",
                                                 "props": {
                                                     "Left": "336",
@@ -16354,7 +16354,7 @@ const forms = {
                                 },
                                 "children": [
                                     {
-                                        "name": "lblVremyaTesta",
+                                        "name": "lblTestDuration",
                                         "type": "TLabel",
                                         "props": {
                                             "Left": "104",
@@ -16394,7 +16394,7 @@ const forms = {
                                         "legacyName": "Label98"
                                     },
                                     {
-                                        "name": "lblMetkiVremeni",
+                                        "name": "lblTimeMarkers",
                                         "type": "TLabel",
                                         "props": {
                                             "Left": "16",
@@ -16422,7 +16422,7 @@ const forms = {
                                         "legacyName": "Button6"
                                     },
                                     {
-                                        "name": "edtMetkiVremeni",
+                                        "name": "edtTimeMarkers",
                                         "type": "TEdit",
                                         "props": {
                                             "Left": "112",
@@ -16439,7 +16439,7 @@ const forms = {
                                 "legacyName": "GroupBox12"
                             },
                             {
-                                "name": "grpRoadOsc",
+                                "name": "grpRoadTrace",
                                 "type": "TGroupBox",
                                 "props": {
                                     "Left": "0",
@@ -16464,7 +16464,7 @@ const forms = {
                                         "legacyName": "Label99"
                                     },
                                     {
-                                        "name": "lblRoadOsc100",
+                                        "name": "lblRoadCursorTime",
                                         "type": "TLabel",
                                         "props": {
                                             "Left": "184",
@@ -16505,7 +16505,7 @@ const forms = {
                                         "legacyName": "Label126"
                                     },
                                     {
-                                        "name": "scrRoadOsc1",
+                                        "name": "scrRoadTracePosition",
                                         "type": "TScrollBar",
                                         "props": {
                                             "Left": "8",
@@ -16520,7 +16520,7 @@ const forms = {
                                         "legacyName": "ScrollBar1"
                                     },
                                     {
-                                        "name": "chkRoadOsc13",
+                                        "name": "chkRoadChannel1",
                                         "type": "TCheckBox",
                                         "props": {
                                             "Left": "8",
@@ -16535,7 +16535,7 @@ const forms = {
                                         "legacyName": "CheckBox13"
                                     },
                                     {
-                                        "name": "chkRoadOsc14",
+                                        "name": "chkRoadChannel2",
                                         "type": "TCheckBox",
                                         "props": {
                                             "Left": "8",
@@ -16550,7 +16550,7 @@ const forms = {
                                         "legacyName": "CheckBox14"
                                     },
                                     {
-                                        "name": "chkRoadOsc15",
+                                        "name": "chkRoadChannel3",
                                         "type": "TCheckBox",
                                         "props": {
                                             "Left": "8",
@@ -16565,7 +16565,7 @@ const forms = {
                                         "legacyName": "CheckBox15"
                                     },
                                     {
-                                        "name": "chkRoadOsc16",
+                                        "name": "chkRoadChannel6",
                                         "type": "TCheckBox",
                                         "props": {
                                             "Left": "48",
@@ -16580,7 +16580,7 @@ const forms = {
                                         "legacyName": "CheckBox16"
                                     },
                                     {
-                                        "name": "chkRoadOsc17",
+                                        "name": "chkRoadChannel5",
                                         "type": "TCheckBox",
                                         "props": {
                                             "Left": "48",
@@ -16595,7 +16595,7 @@ const forms = {
                                         "legacyName": "CheckBox17"
                                     },
                                     {
-                                        "name": "chkRoadOsc18",
+                                        "name": "chkRoadChannel4",
                                         "type": "TCheckBox",
                                         "props": {
                                             "Left": "48",
@@ -16610,7 +16610,7 @@ const forms = {
                                         "legacyName": "CheckBox18"
                                     },
                                     {
-                                        "name": "chkRoadOsc19",
+                                        "name": "chkRoadChannel9",
                                         "type": "TCheckBox",
                                         "props": {
                                             "Left": "88",
@@ -16625,7 +16625,7 @@ const forms = {
                                         "legacyName": "CheckBox19"
                                     },
                                     {
-                                        "name": "chkRoadOsc20",
+                                        "name": "chkRoadChannel8",
                                         "type": "TCheckBox",
                                         "props": {
                                             "Left": "88",
@@ -16640,7 +16640,7 @@ const forms = {
                                         "legacyName": "CheckBox20"
                                     },
                                     {
-                                        "name": "chkRoadOsc21",
+                                        "name": "chkRoadChannel7",
                                         "type": "TCheckBox",
                                         "props": {
                                             "Left": "88",
@@ -16655,7 +16655,7 @@ const forms = {
                                         "legacyName": "CheckBox21"
                                     },
                                     {
-                                        "name": "chkRoadOsc22",
+                                        "name": "chkRoadChannel12",
                                         "type": "TCheckBox",
                                         "props": {
                                             "Left": "128",
@@ -16670,7 +16670,7 @@ const forms = {
                                         "legacyName": "CheckBox22"
                                     },
                                     {
-                                        "name": "chkRoadOsc23",
+                                        "name": "chkRoadChannel11",
                                         "type": "TCheckBox",
                                         "props": {
                                             "Left": "128",
@@ -16685,7 +16685,7 @@ const forms = {
                                         "legacyName": "CheckBox23"
                                     },
                                     {
-                                        "name": "chkRoadOsc24",
+                                        "name": "chkRoadChannel10",
                                         "type": "TCheckBox",
                                         "props": {
                                             "Left": "128",
@@ -16700,7 +16700,7 @@ const forms = {
                                         "legacyName": "CheckBox24"
                                     },
                                     {
-                                        "name": "chkRoadOsc90",
+                                        "name": "chkRoadChannel13",
                                         "type": "TCheckBox",
                                         "props": {
                                             "Left": "8",
@@ -16715,7 +16715,7 @@ const forms = {
                                         "legacyName": "CheckBox90"
                                     },
                                     {
-                                        "name": "chkRoadOsc91",
+                                        "name": "chkRoadChannel14",
                                         "type": "TCheckBox",
                                         "props": {
                                             "Left": "48",
@@ -16730,7 +16730,7 @@ const forms = {
                                         "legacyName": "CheckBox91"
                                     },
                                     {
-                                        "name": "chkRoadOsc92",
+                                        "name": "chkRoadChannel15",
                                         "type": "TCheckBox",
                                         "props": {
                                             "Left": "88",
@@ -16745,7 +16745,7 @@ const forms = {
                                         "legacyName": "CheckBox92"
                                     },
                                     {
-                                        "name": "chkRoadOsc93",
+                                        "name": "chkRoadChannel16",
                                         "type": "TCheckBox",
                                         "props": {
                                             "Left": "128",
@@ -16760,7 +16760,7 @@ const forms = {
                                         "legacyName": "CheckBox93"
                                     },
                                     {
-                                        "name": "chkRoadOsc96",
+                                        "name": "chkRoadChannel17",
                                         "type": "TCheckBox",
                                         "props": {
                                             "Left": "8",
@@ -16775,7 +16775,7 @@ const forms = {
                                         "legacyName": "CheckBox96"
                                     },
                                     {
-                                        "name": "chkRoadOsc97",
+                                        "name": "chkRoadChannel18",
                                         "type": "TCheckBox",
                                         "props": {
                                             "Left": "48",
@@ -16790,7 +16790,7 @@ const forms = {
                                         "legacyName": "CheckBox97"
                                     },
                                     {
-                                        "name": "chkRoadOsc98",
+                                        "name": "chkRoadChannel19",
                                         "type": "TCheckBox",
                                         "props": {
                                             "Left": "88",
@@ -16805,7 +16805,7 @@ const forms = {
                                         "legacyName": "CheckBox98"
                                     },
                                     {
-                                        "name": "chkRoadOsc99",
+                                        "name": "chkRoadChannel20",
                                         "type": "TCheckBox",
                                         "props": {
                                             "Left": "128",
@@ -16820,7 +16820,7 @@ const forms = {
                                         "legacyName": "CheckBox99"
                                     },
                                     {
-                                        "name": "chkRoadOsc347",
+                                        "name": "chkRoadChannel21",
                                         "type": "TCheckBox",
                                         "props": {
                                             "Left": "8",
@@ -16835,7 +16835,7 @@ const forms = {
                                         "legacyName": "CheckBox347"
                                     },
                                     {
-                                        "name": "chkRoadOsc348",
+                                        "name": "chkRoadChannel22",
                                         "type": "TCheckBox",
                                         "props": {
                                             "Left": "48",
@@ -16850,7 +16850,7 @@ const forms = {
                                         "legacyName": "CheckBox348"
                                     },
                                     {
-                                        "name": "chkRoadOsc349",
+                                        "name": "chkRoadChannel23",
                                         "type": "TCheckBox",
                                         "props": {
                                             "Left": "88",
@@ -16865,7 +16865,7 @@ const forms = {
                                         "legacyName": "CheckBox349"
                                     },
                                     {
-                                        "name": "chkRoadOsc350",
+                                        "name": "chkRoadChannel24",
                                         "type": "TCheckBox",
                                         "props": {
                                             "Left": "128",
@@ -17012,7 +17012,7 @@ const forms = {
                                         "legacyName": "Label84"
                                     },
                                     {
-                                        "name": "lblTempRoad",
+                                        "name": "lblRoadFileName",
                                         "type": "TLabel",
                                         "props": {
                                             "Left": "48",
@@ -17025,7 +17025,7 @@ const forms = {
                                         "legacyName": "Label85"
                                     },
                                     {
-                                        "name": "lblTipFayla",
+                                        "name": "lblRoadFileType",
                                         "type": "TLabel",
                                         "props": {
                                             "Left": "238",
@@ -20154,7 +20154,7 @@ const forms = {
                                                 },
                                                 "children": [
                                                     {
-                                                        "name": "lblAdresSA",
+                                                        "name": "lblEBC1SourceAddress",
                                                         "type": "TLabel",
                                                         "props": {
                                                             "Left": "6",
@@ -20349,7 +20349,7 @@ const forms = {
                                                         "legacyName": "Label511"
                                                     },
                                                     {
-                                                        "name": "edtAdresSA",
+                                                        "name": "edtEBC1SourceAddress",
                                                         "type": "TEdit",
                                                         "props": {
                                                             "Left": "58",
@@ -20363,7 +20363,7 @@ const forms = {
                                                         "legacyName": "Edit249"
                                                     },
                                                     {
-                                                        "name": "edtCANEBC1250",
+                                                        "name": "edtEBC1Byte3",
                                                         "type": "TEdit",
                                                         "props": {
                                                             "Left": "58",
@@ -20377,7 +20377,7 @@ const forms = {
                                                         "legacyName": "Edit250"
                                                     },
                                                     {
-                                                        "name": "edtCANEBC1251",
+                                                        "name": "edtEBC1Byte6",
                                                         "type": "TEdit",
                                                         "props": {
                                                             "Left": "58",
@@ -20391,7 +20391,7 @@ const forms = {
                                                         "legacyName": "Edit251"
                                                     },
                                                     {
-                                                        "name": "edtCANEBC1252",
+                                                        "name": "edtEBC1Byte7",
                                                         "type": "TEdit",
                                                         "props": {
                                                             "Left": "58",
@@ -20446,7 +20446,7 @@ const forms = {
                                                         "legacyName": "Label606"
                                                     },
                                                     {
-                                                        "name": "lblAdresSA2",
+                                                        "name": "lblDC1SourceAddress",
                                                         "type": "TLabel",
                                                         "props": {
                                                             "Left": "14",
@@ -20472,7 +20472,7 @@ const forms = {
                                                         "legacyName": "Edit287"
                                                     },
                                                     {
-                                                        "name": "edtAdresSA2",
+                                                        "name": "edtDC1SourceAddress",
                                                         "type": "TEdit",
                                                         "props": {
                                                             "Left": "74",
@@ -21077,7 +21077,7 @@ const forms = {
                                                         "legacyName": "grp6"
                                                     },
                                                     {
-                                                        "name": "grpUpGradeCANUSBAdaptera",
+                                                        "name": "grpCANUSBAdapterUpgrade",
                                                         "type": "TGroupBox",
                                                         "props": {
                                                             "Left": "8",
@@ -22138,7 +22138,7 @@ const forms = {
                                                                 "legacyName": "Label454"
                                                             },
                                                             {
-                                                                "name": "edtCANEEC1149",
+                                                                "name": "edtEEC1ActualTorquePercent",
                                                                 "type": "TEdit",
                                                                 "props": {
                                                                     "Left": "54",
@@ -22152,7 +22152,7 @@ const forms = {
                                                                 "legacyName": "Edit149"
                                                             },
                                                             {
-                                                                "name": "edtCANEEC1150",
+                                                                "name": "edtEEC1DriverDemandTorquePercent",
                                                                 "type": "TEdit",
                                                                 "props": {
                                                                     "Left": "54",
@@ -24583,7 +24583,7 @@ const forms = {
                                                 "legacyName": "GroupBox109"
                                             },
                                             {
-                                                "name": "grpKonfiguratsiyaDvigatelyaCANEC1",
+                                                "name": "grpCANEC1EngineConfiguration",
                                                 "type": "TGroupBox",
                                                 "props": {
                                                     "Left": "296",
@@ -25448,7 +25448,7 @@ const forms = {
                                         "legacyName": "Edit12"
                                     },
                                     {
-                                        "name": "chkOstsillograf1",
+                                        "name": "chkScopeChannel1",
                                         "type": "TCheckBox",
                                         "props": {
                                             "Left": "8",
@@ -25469,7 +25469,7 @@ const forms = {
                                         "legacyName": "CheckBox1"
                                     },
                                     {
-                                        "name": "chkOstsillograf2",
+                                        "name": "chkScopeChannel2",
                                         "type": "TCheckBox",
                                         "props": {
                                             "Left": "8",
@@ -25490,7 +25490,7 @@ const forms = {
                                         "legacyName": "CheckBox2"
                                     },
                                     {
-                                        "name": "chkOstsillograf3",
+                                        "name": "chkScopeChannel3",
                                         "type": "TCheckBox",
                                         "props": {
                                             "Left": "8",
@@ -25511,7 +25511,7 @@ const forms = {
                                         "legacyName": "CheckBox3"
                                     },
                                     {
-                                        "name": "chkOstsillograf4",
+                                        "name": "chkScopeChannel4",
                                         "type": "TCheckBox",
                                         "props": {
                                             "Left": "120",
@@ -25532,7 +25532,7 @@ const forms = {
                                         "legacyName": "CheckBox4"
                                     },
                                     {
-                                        "name": "chkOstsillograf5",
+                                        "name": "chkScopeChannel5",
                                         "type": "TCheckBox",
                                         "props": {
                                             "Left": "120",
@@ -25553,7 +25553,7 @@ const forms = {
                                         "legacyName": "CheckBox5"
                                     },
                                     {
-                                        "name": "chkOstsillograf6",
+                                        "name": "chkScopeChannel6",
                                         "type": "TCheckBox",
                                         "props": {
                                             "Left": "120",
@@ -25574,7 +25574,7 @@ const forms = {
                                         "legacyName": "CheckBox6"
                                     },
                                     {
-                                        "name": "chkOstsillograf7",
+                                        "name": "chkScopeChannel7",
                                         "type": "TCheckBox",
                                         "props": {
                                             "Left": "232",
@@ -25595,7 +25595,7 @@ const forms = {
                                         "legacyName": "CheckBox7"
                                     },
                                     {
-                                        "name": "chkOstsillograf8",
+                                        "name": "chkScopeChannel8",
                                         "type": "TCheckBox",
                                         "props": {
                                             "Left": "232",
@@ -25616,7 +25616,7 @@ const forms = {
                                         "legacyName": "CheckBox8"
                                     },
                                     {
-                                        "name": "chkOstsillograf9",
+                                        "name": "chkScopeChannel9",
                                         "type": "TCheckBox",
                                         "props": {
                                             "Left": "232",
@@ -25637,7 +25637,7 @@ const forms = {
                                         "legacyName": "CheckBox9"
                                     },
                                     {
-                                        "name": "chkOstsillograf10",
+                                        "name": "chkScopeChannel10",
                                         "type": "TCheckBox",
                                         "props": {
                                             "Left": "344",
@@ -25658,7 +25658,7 @@ const forms = {
                                         "legacyName": "CheckBox10"
                                     },
                                     {
-                                        "name": "chkOstsillograf11",
+                                        "name": "chkScopeChannel11",
                                         "type": "TCheckBox",
                                         "props": {
                                             "Left": "344",
@@ -25679,7 +25679,7 @@ const forms = {
                                         "legacyName": "CheckBox11"
                                     },
                                     {
-                                        "name": "chkOstsillograf12",
+                                        "name": "chkScopeChannel12",
                                         "type": "TCheckBox",
                                         "props": {
                                             "Left": "344",
@@ -25715,7 +25715,7 @@ const forms = {
                                         "legacyName": "Button10"
                                     },
                                     {
-                                        "name": "chkOstsillograf86",
+                                        "name": "chkScopeChannel13",
                                         "type": "TCheckBox",
                                         "props": {
                                             "Left": "6",
@@ -25752,7 +25752,7 @@ const forms = {
                                         "legacyName": "Edit14"
                                     },
                                     {
-                                        "name": "chkOstsillograf87",
+                                        "name": "chkScopeChannel14",
                                         "type": "TCheckBox",
                                         "props": {
                                             "Left": "118",
@@ -25789,7 +25789,7 @@ const forms = {
                                         "legacyName": "Edit15"
                                     },
                                     {
-                                        "name": "chkOstsillograf88",
+                                        "name": "chkScopeChannel15",
                                         "type": "TCheckBox",
                                         "props": {
                                             "Left": "230",
@@ -25826,7 +25826,7 @@ const forms = {
                                         "legacyName": "Edit16"
                                     },
                                     {
-                                        "name": "chkOstsillograf89",
+                                        "name": "chkScopeChannel16",
                                         "type": "TCheckBox",
                                         "props": {
                                             "Left": "344",
@@ -25863,7 +25863,7 @@ const forms = {
                                         "legacyName": "Edit17"
                                     },
                                     {
-                                        "name": "chkOstsillograf100",
+                                        "name": "chkScopeChannel17",
                                         "type": "TCheckBox",
                                         "props": {
                                             "Left": "6",
@@ -25900,7 +25900,7 @@ const forms = {
                                         "legacyName": "Edit88"
                                     },
                                     {
-                                        "name": "chkOstsillograf101",
+                                        "name": "chkScopeChannel18",
                                         "type": "TCheckBox",
                                         "props": {
                                             "Left": "118",
@@ -25937,7 +25937,7 @@ const forms = {
                                         "legacyName": "Edit89"
                                     },
                                     {
-                                        "name": "chkOstsillograf102",
+                                        "name": "chkScopeChannel19",
                                         "type": "TCheckBox",
                                         "props": {
                                             "Left": "230",
@@ -25974,7 +25974,7 @@ const forms = {
                                         "legacyName": "Edit90"
                                     },
                                     {
-                                        "name": "chkOstsillograf103",
+                                        "name": "chkScopeChannel20",
                                         "type": "TCheckBox",
                                         "props": {
                                             "Left": "344",
@@ -26025,7 +26025,7 @@ const forms = {
                                         "legacyName": "Edit427"
                                     },
                                     {
-                                        "name": "grpCelektorStsenariev",
+                                        "name": "grpScenarioSelector",
                                         "type": "TGroupBox",
                                         "props": {
                                             "Left": "448",
@@ -26074,7 +26074,7 @@ const forms = {
                                         "legacyName": "GroupBox1111"
                                     },
                                     {
-                                        "name": "chkOstsillograf341",
+                                        "name": "chkScopeChannel21",
                                         "type": "TCheckBox",
                                         "props": {
                                             "Left": "6",
@@ -26111,7 +26111,7 @@ const forms = {
                                         "legacyName": "Edit452"
                                     },
                                     {
-                                        "name": "chkOstsillograf342",
+                                        "name": "chkScopeChannel22",
                                         "type": "TCheckBox",
                                         "props": {
                                             "Left": "118",
@@ -26148,7 +26148,7 @@ const forms = {
                                         "legacyName": "Edit453"
                                     },
                                     {
-                                        "name": "chkOstsillograf343",
+                                        "name": "chkScopeChannel23",
                                         "type": "TCheckBox",
                                         "props": {
                                             "Left": "230",
@@ -26185,7 +26185,7 @@ const forms = {
                                         "legacyName": "Edit457"
                                     },
                                     {
-                                        "name": "chkOstsillograf346",
+                                        "name": "chkScopeChannel24",
                                         "type": "TCheckBox",
                                         "props": {
                                             "Left": "344",
@@ -26222,7 +26222,7 @@ const forms = {
                                         "legacyName": "Edit458"
                                     },
                                     {
-                                        "name": "grpCelektorRoad",
+                                        "name": "grpRoadScenarioSelector",
                                         "type": "TGroupBox",
                                         "props": {
                                             "Left": "560",
@@ -26323,7 +26323,7 @@ const forms = {
                                 },
                                 "children": [
                                     {
-                                        "name": "btnUpdateOSCAdr",
+                                        "name": "btnUpdateScopeAddresses",
                                         "type": "TButton",
                                         "props": {
                                             "Left": "280",
@@ -26356,7 +26356,7 @@ const forms = {
                                         },
                                         "children": [
                                             {
-                                                "name": "grpPeremennaya",
+                                                "name": "grpMotorolaVariable",
                                                 "type": "TGroupBox",
                                                 "props": {
                                                     "Left": "8",
@@ -26517,7 +26517,7 @@ const forms = {
                                                 "legacyName": "Label90"
                                             },
                                             {
-                                                "name": "grpPeremennaya2",
+                                                "name": "grpAtmelVariable",
                                                 "type": "TGroupBox",
                                                 "props": {
                                                     "Left": "136",
@@ -26662,7 +26662,7 @@ const forms = {
                                                 },
                                                 "children": [
                                                     {
-                                                        "name": "lblRazmerEEPROMOblasti",
+                                                        "name": "lblEEPROMRegionSize",
                                                         "type": "TLabel",
                                                         "props": {
                                                             "Left": "8",
@@ -27321,7 +27321,7 @@ const forms = {
                                                         "legacyName": "Label188"
                                                     },
                                                     {
-                                                        "name": "lblPrefferedAdress",
+                                                        "name": "lblPreferredSourceAddress",
                                                         "type": "TLabel",
                                                         "props": {
                                                             "Left": "10",
@@ -27381,7 +27381,7 @@ const forms = {
                                                         "legacyName": "Edit29"
                                                     },
                                                     {
-                                                        "name": "edtPrefferedAdress",
+                                                        "name": "edtPreferredSourceAddress",
                                                         "type": "TEdit",
                                                         "props": {
                                                             "Left": "104",
@@ -27410,7 +27410,7 @@ const forms = {
                                                         "legacyName": "CheckBox42"
                                                     },
                                                     {
-                                                        "name": "chkTakhografCCAN",
+                                                        "name": "chkCANTachograph",
                                                         "type": "TCheckBox",
                                                         "props": {
                                                             "Left": "10",
@@ -27425,7 +27425,7 @@ const forms = {
                                                         "legacyName": "CheckBox49"
                                                     },
                                                     {
-                                                        "name": "chkAdresCANVDCWabco",
+                                                        "name": "chkWabcoVDCCANAddress",
                                                         "type": "TCheckBox",
                                                         "props": {
                                                             "Left": "10",
@@ -27442,7 +27442,7 @@ const forms = {
                                                         "legacyName": "CheckBox94"
                                                     },
                                                     {
-                                                        "name": "chkCANDM1Postoyanno",
+                                                        "name": "chkContinuousCANDM1",
                                                         "type": "TCheckBox",
                                                         "props": {
                                                             "Left": "10",
@@ -35916,7 +35916,7 @@ const forms = {
                                                                 },
                                                                 "children": [
                                                                     {
-                                                                        "name": "lblCANAdres",
+                                                                        "name": "lblDashboardSourceAddress",
                                                                         "type": "TLabel",
                                                                         "props": {
                                                                             "Left": "23",
@@ -35929,7 +35929,7 @@ const forms = {
                                                                         "legacyName": "Label246"
                                                                     },
                                                                     {
-                                                                        "name": "edtCANAdres",
+                                                                        "name": "edtDashboardSourceAddress",
                                                                         "type": "TEdit",
                                                                         "props": {
                                                                             "Left": "88",
@@ -39085,7 +39085,7 @@ const forms = {
                                                                 "legacyName": "GroupBox147"
                                                             },
                                                             {
-                                                                "name": "grpDiagnostikaCAN",
+                                                                "name": "grpCANDiagnostics",
                                                                 "type": "TGroupBox",
                                                                 "props": {
                                                                     "Left": "216",
@@ -39482,7 +39482,7 @@ const forms = {
                                                                 "legacyName": "GroupBox1104"
                                                             },
                                                             {
-                                                                "name": "grpSmenaAdresaCAN",
+                                                                "name": "grpCANAddressChange",
                                                                 "type": "TGroupBox",
                                                                 "props": {
                                                                     "Left": "4",

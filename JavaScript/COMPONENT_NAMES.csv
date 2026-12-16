@@ -359,7 +359,7 @@ Form4;Edit20;edtSDAdd;SD_Add;nearby label (review)
 Form4;Button12;btnABSSDCalc;ABS_SD_Calc;caption/hint
 Form5;Memo4;memForm54;Form5;context only (review)
 Form5;Memo3;memForm53;Form5;context only (review)
-Form7;GroupBox1;grpDatchiki;Датчики;caption/hint
+Form7;GroupBox1;grpSensors;Датчики;caption/hint
 Form7;Label1;lblAT;AT;caption/hint
 Form7;Label2;lblPT;PT;caption/hint
 Form7;Label3;lblGT;GT;caption/hint
@@ -399,7 +399,7 @@ Form7;Edit18;edtDBR2;DBR;nearby label (review)
 Form7;Edit19;edtDIF2;DIF;nearby label (review)
 Form7;Edit20;edtGndD2;GndD;nearby label (review)
 Form7;Edit21;edtPK2;PK;nearby label (review)
-Form7;GroupBox8;grpModulyatory;Модуляторы;caption/hint
+Form7;GroupBox8;grpModulators;Модуляторы;caption/hint
 Form7;Label32;lblAV;AV;caption/hint
 Form7;Label33;lblEV;EV;caption/hint
 Form7;Label34;lblModulyatory34;Модуляторы;context only (review)
@@ -552,7 +552,7 @@ FormPCB;Label83;lblSSRL;SS RL;caption/hint
 FormPCB;Label84;lblSSRR;SS RR;caption/hint
 FormPCB;Label90;lblSS3L;SS 3L;caption/hint
 FormPCB;Label91;lblSS3R;SS 3R;caption/hint
-FormPCB;GroupBox15;grpSkorost;Скорость;caption/hint
+FormPCB;GroupBox15;grpSpeed;Скорость;caption/hint
 FormPCB;Label78;lbl0;0;caption/hint
 FormPCB;Label79;lbl02;0;caption/hint
 FormPCB;Label80;lbl03;0;caption/hint
@@ -727,15 +727,15 @@ ChoicePort;RB2;rdoPortCOM2;Порт COM2;caption/hint
 ChoicePort;RB3;rdoPortCOM3;Порт COM3;caption/hint
 ChoicePort;RB4;rdoPortCOM4;Порт COM4;caption/hint
 ChoicePort;Edit1;edtCOM;COM;nearby label (review)
-ChoicePort;GroupBox1;grpSkorost;Скорость;caption/hint
-ChoicePort;RB_S1;rdo38400;38400;caption/hint
-ChoicePort;RB_S2;rdo57600;57600;caption/hint
-ChoicePort;RB_S3;rdo100000;100000;caption/hint
-ChoicePort;RB_S4;rdo115200;115200;caption/hint
+ChoicePort;GroupBox1;grpSpeed;Скорость;caption/hint
+ChoicePort;RB_S1;rdoBaud38400;38400;caption/hint
+ChoicePort;RB_S2;rdoBaud57600;57600;caption/hint
+ChoicePort;RB_S3;rdoBaud100000;100000;caption/hint
+ChoicePort;RB_S4;rdoBaud115200;115200;caption/hint
 ChoicePort;GroupBox2;grpAdapter;Адаптер;caption/hint
 ChoicePort;RB_A1;rdoCOM;COM;caption/hint
 ChoicePort;RB_A2;rdoUSBCOM;USB/COM;caption/hint
-ChoicePort;RB_A3;rdoUSBStend;USB Stend;caption/hint
+ChoicePort;RB_A3;rdoUSBTestBench;USB Stend;caption/hint
 ChoicePort;RB_A4;rdoWiFiAdapter;WiFiAdapter;caption/hint
 Form1;Label602;lblABS;ABS;caption/hint
 Form1;Label603;lblASR;ASR;caption/hint
@@ -894,7 +894,7 @@ Form1;Label251;lblPressureSensors;Датчики давления;explicit capti
 Form1;SB22;btnKursovayaStabilizatsiya22;Курсовая стабилизация;context only (review)
 Form1;Label252;lblTrailerModulator;Модулятор  прицепа;explicit caption translation
 Form1;SB27;btnKursovayaStabilizatsiya27;Курсовая стабилизация;context only (review)
-Form1;Label247;lblCANPritsepa;CAN  прицепа;caption/hint
+Form1;Label247;lblTrailerCAN;CAN  прицепа;caption
 Form1;GroupBox2;grpFaultLegend;Легенда неисправностей;explicit caption translation
 Form1;Label12;lblAktivnaya;Активная;caption/hint
 Form1;Label13;lblNetInformatsii30;Нет информации;caption/hint
@@ -924,42 +924,42 @@ Form1;GroupBox13;grpRoadTestResults;Road Test Results;caption/hint
 Form1;Button8;btnLoadRoadTestFile;Load Road Test File;caption/hint
 Form1;Button7;btnSaveRoadFileAs;Save Road File as...;caption/hint
 Form1;GroupBox12;grpRoadTest;Road Test;caption/hint
-Form1;Label83;lblVremyaTesta;Время теста;caption/hint
+Form1;Label83;lblTestDuration;Время теста;caption/hint
 Form1;Label81;lbl0;0;caption/hint
 Form1;Label98;lblMsec;msec;caption/hint
-Form1;Label82;lblMetkiVremeni;Метки времени:;caption/hint
+Form1;Label82;lblTimeMarkers;Метки времени:;caption/hint
 Form1;Button6;btnStartTest;Start Test;caption/hint
-Form1;Edit38;edtMetkiVremeni;Метки времени:;nearby label (review)
-Form1;GroupBox16;grpRoadOsc;Road Osc;caption/hint
+Form1;Edit38;edtTimeMarkers;Метки времени:;nearby label (review)
+Form1;GroupBox16;grpRoadTrace;Road Osc;caption/hint
 Form1;Label99;lblRoadOsc99;Road Osc;context only (review)
-Form1;Label100;lblRoadOsc100;Road Osc;context only (review)
+Form1;Label100;lblRoadCursorTime;Road Osc;context only (review)
 Form1;Label70;lblRoadOsc70;Road Osc;context only (review)
 Form1;Label126;lblA;A;caption/hint
-Form1;ScrollBar1;scrRoadOsc1;Road Osc;context only (review)
-Form1;CheckBox13;chkRoadOsc13;Road Osc;context only (review)
-Form1;CheckBox14;chkRoadOsc14;Road Osc;context only (review)
-Form1;CheckBox15;chkRoadOsc15;Road Osc;context only (review)
-Form1;CheckBox16;chkRoadOsc16;Road Osc;context only (review)
-Form1;CheckBox17;chkRoadOsc17;Road Osc;context only (review)
-Form1;CheckBox18;chkRoadOsc18;Road Osc;context only (review)
-Form1;CheckBox19;chkRoadOsc19;Road Osc;context only (review)
-Form1;CheckBox20;chkRoadOsc20;Road Osc;context only (review)
-Form1;CheckBox21;chkRoadOsc21;Road Osc;context only (review)
-Form1;CheckBox22;chkRoadOsc22;Road Osc;context only (review)
-Form1;CheckBox23;chkRoadOsc23;Road Osc;context only (review)
-Form1;CheckBox24;chkRoadOsc24;Road Osc;context only (review)
-Form1;CheckBox90;chkRoadOsc90;Road Osc;context only (review)
-Form1;CheckBox91;chkRoadOsc91;Road Osc;context only (review)
-Form1;CheckBox92;chkRoadOsc92;Road Osc;context only (review)
-Form1;CheckBox93;chkRoadOsc93;Road Osc;context only (review)
-Form1;CheckBox96;chkRoadOsc96;Road Osc;context only (review)
-Form1;CheckBox97;chkRoadOsc97;Road Osc;context only (review)
-Form1;CheckBox98;chkRoadOsc98;Road Osc;context only (review)
-Form1;CheckBox99;chkRoadOsc99;Road Osc;context only (review)
-Form1;CheckBox347;chkRoadOsc347;Road Osc;context only (review)
-Form1;CheckBox348;chkRoadOsc348;Road Osc;context only (review)
-Form1;CheckBox349;chkRoadOsc349;Road Osc;context only (review)
-Form1;CheckBox350;chkRoadOsc350;Road Osc;context only (review)
+Form1;ScrollBar1;scrRoadTracePosition;Road Osc;context only (review)
+Form1;CheckBox13;chkRoadChannel1;Road Osc;context only (review)
+Form1;CheckBox14;chkRoadChannel2;Road Osc;context only (review)
+Form1;CheckBox15;chkRoadChannel3;Road Osc;context only (review)
+Form1;CheckBox16;chkRoadChannel6;Road Osc;context only (review)
+Form1;CheckBox17;chkRoadChannel5;Road Osc;context only (review)
+Form1;CheckBox18;chkRoadChannel4;Road Osc;context only (review)
+Form1;CheckBox19;chkRoadChannel9;Road Osc;context only (review)
+Form1;CheckBox20;chkRoadChannel8;Road Osc;context only (review)
+Form1;CheckBox21;chkRoadChannel7;Road Osc;context only (review)
+Form1;CheckBox22;chkRoadChannel12;Road Osc;context only (review)
+Form1;CheckBox23;chkRoadChannel11;Road Osc;context only (review)
+Form1;CheckBox24;chkRoadChannel10;Road Osc;context only (review)
+Form1;CheckBox90;chkRoadChannel13;Road Osc;context only (review)
+Form1;CheckBox91;chkRoadChannel14;Road Osc;context only (review)
+Form1;CheckBox92;chkRoadChannel15;Road Osc;context only (review)
+Form1;CheckBox93;chkRoadChannel16;Road Osc;context only (review)
+Form1;CheckBox96;chkRoadChannel17;Road Osc;context only (review)
+Form1;CheckBox97;chkRoadChannel18;Road Osc;context only (review)
+Form1;CheckBox98;chkRoadChannel19;Road Osc;context only (review)
+Form1;CheckBox99;chkRoadChannel20;Road Osc;context only (review)
+Form1;CheckBox347;chkRoadChannel21;Road Osc;context only (review)
+Form1;CheckBox348;chkRoadChannel22;Road Osc;context only (review)
+Form1;CheckBox349;chkRoadChannel23;Road Osc;context only (review)
+Form1;CheckBox350;chkRoadChannel24;Road Osc;context only (review)
 Form1;GroupBox64;grpEmulationRoadTest;Emulation Road Test;caption/hint
 Form1;Button9;btnEmulation;Emulation;caption/hint
 Form1;Button31;btnTruckSim;Truck Sim;caption/hint
@@ -968,8 +968,8 @@ Form1;CheckBox132;chkTaxo;Taxo;caption/hint
 Form1;CheckBox227;chkDeccel;Deccel;caption/hint
 Form1;GroupBox58;grpRoadFile;Road File;caption/hint
 Form1;Label84;lblName;Name:;caption/hint
-Form1;Label85;lblTempRoad;Temp.road;caption/hint
-Form1;Label263;lblTipFayla;Тип файла;caption/hint
+Form1;Label85;lblRoadFileName;Temp.road;caption/hint
+Form1;Label263;lblRoadFileType;Тип файла;caption/hint
 Form1;Label122;lblDlitelNostTestaDo65535S;Длительность теста (до 65535 с);caption/hint
 Form1;Label123;lblSekund;секунд;caption/hint
 Form1;GroupBox19;grpPeredniyPravyy;Передний правый;caption/hint
@@ -1153,7 +1153,7 @@ Form1;Label404;lblNetInformatsii37;нет информации;caption/hint
 Form1;Edit161;edtPeredatochnoeChislo;Передаточное число;nearby label (review)
 Form1;Edit162;edtNomerPeredachi;Номер Передачи;nearby label (review)
 Form1;GroupBox149;grpCANEBC1;CAN EBC1;caption/hint
-Form1;Label367;lblAdresSA;Адрес SA;caption/hint
+Form1;Label367;lblEBC1SourceAddress;Адрес SA;paired Edit249
 Form1;Label495;lblCANEBC1495;CAN EBC1;context only (review)
 Form1;Label496;lblCANEBC1496;CAN EBC1;context only (review)
 Form1;Label497;lblSwitchABS;Switch ABS;caption/hint
@@ -1168,16 +1168,16 @@ Form1;Label505;lblCANEBC1505;CAN EBC1;context only (review)
 Form1;Label506;lblTrailerLamp;Trailer Lamp;caption/hint
 Form1;Label507;lblNetInformatsii42;Нет информации;caption/hint
 Form1;Label511;lblEBC1NotFind;EBC1 not Find;caption/hint
-Form1;Edit249;edtAdresSA;Адрес SA;nearby label (review)
-Form1;Edit250;edtCANEBC1250;CAN EBC1;context only (review)
-Form1;Edit251;edtCANEBC1251;CAN EBC1;context only (review)
-Form1;Edit252;edtCANEBC1252;CAN EBC1;context only (review)
+Form1;Edit249;edtEBC1SourceAddress;Адрес SA;Pascal 12461
+Form1;Edit250;edtEBC1Byte3;CAN EBC1;Pascal 12462
+Form1;Edit251;edtEBC1Byte6;CAN EBC1;Pascal 12463
+Form1;Edit252;edtEBC1Byte7;CAN EBC1;Pascal 12464
 Form1;GroupBox223;grpDoorControl;Door Control;caption/hint
 Form1;Label127;lblDoorStatus;Door Status;caption/hint
 Form1;Label606;lblDveriZakryty;Двери закрыты;caption/hint
-Form1;Label626;lblAdresSA2;Адрес SA;caption/hint
+Form1;Label626;lblDC1SourceAddress;Адрес SA;paired Edit398
 Form1;Edit287;edtDoorStatus;Door Status;nearby label (review)
-Form1;Edit398;edtAdresSA2;Адрес SA;nearby label (review)
+Form1;Edit398;edtDC1SourceAddress;Адрес SA;Pascal 12544
 Form1;GroupBox24;grpPWM;PWM;caption/hint
 Form1;Label129;lbl032;0%;caption/hint
 Form1;Label130;lbl100;100%;caption/hint
@@ -1216,7 +1216,7 @@ Form1;Label576;lblCOM;COM;caption/hint
 Form1;Label611;lblBaudRate;BaudRate;caption/hint
 Form1;Edit374;edtCOM;COM;nearby label (review)
 Form1;Edit379;edtBaudRate;BaudRate;nearby label (review)
-Form1;grp7;grpUpGradeCANUSBAdaptera;UpGrade CANUSB адаптера;caption/hint
+Form1;grp7;grpCANUSBAdapterUpgrade;UpGrade CANUSB адаптера;caption
 Form1;Label608;lblCRCPGM;CRC PGM;caption/hint
 Form1;Label609;lblSize;Size;caption/hint
 Form1;Label610;lblFile;File;caption/hint
@@ -1290,8 +1290,8 @@ Form1;Label383;lblDriver;Driver                  %;caption/hint
 Form1;Label384;lblTaxoRpm;Taxo                 rpm;caption/hint
 Form1;Label412;lblTout3;Tout;caption/hint
 Form1;Label454;lblTorqueNm;Torque               Nm;caption/hint
-Form1;Edit149;edtCANEEC1149;CAN EEC1;context only (review)
-Form1;Edit150;edtCANEEC1150;CAN EEC1;context only (review)
+Form1;Edit149;edtEEC1ActualTorquePercent;CAN EEC1;Pascal 12624 CAN_Torque
+Form1;Edit150;edtEEC1DriverDemandTorquePercent;CAN EEC1;Pascal 12625 CAN_Driver
 Form1;Edit151;edtDriver;Driver                  %;nearby label (review)
 Form1;Edit203;edtTorque;Torque                %;nearby label (review)
 Form1;GroupBox70;grpBreak;Break;caption/hint
@@ -1466,7 +1466,7 @@ Form1;Label458;lblFrontInPressAtm;Front In Press                 atm;caption/hin
 Form1;Label459;lblRearInPressAtm;Rear In Press                 atm;caption/hint
 Form1;Edit206;edtDavlenie206;Давление;context only (review)
 Form1;Edit207;edtDavlenie207;Давление;context only (review)
-Form1;GroupBox145;grpKonfiguratsiyaDvigatelyaCANEC1;Конфигурация двигателя CAN  EC1;caption/hint
+Form1;GroupBox145;grpCANEC1EngineConfiguration;Конфигурация двигателя CAN  EC1;caption
 Form1;Label479;lblRefTorqueNm;Ref Torque                     Nм;caption/hint
 Form1;Label483;lblPeakTorqueNm2;Peak Torque                   Nм;caption/hint
 Form1;Label486;lblPeakTorque;Peak Torque                   %;caption/hint
@@ -1517,65 +1517,65 @@ Form1;Edit9;edt06;0;nearby label (review)
 Form1;Edit10;edt07;0;nearby label (review)
 Form1;Edit11;edt08;0;nearby label (review)
 Form1;Edit12;edt09;0;nearby label (review)
-Form1;CheckBox1;chkOstsillograf1;Осциллограф;context only (review)
-Form1;CheckBox2;chkOstsillograf2;Осциллограф;context only (review)
-Form1;CheckBox3;chkOstsillograf3;Осциллограф;context only (review)
-Form1;CheckBox4;chkOstsillograf4;Осциллограф;context only (review)
-Form1;CheckBox5;chkOstsillograf5;Осциллограф;context only (review)
-Form1;CheckBox6;chkOstsillograf6;Осциллограф;context only (review)
-Form1;CheckBox7;chkOstsillograf7;Осциллограф;context only (review)
-Form1;CheckBox8;chkOstsillograf8;Осциллограф;context only (review)
-Form1;CheckBox9;chkOstsillograf9;Осциллограф;context only (review)
-Form1;CheckBox10;chkOstsillograf10;Осциллограф;context only (review)
-Form1;CheckBox11;chkOstsillograf11;Осциллограф;context only (review)
-Form1;CheckBox12;chkOstsillograf12;Осциллограф;context only (review)
+Form1;CheckBox1;chkScopeChannel1;Осциллограф;context only (review)
+Form1;CheckBox2;chkScopeChannel2;Осциллограф;context only (review)
+Form1;CheckBox3;chkScopeChannel3;Осциллограф;context only (review)
+Form1;CheckBox4;chkScopeChannel4;Осциллограф;context only (review)
+Form1;CheckBox5;chkScopeChannel5;Осциллограф;context only (review)
+Form1;CheckBox6;chkScopeChannel6;Осциллограф;context only (review)
+Form1;CheckBox7;chkScopeChannel7;Осциллограф;context only (review)
+Form1;CheckBox8;chkScopeChannel8;Осциллограф;context only (review)
+Form1;CheckBox9;chkScopeChannel9;Осциллограф;context only (review)
+Form1;CheckBox10;chkScopeChannel10;Осциллограф;context only (review)
+Form1;CheckBox11;chkScopeChannel11;Осциллограф;context only (review)
+Form1;CheckBox12;chkScopeChannel12;Осциллограф;context only (review)
 Form1;Button10;btnPaused;Paused;caption/hint
-Form1;CheckBox86;chkOstsillograf86;Осциллограф;context only (review)
+Form1;CheckBox86;chkScopeChannel13;Осциллограф;context only (review)
 Form1;Edit14;edtOstsillograf14;Осциллограф;context only (review)
-Form1;CheckBox87;chkOstsillograf87;Осциллограф;context only (review)
+Form1;CheckBox87;chkScopeChannel14;Осциллограф;context only (review)
 Form1;Edit15;edt010;0;nearby label (review)
-Form1;CheckBox88;chkOstsillograf88;Осциллограф;context only (review)
+Form1;CheckBox88;chkScopeChannel15;Осциллограф;context only (review)
 Form1;Edit16;edt011;0;nearby label (review)
-Form1;CheckBox89;chkOstsillograf89;Осциллограф;context only (review)
+Form1;CheckBox89;chkScopeChannel16;Осциллограф;context only (review)
 Form1;Edit17;edt012;0;nearby label (review)
-Form1;CheckBox100;chkOstsillograf100;Осциллограф;context only (review)
+Form1;CheckBox100;chkScopeChannel17;Осциллограф;context only (review)
 Form1;Edit88;edtOstsillograf88;Осциллограф;context only (review)
-Form1;CheckBox101;chkOstsillograf101;Осциллограф;context only (review)
+Form1;CheckBox101;chkScopeChannel18;Осциллограф;context only (review)
 Form1;Edit89;edt013;0;nearby label (review)
-Form1;CheckBox102;chkOstsillograf102;Осциллограф;context only (review)
+Form1;CheckBox102;chkScopeChannel19;Осциллограф;context only (review)
 Form1;Edit90;edt014;0;nearby label (review)
-Form1;CheckBox103;chkOstsillograf103;Осциллограф;context only (review)
+Form1;CheckBox103;chkScopeChannel20;Осциллограф;context only (review)
 Form1;Edit91;edt015;0;nearby label (review)
 Form1;Edit427;edtTP;TP;nearby label (review)
-Form1;GroupBox1111;grpCelektorStsenariev;Cелектор сценариев;caption/hint
+Form1;GroupBox1111;grpScenarioSelector;Cелектор сценариев;caption/hint
 Form1;Edit100;edtCelektorStsenariev100;Cелектор сценариев;context only (review)
-Form1;CheckBox341;chkOstsillograf341;Осциллограф;context only (review)
+Form1;CheckBox341;chkScopeChannel21;Осциллограф;context only (review)
 Form1;Edit452;edtOstsillograf452;Осциллограф;context only (review)
-Form1;CheckBox342;chkOstsillograf342;Осциллограф;context only (review)
+Form1;CheckBox342;chkScopeChannel22;Осциллограф;context only (review)
 Form1;Edit453;edt016;0;nearby label (review)
-Form1;CheckBox343;chkOstsillograf343;Осциллограф;context only (review)
+Form1;CheckBox343;chkScopeChannel23;Осциллограф;context only (review)
 Form1;Edit457;edt017;0;nearby label (review)
-Form1;CheckBox346;chkOstsillograf346;Осциллограф;context only (review)
+Form1;CheckBox346;chkScopeChannel24;Осциллограф;context only (review)
 Form1;Edit458;edt018;0;nearby label (review)
-Form1;GroupBox1107;grpCelektorRoad;Cелектор Road;caption/hint
+Form1;GroupBox1107;grpRoadScenarioSelector;Cелектор Road;caption/hint
 Form1;Edit418;edtOstsillograf418;Осциллограф;context only (review)
 Form1;rg3;rgOstsillograf3;Осциллограф;context only (review)
 Form1;Panel8;pnlOstsillograf8;Осциллограф;context only (review)
-Form1;Button3;btnUpdateOSCAdr;Update OSC Adr;caption/hint
+Form1;Button3;btnUpdateScopeAddresses;Update OSC Adr;caption/hint
 Form1;GroupBox4;grpMOTOROLA;MOTOROLA;caption/hint
-Form1;GroupBox14;grpPeremennaya;Переменная;caption/hint
+Form1;GroupBox14;grpMotorolaVariable;Переменная;caption/hint
 Form1;GroupBox17;grpATMEL;ATMEL;caption/hint
 Form1;Label86;lblATMEL86;ATMEL;context only (review)
 Form1;Label87;lblATMEL87;ATMEL;context only (review)
 Form1;Label88;lblATMEL88;ATMEL;context only (review)
 Form1;Label89;lblATMEL89;ATMEL;context only (review)
 Form1;Label90;lblATMEL90;ATMEL;context only (review)
-Form1;GroupBox18;grpPeremennaya2;Переменная;caption/hint
+Form1;GroupBox18;grpAtmelVariable;Переменная;caption/hint
 Form1;Edit19;edtATMEL19;ATMEL;context only (review)
 Form1;Edit18;edtATMEL18;ATMEL;context only (review)
 Form1;Label4;lblForm12;-----------;caption/hint
 Form1;GroupBox9;grpEEPROM;EEPROM;caption/hint
-Form1;Label68;lblRazmerEEPROMOblasti;Размер EEPROM области:;caption/hint
+Form1;Label68;lblEEPROMRegionSize;Размер EEPROM области:;caption
 Form1;Label115;lblKontrolNayaSumma;Контрольная сумма:;caption/hint
 Form1;Label116;lblEEPROM116;EEPROM;context only (review)
 Form1;Label288;lblVBloke;В блоке:;caption/hint
@@ -1615,15 +1615,15 @@ Form1;GroupBox35;grpCANChannel;Канал CAN;explicit caption translation
 Form1;Label159;lblPrioritetPBS;Приоритет  ПБС;caption/hint
 Form1;Label187;lblKoeffitsientUsileniyaPBS;Коеффициент усиления ПБС                %;caption/hint
 Form1;Label188;lblMomentTormozaZamedlitelya;Момент тормоза-замедлителя            %;caption/hint
-Form1;Label189;lblPrefferedAdress;Preffered_Adress;caption/hint
+Form1;Label189;lblPreferredSourceAddress;Preffered_Adress;paired caption
 Form1;ComboBox5;cmbPrioritetPBS;Приоритет  ПБС;nearby label (review)
 Form1;Edit20;edtCANASRGainPercent;Канал CAN;Pascal assignment verified
 Form1;Edit29;edtCANEngineBrakeGain;Канал CAN;Pascal assignment verified
-Form1;Edit30;edtPrefferedAdress;Preffered_Adress;nearby label (review)
+Form1;Edit30;edtPreferredSourceAddress;Preffered_Adress;Pascal 7455, 16964
 Form1;CheckBox42;chkZaprosDvigatelyuPostoyanno;Запрос двигателю постоянно;caption/hint
-Form1;CheckBox49;chkTakhografCCAN;Тахограф c CAN;caption/hint
-Form1;CheckBox94;chkAdresCANVDCWabco;Адрес CAN VDC Wabco;caption/hint
-Form1;CheckBox126;chkCANDM1Postoyanno;CAN DM1 постоянно;caption/hint
+Form1;CheckBox49;chkCANTachograph;Тахограф c CAN;caption
+Form1;CheckBox94;chkWabcoVDCCANAddress;Адрес CAN VDC Wabco;caption
+Form1;CheckBox126;chkContinuousCANDM1;CAN DM1 постоянно;caption
 Form1;CheckBox25;chkTSCAEArbitrage;TSC_AE  Arbitrage;caption/hint
 Form1;GroupBox43;grpUpravlenieTyagovymMomentom;Управление тяговым моментом;caption/hint
 Form1;CheckBox34;chkRezhimDragTCIspolZuetsya;Режим Drag TC используется;caption/hint
@@ -2200,8 +2200,8 @@ Form1;Label324;lblZaderzhkaYawC;Задержка Yaw               c;caption/hin
 Form1;Edit50;edtParametryAvtomobilya50;Параметры автомобиля;context only (review)
 Form1;Edit128;edtParametryAvtomobilya128;Параметры автомобиля;context only (review)
 Form1;GroupBox1125;grpPribornayaPanel;Приборная панель;caption/hint
-Form1;Label246;lblCANAdres;CAN адрес;caption/hint
-Form1;Edit142;edtCANAdres;CAN адрес;nearby label (review)
+Form1;Label246;lblDashboardSourceAddress;CAN адрес;paired Edit142
+Form1;Edit142;edtDashboardSourceAddress;CAN адрес;Pascal 7935, 9561 SA Dash
 Form1;rg5;rgType;Тип;caption/hint
 Form1;GroupBox136;grpPnevmatikaTruck;Пневматикa Truck;caption/hint
 Form1;GroupBox139;grpTromoznoyKran;Тромозной кран;caption/hint
@@ -2417,7 +2417,7 @@ Form1;Edit272;edtKomandyKalibrovki272;Команды Калибровки;contex
 Form1;Button69;btnCmd39;Cmd 39;caption/hint
 Form1;Edit368;edtKomandyKalibrovki368;Команды Калибровки;context only (review)
 Form1;Button72;btnDefault;Default;caption/hint
-Form1;GroupBox154;grpDiagnostikaCAN;Диагностика CAN;caption/hint
+Form1;GroupBox154;grpCANDiagnostics;Диагностика CAN;caption
 Form1;Label593;lblOtladkaPeredachiVIN;Отладка  передачи VIN;caption/hint
 Form1;Label594;lblZaprosVINKomuDA;Запрос VIN кому DA;caption/hint
 Form1;Label597;lblOtladkaPeredachiVW;Отладка  передачи VW;caption/hint
@@ -2444,7 +2444,7 @@ Form1;Label663;lblUstanovkaProbega;Установка пробега;caption/hin
 Form1;Wr2;btnCmd48;Cmd 48;caption/hint
 Form1;Wr3;btnCmd49;Cmd 49;caption/hint
 Form1;Wr4;btnCmd71;Cmd 71;caption/hint
-Form1;GroupBox146;grpSmenaAdresaCAN;Смена адреса CAN;caption/hint
+Form1;GroupBox146;grpCANAddressChange;Смена адреса CAN;caption
 Form1;Button60;btnCANAdres;CAN Adres;caption/hint
 Form1;GroupBox1109;grpAdres;Адрес;caption/hint
 Form1;Label555;lblOld;Old;caption/hint

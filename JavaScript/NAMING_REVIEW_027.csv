@@ -1,0 +1,23 @@
+﻿Form;DelphiName;PreviousName;FriendlyName;Evidence
+Form1;Label247;lblCANPritsepa;lblTrailerCAN;caption
+Form1;Label367;lblAdresSA;lblEBC1SourceAddress;paired Edit249
+Form1;Edit249;edtAdresSA;edtEBC1SourceAddress;Pascal 12461
+Form1;Edit250;edtCANEBC1250;edtEBC1Byte3;Pascal 12462
+Form1;Edit251;edtCANEBC1251;edtEBC1Byte6;Pascal 12463
+Form1;Edit252;edtCANEBC1252;edtEBC1Byte7;Pascal 12464
+Form1;Label626;lblAdresSA2;lblDC1SourceAddress;paired Edit398
+Form1;Edit398;edtAdresSA2;edtDC1SourceAddress;Pascal 12544
+Form1;grp7;grpUpGradeCANUSBAdaptera;grpCANUSBAdapterUpgrade;caption
+Form1;Edit149;edtCANEEC1149;edtEEC1ActualTorquePercent;Pascal 12624 CAN_Torque
+Form1;Edit150;edtCANEEC1150;edtEEC1DriverDemandTorquePercent;Pascal 12625 CAN_Driver
+Form1;GroupBox145;grpKonfiguratsiyaDvigatelyaCANEC1;grpCANEC1EngineConfiguration;caption
+Form1;Label68;lblRazmerEEPROMOblasti;lblEEPROMRegionSize;caption
+Form1;Label189;lblPrefferedAdress;lblPreferredSourceAddress;paired caption
+Form1;Edit30;edtPrefferedAdress;edtPreferredSourceAddress;Pascal 7455, 16964
+Form1;CheckBox49;chkTakhografCCAN;chkCANTachograph;caption
+Form1;CheckBox94;chkAdresCANVDCWabco;chkWabcoVDCCANAddress;caption
+Form1;CheckBox126;chkCANDM1Postoyanno;chkContinuousCANDM1;caption
+Form1;Label246;lblCANAdres;lblDashboardSourceAddress;paired Edit142
+Form1;Edit142;edtCANAdres;edtDashboardSourceAddress;Pascal 7935, 9561 SA Dash
+Form1;GroupBox154;grpDiagnostikaCAN;grpCANDiagnostics;caption
+Form1;GroupBox146;grpSmenaAdresaCAN;grpCANAddressChange;caption
