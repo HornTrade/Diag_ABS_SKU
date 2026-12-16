@@ -1,7 +1,13 @@
 // Офлайн-декодирование CAN.
 "use strict";
 
-const CAN_SAE = b => b < 0 ? "0" : b === 102 ? "Err" : b === 130 ? "Not" : String(b);
+// Форматирование значения согласно mainABSdiag.pas.
+function CAN_SAE(B) {
+    if (B < 0) return "0";
+    if (B === 102) return "Err";
+    if (B === 130) return "Not";
+    return String(B);
+}
 
 function decodeCanFile(bytes, NumberOsc = 24) {
     if (![20, 24].includes(NumberOsc))

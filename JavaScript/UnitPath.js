@@ -17,10 +17,7 @@ class TFormPath {
     }
 
     btnOkClick(strPath) {
-        if (!this.objIni.sections.has("path")) {
-            this.objIni.sections.set("path", new Map());
-        }
-        this.objIni.sections.get("path").set("dirpath", strPath);
+        this.objIni.WriteString("Path", "DirPath", strPath);
     }
 
     async btnViewClick(strCurrent, fnPicker = ChoiceDir) {

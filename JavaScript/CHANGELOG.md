@@ -73,3 +73,46 @@
 - UI: root-form OnCreate (once per session), OnShow and OnClose on form switching.
 - Browser directory picker returns a name, not an absolute OS path. No automatic INI disk write.
 - Overlay lifecycle, full ChoiceDir port and Model remain pending.
+
+## 0.1.13
+- Added TIniFile numeric reads, WriteString and normalized text export.
+- UnitPath uses WriteString.
+- Extracted active car INI parameter reads from StartPolygon; Model not connected.
+- Added automated tests. Browser and ECU not tested.
+
+## 0.1.14
+- Added strict Windows-1251 INI export and browser download (settings.ini).
+- Added offline DATAE lookup with explicit table and state; decimal integers only.
+- Extracted initial StartPolygon calculations into initializePolygon, with additional physical input checks. No ECU or timer integration.
+- Added regression tests. Browser and Delphi reference comparison not performed.
+
+## 0.1.15
+- Port PolygonAcceleration and phase control; Model callback required for braking, stop and abort.
+- Add offline .car parameter preview; no simulation or ECU connection.
+
+## 0.1.16
+- Extract active ABS_Poly blocks: cycle preparation, wheel pressure/torque, wheel dynamics.
+- Add regression tests; full Model loop remains unconnected.
+
+## 0.1.17 — исправление CAN_SAE
+
+- Удалено повторное объявление CAN_SAE из mainABSdiag.js.
+- Единственная реализация в CAN.js сохраняет поведение Delphi.
+- Добавлен тест совместной загрузки классических скриптов без запуска DOM.
+
+## 0.1.18
+- Connected ABS Model cycle: acceleration, speed, receiver pressure, braking metrics and graph samples.
+- Explicit model inputs; ASR remains unsupported. No DOM or ECU integration.
+- Added connected-cycle regression tests; classic script loading test retained.
+
+## 0.1.19
+- Added ASR branch of Model and synthetic full ABS braking and ASR acceleration tests.
+- Both Model branches use state-local dt/cikl; legacy addP/subP calls retain global defaults.
+- Validate model step before advancing the cycle; retain classic script loading regression.
+- Browser, Delphi trace comparison and ECU tests remain pending.
+
+## 0.1.20
+- Port ChartRedraw series mapping (24 active Delphi series).
+- Add dependency-free Canvas renderer and offline model panel for loaded .car files.
+- Fixed offline commands, no ECU; browser rendering not tested.
+- Add chart preparation regression tests.

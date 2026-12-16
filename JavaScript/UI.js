@@ -357,6 +357,74 @@ const UI = (() => {
 
         show();
 
+        let objCarIni = null;
+        let arrModelSeries = [];
+        function redrawModelChart() {
+            const strGroup = $("modelGroup").value;
+            const arrSelected = arrModelSeries.filter(objSeries => strGroup === "time"
+                ? objSeries.field === "J"
+                : objSeries.field.startsWith(strGroup) && objSeries.field !== "J");
+            $("modelLegend").replaceChildren(...arrSelected.map((objSeries, nIndex) => {
+                const elLabel = document.createElement("span");
+                elLabel.style.color = modelChartColors[nIndex % modelChartColors.length];
+                elLabel.textContent = objSeries.name + "=" + objSeries.field + "  ";
+                return elLabel;
+            }));
+            drawModelChart($("Chart1"), arrSelected);
+        }
+        $("modelGroup").onchange = redrawModelChart;
+        $("modelPanel").ontoggle = redrawModelChart;
+        new ResizeObserver(redrawModelChart).observe($("Chart1"));
+        $("runModel").onclick = () => {
+            try {
+                const bABS = $("modelMode").value === "ABS";
+                const objState = startPolygonPhases(initializePolygon(objCarIni,
+                    Number($("modelSpeed").value), 0, Number($("modelPressure").value),
+                    Number($("modelMeng").value), 0, 0), bABS);
+                for (let n = 0; n < 700 && objState.PolyPhase === 1; n++) PolygonAcceleration(objState, () => 0);
+                const objInputs = { MKL: 0, bCheckBox48: true, fGrade: 0, nWheelCorrection: 0,
+                    OSS1: 0, OSS2: 225, OSS3: 0, OSS4: 0, OSS5: 0, OSS6: 0 };
+                objState.StartF = performance.now();
+                let nResult = 1;
+                for (let n = 0; n < 6000 && nResult !== 0; n++) {
+                    nResult = Model(0, objState, objInputs, () => performance.now());
+                    if (!Number.isFinite(objState.Vi)) throw new Error("Некорректная скорость модели");
+                }
+                arrModelSeries = ChartRedraw(objState);
+                $("modelResult").textContent = (objState.Poly_Abort_F ? "Прервано" : nResult === 0 ? "Расчёт завершён" : "Лимит циклов") +
+                    "; i=" + objState.i + "; Vi=" + (objState.Vi * 3.6).toFixed(2) + " км/ч. Фиксированные команды, без ECU.";
+                redrawModelChart();
+            } catch (objError) {
+                arrModelSeries = [];
+                $("modelResult").textContent = objError.message;
+                redrawModelChart();
+            }
+        };
+        $("car").onchange = async () => {
+            objCarIni = null;
+            $("runModel").disabled = true;
+            const objFile = $("car").files[0];
+            if (!objFile) return;
+            try {
+                const bufData = new Uint8Array(await objFile.arrayBuffer());
+                if ($("car").files[0] !== objFile) return;
+                objCarIni = decodeIni(bufData);
+                const objCar = readCarParameters(objCarIni);
+                $("runModel").disabled = false;
+                $("output").textContent = Object.entries(objCar)
+                    .map(([strName, fValue]) => `${strName}: ${fValue}`).join("\n");
+                status("Параметры автомобиля прочитаны; модель не запущена");
+            } catch (objError) {
+                status(objError.message);
+            }
+        };
+        $("saveIni").onclick = () => {
+            try {
+                downloadBinary("settings.ini", encodeIni(objIni));
+            } catch (objError) {
+                status(objError.message);
+            }
+        };
         $("saveDump").onclick = () => {
             if (objDumpEditor) downloadBinary(strDumpName, objDumpEditor.dataArray);
         };

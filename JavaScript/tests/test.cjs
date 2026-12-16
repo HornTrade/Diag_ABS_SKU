@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 const path = require('node:path');
-const ctx = vm.createContext({});
+const ctx = vm.createContext({TextDecoder});
 for (const strFile of ['Delphi.js', 'Trash_Unit.js', 'Link_Unit.js']) {
     vm.runInContext(fs.readFileSync(path.join(__dirname, '..', strFile), 'utf8'), ctx);
 }
@@ -22,7 +22,7 @@ for (const strFunction of ['LinkRead', 'LinkWrite']) {
 }
 console.log('All tests passed');
 
-for (const strFile of ['Queue.js', 'Poly_Unit.js', 'RoadTest.js', 'dump.js']) {
+for (const strFile of ['Queue.js', 'Poly_Unit.js', 'RoadTest.js', 'CAN.js', 'dump.js']) {
     vm.runInContext(fs.readFileSync(path.join(__dirname, '..', strFile), 'utf8'), ctx);
 }
 vm.runInContext(`
@@ -99,3 +99,153 @@ vm.runInContext(`
     if (objPathTest.FormShow() !== 'reports') throw Error('saved path');
 `, ctx);
 console.log('0.1.12 path tests passed');
+vm.runInContext(`
+    const objIni13 = parseIni('[Path]\\nDirPath=reports\\nN=42\\nF=1,25\\nBad=12x');
+    if (objIni13.ReadInteger('PATH','n') !== 42 || objIni13.ReadFloat('path','f') !== 1.25) throw Error('INI numeric');
+    if (objIni13.ReadInteger('path','bad',7) !== 7) throw Error('INI default');
+    objIni13.WriteString('Path','DirPath','new');
+    if (parseIni(objIni13.exportText()).ReadString('path','dirpath') !== 'new') throw Error('INI roundtrip');
+    const objCar13 = readCarParameters(parseIni('[Автомобиль]\\nМасса автомобиля,кг=1234'));
+    if (objCar13.Ma !== 1234 || objCar13.L !== 0) throw Error('car parameters');
+`, ctx);
+console.log('0.1.13 INI and car parameters tests passed');
+vm.runInContext(`
+    const objIni14 = parseIni('[Путь]\\nИмя=Отчёты');
+    if (decodeIni(encodeIni(objIni14)).ReadString('Путь','Имя') !== 'Отчёты') throw Error('CP1251');
+    const objFlag14 = {constnotfound:false};
+    const arrCells14 = [['',''],['X','12'],['X','34']];
+    if (DATAE('X',arrCells14,objFlag14) !== 34 || objFlag14.constnotfound) throw Error('DATAE last');
+    if (DATAE('Y',arrCells14,objFlag14) !== 0 || !objFlag14.constnotfound) throw Error('DATAE missing');
+    const objCar14 = {ReadFloat(s,k,d) { return ({
+        'Масса автомобиля,кг':1000, 'Колесная база автомобиля,м':4,
+        'Х-координата центра тяжести относительно оси передних колес,м':1,
+        'Высота центра тяжести,м':1, 'Динамический радиус колеса,м':0.5,
+        'Момент инерции переднего колеса,кг·м·м':1,
+        'Момент инерции заднего колеса,кг·м·м':1,
+        'Масса задней оси в тяжелой точке':1000,
+        'Масса задней оси в легкой точке,кг':500,
+        'Передаточный коэффициент в тяжелой точке':2,
+        'Передаточный коэффициент в легкой точке':1
+    })[k] ?? d; }};
+    const objModel14 = initializePolygon(objCar14,36,0,5,0,0,0);
+    if (objModel14.V0 !== 10 || objModel14.b !== 3 || Math.abs(objModel14.KG0F-1226.25)>0.01 || Math.abs(objModel14.KG0R-3678.75)>0.01 || objModel14.KG1R !== -objModel14.KG1F) throw Error('StartPolygon');
+`, ctx);
+assert.throws(() => vm.runInContext("encodeIni(parseIni('x=😀'))",ctx), /Windows-1251/);
+assert.throws(() => vm.runInContext("initializePolygon(parseIni(''),36,0,5,0,0,0)",ctx), /StartPolygon/);
+console.log('0.1.14 tests passed');
+vm.runInContext(`
+    const objPhase15 = startPolygonPhases(initializePolygon(objCar14,36,0,5,0,0,0),true);
+    for(let n=0;n<480;n++) PolygonAcceleration(objPhase15,()=>123);
+    if(objPhase15.PolyPhase!==1 || objPhase15.Ncikl!==480) throw Error('acceleration');
+    PolygonAcceleration(objPhase15,()=>123);
+    if(objPhase15.Vi!==10 || objPhase15.W1!==2304) throw Error('speed');
+    for(let n=481;n<700;n++) PolygonAcceleration(objPhase15,()=>123);
+    if(objPhase15.PolyPhase!==2 || objPhase15.StartF!==123 || objPhase15.i!==-1) throw Error('braking transition');
+    PolygonBreak(objPhase15,()=>0);
+    if(objPhase15.PolyPhase!==3) throw Error('stop transition');
+    for(let n=0;n<50;n++) PolygonStop(objPhase15,()=>0);
+    if(objPhase15.PolyPhase!==4 || objPhase15.PolyProgress) throw Error('finish');
+    startPolygonPhases(objPhase15,false);
+    PolygonAcceleration(objPhase15,()=>456);
+    if(objPhase15.PolyPhase!==2 || objPhase15.W1!==0) throw Error('slip');
+    objPhase15.Vi=0.12; objPhase15.Ph.fill(5); objPhase15.Poly_Abort_F=true;
+    PolygonAbort(objPhase15,()=>0);
+    if(objPhase15.PolyPhase!==0 || objPhase15.Ph.some(Boolean) || objPhase15.Poly_Abort_F) throw Error('abort');
+`,ctx);
+console.log('0.1.15 phase tests passed');
+vm.runInContext(`
+    const obj16 = initializePolygon(objCar14,36,0,5,0,0,0);
+    Object.assign(obj16,{i:25,Ja:0,Vi:10,dM_F0:100,dM_F1:100,dM_R0:100,dM_R1:100,kPMF_L:100,kPMF_R:100,kPMR:100,Tstart2:30});
+    obj16.Wkh.fill(20);
+    const air16=prepareBrakeCycle(obj16);
+    if(obj16.Preciv0!==2.5 || obj16.Gh[0]!==obj16.KG0F || obj16.Wki[0]!==20) throw Error('prepare');
+    obj16.Ph.fill(1);
+    updateBrakeWheel(obj16,0,3,true,air16);
+    if(!(obj16.Ph[0]<1)) throw Error('release');
+    updateBrakeWheel(obj16,1,4,true,air16);
+    if(obj16.Ph[1]!==1) throw Error('hold');
+    updateBrakeWheel(obj16,2,0,true,air16);
+    if(obj16.Ph[2]!==0) throw Error('rear delay');
+    updateBrakeWheel(obj16,0,0,true,air16);
+    if(!(air16.dPV0>0)) throw Error('fill');
+    updateWheelDynamics(obj16,0);
+    if(!(obj16.Sh[0]>0 && obj16.Mdi[0]>0)) throw Error('slip');
+    obj16.Mti[1]=0; obj16.Sh[1]=0; updateWheelDynamics(obj16,1);
+    if(obj16.Wkh[1]!==20) throw Error('free wheel');
+`,ctx);
+console.log('0.1.16 brake blocks passed');
+
+// Проверка совместной загрузки классических скриптов в порядке index.html.
+const objBrowserContext = vm.createContext({TextDecoder, ResizeObserver: class {}});
+const strHtml = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+for (const objMatch of strHtml.matchAll(/<script\s+src="([^"]+)"[^>]*>/g)) {
+    const strFile = objMatch[1];
+    if (strFile === 'app.js') continue; // Запуск DOM требует браузера.
+    vm.runInContext(fs.readFileSync(path.join(__dirname, '..', strFile), 'utf8'), objBrowserContext, {filename: strFile});
+}
+assert.equal(vm.runInContext('CAN_SAE(102)', objBrowserContext), 'Err');
+console.log('Classic script loading passed');
+
+vm.runInContext(`
+    const obj18 = initializePolygon(objCar14,36,0,5,0,0,0);
+    Object.assign(obj18,{ABS_Poly:true,PolyPhase:2,i:-1,Vi:10,StartF:100});
+    const inputs18 = {MKL:0,bCheckBox48:true,fGrade:0,nWheelCorrection:0,OSS1:1};
+    if(Model(0,obj18,inputs18,()=>105)!==11 || obj18.i!==0 || Math.abs(obj18.Vi-10-dt)>1e-9) throw Error('first cycle');
+    if(obj18.SumI!==100 || obj18.SumJ!==100 || obj18.qt.OSS1!==1 || obj18.TimeF!==5) throw Error('outputs');
+    const qt18=obj18.qt;
+    obj18.QueryStop=true;
+    if(Model(0,obj18,inputs18,()=>110)!==0 || !Number.isFinite(obj18.Re) || obj18.qt===qt18) throw Error('stop');
+    obj18.i=5999;
+    if(Model(0,obj18,inputs18,()=>115)!==0 || !obj18.Poly_Abort_F) throw Error('limit');
+    obj18.ABS_Poly=false;
+    try { Model(0,obj18,inputs18); throw Error('missing rejection'); } catch(e) { if(!e.message.includes('ASR inputs')) throw e; }
+`,ctx);
+console.log('0.1.18 connected ABS cycle passed');
+
+vm.runInContext(`
+    const obj19 = startPolygonPhases(initializePolygon(objCar14,36,0,5,2,0,0),false);
+    PolygonAcceleration(obj19,()=>0);
+    const inputs19 = {MKL:0,bCheckBox48:true,fGrade:0,nWheelCorrection:3,OSS1:20,OSS2:130};
+    if(Model(0,obj19,inputs19,()=>5)!==10 || obj19.Mdl!==200 || obj19.W1!==0 || obj19.qt.M2!==2) throw Error('ASR initial');
+    obj19.i=19;
+    Model(0,obj19,inputs19,()=>10);
+    if(obj19.Mdl!==10 || Math.abs(obj19.Mpo[2]+obj19.Mpo[3]-10)>1e-8) throw Error('ASR torque');
+    obj19.QueryStop=true;
+    if(Model(0,obj19,inputs19,()=>15)!==0) throw Error('ASR stop');
+    const objFull19 = startPolygonPhases(initializePolygon(objCar14,36,0,5,0,0,0),true);
+    Object.assign(objFull19,{dM_F0:100,dM_F1:100,dM_R0:100,dM_R1:100,kPMF_L:300,kPMF_R:300,kPMR:300});
+    for(let n=0;n<700;n++) PolygonAcceleration(objFull19,()=>0);
+    let nResult19=1;
+    for(let n=0;n<6000 && nResult19!==0;n++) {
+        nResult19=Model(0,objFull19,inputs19,()=>n*5);
+        if(!Number.isFinite(objFull19.Vi)) throw Error('nonfinite speed');
+    }
+    if(nResult19!==0 || objFull19.Poly_Abort_F || objFull19.Vi>objFull19.Vend) throw Error('full braking');
+`,ctx);
+console.log('0.1.19 ASR and full ABS braking passed');
+
+vm.runInContext(`
+    const objStep19 = initializePolygon(objCar14,36,0,5,0,0,0);
+    Object.assign(objStep19,{ABS_Poly:true,PolyPhase:2,i:-1,Vi:10,StartF:0,dt:0.01,cikl:20});
+    Model(0,objStep19,inputs18,()=>10);
+    if(Math.abs(objStep19.Vi-10.01)>1e-9 || objStep19.SumI!==20) throw Error('state step');
+    objStep19.cikl=0;
+    try { Model(0,objStep19,inputs18); throw Error('missing step rejection'); } catch(e) { if(!e.message.includes('Model step')) throw e; }
+    const objRunASR19 = startPolygonPhases(initializePolygon(objCar14,36,0,5,2,0,0),false);
+    PolygonAcceleration(objRunASR19,()=>0);
+    let nASR19=1;
+    for(let n=0;n<6000 && nASR19!==0;n++) {
+        nASR19=Model(0,objRunASR19,{...inputs19,OSS1:0,OSS2:225},()=>n*5);
+        if(!Number.isFinite(objRunASR19.Vi)) throw Error('ASR nonfinite');
+    }
+    if(nASR19!==0 || objRunASR19.Poly_Abort_F || objRunASR19.Vi<=objRunASR19.V0) throw Error('ASR full run: '+objRunASR19.Vi);
+`,ctx);
+console.log('0.1.19 state step and full ASR run passed');
+
+vm.runInContext(`
+    const arrChart20 = ChartRedraw({i:2,mas_gt:[{i:0,V:36,P0:1},, {i:0.01,V:35,P0:NaN}]});
+    if(arrChart20.length!==24 || arrChart20[0].name!=="Series0" || arrChart20[23].name!=="Series29") throw Error('series mapping');
+    if(arrChart20[0].points.length!==2 || arrChart20[0].points[1].y!==35 || arrChart20[5].points[1].y!==null) throw Error('chart points');
+    if(ChartRedraw(objFull19)[0].points.length===0) throw Error('full model chart');
+`,ctx);
+console.log('0.1.20 chart preparation passed');

@@ -9,3 +9,22 @@
 - Next: extract explicit state and inputs, then compare reference traces from Delphi. Model is not implemented in this release.
 
 createModelState() allocates independent wheel arrays and stop flags only; it does not initialize vehicle parameters or execute Model.
+
+0.1.13: readCarParameters extracts active CarIni.ReadFloat assignments. Missing values default to zero as in Delphi. No validation or simulation is performed by this function.
+
+0.1.14: initializePolygon extracts active initial calculations, preserving the original a/b load distribution. Inputs are explicit numeric values; extra physical checks reject invalid geometry and zero regulator denominator. No Model execution, UI activation, or hardware control.
+
+## 0.1.15
+Phase control ported from Poly_Unit.pas. Clock is injected in milliseconds, not QPC ticks. Model is an explicit callback, not implemented. UI flags are state only. .car preview does not initialize or run the model.
+
+## 0.1.16
+Ported active ABS_Poly blocks from Model (original lines 325–450): prepareBrakeCycle, updateBrakeWheel, updateWheelDynamics. Caller must provide Ja, Vi, i, MKL and CheckBox48 state. Air deltas retain original overwrite semantics. Uses JS double precision and existing global dt/cikl. Zero vehicle speed is rejected in wheel dynamics. Outer/inner loop, receiver depletion, vehicle integration, graph output and non-ABS branch remain pending. Not validated against Delphi traces; not for vehicle control.
+
+## 0.1.18
+ABS branch of Model (Poly_Unit.pas lines 303–510) now runs one external cycle with 100 substeps. Pass Model(0, state, inputs, clock) via a closure to PolygonBreak/Stop/Abort. Inputs: MKL, bCheckBox48, fGrade (percent), nWheelCorrection, OSS1..OSS6. StartF must be initialized by the phase transition. Receiver deltas retain Pascal overwrite semantics. Graph samples retain previous cycle TimeF. Nonpositive speed stops integration early and is clamped to zero; cycle limit uses >=6000. Global dt/cikl and JS Number precision remain. ASR, browser wiring and Delphi trace comparison are pending. Offline simulation only.
+
+## 0.1.19
+ASR branch uses OSS1/OSS2 and rear-wheel dynamics. Synthetic tests reach Vend in ABS and exceed V0 in ASR without hitting the cycle limit. Both Model branches now use state-local dt/cikl; standalone addP/subP retain legacy defaults. These tests do not establish physical accuracy or Delphi numerical equivalence. ChartRedraw and UI model execution remain pending.
+
+## 0.1.20
+ChartRedraw maps the 24 active Delphi series to independent XY arrays. Missing values are null, not zero. The offline panel runs a bounded Model loop with fixed inputs (MKL=0, OSS1=0, OSS2=225, other OSS=0, road indices=0, weight=0, grade=0). It does not simulate a closed-loop ECU or the complete post-stop phase. Canvas groups separate V, P, J, M, OSS and timing; ASR P/M fields have mixed meanings inherited from the source. Browser rendering and Delphi numerical equivalence remain unverified.

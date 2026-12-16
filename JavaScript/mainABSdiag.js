@@ -8,10 +8,21 @@ class TForm1 {
     }
 }
 
-// CAN_SAE — форматирование значения согласно mainABSdiag.pas.
-function CAN_SAE(B) {
-    if (B < 0) return "0";
-    if (B === 102) return "Err";
-    if (B === 130) return "Not";
-    return String(B);
+// ATMEL_EPROM: строки таблицы, включая заголовок в строке 0.
+// constnotfound — изменяемый флаг вызывающего кода.
+function DATAE(ConstName, ATMEL_EPROM, objState) {
+    let nResult = 0;
+    let flfound = false;
+    for (let loop = 1; loop < ATMEL_EPROM.length; loop++) {
+        if (ATMEL_EPROM[loop][0] !== ConstName) continue;
+        const strValue = String(ATMEL_EPROM[loop][1]).trim();
+        if (!/^[+-]?\d+$/.test(strValue)) throw new RangeError("DATAE: Integer");
+        nResult = Number(strValue);
+        if (nResult < -2147483648 || nResult > 2147483647) {
+            throw new RangeError("DATAE: Integer");
+        }
+        flfound = true;
+    }
+    if (!flfound) objState.constnotfound = true;
+    return nResult;
 }
