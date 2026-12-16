@@ -153,3 +153,7 @@
 - Added TFormISO with offline decoding of ReadAllError and ReadAddError responses, matching Pascal byte/category mappings.
 - Validates one-based response bytes before committing a snapshot; no transport, EEPROM reads or writes, or UI wiring yet.
 - Added regression tests for both layouts, old block behavior, atomic rejection and snapshot isolation.
+
+## 0.2.6
+- Port read-only ReadATEPROM, DumpATLoad, xErrorATLoad and asynchronous ErrorATLoad.
+- Inject transport callback; validate response and commit dump only on success.

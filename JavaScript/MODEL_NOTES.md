@@ -45,3 +45,6 @@ Move pointer for cursor; Ctrl-click sets A, Ctrl-Alt-click sets B (Meta also sup
 
 ### Link_Processor (0.2.5)
 TFormISO.ReadAllError(buf) and ReadAddError(buf, Tip_Block) accept already received, one-based ComBuf responses. They return a detached 27-element Uint16Array of active error masks. The first method only ports the response decoding portion of the Pascal procedure; its EEPROM read loop is deferred. ReadAddError preserves the previous snapshot for Tip_Block <= 3, matching the original conditional. Instantiate a new TFormISO for a new diagnostic session. The caller must verify transport success and response length before supplying a buffer; zero-filled transport buffers cannot establish success. No live ECU integration or writes are implemented.
+
+### 0.2.6 EEPROM read
+Transport callback follows Com_Link_Command(command, out, in), returning boolean or Promise<boolean>. Fill indices 1..8; output indices 2/3 hold address high/low. Command 0x6B only. DumpATLoad reads full eight-byte blocks, exclusive stop, 2048-byte buffer. Empty ranges rejected; atomic commit differs from Delphi. ErrorATLoad is direct async, not queued. No timeout, hardware or browser verification. Concurrent direct DumpATLoad calls are not supported.

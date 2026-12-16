@@ -3,7 +3,11 @@
 // Link_Processor.pas: ReadAllError / ReadAddError.
 // ComBuf uses indices 1..256; index 0 is unused.
 class TFormISO {
-    constructor() {
+    constructor(fnCommand = Com_Link_Command) {
+        this.fnCommand = fnCommand;
+        this.DumpEPROM = new Uint8Array(2048);
+        this.Fl_ATTime = false;
+        this.bErrorLoadBusy = false;
         this.Active_Errors_Array = new Uint16Array(27);
     }
 
@@ -43,4 +47,64 @@ class TFormISO {
             [22, 10], [23, 11], [21, 12, 13], [25, 14], [26, 15]
         ]);
     }
+
+    // Transport contract: boolean or Promise<boolean>; fill one-based response.
+    async ReadATEPROM(addr) {
+        if (!Number.isInteger(addr) || addr < 0 || addr > 65535) {
+            throw new RangeError("addr");
+        }
+        const arrOut = new Uint8Array(257);
+        const arrIn = new Array(257);
+        arrOut[2] = addr >>> 8;
+        arrOut[3] = addr & 255;
+        if (await this.fnCommand(0x6B, arrOut, arrIn) !== true) {
+            throw new Error("ReadATEPROM: transport failure at " + addr);
+        }
+        const arrBlock = new Uint8Array(8);
+        for (let n = 0; n < 8; n++) {
+            const nByte = arrIn[n + 1];
+            if (!Number.isInteger(nByte) || nByte < 0 || nByte > 255) {
+                throw new RangeError("ReadATEPROM: invalid response byte " + (n + 1));
+            }
+            arrBlock[n] = nByte;
+        }
+        return arrBlock;
+    }
+
+    // Preserve the original eight-byte block reads and exclusive stop address.
+    async DumpATLoad(Adr_Start, Adr_Stop, fnProgress = () => {}) {
+        if (!Number.isInteger(Adr_Start) || !Number.isInteger(Adr_Stop) ||
+            Adr_Start < 0 || Adr_Stop <= Adr_Start ||
+            Adr_Start + Math.ceil((Adr_Stop - Adr_Start) / 8) * 8 > this.DumpEPROM.length) {
+            throw new RangeError("DumpATLoad: invalid range");
+        }
+        const arrNext = this.DumpEPROM.slice();
+        for (let Bl_num = Adr_Start; Bl_num < Adr_Stop; Bl_num += 8) {
+            arrNext.set(await this.ReadATEPROM(Bl_num), Bl_num);
+            if ((Bl_num + 8) % 64 === 0) {
+                fnProgress(Round(100 * (Bl_num + 8) / 2048));
+            }
+        }
+        this.DumpEPROM.set(arrNext);
+        return arrNext;
+    }
+
+    async xErrorATLoad(Adr_TimeErr_H, Adr_CorrKdec_H, fnProgress) {
+        if (this.bErrorLoadBusy) throw new Error("ErrorATLoad: busy");
+        this.bErrorLoadBusy = true;
+        this.Fl_ATTime = false;
+        try {
+            const arrDump = await this.DumpATLoad(Adr_TimeErr_H, Adr_CorrKdec_H, fnProgress);
+            this.Fl_ATTime = true;
+            return arrDump;
+        } finally {
+            this.bErrorLoadBusy = false;
+        }
+    }
+
+    // Direct async entry point until the original command queue is ported.
+    ErrorATLoad(Adr_TimeErr_H, Adr_CorrKdec_H, fnProgress) {
+        return this.xErrorATLoad(Adr_TimeErr_H, Adr_CorrKdec_H, fnProgress);
+    }
+
 }

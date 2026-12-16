@@ -337,3 +337,35 @@ vm.runInContext(`(() => {
     if (objISO.Active_Errors_Array[0] !== 513) throw Error('snapshot isolation');
 })()`, ctx);
 console.log('Link_Processor response decoding tests passed');
+
+(async () => {
+    await vm.runInContext(`(async () => {
+        const arrCalls = [];
+        let bFail = false;
+        const objISO = new TFormISO(async (cmd, out, input) => {
+            if (cmd !== 0x6B || out.length !== 257) throw Error('command');
+            const addr = out[2]*256+out[3];
+            arrCalls.push(addr);
+            if (bFail && addr === 264) return false;
+            for (let n=1;n<=8;n++) input[n]=(addr+n)&255;
+            return true;
+        });
+        const arr = await objISO.ErrorATLoad(256, 265);
+        if (String(arrCalls)!=='256,264' || arr[256]!==1 || arr[271]!==16 || !objISO.Fl_ATTime) throw Error('load');
+        arr[256]=99;
+        if(objISO.DumpEPROM[256]!==1) throw Error('copy');
+        bFail=true;
+        const before=String(objISO.DumpEPROM);
+        let rejected=false;
+        try { await objISO.ErrorATLoad(256,265); } catch(e) { rejected=true; }
+        if(!rejected || objISO.Fl_ATTime || objISO.bErrorLoadBusy || String(objISO.DumpEPROM)!==before) throw Error('failure');
+        for(const args of [[0,0],[2047,2048],[-1,8]]) {
+            let bad=false; try { await objISO.DumpATLoad(...args); } catch(e) { bad=e instanceof RangeError; }
+            if(!bad) throw Error('range');
+        }
+        const short=new TFormISO(()=>true);
+        let bad=false; try { await short.ReadATEPROM(0); } catch(e) { bad=e instanceof RangeError; }
+        if(!bad) throw Error('short response');
+    })()`, ctx);
+    console.log('Link_Processor EEPROM read tests passed');
+})().catch(err => { console.error(err); process.exitCode=1; });
