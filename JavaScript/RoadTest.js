@@ -14,13 +14,24 @@ function decodeRoad(bytes, NumberOsc = 24) {
     return frames;
 }
 
-function encodeRoad(frames) {
-    const bytes = new Uint8Array(frames.length * 28), v = new DataView(bytes.buffer);
-    frames.forEach((f, i) => {
-        if (f.Osc.length !== 24)
+// Запись любого из четырёх форматов; по умолчанию FileFrame.
+function encodeRoad(frames, NumberOsc = 24) {
+    if (![12, 16, 20, 24].includes(NumberOsc)) {
+        throw new RangeError("NumberOsc");
+    }
+    const nSize = 4 + NumberOsc;
+    const bufData = new Uint8Array(frames.length * nSize);
+    const objView = new DataView(bufData.buffer);
+    frames.forEach((objFrame, nIndex) => {
+        if (objFrame.Osc.length !== NumberOsc) {
             throw new RangeError("FileFrame.Osc");
-        v.setInt32(i * 28, f.TimerSynch, true);
-        bytes.set(f.Osc, i * 28 + 4);
+        }
+        if (!Number.isInteger(objFrame.TimerSynch) ||
+            objFrame.TimerSynch < -2147483648 || objFrame.TimerSynch > 2147483647) {
+            throw new RangeError("TimerSynch");
+        }
+        objView.setInt32(nIndex * nSize, objFrame.TimerSynch, true);
+        bufData.set(objFrame.Osc, nIndex * nSize + 4);
     });
-    return bytes;
+    return bufData;
 }

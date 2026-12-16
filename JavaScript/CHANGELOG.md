@@ -43,3 +43,10 @@
 - Link_Unit.js: 12 заглушек публичного интерфейса; обмен с ECU не реализован.
 - tests/test.cjs: проверки HEX и поведения заглушек (Node.js нужен только для тестов).
 - Интерфейс и остальные вычисления не изменены. Проверка в браузере не выполнялась.
+
+## 0.1.8
+- Queue: one-based storage, priority insertion and original Push limit (101 items).
+- Poly_Unit: Doroga, MuSl, addP, subP; model and hardware integration pending.
+- RoadTest: encoding and decoding four record sizes; live recording pending.
+- dump: offline ViewDump table, decimal bytes and hexadecimal addresses.
+- Tests expanded. No changes to UI or Link_Unit. Browser not tested.
