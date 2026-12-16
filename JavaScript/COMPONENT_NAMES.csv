@@ -1,0 +1,2725 @@
+﻿Form;DelphiName;FriendlyName;SourceText;Confidence
+AuthorizedForm;Button1;btnVnestiVSpisok;Внести в Список;caption/hint
+AuthorizedForm;GroupBox1;grpSpisokAvtorizovannykhLits;Список Авторизованных  Лиц;caption/hint
+AuthorizedForm;Label22;lblSurname;Surname;caption/hint
+AuthorizedForm;Label2;lblCode;Code;caption/hint
+AuthorizedForm;Edit1;edtSurname;Surname;nearby label (review)
+AuthorizedForm;Edit2;edtCode;Code;nearby label (review)
+MakeCFG;Label1;lblMakeCFG1;MakeCFG;context only (review)
+MakeCFG;Label10;lblKCalk;K_calk;caption/hint
+MakeCFG;GroupBox2;grpParametryIzExcel;Параметры из Excel;caption/hint
+MakeCFG;Label4;lblKkin;Kkin;caption/hint
+MakeCFG;Label11;lblDump;Dump;caption/hint
+MakeCFG;Label9;lblPmaxAtm;Pmax           atm;caption/hint
+MakeCFG;GroupBox54;grpParametryAvtomobilya;Параметры автомобиля;caption/hint
+MakeCFG;Label225;lblPeredatochnoeChisloSteer;Передаточное число Steer;caption/hint
+MakeCFG;Label226;lblBazaAvtomobilyaLM;База автомобиля  L,   м;caption/hint
+MakeCFG;Label245;lblPerednyayaKoleyaTfM;Передняя колея    Tf,  м;caption/hint
+MakeCFG;Label475;lblKoeffitsientTrapetsii;Коэффициент трапеции, %;caption/hint
+MakeCFG;Label387;lblSnaryazhennayaMassaKg;Снаряженная масса,  кг;caption/hint
+MakeCFG;Label419;lblNagruzkaOsiPeredKg;Нагрузка оси перед,  кг;caption/hint
+MakeCFG;Label420;lblNagruzkaOsiZadKg;Нагрузка оси зад, кг;caption/hint
+MakeCFG;Label418;lblMaksimalNayaNagruzkaKg;Максимальная нагрузка кг;caption/hint
+MakeCFG;Label234;lblTsentrStsepkiAM;Центр сцепки       A, м;caption/hint
+MakeCFG;Label429;lblKolichestvoZadnikhOsey;Количество задних осей;caption/hint
+MakeCFG;Label535;lblBazaPovorotaLoOM;База поворота   Lо'о,   м;caption/hint
+MakeCFG;Label530;lblMassaZadneyOsiKg;Масса задней оси,  кг;caption/hint
+MakeCFG;Label561;lblVysotaTsentraMassHM;Высота центра масс  H, м;caption/hint
+MakeCFG;Edit48;edtPeredatochnoeChisloSteer;Передаточное число Steer;nearby label (review)
+MakeCFG;Edit49;edtBazaAvtomobilyaLM;База автомобиля  L,   м;nearby label (review)
+MakeCFG;Edit73;edtPerednyayaKoleyaTfM;Передняя колея    Tf,  м;nearby label (review)
+MakeCFG;Edit226;edtKoeffitsientTrapetsii;Коэффициент трапеции, %;nearby label (review)
+MakeCFG;Edit154;edtSnaryazhennayaMassaKg;Снаряженная масса,  кг;nearby label (review)
+MakeCFG;Edit169;edtNagruzkaOsiPeredKg;Нагрузка оси перед,  кг;nearby label (review)
+MakeCFG;Edit170;edtNagruzkaOsiZadKg;Нагрузка оси зад, кг;nearby label (review)
+MakeCFG;Edit168;edtMaksimalNayaNagruzkaKg;Максимальная нагрузка кг;nearby label (review)
+MakeCFG;Edit53;edtTsentrStsepkiAM;Центр сцепки       A, м;nearby label (review)
+MakeCFG;Edit178;edtKolichestvoZadnikhOsey;Количество задних осей;nearby label (review)
+MakeCFG;Edit293;edtBazaPovorotaLoOM;База поворота   Lо'о,   м;nearby label (review)
+MakeCFG;Edit328;edtMassaZadneyOsiKg;Масса задней оси,  кг;nearby label (review)
+MakeCFG;Edit330;edtVysotaTsentraMassHM;Высота центра масс  H, м;nearby label (review)
+MakeCFG;CheckBox293;chkGearBoxAutomatic;GearBox Automatic;caption/hint
+MakeCFG;GroupBox239;grpPodveskaZadneyOsi;Подвеска задней оси;caption/hint
+MakeCFG;Label364;lblTip;Тип;caption/hint
+MakeCFG;CheckBox131;chkPnevmoPodveska;Пневмо подвеска;caption/hint
+MakeCFG;Edit405;edtTip;Тип;nearby label (review)
+MakeCFG;CheckBox229;chkECASPsKmp;ECAS Ps                 Kmp;caption/hint
+MakeCFG;Edit155;edtPodveskaZadneyOsi155;Подвеска задней оси;context only (review)
+MakeCFG;GroupBox10;grpNastroykiKoles;Настройки колес;caption/hint
+MakeCFG;Label3;lblKdZ;KdZ;caption/hint
+MakeCFG;GroupBox121;grpPerednyayaOs;Передняя ось;caption/hint
+MakeCFG;Label72;lblChisloZubovRotora;Число зубов ротора;caption/hint
+MakeCFG;Label73;lblDiametrKolesM;Диаметр колес                        м;caption/hint
+MakeCFG;Label5;lblPerednyayaOs5;Передняя ось;context only (review)
+MakeCFG;Edit26;edtChisloZubovRotora;Число зубов ротора;nearby label (review)
+MakeCFG;Edit27;edtPerednyayaOs27;Передняя ось;context only (review)
+MakeCFG;GroupBox122;grpZadnyayaOs;Задняя ось;caption/hint
+MakeCFG;Label423;lblChisloZubovRotora2;Число зубов ротора;caption/hint
+MakeCFG;Label74;lblDiametrKolesM2;Диаметр колес                        м;caption/hint
+MakeCFG;Label6;lblZadnyayaOs6;Задняя ось;context only (review)
+MakeCFG;Edit21;edtChisloZubovRotora2;Число зубов ротора;nearby label (review)
+MakeCFG;Edit22;edtZadnyayaOs22;Задняя ось;context only (review)
+MakeCFG;CheckBox162;chkTireTandem;Tire Tandem;caption/hint
+MakeCFG;GroupBox123;grpTretYaOs;Третья ось;caption/hint
+MakeCFG;Label157;lblChisloZubovRotora3;Число зубов ротора;caption/hint
+MakeCFG;Label158;lblDiametrKolesM3;Диаметр колес                        м;caption/hint
+MakeCFG;Edit174;edtChisloZubovRotora3;Число зубов ротора;nearby label (review)
+MakeCFG;Edit175;edtTretYaOs175;Третья ось;context only (review)
+MakeCFG;CheckBox163;chkTireTandem2;Tire Tandem;caption/hint
+MakeCFG;Edit3;edtKdZ;KdZ;nearby label (review)
+MakeCFG;GroupBox148;grpSensorAGS;Сенсор AGS;caption/hint
+MakeCFG;CheckBox299;chkRazEmNazad;Разъем назад;caption/hint
+MakeCFG;Edit4;edtKkin;Kkin;nearby label (review)
+MakeCFG;GroupBox66;grpPnevmatika;Пневматикa;caption/hint
+MakeCFG;GroupBox207;grpZadnyayaOs2;Задняя ось;caption/hint
+MakeCFG;Label477;lblTip2;Тип;caption/hint
+MakeCFG;Label8;lblMakeCFG;----;caption/hint
+MakeCFG;CheckBox233;chkBaraban;Барабан;caption/hint
+MakeCFG;Edit270;edtTip2;Тип;nearby label (review)
+MakeCFG;GroupBox208;grpPerednyayaOs2;Передняя ось;caption/hint
+MakeCFG;Label582;lblTip3;Тип;caption/hint
+MakeCFG;Label452;lblKamera;Камера;caption/hint
+MakeCFG;Label7;lblMakeCFG2;----;caption/hint
+MakeCFG;Edit269;edtTip3;Тип;nearby label (review)
+MakeCFG;CheckBox232;chkBaraban2;Барабан;caption/hint
+MakeCFG;GroupBox200;grpPritsep;Прицеп;caption/hint
+MakeCFG;CheckBox84;chkCANPritsepaUstanovlen;CAN прицепа установлен;caption/hint
+MakeCFG;RadioGroup9;rgKontrolDavleniyaPritsepa;Контроль давления прицепа;caption/hint
+MakeCFG;CheckBox231;chkDatchikDavleniyaUstanovlen;Датчик давления установлен;caption/hint
+MakeCFG;GroupBox135;grpParametryIzExcel135;Параметры из Excel;context only (review)
+MakeCFG;Label270;lblKInject;K  Inject;caption/hint
+MakeCFG;Label267;lblKExhaust;K Exhaust;caption/hint
+MakeCFG;Label450;lblFullPressAtm;Full Press                             atm;caption/hint
+MakeCFG;Label508;lblGinjLR;Ginj  L             R;caption/hint
+MakeCFG;Label509;lblGradExhaust;Grad. Exhaust;caption/hint
+MakeCFG;Label426;lblFront;Front;caption/hint
+MakeCFG;Label553;lblRear;Rear;caption/hint
+MakeCFG;Edit76;edtKInject;K  Inject;nearby label (review)
+MakeCFG;Edit77;edtKInject2;K  Inject;nearby label (review)
+MakeCFG;Edit75;edtKExhaust;K Exhaust;nearby label (review)
+MakeCFG;Edit78;edtKExhaust2;K Exhaust;nearby label (review)
+MakeCFG;Edit197;edtParametryIzExcel197;Параметры из Excel;context only (review)
+MakeCFG;Edit196;edtParametryIzExcel196;Параметры из Excel;context only (review)
+MakeCFG;Edit324;edtParametryIzExcel324;Параметры из Excel;context only (review)
+MakeCFG;Edit253;edtGinjLR;Ginj  L             R;nearby label (review)
+MakeCFG;Edit254;edtGradExhaust;Grad. Exhaust;nearby label (review)
+MakeCFG;Edit266;edtGinjLR2;Ginj  L             R;nearby label (review)
+MakeCFG;Edit267;edtGradExhaust2;Grad. Exhaust;nearby label (review)
+MakeCFG;Label264;lblKInject2;K  Inject;caption/hint
+MakeCFG;Label253;lblKExhaust2;K Exhaust;caption/hint
+MakeCFG;Label451;lblDelay;Delay;caption/hint
+MakeCFG;Edit67;edtKInject3;K  Inject;nearby label (review)
+MakeCFG;Edit68;edtKInject4;K  Inject;nearby label (review)
+MakeCFG;Edit71;edtKExhaust3;K Exhaust;nearby label (review)
+MakeCFG;Edit72;edtKExhaust4;K Exhaust;nearby label (review)
+MakeCFG;Edit198;edtDelay;Delay;nearby label (review)
+MakeCFG;Edit199;edtDelay2;Delay;nearby label (review)
+MakeCFG;Edit5;edtDump;Dump;nearby label (review)
+MakeCFG;GroupBox11;grpLoad;Load;caption/hint
+MakeCFG;GroupBox131;grpEngine;Engine;caption/hint
+MakeCFG;Label321;lblMaksMomentNm;Макс. момент            Nm;caption/hint
+MakeCFG;Edit125;edtEngine125;Engine;context only (review)
+MakeCFG;GroupBox12;grpBrake;Brake;caption/hint
+MakeCFG;Label12;lblKCalk2;K_calk;caption/hint
+MakeCFG;Label13;lblKDef;K_def;caption/hint
+MakeCFG;Edit219;edtKCalk;K_calk;nearby label (review)
+MakeCFG;Edit7;edtKDef;K_def;nearby label (review)
+MakeCFG;Edit8;edtParametryIzExcel8;Параметры из Excel;context only (review)
+MakeCFG;Edit6;edtParametryIzExcel6;Параметры из Excel;context only (review)
+MakeCFG;grp1;grpObrabotkaExcel;Обработка Excel;caption/hint
+MakeCFG;Label630;lblFile;File;caption/hint
+MakeCFG;Edit410;edtFile;File;nearby label (review)
+MakeCFG;ButtonXBR1;btnCloseExcel;Close  Excel;caption/hint
+MakeCFG;GroupBox1;grpVyborModifikatsii;Выбор Модификации;caption/hint
+MakeCFG;Label2;lblSelectedRow;Selected Row;caption/hint
+MakeCFG;Edit1;edtVyborModifikatsii1;Выбор Модификации;context only (review)
+MakeCFG;Edit2;edtSelectedRow;Selected Row;nearby label (review)
+MakeCFG;ButtonXBR3;btnVyborExcelSheet;Выбор  Excel Sheet;caption/hint
+MakeCFG;ButtonXBR2;btnMakeCFGFile;Make CFG File;caption/hint
+MakeCFG;mmo1;memObrabotkaExcel1;Обработка Excel;context only (review)
+MakeCFG;GroupBox3;grpMakeDefault;Make Default;caption/hint
+MakeCFG;Button1;btnLoad;Load;caption/hint
+MakeCFG;Button2;btnSave;Save;caption/hint
+Form3;BitBtn1;btnAbortTest;Abort Test;caption/hint
+Form3;ProgressBar1;prgForm31;Form3;context only (review)
+FormModification;GroupBox1;grpVyborModifikatsii;Выбор Модификации;caption/hint
+FormModification;Label1;lblVybranNomer;Выбран Номер;caption/hint
+FormModification;Edit1;edtVybranNomer;Выбран Номер;nearby label (review)
+FormProtocol;GroupBox4;grpPredproverochnyeUsloviya;Предпроверочные условия;caption/hint
+FormProtocol;CB1;chkTransportnoeSredstvoObkatano;транспортное средство обкатано;caption/hint
+FormProtocol;CB2;chkAkkumulyatorIspravenIZaryazhen;аккумулятор исправен и заряжен;caption/hint
+FormProtocol;CB5;chkVyklyuchatelPriborovIStarteraVyklyuchen;выключатель приборов и стартера выключен;caption/hint
+FormProtocol;CB6;chkPredokhranitelisistemyPitaniyaIspravny;предохранителисистемы питания исправны;caption/hint
+FormProtocol;CB7;chkTakhografUstanovlenIOttorirovan;тахограф установлен и отторирован;caption/hint
+FormProtocol;CB3;chkDatchikiABSProverenyPoInstruktsii;датчики ABS проверены по инструкции;caption/hint
+FormProtocol;CB0;chkTormoznoyPrivodProverenIIspraven;тормозной привод проверен и исправен;caption/hint
+FormProtocol;GroupBox5;grpProverkaABSSKU;Проверка ABS SKU;caption/hint
+FormProtocol;Label12;lblProverkaABSSKU12;Проверка ABS SKU;context only (review)
+FormProtocol;Label13;lblVypolnena;выполнена;caption/hint
+FormProtocol;CheckBox4;chkPervichnayaProverkaPo;Первичная проверка по;caption/hint
+FormProtocol;CheckBox5;chkOkonchatelNayaProverkaVDvizheniiVypolnena;Окончательная проверка в движении   выполнена;caption/hint
+FormProtocol;GroupBox11;grpElectronicControlUnit;Electronic Control Unit;caption/hint
+FormProtocol;Label14;lblDecimalNumber;Decimal Number;caption/hint
+FormProtocol;Label15;lblSerialNumber;Serial Number;caption/hint
+FormProtocol;Label16;lblSoftwareVersion;Software Version;caption/hint
+FormProtocol;Label19;lblSoftwareCRC;Software CRC;caption/hint
+FormProtocol;Edit6;edtDecimalNumber;Decimal Number;nearby label (review)
+FormProtocol;Edit7;edtSerialNumber;Serial Number;nearby label (review)
+FormProtocol;Edit8;edtSoftwareVersion;Software Version;nearby label (review)
+FormProtocol;Edit9;edtSoftwareCRC;Software CRC;nearby label (review)
+FormProtocol;GroupBox12;grpVehicleData;Vehicle Data;caption/hint
+FormProtocol;Label20;lblVIN;VIN;caption/hint
+FormProtocol;Label21;lblModification;Modification;caption/hint
+FormProtocol;Edit10;edtVIN;VIN;nearby label (review)
+FormProtocol;Edit11;edtModification;Modification;nearby label (review)
+FormProtocol;GroupBox13;grpCommissioning;Commissioning;caption/hint
+FormProtocol;Label22;lblAuthorizedSurname;Authorized Surname;caption/hint
+FormProtocol;Label23;lblCommissioningDate;Commissioning Date;caption/hint
+FormProtocol;Label2;lblAuthorizedCode;Authorized  Code;caption/hint
+FormProtocol;Edit12;edtAuthorizedSurname;Authorized Surname;nearby label (review)
+FormProtocol;Edit13;edtCommissioningDate;Commissioning Date;nearby label (review)
+FormProtocol;Edit2;edtAuthorizedCode;Authorized  Code;nearby label (review)
+FormProtocol;GroupBox1;grpFormProtocol1;FormProtocol;context only (review)
+FormProtocol;Label1;lblReportName;Report Name;caption/hint
+FormProtocol;Edit1;edtReportName;Report Name;nearby label (review)
+FormStend;Label66;lblFormStend;-----;caption/hint
+FormStend;Label67;lblVYBERITETIPBLOKA;ВЫБЕРИТЕ ТИП БЛОКА!;caption/hint
+FormStend;GroupBox1;grpDatchikiATPTGTSpeed;Датчики     AT        PT         GT       Speed;caption/hint
+FormStend;Label8;lblFormStend2;---;caption/hint
+FormStend;Label4;lblDatchikiATPTGTSpeed4;Датчики     AT        PT         GT       Speed;context only (review)
+FormStend;Label3;lblDatchikiATPTGTSpeed3;Датчики     AT        PT         GT       Speed;context only (review)
+FormStend;Label2;lblDatchikiATPTGTSpeed2;Датчики     AT        PT         GT       Speed;context only (review)
+FormStend;Label1;lblDatchikiATPTGTSpeed1;Датчики     AT        PT         GT       Speed;context only (review)
+FormStend;Label5;lblFormStend3;---;caption/hint
+FormStend;Label6;lblFormStend4;---;caption/hint
+FormStend;Label7;lblFormStend5;---;caption/hint
+FormStend;Label46;lblFormStend6;---;caption/hint
+FormStend;Label47;lblFormStend7;---;caption/hint
+FormStend;Label48;lblFormStend8;---;caption/hint
+FormStend;Label49;lblFormStend9;---;caption/hint
+FormStend;Label51;lblFormStend10;---;caption/hint
+FormStend;Label52;lblFormStend11;---;caption/hint
+FormStend;Label53;lblFormStend12;---;caption/hint
+FormStend;Label50;lblFormStend13;---;caption/hint
+FormStend;Label54;lblFormStend14;---;caption/hint
+FormStend;Label55;lblFormStend15;---;caption/hint
+FormStend;Label56;lblFormStend16;---;caption/hint
+FormStend;Label57;lblFormStend17;---;caption/hint
+FormStend;GroupBox3;grpLampyKnopkiOnOff;Лампы Кнопки                  On         Off;caption/hint
+FormStend;Label9;lblABSLamp;ABS_Lamp;caption/hint
+FormStend;Label10;lblASRLamp;ASR_Lamp;caption/hint
+FormStend;Label11;lblABSSw;ABS_Sw;caption/hint
+FormStend;Label12;lblASRSw;ASR_Sw;caption/hint
+FormStend;Label13;lblTSETSw;TSET_Sw;caption/hint
+FormStend;Label14;lblDIASw;DIA_Sw;caption/hint
+FormStend;Label19;lblFormStend18;---;caption/hint
+FormStend;Label20;lblFormStend19;---;caption/hint
+FormStend;Label21;lblFormStend20;---;caption/hint
+FormStend;Label22;lblFormStend21;---;caption/hint
+FormStend;Label23;lblFormStend22;---;caption/hint
+FormStend;Label44;lblFormStend23;---;caption/hint
+FormStend;Label45;lblFormStend24;---;caption/hint
+FormStend;GroupBox2;grpCAN;CAN;caption/hint
+FormStend;Label15;lblFormStend25;-----;caption/hint
+FormStend;GroupBox4;grpPitanie;Питание;caption/hint
+FormStend;Label16;lblPitanie16;Питание;context only (review)
+FormStend;Label17;lblPitanie17;Питание;context only (review)
+FormStend;GroupBox5;grpDBROnOff;DBR          On            Off;caption/hint
+FormStend;Label18;lblFormStend26;----;caption/hint
+FormStend;Label24;lblFormStend27;----;caption/hint
+FormStend;GroupBox6;grpDIFOnOff;DIF           On             Off;caption/hint
+FormStend;Label25;lblFormStend28;---;caption/hint
+FormStend;Label26;lblFormStend29;---;caption/hint
+FormStend;Label29;lblGnd;Gnd;caption/hint
+FormStend;Label30;lblFormStend30;---;caption/hint
+FormStend;Label31;lblFormStend31;---;caption/hint
+FormStend;GroupBox7;grpPKOnOff;PK            On             Off;caption/hint
+FormStend;Label27;lblFormStend32;---;caption/hint
+FormStend;Label28;lblFormStend33;---;caption/hint
+FormStend;GroupBox8;grpModulyatoryAVEVSt;Модуляторы    AV       EV             St;caption/hint
+FormStend;Label32;lblM1L;M1L;caption/hint
+FormStend;Label33;lblM1R;M1R;caption/hint
+FormStend;Label34;lblM2L;M2L;caption/hint
+FormStend;Label35;lblM2R;M2R;caption/hint
+FormStend;Label36;lblFormStend34;---;caption/hint
+FormStend;Label37;lblFormStend35;---;caption/hint
+FormStend;Label38;lblFormStend36;---;caption/hint
+FormStend;Label39;lblFormStend37;---;caption/hint
+FormStend;Label40;lblFormStend38;---;caption/hint
+FormStend;Label41;lblFormStend39;---;caption/hint
+FormStend;Label42;lblFormStend40;---;caption/hint
+FormStend;Label43;lblFormStend41;---;caption/hint
+FormStend;Label58;lblFormStend42;---;caption/hint
+FormStend;Label59;lblFormStend43;---;caption/hint
+FormStend;Label60;lblFormStend44;---;caption/hint
+FormStend;Label61;lblFormStend45;---;caption/hint
+FormStend;Label62;lblFormStend46;---;caption/hint
+FormStend;Label63;lblFormStend47;---;caption/hint
+FormStend;Label64;lblFormStend48;---;caption/hint
+FormStend;Label65;lblFormStend49;---;caption/hint
+FormStend;Button1;btnPowerOFF;Power OFF;caption/hint
+FormStend;Button2;btnRESET;RESET;caption/hint
+FormStend;Button3;btnNastroykaUstavok;Настройка Уставок;caption/hint
+FormStend;Button4;btnFormStend4;FormStend;context only (review)
+FormStend;RadioGroup1;rgTipBloka;Тип  блока;caption/hint
+FormStend;Panel1;pnlFormStend1;FormStend;context only (review)
+FormStend;Label68;lblFormStend68;FormStend;context only (review)
+FormStend;Label70;lblPROVERKAZAVERShENA;ПРОВЕРКА ЗАВЕРШЕНА;caption/hint
+FormStend;GroupBox9;grpEEPROM;EEPROM;caption/hint
+FormStend;Label69;lblFormStend50;----;caption/hint
+FormStend;Label71;lblFormStend51;---;caption/hint
+FormStend;Label72;lblFormStend52;---;caption/hint
+FormStend;GroupBox10;grpTipPlaty;Тип платы;caption/hint
+FormStend;Label73;lblFormStend53;---;caption/hint
+Form2;Label1;lblForm21;Form2;context only (review)
+Form2;Label2;lblForm22;Form2;context only (review)
+Form2;ProgressBar1;prgForm21;Form2;context only (review)
+Form10;Label1;lblHost;Host;caption/hint
+Form10;Label2;lblPort;Port;caption/hint
+Form10;Label3;lblMask;Mask;caption/hint
+Form10;Edit1;edtHost;Host;nearby label (review)
+Form10;Edit2;edtPort;Port;nearby label (review)
+Form10;Edit3;edtMask;Mask;nearby label (review)
+Form10;ButtonXBR1;btnConnect;Connect;caption/hint
+Form10;ButtonXBR2;btnDisconnect;Disconnect;caption/hint
+Form10;Edit4;edtForm104;Form10;context only (review)
+Form10;ButtonXBR3;btnSend;Send;caption/hint
+Form10;Edit5;edtForm105;Form10;context only (review)
+Form10;mmo1;memForm101;Form10;context only (review)
+Form10;Edit6;edtForm106;Form10;context only (review)
+Form10;lst1;lstForm101;Form10;context only (review)
+Form4;Label7;lblAccel;Accel;caption/hint
+Form4;Label8;lblG;G;caption/hint
+Form4;Memo1;memMaxDeceleration1;Max_Deceleration;context only (review)
+Form4;Button3;btnGapAsmCalc;Gap Asm Calc;caption/hint
+Form4;Button2;btnTAsmCalc;T Asm Calc;caption/hint
+Form4;Button1;btnFullCalc;Full Calc;caption/hint
+Form4;Edit7;edtAccel;Accel;nearby label (review)
+Form4;Button5;btnSpeedCDelay;Speed_C_Delay;caption/hint
+Form4;Label1;lblPMax;P_max;caption/hint
+Form4;Label2;lblTMin;t_min;caption/hint
+Form4;Label4;lblDP;dP;caption/hint
+Form4;Label3;lblMaxPump;Max_Pump;caption/hint
+Form4;Label5;lblMinOffset;Min_Offset;caption/hint
+Form4;Label6;lblK;K;caption/hint
+Form4;Memo2;memPumpSequence2;Pump_Sequence;context only (review)
+Form4;Edit1;edtTMin;t_min;nearby label (review)
+Form4;Edit2;edtPMax;P_max;nearby label (review)
+Form4;Edit3;edtDP;dP;nearby label (review)
+Form4;Button4;btnCalculate;Calculate;caption/hint
+Form4;Edit4;edtMaxPump;Max_Pump;nearby label (review)
+Form4;Edit5;edtMinOffset;Min_Offset;nearby label (review)
+Form4;Edit6;edtK;K;nearby label (review)
+Form4;Label9;lblAcceleration;Acceleration;caption/hint
+Form4;Label10;lblG2;G;caption/hint
+Form4;Label17;lblDeceleration;Deceleration;caption/hint
+Form4;Label18;lblG3;G;caption/hint
+Form4;Label16;lblT0Km;T0_Km;caption/hint
+Form4;Label19;lblT0Kv;T0_Kv;caption/hint
+Form4;Label25;lblDeltaT25;DeltaT;context only (review)
+Form4;Label26;lblForm4;%;caption/hint
+Form4;Label27;lblChangeT0;Change T0;caption/hint
+Form4;Memo3;memDeltaT3;DeltaT;context only (review)
+Form4;Button7;btnDTMax;dT_Max;caption/hint
+Form4;Edit8;edtAcceleration;Acceleration;nearby label (review)
+Form4;Button9;btnDTMin;dT_Min;caption/hint
+Form4;Edit15;edtDeceleration;Deceleration;nearby label (review)
+Form4;Button8;btnDTMinCh;dT_Min_Ch;caption/hint
+Form4;Button11;btnDTMaxCh;dT_Max_Ch;caption/hint
+Form4;Edit9;edtDeltaT9;DeltaT;context only (review)
+Form4;Button13;btnDeltaT13;DeltaT;context only (review)
+Form4;Edit21;edtDeltaT21;DeltaT;context only (review)
+Form4;Edit22;edtT0Kv;T0_Kv;nearby label (review)
+Form4;Edit23;edtT0Km;T0_Km;nearby label (review)
+Form4;Label11;lblPMax2;P_max;caption/hint
+Form4;Label12;lblTMin2;t_min;caption/hint
+Form4;Label13;lblDP2;dP;caption/hint
+Form4;Label14;lblMaxOffset;Max_Offset;caption/hint
+Form4;Label15;lblMinOffset2;Min_Offset;caption/hint
+Form4;Memo4;memPumpSequence4;Pump_Sequence;context only (review)
+Form4;Edit10;edtPMax2;P_max;nearby label (review)
+Form4;Edit11;edtDP2;dP;nearby label (review)
+Form4;Button10;btnCalculate2;Calculate;caption/hint
+Form4;Edit12;edtMaxOffset;Max_Offset;nearby label (review)
+Form4;Edit13;edtMinOffset2;Min_Offset;nearby label (review)
+Form4;Edit14;edtTMin2;t_min;nearby label (review)
+Form4;Button6;btnGapCalc;Gap  Calc;caption/hint
+Form4;Memo5;memGapTab5;GapTab;context only (review)
+Form4;Memo6;memSleepSafe6;SleepSafe;context only (review)
+Form4;Label20;lblSDConst;SD_Const;caption/hint
+Form4;Label21;lblSDCoefH;SD_Coef_H;caption/hint
+Form4;Label22;lblSDCoefL;SD_Coef_L;caption/hint
+Form4;Label23;lblSDMul;SD_Mul;caption/hint
+Form4;Label24;lblSDAdd;SD_Add;caption/hint
+Form4;Edit16;edtSDConst;SD_Const;nearby label (review)
+Form4;Edit17;edtSDCoefH;SD_Coef_H;nearby label (review)
+Form4;Edit18;edtSDCoefL;SD_Coef_L;nearby label (review)
+Form4;Edit19;edtSDMul;SD_Mul;nearby label (review)
+Form4;Edit20;edtSDAdd;SD_Add;nearby label (review)
+Form4;Button12;btnABSSDCalc;ABS_SD_Calc;caption/hint
+Form5;Memo4;memForm54;Form5;context only (review)
+Form5;Memo3;memForm53;Form5;context only (review)
+Form7;GroupBox1;grpDatchiki;Датчики;caption/hint
+Form7;Label1;lblAT;AT;caption/hint
+Form7;Label2;lblPT;PT;caption/hint
+Form7;Label3;lblGT;GT;caption/hint
+Form7;Label4;lblSpeed;Speed;caption/hint
+Form7;Edit1;edtDatchiki1;Датчики;context only (review)
+Form7;Edit2;edtDatchiki2;Датчики;context only (review)
+Form7;Edit3;edtDatchiki3;Датчики;context only (review)
+Form7;Edit4;edtDatchiki4;Датчики;context only (review)
+Form7;GroupBox2;grpLampyKnopkiOnOff;Лампы Кнопки  On      Off;caption/hint
+Form7;Label9;lblABSLamp;ABS_Lamp;caption/hint
+Form7;Label10;lblASRLamp;ASR_Lamp;caption/hint
+Form7;Label11;lblABSSw;ABS_Sw;caption/hint
+Form7;Label12;lblASRSw;ASR_Sw;caption/hint
+Form7;Label13;lblTSETSw;TSET_Sw;caption/hint
+Form7;Edit5;edtABSLamp;ABS_Lamp;nearby label (review)
+Form7;Edit6;edtASRLamp;ASR_Lamp;nearby label (review)
+Form7;Edit7;edtABSLamp2;ABS_Lamp;nearby label (review)
+Form7;Edit8;edtASRLamp2;ASR_Lamp;nearby label (review)
+Form7;Edit9;edtABSSw;ABS_Sw;nearby label (review)
+Form7;Edit10;edtASRSw;ASR_Sw;nearby label (review)
+Form7;Edit11;edtTSETSw;TSET_Sw;nearby label (review)
+Form7;GroupBox4;grpPitanie;Питание;caption/hint
+Form7;Label16;lblPitanie16;Питание;context only (review)
+Form7;Label17;lblPitanie17;Питание;context only (review)
+Form7;Edit12;edtPitanie12;Питание;context only (review)
+Form7;Edit13;edtPitanie13;Питание;context only (review)
+Form7;GroupBox5;grpOnOff;On            Off;caption/hint
+Form7;Label18;lblDBR;DBR;caption/hint
+Form7;Label24;lblDIF;DIF;caption/hint
+Form7;Label5;lblPK;PK;caption/hint
+Form7;Label6;lblGndD;GndD;caption/hint
+Form7;Edit14;edtDBR;DBR;nearby label (review)
+Form7;Edit15;edtDIF;DIF;nearby label (review)
+Form7;Edit16;edtGndD;GndD;nearby label (review)
+Form7;Edit17;edtPK;PK;nearby label (review)
+Form7;Edit18;edtDBR2;DBR;nearby label (review)
+Form7;Edit19;edtDIF2;DIF;nearby label (review)
+Form7;Edit20;edtGndD2;GndD;nearby label (review)
+Form7;Edit21;edtPK2;PK;nearby label (review)
+Form7;GroupBox8;grpModulyatory;Модуляторы;caption/hint
+Form7;Label32;lblAV;AV;caption/hint
+Form7;Label33;lblEV;EV;caption/hint
+Form7;Label34;lblModulyatory34;Модуляторы;context only (review)
+Form7;Label35;lblModulyatory35;Модуляторы;context only (review)
+Form7;Edit22;edtModulyatory22;Модуляторы;context only (review)
+Form7;Edit23;edtModulyatory23;Модуляторы;context only (review)
+Form7;Edit24;edtModulyatory24;Модуляторы;context only (review)
+Form7;Edit25;edtModulyatory25;Модуляторы;context only (review)
+TestDSC;Label369;lbl0;0;caption/hint
+TestDSC;Label367;lblMax;max;caption/hint
+TestDSC;Label370;lblTestDSC;-----;caption/hint
+TestDSC;Button5;btnSbros;Сброс;caption/hint
+TestDSC;GroupBox1;grpUpravlenieDVIGATELEM;Управление ДВИГАТЕЛЕМ;caption/hint
+TestDSC;GroupBox67;grpOgranichenieMomenta;Oграничение момента;caption/hint
+TestDSC;Button7;btnVyklyuchen;Выключен;caption/hint
+TestDSC;GroupBox68;grpZadanieMomenta;Задание момента;caption/hint
+TestDSC;Button8;btnVyklyuchen2;Выключен;caption/hint
+TestDSC;GroupBox14;grpPropKlapan;Проп.  клапан;caption/hint
+TestDSC;GroupBox2;grpUpravlenieRETARDEROM;Управление РЕТАРДЕРОМ;caption/hint
+TestDSC;GroupBox70;grpOgranichenieMomenta2;Oграничение момента;caption/hint
+TestDSC;Button10;btnVyklyucheno;Выключено;caption/hint
+TestDSC;GroupBox71;grpZadanieMomenta2;Задание момента;caption/hint
+TestDSC;Button9;btnVyklyucheno2;Выключено;caption/hint
+TestDSC;GroupBox3;grpTestPULS;Test PULS;caption/hint
+TestDSC;Label255;lblPeredniyLevyy;Передний левый;caption/hint
+TestDSC;Label256;lblPeredniyPravyy;Передний правый;caption/hint
+TestDSC;Label257;lblZadniyLevyy;Задний левый;caption/hint
+TestDSC;Label258;lblZadniyPravyy;Задний правый;caption/hint
+TestDSC;Label1;lblVSE;ВСЕ;caption/hint
+TestDSC;Button1;btnPuls;Puls;caption/hint
+TestDSC;Button2;btnPuls2;Puls;caption/hint
+TestDSC;Button3;btnPuls3;Puls;caption/hint
+TestDSC;Button4;btnPuls4;Puls;caption/hint
+TestDSC;Button6;btnPuls5;Puls;caption/hint
+TestDSC;GroupBox4;grpTestDifValve;Test Dif_Valve;caption/hint
+TestDSC;GroupBox5;grpPeredniy;Передний;caption/hint
+TestDSC;Button11;btnVyklyuchen3;Выключен;caption/hint
+TestDSC;GroupBox6;grpZadniy;Задний;caption/hint
+TestDSC;Button12;btnVyklyuchen4;Выключен;caption/hint
+TestDSC;GroupBox7;grpPritsep;Прицеп;caption/hint
+TestDSC;Button13;btnVyklyuchen5;Выключен;caption/hint
+TestDSC;TrackBar2;trkTestDSC2;TestDSC;context only (review)
+TestDSC;GroupBox8;grpModulatorTest;Modulator Test;caption/hint
+TestDSC;Button14;btnVyklyuchen6;Выключен;caption/hint
+TestDSC;GroupBox9;grpPnevmaticTest;PnevmaticTest;caption/hint
+TestDSC;Button15;btnVyklyuchen7;Выключен;caption/hint
+TestDSC;GroupBox10;grpBreakFrontTest;Break Front Test;caption/hint
+TestDSC;Button16;btnVyklyuchen8;Выключен;caption/hint
+TestDSC;GroupBox11;grpBreakRearTest;Break RearTest;caption/hint
+TestDSC;Button17;btnVyklyuchen9;Выключен;caption/hint
+TestDSC;GroupBox12;grpHillHolderTest;Hill Holder Test;caption/hint
+TestDSC;Button18;btnVyklyuchen10;Выключен;caption/hint
+TestDSC;GroupBox13;grpHaltBrakeTest;Halt Brake Test;caption/hint
+TestDSC;Button19;btnVyklyuchen11;Выключен;caption/hint
+TestDSC;grp1;grpXBRTest;XBR Test;caption/hint
+TestDSC;GroupBox15;grpBrakeOnlyAxisREAR;Brake Only Axis    REAR;caption/hint
+TestDSC;btn1;btnVyklyucheno3;Выключено;caption/hint
+TestDSC;GroupBox16;grpBrakeOnlyAxisFRONT;Brake Only Axis  FRONT;caption/hint
+TestDSC;btn2;btnVyklyucheno4;Выключено;caption/hint
+Form9;Label516;lblKod;Код;caption/hint
+Form9;Label1;lblForm91;Form9;context only (review)
+Form9;Label2;lblForm92;Form9;context only (review)
+Form9;Button1;btnSbros;Сброс;caption/hint
+Form9;GroupBox152;grpVIN;VIN;caption/hint
+Form9;Label607;lblZaglavnyeLatinskie17Simvolov;Заглавные латинские 17 символов;caption/hint
+Form9;Edit259;edtVIN259;VIN;context only (review)
+Form9;Edit260;edtVIN260;VIN;context only (review)
+Form9;Edit261;edtVIN261;VIN;context only (review)
+Form9;Edit262;edtVIN262;VIN;context only (review)
+Form9;Edit263;edtVIN263;VIN;context only (review)
+Form9;Edit265;edtKod;Код;nearby label (review)
+Form9;Button64;btnSokhranit;Сохранить;caption/hint
+FormPCB;Label92;lblFormPCB92;FormPCB;context only (review)
+FormPCB;Label93;lblFormPCB93;FormPCB;context only (review)
+FormPCB;GroupBox1105;grpPCBTest;PCB  Test;caption/hint
+FormPCB;Edit415;edtPCBTest415;PCB  Test;context only (review)
+FormPCB;Edit416;edtPCBTest416;PCB  Test;context only (review)
+FormPCB;Edit417;edtPCBTest417;PCB  Test;context only (review)
+FormPCB;Edit418;edtPCBTest418;PCB  Test;context only (review)
+FormPCB;Edit419;edtPCBTest419;PCB  Test;context only (review)
+FormPCB;Edit420;edtPCBTest420;PCB  Test;context only (review)
+FormPCB;Edit421;edtPCBTest421;PCB  Test;context only (review)
+FormPCB;Edit422;edtPCBTest422;PCB  Test;context only (review)
+FormPCB;Edit423;edtPCBTest423;PCB  Test;context only (review)
+FormPCB;GroupBox1106;grpFailTest4;Fail Test 4;caption/hint
+FormPCB;Label646;lblFailSila;Fail Sila;caption/hint
+FormPCB;Label647;lblFailKl15;Fail Kl15;caption/hint
+FormPCB;Label648;lblFailWL;Fail WL;caption/hint
+FormPCB;Label649;lblFailLASR;Fail LASR;caption/hint
+FormPCB;Label650;lblFailDBR;Fail DBR;caption/hint
+FormPCB;Label651;lblFailGndWL;Fail GndWL;caption/hint
+FormPCB;Label652;lblFailPAPWR;Fail PA PWR;caption/hint
+FormPCB;Label653;lblFailCANJ1939;Fail CAN j1939;caption/hint
+FormPCB;GroupBox1107;grpFailTest8;Fail Test 8;caption/hint
+FormPCB;Label654;lblFailPWRSTM;Fail PWR STM;caption/hint
+FormPCB;Label655;lblFailKl152;Fail Kl15;caption/hint
+FormPCB;Label656;lblFailSPL;Fail SPL;caption/hint
+FormPCB;Label657;lblFailCANT;Fail CANT;caption/hint
+FormPCB;Label658;lblFailCANS;Fail CANS;caption/hint
+FormPCB;Label659;lblFailMC3;Fail MC3;caption/hint
+FormPCB;Label660;lblFailBrakePS;Fail Brake PS;caption/hint
+FormPCB;Label661;lblFailTrailerPS;Fail Trailer PS;caption/hint
+FormPCB;GroupBox1;grpFailTest5;Fail Test 5;caption/hint
+FormPCB;Label1;lblFailW01U0;Fail W0.1_U0;caption/hint
+FormPCB;Label2;lblFailW11U0;Fail W1.1_U0;caption/hint
+FormPCB;Label3;lblFailW21U0;Fail W2.1_U0;caption/hint
+FormPCB;Label4;lblFailW31U0;Fail W3.1_U0;caption/hint
+FormPCB;Label5;lblFailW02U0;Fail W0.2_U0;caption/hint
+FormPCB;Label6;lblFailW12U0;Fail W1.2_U0;caption/hint
+FormPCB;Label7;lblFailW22U0;Fail W2.2_U0;caption/hint
+FormPCB;Label8;lblFailW32U0;Fail W3.2_U0;caption/hint
+FormPCB;Label9;lblFailDifTOn;Fail DifT On;caption/hint
+FormPCB;Label10;lblFailDifTOff;Fail DifT Off;caption/hint
+FormPCB;Label11;lblFailDifROn;Fail DifR On;caption/hint
+FormPCB;Label12;lblFailDifROff;Fail DifR Off;caption/hint
+FormPCB;Label13;lblFailDifFOn;Fail DifF On;caption/hint
+FormPCB;Label14;lblFailDifFOff;Fail DifF Off;caption/hint
+FormPCB;Label88;lblFailPKOn;Fail PK On;caption/hint
+FormPCB;Label89;lblFailPKOff;Fail PK Off;caption/hint
+FormPCB;GroupBox11;grpFailTest1;Fail Test 1;caption/hint
+FormPCB;Label15;lblFailM0AVOn;Fail M0AV_On;caption/hint
+FormPCB;Label16;lblFailM0AVOff;Fail M0AV_Off;caption/hint
+FormPCB;Label17;lblFailM1AVOn;Fail M1AV_On;caption/hint
+FormPCB;Label18;lblFailM1AVOff;Fail M1AV_Off;caption/hint
+FormPCB;Label19;lblFailM2AVOn;Fail M2AV_On;caption/hint
+FormPCB;Label20;lblFailM2AVOff;Fail M2AV_Off;caption/hint
+FormPCB;Label21;lblFailM3AVOn;Fail M3AV_On;caption/hint
+FormPCB;Label22;lblFailM3AVOff;Fail M3AV_Off;caption/hint
+FormPCB;GroupBox12;grpFailTest2;Fail Test2;caption/hint
+FormPCB;Label23;lblFailM0EVOn;Fail M0EV_On;caption/hint
+FormPCB;Label24;lblFailM0EVOff;Fail M0EV_Off;caption/hint
+FormPCB;Label25;lblFailM1EVOn;Fail M1EV_On;caption/hint
+FormPCB;Label26;lblFailM1EVOff;Fail M1EV_Off;caption/hint
+FormPCB;Label27;lblFailM2EVOn;Fail M2EV_On;caption/hint
+FormPCB;Label28;lblFailM2EVOff;Fail M2EV_Off;caption/hint
+FormPCB;Label29;lblFailM3EVOn;Fail M3EV_On;caption/hint
+FormPCB;Label30;lblFailM3EVOff;Fail M3EV_Off;caption/hint
+FormPCB;GroupBox13;grpFailTest6;Fail Test 6;caption/hint
+FormPCB;Label31;lblFailSWABS;Fail SW ABS;caption/hint
+FormPCB;Label32;lblFailSWASR;Fail SW ASR;caption/hint
+FormPCB;Label33;lblFailSWTSET;Fail SW TSET;caption/hint
+FormPCB;Label34;lblFailSWDIA;Fail SW DIA;caption/hint
+FormPCB;Label35;lblErrorsABS;Errors ABS;caption/hint
+FormPCB;Label36;lblErrorsSKU;Errors SKU;caption/hint
+FormPCB;Edit1;edtPCBTest1;PCB  Test;context only (review)
+FormPCB;GroupBox14;grpSensTest;Sens Test;caption/hint
+FormPCB;Label81;lblSSFL;SS FL;caption/hint
+FormPCB;Label82;lblSSFR;SS FR;caption/hint
+FormPCB;Label83;lblSSRL;SS RL;caption/hint
+FormPCB;Label84;lblSSRR;SS RR;caption/hint
+FormPCB;Label90;lblSS3L;SS 3L;caption/hint
+FormPCB;Label91;lblSS3R;SS 3R;caption/hint
+FormPCB;GroupBox15;grpSkorost;Скорость;caption/hint
+FormPCB;Label78;lbl0;0;caption/hint
+FormPCB;Label79;lbl02;0;caption/hint
+FormPCB;Label80;lbl03;0;caption/hint
+FormPCB;Label102;lbl04;0;caption/hint
+FormPCB;Label106;lblKmCh;км/ч;caption/hint
+FormPCB;Label107;lblKmCh2;км/ч;caption/hint
+FormPCB;Label108;lblKmCh3;км/ч;caption/hint
+FormPCB;Label109;lblKmCh4;км/ч;caption/hint
+FormPCB;Label215;lbl05;0;caption/hint
+FormPCB;Label216;lbl06;0;caption/hint
+FormPCB;Label632;lblKmCh5;км/ч;caption/hint
+FormPCB;Label633;lblKmCh6;км/ч;caption/hint
+FormPCB;GroupBox16;grpAmplituda;Амплитуда;caption/hint
+FormPCB;Label71;lbl07;0;caption/hint
+FormPCB;Label75;lbl08;0;caption/hint
+FormPCB;Label76;lbl09;0;caption/hint
+FormPCB;Label77;lbl010;0;caption/hint
+FormPCB;Label101;lblB;B;caption/hint
+FormPCB;Label103;lblB2;B;caption/hint
+FormPCB;Label104;lblB3;B;caption/hint
+FormPCB;Label105;lblB4;B;caption/hint
+FormPCB;Label217;lbl011;0;caption/hint
+FormPCB;Label218;lbl012;0;caption/hint
+FormPCB;Label634;lblB5;B;caption/hint
+FormPCB;Label635;lblB6;B;caption/hint
+FormPCB;GroupBox18;grpWhip;Whip;caption/hint
+FormPCB;Label179;lblB7;B;caption/hint
+FormPCB;Label180;lblB8;B;caption/hint
+FormPCB;Label181;lblB9;B;caption/hint
+FormPCB;Label182;lblB10;B;caption/hint
+FormPCB;Label183;lbl013;0;caption/hint
+FormPCB;Label184;lbl014;0;caption/hint
+FormPCB;Label185;lbl015;0;caption/hint
+FormPCB;Label186;lbl016;0;caption/hint
+FormPCB;Label223;lbl017;0;caption/hint
+FormPCB;Label224;lbl018;0;caption/hint
+FormPCB;Edit425;edtSensTest425;Sens Test;context only (review)
+FormPCB;GroupBox17;grpNapryazheniya;Напряжения;caption/hint
+FormPCB;Label110;lbl019;0;caption/hint
+FormPCB;Label111;lbl020;0;caption/hint
+FormPCB;Label112;lbl021;0;caption/hint
+FormPCB;Label170;lbl022;0;caption/hint
+FormPCB;Label171;lblB11;B;caption/hint
+FormPCB;Label172;lblB12;B;caption/hint
+FormPCB;Label173;lblB13;B;caption/hint
+FormPCB;Label174;lblB14;B;caption/hint
+FormPCB;Label175;lbl023;0;caption/hint
+FormPCB;Label198;lblB15;B;caption/hint
+FormPCB;Label176;lbl024;0;caption/hint
+FormPCB;Label204;lblB16;B;caption/hint
+FormPCB;Label177;lbl025;0;caption/hint
+FormPCB;Label206;lblB17;B;caption/hint
+FormPCB;Label178;lbl026;0;caption/hint
+FormPCB;Label208;lblB18;B;caption/hint
+FormPCB;Label219;lbl027;0;caption/hint
+FormPCB;Label220;lbl028;0;caption/hint
+FormPCB;Label221;lbl029;0;caption/hint
+FormPCB;Label222;lbl030;0;caption/hint
+FormPCB;Label636;lblB19;B;caption/hint
+FormPCB;Label637;lblB20;B;caption/hint
+FormPCB;Label638;lblB21;B;caption/hint
+FormPCB;Label639;lblB22;B;caption/hint
+FormPCB;RadioGroup2;rgStend;Стенд;caption/hint
+FormPCB;GroupBox19;grpModTestVar;Mod Test Var;caption/hint
+FormPCB;GroupBox110;grpModFL;Mod FL;caption/hint
+FormPCB;GroupBox111;grpAVOnOff;AV On Off;caption/hint
+FormPCB;Label37;lbl031;0;caption/hint
+FormPCB;Label38;lbl032;0;caption/hint
+FormPCB;GroupBox112;grpEVOnOff;EV On  Off;caption/hint
+FormPCB;Label39;lbl033;0;caption/hint
+FormPCB;Label40;lbl034;0;caption/hint
+FormPCB;GroupBox113;grpModFR;Mod FR;caption/hint
+FormPCB;GroupBox114;grpAVOnOff2;AV On Off;caption/hint
+FormPCB;Label41;lbl035;0;caption/hint
+FormPCB;Label42;lbl036;0;caption/hint
+FormPCB;GroupBox115;grpEVOnOff2;EV On  Off;caption/hint
+FormPCB;Label43;lbl037;0;caption/hint
+FormPCB;Label44;lbl038;0;caption/hint
+FormPCB;GroupBox116;grpModRL;Mod RL;caption/hint
+FormPCB;GroupBox117;grpAVOnOff3;AV On Off;caption/hint
+FormPCB;Label45;lbl039;0;caption/hint
+FormPCB;Label46;lbl040;0;caption/hint
+FormPCB;GroupBox118;grpEVOnOff3;EV On  Off;caption/hint
+FormPCB;Label47;lbl041;0;caption/hint
+FormPCB;Label48;lbl042;0;caption/hint
+FormPCB;GroupBox119;grpModRR;Mod RR;caption/hint
+FormPCB;GroupBox120;grpAVOnOff4;AV On Off;caption/hint
+FormPCB;Label49;lbl043;0;caption/hint
+FormPCB;Label50;lbl044;0;caption/hint
+FormPCB;GroupBox121;grpEVOnOff4;EV On  Off;caption/hint
+FormPCB;Label51;lbl045;0;caption/hint
+FormPCB;Label52;lbl046;0;caption/hint
+FormPCB;GroupBox125;grpDifTestVar;Dif Test Var;caption/hint
+FormPCB;GroupBox122;grpDifTOnOff;DifT On Off;caption/hint
+FormPCB;Label53;lbl047;0;caption/hint
+FormPCB;Label54;lbl048;0;caption/hint
+FormPCB;GroupBox123;grpDifROnOff;DifR On Off;caption/hint
+FormPCB;Label55;lbl049;0;caption/hint
+FormPCB;Label56;lbl050;0;caption/hint
+FormPCB;GroupBox124;grpDifFOnOff;DifF On Off;caption/hint
+FormPCB;Label57;lbl051;0;caption/hint
+FormPCB;Label58;lbl052;0;caption/hint
+FormPCB;GroupBox127;grpPower;Power;caption/hint
+FormPCB;GroupBox129;grpPower129;Power;context only (review)
+FormPCB;Label60;lbl053;0;caption/hint
+FormPCB;GroupBox126;grpPAPwr;PA Pwr;caption/hint
+FormPCB;Label59;lbl054;0;caption/hint
+FormPCB;GroupBox128;grpPower128;Power;context only (review)
+FormPCB;Label61;lbl055;0;caption/hint
+FormPCB;GroupBox135;grpGndWL;Gnd WL;caption/hint
+FormPCB;Label66;lbl056;0;caption/hint
+FormPCB;GroupBox130;grpSwitch;Switch;caption/hint
+FormPCB;GroupBox131;grpASR;ASR;caption/hint
+FormPCB;Label62;lbl057;0;caption/hint
+FormPCB;GroupBox132;grpABS;ABS;caption/hint
+FormPCB;Label63;lbl058;0;caption/hint
+FormPCB;GroupBox133;grpTSET;TSET;caption/hint
+FormPCB;Label64;lbl059;0;caption/hint
+FormPCB;GroupBox134;grpDIA;DIA;caption/hint
+FormPCB;Label65;lbl060;0;caption/hint
+FormPCB;GroupBox136;grpStopP;Stop P;caption/hint
+FormPCB;Label67;lbl061;0;caption/hint
+FormPCB;GroupBox137;grpWLOnOff;WL On Off;caption/hint
+FormPCB;Label68;lbl062;0;caption/hint
+FormPCB;Label69;lbl063;0;caption/hint
+FormPCB;GroupBox138;grpASROnOff;ASR On Off;caption/hint
+FormPCB;Label70;lbl064;0;caption/hint
+FormPCB;Label72;lbl065;0;caption/hint
+FormPCB;GroupBox139;grpDBROnOff;DBR On Off;caption/hint
+FormPCB;Label73;lbl066;0;caption/hint
+FormPCB;Label74;lbl067;0;caption/hint
+FormPCB;GroupBox140;grpTrailerP;Trailer P;caption/hint
+FormPCB;Label85;lbl068;0;caption/hint
+FormPCB;GroupBox141;grpPKOnOff;PK   On Off;caption/hint
+FormPCB;Label86;lbl069;0;caption/hint
+FormPCB;Label87;lbl070;0;caption/hint
+FormPath;GroupBox1;grpPutKPapkam;Путь к папкам;caption/hint
+FormPath;Label1;lblPapkaDlyaOtchetov;Папка для отчетов;caption/hint
+FormELM;Label1;lblHost;Host;caption/hint
+FormELM;Label2;lblPort;Port;caption/hint
+FormELM;Label3;lblMask;Mask;caption/hint
+FormELM;Label4;lblDistance;Distance;caption/hint
+FormELM;Label5;lblRunTime;RunTime;caption/hint
+FormELM;Edit1;edtHost;Host;nearby label (review)
+FormELM;Edit2;edtPort;Port;nearby label (review)
+FormELM;Edit3;edtMask;Mask;nearby label (review)
+FormELM;ButtonXBR1;btnConnect;Connect;caption/hint
+FormELM;ButtonXBR2;btnDisconnect;Disconnect;caption/hint
+FormELM;Edit4;edtFormELM4;FormELM;context only (review)
+FormELM;ButtonXBR3;btnSend;Send;caption/hint
+FormELM;Edit5;edtFormELM5;FormELM;context only (review)
+FormELM;mmo1;memFormELM1;FormELM;context only (review)
+FormELM;Edit6;edtFormELM6;FormELM;context only (review)
+FormELM;lst1;lstFormELM1;FormELM;context only (review)
+FormELM;Wr2;btnFormELM2;FormELM;context only (review)
+FormELM;Wr3;btnATZ;AT Z;caption/hint
+FormELM;Edit7;edtFormELM7;FormELM;context only (review)
+FormELM;Edit8;edtFormELM8;FormELM;context only (review)
+FormELM;Edit9;edtFormELM9;FormELM;context only (review)
+FormELM;WrDM2;btnFormELM22;FormELM;context only (review)
+FormELM;WrDM_1;btnFormELM1;FormELM;context only (review)
+FormELM;Edit10;edtFormELM10;FormELM;context only (review)
+FormELM;Edit11;edtFormELM11;FormELM;context only (review)
+FormELM;Edit12;edtFormELM12;FormELM;context only (review)
+FormELM;Edit13;edtDistance;Distance;nearby label (review)
+FormELM;Edit14;edtRunTime;RunTime;nearby label (review)
+ChoicePort;Button1;btnOk;Ok;caption/hint
+ChoicePort;Button2;btnOtmena;Отмена;caption/hint
+ChoicePort;Label1;lblCOM;COM;caption/hint
+ChoicePort;RB1;rdoPortCOM1;Порт COM1;caption/hint
+ChoicePort;RB2;rdoPortCOM2;Порт COM2;caption/hint
+ChoicePort;RB3;rdoPortCOM3;Порт COM3;caption/hint
+ChoicePort;RB4;rdoPortCOM4;Порт COM4;caption/hint
+ChoicePort;Edit1;edtCOM;COM;nearby label (review)
+ChoicePort;GroupBox1;grpSkorost;Скорость;caption/hint
+ChoicePort;RB_S1;rdo38400;38400;caption/hint
+ChoicePort;RB_S2;rdo57600;57600;caption/hint
+ChoicePort;RB_S3;rdo100000;100000;caption/hint
+ChoicePort;RB_S4;rdo115200;115200;caption/hint
+ChoicePort;GroupBox2;grpAdapter;Адаптер;caption/hint
+ChoicePort;RB_A1;rdoCOM;COM;caption/hint
+ChoicePort;RB_A2;rdoUSBCOM;USB/COM;caption/hint
+ChoicePort;RB_A3;rdoUSBStend;USB Stend;caption/hint
+ChoicePort;RB_A4;rdoWiFiAdapter;WiFiAdapter;caption/hint
+Form1;Label602;lblABS;ABS;caption/hint
+Form1;Label603;lblASR;ASR;caption/hint
+Form1;Label604;lblVDC;VDC;caption/hint
+Form1;Label646;lblLo;Lo;caption/hint
+Form1;GroupBox5;grpEkspluatatsionnayaInformatsiya;Эксплуатационная информация;caption/hint
+Form1;Label34;lblNetInformatsii;Нет информации;caption/hint
+Form1;Label35;lblNetInformatsii2;Нет информации;caption/hint
+Form1;Label18;lblKodLitsaProizvodivshegoParametrirovanieBloka;Код лица, производившего параметрирование блока;caption/hint
+Form1;Label30;lblNetInformatsii3;Нет информации;caption/hint
+Form1;Label19;lblDataPoslednegoParametrirovaniyaBloka;Дата последнего параметрирования блока;caption/hint
+Form1;Label31;lblNetInformatsii4;Нет информации;caption/hint
+Form1;Label92;lblObshchayaNarabotka;Общая наработка;caption/hint
+Form1;Label93;lblNetInformatsii5;Нет информации;caption/hint
+Form1;Label149;lblEffektinostPoslednegoTormozheniyaSABS;Эффектиность последнего торможения с ABS;caption/hint
+Form1;Label156;lblNetInformatsii6;Нет информации;caption/hint
+Form1;Label160;lblEffektinostTormozheniya;Эффектиность  торможения;caption/hint
+Form1;Label161;lblNetInformatsii7;Нет информации;caption/hint
+Form1;Label162;lblKolichestvoTormozheniy;Количество торможений;caption/hint
+Form1;Label163;lblNetInformatsii8;Нет информации;caption/hint
+Form1;GroupBox7;grpDatchiki;Датчики;caption/hint
+Form1;Label40;lblNomerDChVK1;Номер ДЧВК 1;caption/hint
+Form1;Label41;lblNomerDChVK2;Номер ДЧВК 2;caption/hint
+Form1;Label42;lblNomerDChVK3;Номер ДЧВК 3;caption/hint
+Form1;Label43;lblNomerDChVK4;Номер ДЧВК 4;caption/hint
+Form1;Label44;lblNetInformatsii9;Нет информации;caption/hint
+Form1;Label45;lblNetInformatsii10;Нет информации;caption/hint
+Form1;Label46;lblNetInformatsii11;Нет информации;caption/hint
+Form1;Label47;lblNetInformatsii12;Нет информации;caption/hint
+Form1;GroupBox8;grpModulyatory;Модуляторы;caption/hint
+Form1;Label48;lblNomerEPM1;Номер ЭПМ 1;caption/hint
+Form1;Label49;lblNomerEPM2;Номер ЭПМ 2;caption/hint
+Form1;Label50;lblNomerEPM3;Номер ЭПМ 3;caption/hint
+Form1;Label51;lblNomerEPM4;Номер ЭПМ 4;caption/hint
+Form1;Label52;lblNetInformatsii13;Нет информации;caption/hint
+Form1;Label53;lblNetInformatsii14;Нет информации;caption/hint
+Form1;Label54;lblNetInformatsii15;Нет информации;caption/hint
+Form1;Label55;lblNetInformatsii16;Нет информации;caption/hint
+Form1;GroupBox6;grpElektronnyyBlok;Электронный блок;caption/hint
+Form1;Label571;lblCRC;CRC;caption/hint
+Form1;Label22;lblNomerBloka;Номер блока;caption/hint
+Form1;Label23;lblIzgotovitel;Изготовитель;caption/hint
+Form1;Label24;lblDataIzgotovleniya;Дата изготовления;caption/hint
+Form1;Label25;lblVersiyaProgrammy;Версия программы;caption/hint
+Form1;Label29;lblNetInformatsii17;Нет информации;caption/hint
+Form1;Label28;lblNetInformatsii18;Нет информации;caption/hint
+Form1;Label27;lblNetInformatsii19;Нет информации;caption/hint
+Form1;Label26;lblNetInformatsii20;Нет информации;caption/hint
+Form1;Label193;lblNetInformatsii21;Нет информации;caption/hint
+Form1;Label268;lblNapryazheniePitaniya;Напряжение питания;caption/hint
+Form1;Label569;lblElektronnyyBlok569;Электронный блок;context only (review)
+Form1;Label627;lblDetsimalNyyNomer;Децимальный номер;caption/hint
+Form1;GroupBox3;grpTransportnoeSredstvo;Транспортное средство;caption/hint
+Form1;Label20;lblModel;Модель;caption/hint
+Form1;Label21;lblVIN;VIN;caption/hint
+Form1;Label32;lblNetInformatsii22;Нет информации;caption/hint
+Form1;Label33;lblNetInformatsii23;Нет информации;caption/hint
+Form1;Label36;lblProizvoditel;Производитель;caption/hint
+Form1;Label37;lblGodVypuska;Год выпуска;caption/hint
+Form1;Label38;lblNetInformatsii24;Нет информации;caption/hint
+Form1;Label39;lblNetInformatsii25;Нет информации;caption/hint
+Form1;Label513;lblVvodVEkspluatatsiyu;Ввод в эксплуатацию;caption/hint
+Form1;Label514;lblNetInformatsii26;Нет информации;caption/hint
+Form1;Label519;lblKalibrovkaDatchikov;Калибровка датчиков;caption/hint
+Form1;Label520;lblNetInformatsii27;Нет информации;caption/hint
+Form1;Label630;lblTransportnoeSredstvo630;Транспортное средство;context only (review)
+Form1;Label643;lblTransportnoeSredstvo643;Транспортное средство;context only (review)
+Form1;GroupBox33;grpDannyeABS33;Данные ABS;context only (review)
+Form1;Label145;lblNomerPropKl;Номер Проп.кл.;caption/hint
+Form1;Label146;lblNetInformatsii28;Нет информации;caption/hint
+Form1;Label147;lblNomerDifKl;Номер Диф.кл.;caption/hint
+Form1;Label148;lblNetInformatsii29;Нет информации;caption/hint
+Form1;Memo2;memDannyeABS2;Данные ABS;context only (review)
+Form1;GroupBox153;grpVvodVEkspluatatsiyu;Ввод в эксплуатацию;caption/hint
+Form1;Label516;lblKod;Код;caption/hint
+Form1;Label515;lblProtokol;Протокол;caption/hint
+Form1;GroupBox152;grpVIN;VIN;caption/hint
+Form1;Label607;lblZaglavnyeLatinskie17Simvolov;Заглавные латинские 17 символов;caption/hint
+Form1;Edit259;edtVIN259;VIN;context only (review)
+Form1;Edit260;edtVIN260;VIN;context only (review)
+Form1;Edit261;edtVIN261;VIN;context only (review)
+Form1;Edit262;edtVIN262;VIN;context only (review)
+Form1;Edit263;edtVIN263;VIN;context only (review)
+Form1;Edit265;edtKod;Код;nearby label (review)
+Form1;Button64;btnSokhranit;Сохранить;caption/hint
+Form1;Edit264;edtProtokol;Протокол;nearby label (review)
+Form1;Button73;btnVykhod;Выход;caption/hint
+Form1;GroupBox151;grpVvodModeli;Ввод модели;caption/hint
+Form1;Label512;lblMAZ;МАЗ                    --            --;caption/hint
+Form1;Edit255;edtVvodModeli255;Ввод модели;context only (review)
+Form1;Edit256;edtVvodModeli256;Ввод модели;context only (review)
+Form1;Edit257;edtVvodModeli257;Ввод модели;context only (review)
+Form1;Edit258;edtMAZ;МАЗ                    --            --;nearby label (review)
+Form1;ButtonXBR2;btnVykhod2;Выход;caption/hint
+Form1;GroupBox1117;grpDatchikiSKU;Датчики СКУ;caption/hint
+Form1;GroupBox1118;grpAGS;AGS;caption/hint
+Form1;Label692;lblDetsimalNyyNomer2;Децимальный номер;caption/hint
+Form1;Label693;lblSeriynyyNomer;Серийный Номер;caption/hint
+Form1;Label694;lblVersiyaPO;Версия ПО;caption/hint
+Form1;GroupBox1119;grpSAS;SAS;caption/hint
+Form1;Label695;lblDetsimalNyyNomer3;Децимальный номер;caption/hint
+Form1;Label696;lblSeriynyyNomer2;Серийный Номер;caption/hint
+Form1;Label697;lblVersiyaPO2;Версия ПО;caption/hint
+Form1;GroupBox1;grpAktivnyeNeispravnosti;Активные неисправности;caption/hint
+Form1;Label1;lblModulyatorPerednegoPravogoKolesa;Модулятор  переднего правого колеса;caption/hint
+Form1;Label3;lblElektropitanie;Электропитание;caption/hint
+Form1;sb1;btnAktivnyeNeispravnosti1;Активные неисправности;context only (review)
+Form1;sb2;btnAktivnyeNeispravnosti2;Активные неисправности;context only (review)
+Form1;sb3;btnAktivnyeNeispravnosti3;Активные неисправности;context only (review)
+Form1;Label5;lblDatchikPerednegoLevogoKolesa;Датчик переднего левого колеса;caption/hint
+Form1;Label6;lblDatchikPerednegoPravogoKolesa;Датчик переднего правого колеса;caption/hint
+Form1;Label7;lblDatchikZadnegoPravogoKolesa;Датчик заднего правого колеса;caption/hint
+Form1;Label8;lblDatchikZadnegoLevogoKolesa;Датчик заднего левого колеса;caption/hint
+Form1;Label9;lblModulyatorPerednegoLevogoKolesa;Модулятор  переднего левого колеса;caption/hint
+Form1;sb4;btnAktivnyeNeispravnosti4;Активные неисправности;context only (review)
+Form1;sb5;btnAktivnyeNeispravnosti5;Активные неисправности;context only (review)
+Form1;sb6;btnAktivnyeNeispravnosti6;Активные неисправности;context only (review)
+Form1;sb7;btnAktivnyeNeispravnosti7;Активные неисправности;context only (review)
+Form1;sb8;btnAktivnyeNeispravnosti8;Активные неисправности;context only (review)
+Form1;sb9;btnAktivnyeNeispravnosti9;Активные неисправности;context only (review)
+Form1;sb10;btnAktivnyeNeispravnosti10;Активные неисправности;context only (review)
+Form1;sb11;btnAktivnyeNeispravnosti11;Активные неисправности;context only (review)
+Form1;Label10;lblProportsionalNyyKlapan;Пропорциональный клапан;caption/hint
+Form1;Label2;lblModulyatorZadnegoPravogoKolesa;Модулятор  заднего правого колеса;caption/hint
+Form1;Label16;lblModulyatorZadnegoLevogoKolesa;Модулятор заднего левого колеса;caption/hint
+Form1;Label17;lblBlokUpravleniya;Блок управления;caption/hint
+Form1;sb12;btnAktivnyeNeispravnosti12;Активные неисправности;context only (review)
+Form1;Label117;lblDifferentsialNyeKlapana;Дифференциальные клапана;caption/hint
+Form1;sb13;btnAktivnyeNeispravnosti13;Активные неисправности;context only (review)
+Form1;sb14;btnAktivnyeNeispravnosti14;Активные неисправности;context only (review)
+Form1;sb15;btnAktivnyeNeispravnosti15;Активные неисправности;context only (review)
+Form1;sb16;btnAktivnyeNeispravnosti16;Активные неисправности;context only (review)
+Form1;Label118;lblZemli;Земли;caption/hint
+Form1;Label119;lblCANSAEJ1939;CAN SAEJ1939;caption/hint
+Form1;Label120;lblTakhograf;Тахограф;caption/hint
+Form1;Label121;lblProchie;Прочие;caption/hint
+Form1;sb17;btnAktivnyeNeispravnosti17;Активные неисправности;context only (review)
+Form1;Label91;lblReleDBR;Реле DBR;caption/hint
+Form1;SB18;btnAktivnyeNeispravnosti18;Активные неисправности;context only (review)
+Form1;Label205;lblDatchikLevogoKolesaTretEyOsi;Датчик левого колеса третьей оси;caption/hint
+Form1;SB19;btnAktivnyeNeispravnosti19;Активные неисправности;context only (review)
+Form1;Label207;lblDatchikPravogoKolesaTretEyOsi;Датчик правого колеса третьей оси;caption/hint
+Form1;SB20;btnAktivnyeNeispravnosti20;Активные неисправности;context only (review)
+Form1;SB21;btnAktivnyeNeispravnosti21;Активные неисправности;context only (review)
+Form1;Label209;lblModulyatorLevogoKolesaTretEyOsi;Модулятор левого колеса третьей оси;caption/hint
+Form1;Label210;lblModulyatorPravogoKolesaTretEyOsi;Модулятор  правого колеса третьей оси;caption/hint
+Form1;GroupBox60;grpKursovayaStabilizatsiya;Курсовая стабилизация;caption/hint
+Form1;SB23;btnKursovayaStabilizatsiya23;Курсовая стабилизация;context only (review)
+Form1;Label248;lblDatchikRulyaSAS;Датчик руля SAS;caption/hint
+Form1;SB24;btnKursovayaStabilizatsiya24;Курсовая стабилизация;context only (review)
+Form1;Label249;lblDatchikUskoreniyaAGS;Датчик ускорения AGS;caption/hint
+Form1;SB25;btnKursovayaStabilizatsiya25;Курсовая стабилизация;context only (review)
+Form1;Label250;lblKontrollerVDC;Контроллер VDC;caption/hint
+Form1;SB26;btnKursovayaStabilizatsiya26;Курсовая стабилизация;context only (review)
+Form1;Label251;lblDatchikiDavleniya;Датчики давления;caption/hint
+Form1;SB22;btnKursovayaStabilizatsiya22;Курсовая стабилизация;context only (review)
+Form1;Label252;lblModulyatorPritsepa;Модулятор  прицепа;caption/hint
+Form1;SB27;btnKursovayaStabilizatsiya27;Курсовая стабилизация;context only (review)
+Form1;Label247;lblCANPritsepa;CAN  прицепа;caption/hint
+Form1;GroupBox2;grpLegendaNeispravnostey;Легенда неисправностей;caption/hint
+Form1;Label12;lblAktivnaya;Активная;caption/hint
+Form1;Label13;lblNetInformatsii30;Нет информации;caption/hint
+Form1;Label15;lblPassivnaya;Пассивная;caption/hint
+Form1;Label14;lblIspravno;Исправно;caption/hint
+Form1;Panel1;pnlLegendaNeispravnostey1;Легенда неисправностей;context only (review)
+Form1;Panel2;pnlLegendaNeispravnostey2;Легенда неисправностей;context only (review)
+Form1;Panel3;pnlLegendaNeispravnostey3;Легенда неисправностей;context only (review)
+Form1;Panel4;pnlLegendaNeispravnostey4;Легенда неисправностей;context only (review)
+Form1;Label138;lblDorogaL;дорога L;caption/hint
+Form1;Label139;lblDorogaR;дорога R;caption/hint
+Form1;Label140;lblVkmCh;Vкм/ч;caption/hint
+Form1;Label141;lblPatm;Pатм;caption/hint
+Form1;Label11;lblGt;Gт;caption/hint
+Form1;Label133;lblSkat;Скат;caption/hint
+Form1;Edit47;edtEngineTorqueWheelCorrection;;verified polygon binding
+Form1;Button33;btnABS;ABS;caption/hint
+Form1;ComboBox1;cmbLeftRoadSurface;;verified polygon binding
+Form1;ComboBox2;cmbRightRoadSurface;;verified polygon binding
+Form1;Edit32;edtInitialSpeed;;verified polygon binding
+Form1;ComboBox3;cmbVehicleFile;;verified polygon binding
+Form1;Edit44;edtReceiverPressure;;verified polygon binding
+Form1;Edit45;edtAdditionalMass;;verified polygon binding
+Form1;Edit46;edtRoadGrade;;verified polygon binding
+Form1;CheckBox48;chkPressureControl;;verified polygon binding
+Form1;GroupBox13;grpRoadTestResults;Road Test Results;caption/hint
+Form1;Button8;btnLoadRoadTestFile;Load Road Test File;caption/hint
+Form1;Button7;btnSaveRoadFileAs;Save Road File as...;caption/hint
+Form1;GroupBox12;grpRoadTest;Road Test;caption/hint
+Form1;Label83;lblVremyaTesta;Время теста;caption/hint
+Form1;Label81;lbl0;0;caption/hint
+Form1;Label98;lblMsec;msec;caption/hint
+Form1;Label82;lblMetkiVremeni;Метки времени:;caption/hint
+Form1;Button6;btnStartTest;Start Test;caption/hint
+Form1;Edit38;edtMetkiVremeni;Метки времени:;nearby label (review)
+Form1;GroupBox16;grpRoadOsc;Road Osc;caption/hint
+Form1;Label99;lblRoadOsc99;Road Osc;context only (review)
+Form1;Label100;lblRoadOsc100;Road Osc;context only (review)
+Form1;Label70;lblRoadOsc70;Road Osc;context only (review)
+Form1;Label126;lblA;A;caption/hint
+Form1;ScrollBar1;scrRoadOsc1;Road Osc;context only (review)
+Form1;CheckBox13;chkRoadOsc13;Road Osc;context only (review)
+Form1;CheckBox14;chkRoadOsc14;Road Osc;context only (review)
+Form1;CheckBox15;chkRoadOsc15;Road Osc;context only (review)
+Form1;CheckBox16;chkRoadOsc16;Road Osc;context only (review)
+Form1;CheckBox17;chkRoadOsc17;Road Osc;context only (review)
+Form1;CheckBox18;chkRoadOsc18;Road Osc;context only (review)
+Form1;CheckBox19;chkRoadOsc19;Road Osc;context only (review)
+Form1;CheckBox20;chkRoadOsc20;Road Osc;context only (review)
+Form1;CheckBox21;chkRoadOsc21;Road Osc;context only (review)
+Form1;CheckBox22;chkRoadOsc22;Road Osc;context only (review)
+Form1;CheckBox23;chkRoadOsc23;Road Osc;context only (review)
+Form1;CheckBox24;chkRoadOsc24;Road Osc;context only (review)
+Form1;CheckBox90;chkRoadOsc90;Road Osc;context only (review)
+Form1;CheckBox91;chkRoadOsc91;Road Osc;context only (review)
+Form1;CheckBox92;chkRoadOsc92;Road Osc;context only (review)
+Form1;CheckBox93;chkRoadOsc93;Road Osc;context only (review)
+Form1;CheckBox96;chkRoadOsc96;Road Osc;context only (review)
+Form1;CheckBox97;chkRoadOsc97;Road Osc;context only (review)
+Form1;CheckBox98;chkRoadOsc98;Road Osc;context only (review)
+Form1;CheckBox99;chkRoadOsc99;Road Osc;context only (review)
+Form1;CheckBox347;chkRoadOsc347;Road Osc;context only (review)
+Form1;CheckBox348;chkRoadOsc348;Road Osc;context only (review)
+Form1;CheckBox349;chkRoadOsc349;Road Osc;context only (review)
+Form1;CheckBox350;chkRoadOsc350;Road Osc;context only (review)
+Form1;GroupBox64;grpEmulationRoadTest;Emulation Road Test;caption/hint
+Form1;Button9;btnEmulation;Emulation;caption/hint
+Form1;Button31;btnTruckSim;Truck Sim;caption/hint
+Form1;CheckBox104;chkPrBr;PrBr;caption/hint
+Form1;CheckBox132;chkTaxo;Taxo;caption/hint
+Form1;CheckBox227;chkDeccel;Deccel;caption/hint
+Form1;GroupBox58;grpRoadFile;Road File;caption/hint
+Form1;Label84;lblName;Name:;caption/hint
+Form1;Label85;lblTempRoad;Temp.road;caption/hint
+Form1;Label263;lblTipFayla;Тип файла;caption/hint
+Form1;Label122;lblDlitelNostTestaDo65535S;Длительность теста (до 65535 с);caption/hint
+Form1;Label123;lblSekund;секунд;caption/hint
+Form1;GroupBox19;grpPeredniyPravyy;Передний правый;caption/hint
+Form1;Label151;lblKolSrabatyvaniy;кол.срабатываний;caption/hint
+Form1;Button20;btnTest;Тест;caption/hint
+Form1;Button21;btnVypusknoy;Выпускной;caption/hint
+Form1;GroupBox11;grpPeredniyLevyy;Передний левый;caption/hint
+Form1;Label150;lblKolSrabatyvaniy2;кол.срабатываний;caption/hint
+Form1;Button18;btnTest2;Тест;caption/hint
+Form1;Button19;btnVypusknoy2;Выпускной;caption/hint
+Form1;GroupBox20;grpZadniyLevyy;Задний левый;caption/hint
+Form1;Label153;lblKolSrabatyvaniy3;кол.срабатываний;caption/hint
+Form1;Button22;btnTest3;Тест;caption/hint
+Form1;Button23;btnVypusknoy3;Выпускной;caption/hint
+Form1;GroupBox21;grpZadniyPravyy;Задний правый;caption/hint
+Form1;Label154;lblKolSrabatyvaniy4;кол.срабатываний;caption/hint
+Form1;Button24;btnTest4;Тест;caption/hint
+Form1;Button25;btnVypusknoy4;Выпускной;caption/hint
+Form1;MaskEdit1;edtModulyatory1;Модуляторы;context only (review)
+Form1;GroupBox30;grpDifKlapan;Диф.клапан;caption/hint
+Form1;Label152;lblKolSrabatyvaniy5;кол.срабатываний;caption/hint
+Form1;GroupBox46;grpTretYaOsLevyy;Третья ось левый;caption/hint
+Form1;Label211;lblKolSrabatyvaniy6;кол.срабатываний;caption/hint
+Form1;Button34;btnTest5;Тест;caption/hint
+Form1;Button36;btnVypusknoy5;Выпускной;caption/hint
+Form1;GroupBox47;grpTretYaOsPravyy;Третья ось правый;caption/hint
+Form1;Label212;lblKolSrabatyvaniy7;кол.срабатываний;caption/hint
+Form1;Button37;btnTest6;Тест;caption/hint
+Form1;Button38;btnVypusknoy6;Выпускной;caption/hint
+Form1;Panel7;pnlDatchiki7;Датчики;context only (review)
+Form1;GroupBox37;grpAmplituda;Амплитуда;caption/hint
+Form1;Label71;lbl02;0;caption/hint
+Form1;Label75;lbl03;0;caption/hint
+Form1;Label76;lbl04;0;caption/hint
+Form1;Label77;lbl05;0;caption/hint
+Form1;Label101;lblB;B;caption/hint
+Form1;Label103;lblB2;B;caption/hint
+Form1;Label104;lblB3;B;caption/hint
+Form1;Label105;lblB4;B;caption/hint
+Form1;Label217;lbl06;0;caption/hint
+Form1;Label218;lbl07;0;caption/hint
+Form1;Label634;lblB5;B;caption/hint
+Form1;Label635;lblB6;B;caption/hint
+Form1;CheckBox28;chkDChVK2;ДЧВК 2:;caption/hint
+Form1;CheckBox27;chkDChVK1;ДЧВК 1:;caption/hint
+Form1;CheckBox29;chkDChVK3;ДЧВК 3:;caption/hint
+Form1;CheckBox30;chkDChVK4;ДЧВК 4:;caption/hint
+Form1;GroupBox38;grpSkorost;Скорость;caption/hint
+Form1;Label78;lbl08;0;caption/hint
+Form1;Label79;lbl09;0;caption/hint
+Form1;Label80;lbl010;0;caption/hint
+Form1;Label102;lbl011;0;caption/hint
+Form1;Label106;lblKmCh;км/ч;caption/hint
+Form1;Label107;lblKmCh2;км/ч;caption/hint
+Form1;Label108;lblKmCh3;км/ч;caption/hint
+Form1;Label109;lblKmCh4;км/ч;caption/hint
+Form1;Label215;lbl012;0;caption/hint
+Form1;Label216;lbl013;0;caption/hint
+Form1;Label632;lblKmCh5;км/ч;caption/hint
+Form1;Label633;lblKmCh6;км/ч;caption/hint
+Form1;GroupBox39;grpNapryazheniya;Напряжения;caption/hint
+Form1;Label110;lbl014;0;caption/hint
+Form1;Label111;lbl015;0;caption/hint
+Form1;Label112;lbl016;0;caption/hint
+Form1;Label170;lbl017;0;caption/hint
+Form1;Label171;lblB7;B;caption/hint
+Form1;Label172;lblB8;B;caption/hint
+Form1;Label173;lblB9;B;caption/hint
+Form1;Label174;lblB10;B;caption/hint
+Form1;Label175;lbl018;0;caption/hint
+Form1;Label198;lblB11;B;caption/hint
+Form1;Label176;lbl019;0;caption/hint
+Form1;Label204;lblB12;B;caption/hint
+Form1;Label177;lbl020;0;caption/hint
+Form1;Label206;lblB13;B;caption/hint
+Form1;Label178;lbl021;0;caption/hint
+Form1;Label208;lblB14;B;caption/hint
+Form1;Label219;lbl022;0;caption/hint
+Form1;Label220;lbl023;0;caption/hint
+Form1;Label221;lbl024;0;caption/hint
+Form1;Label222;lbl025;0;caption/hint
+Form1;Label636;lblB15;B;caption/hint
+Form1;Label637;lblB16;B;caption/hint
+Form1;Label638;lblB17;B;caption/hint
+Form1;Label639;lblB18;B;caption/hint
+Form1;GroupBox40;grpActTest;Act Test;caption/hint
+Form1;Label180;lblB19;B;caption/hint
+Form1;Label181;lblB20;B;caption/hint
+Form1;Label182;lblB21;B;caption/hint
+Form1;Label183;lbl026;0;caption/hint
+Form1;Label184;lbl027;0;caption/hint
+Form1;Label185;lbl028;0;caption/hint
+Form1;Label186;lbl029;0;caption/hint
+Form1;Label223;lbl030;0;caption/hint
+Form1;Label224;lbl031;0;caption/hint
+Form1;Label179;lblB22;B;caption/hint
+Form1;CheckBox46;chkDChVK5;ДЧВК 5:;caption/hint
+Form1;CheckBox47;chkDChVK6;ДЧВК 6:;caption/hint
+Form1;CheckBox331;chkSSCheck;SS_Check;caption/hint
+Form1;Edit425;edtDatchiki425;Датчики;context only (review)
+Form1;GroupBox15;grpKnopki;Кнопки;caption/hint
+Form1;Label94;lblPereklyuchatelABS;Переключатель ABS;caption/hint
+Form1;Label95;lblPereklyuchatelASR;Переключатель ASR;caption/hint
+Form1;Label96;lblPereklyuchatelDIA;Переключатель DIA;caption/hint
+Form1;Label97;lblNetInformatsii31;Нет информации;caption/hint
+Form1;Label124;lblNetInformatsii32;Нет информации;caption/hint
+Form1;Label125;lblNetInformatsii33;Нет информации;caption/hint
+Form1;Label190;lblPereklyuchatelTSET;Переключатель TSET;caption/hint
+Form1;Label191;lblNetInformatsii34;Нет информации;caption/hint
+Form1;GroupBox29;grpStopSignal;Стоп-сигнал;caption/hint
+Form1;Label142;lblVyklyuchatel;Выключатель;caption/hint
+Form1;Label143;lblNetInformatsii35;Нет информации;caption/hint
+Form1;Label144;lblDatchikDavleniyaAtm;Датчик давления                 атм;caption/hint
+Form1;Label155;lbl0Srabatyvaniy;0  срабатываний;caption/hint
+Form1;Edit13;edtStopSignal13;Стоп-сигнал;context only (review)
+Form1;GroupBox160;grpDashBoardShchP8155Vitebsk;Dash Board     ЩП8155 Витебск;caption/hint
+Form1;GroupBox114;grpAMB;AMB;caption/hint
+Form1;Label398;lblAmbientAirDegC;Ambient Air                  deg C;caption/hint
+Form1;Label417;lblTout;Tout;caption/hint
+Form1;Edit160;edtAMB160;AMB;context only (review)
+Form1;GroupBox178;grpPGN0xFF20;PGN  0xFF20;caption/hint
+Form1;Label544;lblStatus1;Статус 1;caption/hint
+Form1;Label545;lblStatus2;Статус 2;caption/hint
+Form1;Edit305;edtStatus1;Статус 1;nearby label (review)
+Form1;Edit306;edtStatus2;Статус 2;nearby label (review)
+Form1;CheckBox185;chkSPN70Parking;SPN 70 Parking;caption/hint
+Form1;CheckBox186;chkNeispravnostTormSis;неисправность торм.сис;caption/hint
+Form1;CheckBox187;chkNeispravnostKontur2;неисправность контур 2;caption/hint
+Form1;CheckBox188;chkNeispravnostKontur1;неисправность контур 1;caption/hint
+Form1;CheckBox189;chkMezhkolesnyyDiferentsial;межколесный диференциал;caption/hint
+Form1;CheckBox190;chkMezhosevoyDiferentsial;межосевой диференциал;caption/hint
+Form1;CheckBox191;chkNeytral;нейтраль;caption/hint
+Form1;CheckBox192;chkDemulTplikatorPovysh;демультпликатор повыш.;caption/hint
+Form1;CheckBox193;chkIznosTormoznykhNakladok;износ тормозных накладок;caption/hint
+Form1;CheckBox194;chkKriticheskayaOshibkaEDC;критическая ошибка EDC;caption/hint
+Form1;CheckBox195;chkNeKritichnayaOshibkaEDC;не критичная ошибка EDC;caption/hint
+Form1;CheckBox196;chkSPN595CruiseActive;SPN 595 Cruise Active;caption/hint
+Form1;CheckBox197;chkRazryadAKB;разряд АКБ;caption/hint
+Form1;CheckBox198;chkPomoshchPriTroganii;помощь при трогании;caption/hint
+Form1;CheckBox199;chkSPN5082;SPN 5082;caption/hint
+Form1;GroupBox179;grpPGN0xFF21;PGN  0xFF21;caption/hint
+Form1;Label546;lblStatus;Статус;caption/hint
+Form1;Edit307;edtStatus;Статус;nearby label (review)
+Form1;CheckBox200;chkIznosTormoznykhNakladok2;износ тормозных накладок;caption/hint
+Form1;CheckBox201;chkNeTransportnoePolozhenie;не транспортное положение;caption/hint
+Form1;CheckBox202;chkNeytralRazdatki;нейтраль раздатки;caption/hint
+Form1;CheckBox203;chkDelitelPonizh;делитель пониж.;caption/hint
+Form1;CheckBox204;chkDiferentsialPeredMosta;диференциал перед. моста;caption/hint
+Form1;CheckBox205;chkMezhosevoyDifRazdatki;межосевой диф. раздатки;caption/hint
+Form1;CheckBox206;chkSPN520Zamedlitel;SPN 520 замедлитель;caption/hint
+Form1;CheckBox207;chkNeispravnostRulya;неисправность руля;caption/hint
+Form1;GroupBox180;grpPGN0xFF22;PGN  0xFF22;caption/hint
+Form1;Label547;lblBrakePrimary;Brake Primary;caption/hint
+Form1;Label548;lblBrakeSecondary;Brake Secondary;caption/hint
+Form1;Label549;lblEngineCoolant;Engine Coolant;caption/hint
+Form1;Label550;lblEngineTaxo;Engine Taxo;caption/hint
+Form1;Label552;lblFuelLevel;Fuel Level;caption/hint
+Form1;Edit308;edtBrakePrimary;Brake Primary;nearby label (review)
+Form1;Edit309;edtBrakeSecondary;Brake Secondary;nearby label (review)
+Form1;Edit310;edtEngineCoolant;Engine Coolant;nearby label (review)
+Form1;Edit311;edtEngineTaxo;Engine Taxo;nearby label (review)
+Form1;Edit313;edtFuelLevel;Fuel Level;nearby label (review)
+Form1;GroupBox181;grpPGN0xFF23;PGN  0xFF23;caption/hint
+Form1;Label551;lblBatteryVoltageV;Battery Voltage               V;caption/hint
+Form1;Edit312;edtPGN0xFF23312;PGN  0xFF23;context only (review)
+Form1;GroupBox185;grpBSUNGK;БСУ НГК;caption/hint
+Form1;GroupBox209;grpKorobkaPeredach;Коробка передач;caption/hint
+Form1;GroupBox188;grpGearState;Gear State;caption/hint
+Form1;Label128;lblPeredachaVklyuchena;Передача включена;caption/hint
+Form1;Edit371;edtGearState371;Gear State;context only (review)
+Form1;GroupBox201;grpGearNumber;Gear Number;caption/hint
+Form1;Label605;lblNeytral;нейтраль;caption/hint
+Form1;Edit372;edtGearNumber372;Gear Number;context only (review)
+Form1;GroupBox115;grpGearBox;Gear Box;caption/hint
+Form1;Label399;lblPeredatochnoeChislo;Передаточное число;caption/hint
+Form1;Label400;lblNomerPeredachi;Номер Передачи;caption/hint
+Form1;Label401;lblNetInformatsii36;нет информации;caption/hint
+Form1;Label402;lblTransmisiya;Трансмисия;caption/hint
+Form1;Label403;lblZadniyKhod;Задний ход;caption/hint
+Form1;Label404;lblNetInformatsii37;нет информации;caption/hint
+Form1;Edit161;edtPeredatochnoeChislo;Передаточное число;nearby label (review)
+Form1;Edit162;edtNomerPeredachi;Номер Передачи;nearby label (review)
+Form1;GroupBox149;grpCANEBC1;CAN EBC1;caption/hint
+Form1;Label367;lblAdresSA;Адрес SA;caption/hint
+Form1;Label495;lblCANEBC1495;CAN EBC1;context only (review)
+Form1;Label496;lblCANEBC1496;CAN EBC1;context only (review)
+Form1;Label497;lblSwitchABS;Switch ABS;caption/hint
+Form1;Label498;lblSwitchASR;Switch ASR;caption/hint
+Form1;Label499;lblASRLamp;ASR Lamp;caption/hint
+Form1;Label500;lblABSLamp;ABS Lamp;caption/hint
+Form1;Label501;lblNetInformatsii38;Нет информации;caption/hint
+Form1;Label502;lblNetInformatsii39;Нет информации;caption/hint
+Form1;Label503;lblNetInformatsii40;Нет информации;caption/hint
+Form1;Label504;lblNetInformatsii41;Нет информации;caption/hint
+Form1;Label505;lblCANEBC1505;CAN EBC1;context only (review)
+Form1;Label506;lblTrailerLamp;Trailer Lamp;caption/hint
+Form1;Label507;lblNetInformatsii42;Нет информации;caption/hint
+Form1;Label511;lblEBC1NotFind;EBC1 not Find;caption/hint
+Form1;Edit249;edtAdresSA;Адрес SA;nearby label (review)
+Form1;Edit250;edtCANEBC1250;CAN EBC1;context only (review)
+Form1;Edit251;edtCANEBC1251;CAN EBC1;context only (review)
+Form1;Edit252;edtCANEBC1252;CAN EBC1;context only (review)
+Form1;GroupBox223;grpDoorControl;Door Control;caption/hint
+Form1;Label127;lblDoorStatus;Door Status;caption/hint
+Form1;Label606;lblDveriZakryty;Двери закрыты;caption/hint
+Form1;Label626;lblAdresSA2;Адрес SA;caption/hint
+Form1;Edit287;edtDoorStatus;Door Status;nearby label (review)
+Form1;Edit398;edtAdresSA2;Адрес SA;nearby label (review)
+Form1;GroupBox24;grpPWM;PWM;caption/hint
+Form1;Label129;lbl032;0%;caption/hint
+Form1;Label130;lbl100;100%;caption/hint
+Form1;Label131;lbl033;0%;caption/hint
+Form1;Label132;lblTekushcheeZnacheniePWM;Текущее значение  PWM;caption/hint
+Form1;TrackBar1;trkPWM1;PWM;context only (review)
+Form1;GroupBox42;grpTest;Test;caption/hint
+Form1;Label200;lblTime;Time;caption/hint
+Form1;Label201;lblMaxPWM;Max PWM;caption/hint
+Form1;Label202;lblMinPWM;Min PWM;caption/hint
+Form1;Label203;lblDeltaPWM;Delta PWM;caption/hint
+Form1;Edit40;edtTime;Time;nearby label (review)
+Form1;Edit41;edtMaxPWM;Max PWM;nearby label (review)
+Form1;Edit43;edtMinPWM;Min PWM;nearby label (review)
+Form1;Edit42;edtDeltaPWM;Delta PWM;nearby label (review)
+Form1;Button30;btnOff;Off;caption/hint
+Form1;Panel5;pnlCAN5;CAN;context only (review)
+Form1;Button27;btnGraph;Graph;caption/hint
+Form1;Button28;btnStartTest2;Start Test;caption/hint
+Form1;Button29;btnSaveFileAs;Save File as...;caption/hint
+Form1;Button76;btnStop2;Stop;caption/hint
+Form1;grp1;grpAdapterCANUSB;Aдаптер CANUSB;caption/hint
+Form1;Label613;lblAdapterCANUSB613;Aдаптер CANUSB;context only (review)
+Form1;Label688;lblCRCCFG;CRC CFG;caption/hint
+Form1;grp2;grpTest2;Test;caption/hint
+Form1;Edit375;edtTest375;Test;context only (review)
+Form1;Test1;btnStop3;Stop;caption/hint
+Form1;grp3;grpUSB;USB;caption/hint
+Form1;Test2;btnStop4;Stop;caption/hint
+Form1;grp4;grpCAN;CAN;caption/hint
+Form1;Test3;btnStop5;Stop;caption/hint
+Form1;grp5;grpSeriynyyNomer;Серийный номер;caption/hint
+Form1;Label612;lblSeriynyyNomer612;Серийный номер;context only (review)
+Form1;grp6;grpUSBSerialPort;USB Serial Port;caption/hint
+Form1;Label576;lblCOM;COM;caption/hint
+Form1;Label611;lblBaudRate;BaudRate;caption/hint
+Form1;Edit374;edtCOM;COM;nearby label (review)
+Form1;Edit379;edtBaudRate;BaudRate;nearby label (review)
+Form1;grp7;grpUpGradeCANUSBAdaptera;UpGrade CANUSB адаптера;caption/hint
+Form1;Label608;lblCRCPGM;CRC PGM;caption/hint
+Form1;Label609;lblSize;Size;caption/hint
+Form1;Label610;lblFile;File;caption/hint
+Form1;Edit376;edtCRCPGM;CRC PGM;nearby label (review)
+Form1;Edit377;edtSize;Size;nearby label (review)
+Form1;Edit378;edtFile;File;nearby label (review)
+Form1;Edit380;edtSize2;Size;nearby label (review)
+Form1;Edit449;edtCRCCFG;CRC CFG;nearby label (review)
+Form1;GroupBox62;grpTestPulsPress;Тест   PulsPress;caption/hint
+Form1;Label255;lblPeredniyLevyy;Передний левый;caption/hint
+Form1;Label256;lblPeredniyPravyy;Передний правый;caption/hint
+Form1;Label257;lblZadniyLevyy;Задний левый;caption/hint
+Form1;Label258;lblZadniyPravyy;Задний правый;caption/hint
+Form1;Label266;lblVse;Все;caption/hint
+Form1;Button43;btnPuls;Puls;caption/hint
+Form1;Button44;btnPuls2;Puls;caption/hint
+Form1;Button45;btnPuls3;Puls;caption/hint
+Form1;Button46;btnPuls4;Puls;caption/hint
+Form1;Button50;btnPuls5;Puls;caption/hint
+Form1;Button51;btnSbros;Сброс;caption/hint
+Form1;GroupBox59;grpDatchikPolozheniyaRulya;Датчик положения руля;caption/hint
+Form1;Label269;lblDeg;deg;caption/hint
+Form1;Edit86;edtDatchikPolozheniyaRulya86;Датчик положения руля;context only (review)
+Form1;GroupBox61;grpDatchikPolozheniyaRulya61;Датчик положения руля;context only (review)
+Form1;Button47;btnKalibrovkaNulya;Калибровка нуля;caption/hint
+Form1;GroupBox63;grpDatchikUskoreniyaIGiroskop;Датчик ускорения и гироскоп;caption/hint
+Form1;GroupBox25;grpGiroskop;Гироскоп;caption/hint
+Form1;Label273;lblOsXDegC;Ось  X                       deg/c;caption/hint
+Form1;Label274;lblOsYDegC;Ось  Y                       deg/c;caption/hint
+Form1;Label275;lblOsZDegC;Ось  Z                       deg/c;caption/hint
+Form1;Edit35;edtGiroskop35;Гироскоп;context only (review)
+Form1;Edit81;edtGiroskop81;Гироскоп;context only (review)
+Form1;Edit82;edtGiroskop82;Гироскоп;context only (review)
+Form1;GroupBox75;grpUskorenie;Ускорение;caption/hint
+Form1;Label276;lblOsXMC2;Ось  X                       m/c2;caption/hint
+Form1;Label277;lblOsYMC2;Ось  Y                       m/c2;caption/hint
+Form1;Label278;lblOsZMC2;Ось  Z                       m/c2;caption/hint
+Form1;Edit83;edtUskorenie83;Ускорение;context only (review)
+Form1;Edit84;edtUskorenie84;Ускорение;context only (review)
+Form1;Edit85;edtUskorenie85;Ускорение;context only (review)
+Form1;GroupBox215;grpDatchikUskoreniyaIGiroskop215;Датчик ускорения и гироскоп;context only (review)
+Form1;Edit87;edtDatchikUskoreniyaIGiroskop87;Датчик ускорения и гироскоп;context only (review)
+Form1;Button48;btnKalibrovka;Калибровка;caption/hint
+Form1;GroupBox65;grpUpravlenieDvigatelem;Управление двигателем;caption/hint
+Form1;GroupBox67;grpOgranichenieMomenta;Oграничение момента;caption/hint
+Form1;Button49;btnVyklyucheno;Выключено;caption/hint
+Form1;GroupBox68;grpZadanieMomenta;Задание момента;caption/hint
+Form1;Button42;btnVyklyucheno2;Выключено;caption/hint
+Form1;GroupBox69;grpTestDifValve;Test   Dif_Valve;caption/hint
+Form1;Label408;lblPeredniy;Передний;caption/hint
+Form1;Label409;lblZadniy;Задний;caption/hint
+Form1;Label410;lblPritsep;Прицеп;caption/hint
+Form1;Button53;btnVyklyuchen;Выключен;caption/hint
+Form1;Button52;btnVyklyuchen2;Выключен;caption/hint
+Form1;Button59;btnVyklyuchen3;Выключен;caption/hint
+Form1;Button40;btnOtkrytFormuTest;Открыть форму Тест;caption/hint
+Form1;GroupBox104;grpEngine;Engine;caption/hint
+Form1;GroupBox105;grpCANCCVS;CAN CCVS;caption/hint
+Form1;Label306;lblBrake;Brake;caption/hint
+Form1;Label374;lblNetInformatsii43;нет информации;caption/hint
+Form1;Label375;lblClutch;Clutch;caption/hint
+Form1;Label376;lblNetInformatsii44;нет информации;caption/hint
+Form1;Label377;lblParking;Parking;caption/hint
+Form1;Label378;lblNetInformatsii45;нет информации;caption/hint
+Form1;Label381;lblVKmH;V               km/h;caption/hint
+Form1;Label411;lblTout2;Tout;caption/hint
+Form1;Edit148;edtNetInformatsii;нет информации;nearby label (review)
+Form1;GroupBox106;grpCANEEC1;CAN EEC1;caption/hint
+Form1;Label382;lblTorque;Torque                %;caption/hint
+Form1;Label383;lblDriver;Driver                  %;caption/hint
+Form1;Label384;lblTaxoRpm;Taxo                 rpm;caption/hint
+Form1;Label412;lblTout3;Tout;caption/hint
+Form1;Label454;lblTorqueNm;Torque               Nm;caption/hint
+Form1;Edit149;edtCANEEC1149;CAN EEC1;context only (review)
+Form1;Edit150;edtCANEEC1150;CAN EEC1;context only (review)
+Form1;Edit151;edtDriver;Driver                  %;nearby label (review)
+Form1;Edit203;edtTorque;Torque                %;nearby label (review)
+Form1;GroupBox70;grpBreak;Break;caption/hint
+Form1;Label379;lblPressDemandAtm;Press Demand                 atm;caption/hint
+Form1;Edit147;edtBreak147;Break;context only (review)
+Form1;GroupBox71;grpBreak71;Break;context only (review)
+Form1;Label389;lblAirPress2Atm;Air Press2             atm;caption/hint
+Form1;Label388;lblAirPress1Atm;Air Press1            atm;caption/hint
+Form1;Label413;lblTout4;Tout;caption/hint
+Form1;Edit156;edtAIR1156;AIR1;context only (review)
+Form1;Edit157;edtAirPress1Atm;Air Press1            atm;nearby label (review)
+Form1;GroupBox119;grpECAS;ECAS;caption/hint
+Form1;GroupBox120;grpECAS120;ECAS;context only (review)
+Form1;Label407;lblStatus3;Статус;caption/hint
+Form1;Label440;lblFind;Find;caption/hint
+Form1;Label441;lblTout5;Tout;caption/hint
+Form1;Edit173;edtStatus3;Статус;nearby label (review)
+Form1;Edit166;edtFind;Find;nearby label (review)
+Form1;Edit167;edtTout;Tout;nearby label (review)
+Form1;GroupBox118;grpECAS118;ECAS;context only (review)
+Form1;Label386;lblBellowPressPsenAtm;Bellow Press                          Psen             atm;caption/hint
+Form1;Label414;lblTout6;Tout;caption/hint
+Form1;Edit153;edtASC4153;ASC4;context only (review)
+Form1;Edit329;edtASC4329;ASC4;context only (review)
+Form1;GroupBox110;grpTakhograf;Тахограф;caption/hint
+Form1;GroupBox111;grpTakhograf111;Тахограф;context only (review)
+Form1;Label385;lblVehicleSpeedKmH;Vehicle speed                km/h;caption/hint
+Form1;Label396;lblOutputShaftRpm;Output shaft                   rpm;caption/hint
+Form1;Label415;lblTout7;Tout;caption/hint
+Form1;Label390;lblSystemEvent;System event;caption/hint
+Form1;Label393;lblNetInformatsii46;нет информации;caption/hint
+Form1;Label391;lblVehicleMotion;Vehicle motion;caption/hint
+Form1;Label394;lblNetInformatsii47;нет информации;caption/hint
+Form1;Label392;lblDirectionIndicator;Direction indicator;caption/hint
+Form1;Label395;lblNetInformatsii48;нет информации;caption/hint
+Form1;Edit152;edtTCO1152;TCO1;context only (review)
+Form1;Edit158;edtTCO1158;TCO1;context only (review)
+Form1;GroupBox112;grpVDHR;VDHR;caption/hint
+Form1;Label397;lblODOmeterKm;ODOmeter                         km;caption/hint
+Form1;Label416;lblTout8;Tout;caption/hint
+Form1;Edit159;edtVDHR159;VDHR;context only (review)
+Form1;GroupBox157;grpStopLight;Stop Light;caption/hint
+Form1;Label599;lblOFF;OFF;caption/hint
+Form1;Label600;lblEmergency;Emergency;caption/hint
+Form1;Label541;lblOFF2;OFF;caption/hint
+Form1;GroupBox221;grpHaltBrake;Halt Brake;caption/hint
+Form1;Label614;lblOFF3;OFF;caption/hint
+Form1;GroupBox238;grpKoeffSkorosti;Коэфф. Скорости;caption/hint
+Form1;Edit146;edtKoeffSkorosti146;Коэфф. Скорости;context only (review)
+Form1;CheckBox313;chkZadnyayaOs;Задняя ось;caption/hint
+Form1;CheckBox314;chkPerednyayaOs;Передняя ось;caption/hint
+Form1;Edit404;edtKoeffSkorosti404;Коэфф. Скорости;context only (review)
+Form1;CheckBox315;chkOpredelyayutsya;Определяются;caption/hint
+Form1;CheckBox316;chkTransmissionON;TransmissionON;caption/hint
+Form1;CheckBox317;chkReverseON;ReverseON;caption/hint
+Form1;GroupBox113;grpTRAILER;TRAILER;caption/hint
+Form1;Label457;lblPressModelAtm;Press Model                   atm;caption/hint
+Form1;GroupBox124;grpTRAILER124;TRAILER;context only (review)
+Form1;Label430;lblPress1L1RAtm;Press 1L                         1R                     atm;caption/hint
+Form1;Label431;lblPress2L2RAtm;Press 2L                         2R                     atm;caption/hint
+Form1;Label432;lblPress3L3RAtm;Press 3L                         3R                     atm;caption/hint
+Form1;Label433;lblRxCnt;Rx Cnt;caption/hint
+Form1;Edit179;edtEBS25179;EBS25;context only (review)
+Form1;Edit180;edtEBS25180;EBS25;context only (review)
+Form1;Edit181;edtEBS25181;EBS25;context only (review)
+Form1;Edit182;edtEBS25182;EBS25;context only (review)
+Form1;Edit183;edtEBS25183;EBS25;context only (review)
+Form1;Edit184;edtEBS25184;EBS25;context only (review)
+Form1;Edit185;edtRxCnt;Rx Cnt;nearby label (review)
+Form1;GroupBox126;grpEBS25126;EBS25;context only (review)
+Form1;Label436;lblNetInformatsii49;нет информации;caption/hint
+Form1;Label437;lblROP;ROP;caption/hint
+Form1;Label438;lblDYC;DYC;caption/hint
+Form1;Label439;lblNetInformatsii50;нет информации;caption/hint
+Form1;Edit186;edtStatus5186;Status5;context only (review)
+Form1;Edit205;edtTRAILER205;TRAILER;context only (review)
+Form1;GroupBox1106;grpDatchikDavleniya;Датчик давления;caption/hint
+Form1;Label368;lblAtm;atm;caption/hint
+Form1;Label370;lblForm1;-----;caption/hint
+Form1;Edit145;edtForm1;-----;nearby label (review)
+Form1;GroupBox93;grpTRAILER2;TRAILER;caption/hint
+Form1;GroupBox94;grpCAN2;CAN;caption/hint
+Form1;Label354;lblCAN354;CAN;context only (review)
+Form1;Label456;lblCAN;CAN;caption/hint
+Form1;Label442;lblDVUKhprovodnyy;ДВУХпроводный;caption/hint
+Form1;GroupBox95;grpCAN95;CAN;context only (review)
+Form1;Label344;lblEBS22344;EBS22;context only (review)
+Form1;Label345;lblEBS22345;EBS22;context only (review)
+Form1;Label346;lblEBS22346;EBS22;context only (review)
+Form1;Label347;lblEBS22347;EBS22;context only (review)
+Form1;Label348;lblAxleLoadSumKg;AxleLoadSum                        kg;caption/hint
+Form1;Label349;lblABS2;ABS;caption/hint
+Form1;Label350;lblBrake2;Brake;caption/hint
+Form1;Label351;lblPitanie;Питание;caption/hint
+Form1;Label352;lblRedWarning;Red Warning;caption/hint
+Form1;Label353;lblAmberWarning;Amber Warning;caption/hint
+Form1;Label355;lblRxCnt2;Rx Cnt;caption/hint
+Form1;Label356;lblNetInformatsii51;нет информации;caption/hint
+Form1;Label357;lblNetInformatsii52;нет информации;caption/hint
+Form1;Label358;lblNetInformatsii53;нет информации;caption/hint
+Form1;Label359;lblNedostupno;недоступно;caption/hint
+Form1;Label360;lblNedostupno2;недоступно;caption/hint
+Form1;Edit133;edtEBS22133;EBS22;context only (review)
+Form1;Edit134;edtEBS22134;EBS22;context only (review)
+Form1;Edit135;edtEBS22135;EBS22;context only (review)
+Form1;Edit136;edtEBS22136;EBS22;context only (review)
+Form1;Edit137;edtEBS22137;EBS22;context only (review)
+Form1;Edit138;edtRxCnt2;Rx Cnt;nearby label (review)
+Form1;GroupBox125;grpCAN125;CAN;context only (review)
+Form1;Label435;lblSpeedKmH;Speed                             km/h;caption/hint
+Form1;Label652;lblEBS21652;EBS21;context only (review)
+Form1;Label653;lblEBS21653;EBS21;context only (review)
+Form1;Label654;lblABS3;ABS;caption/hint
+Form1;Label655;lblBrake3;Brake;caption/hint
+Form1;Label656;lblVDC2;VDC;caption/hint
+Form1;Label657;lblNetInformatsii54;нет информации;caption/hint
+Form1;Label658;lblNetInformatsii55;нет информации;caption/hint
+Form1;Label659;lblNetInformatsii56;нет информации;caption/hint
+Form1;Edit187;edtEBS21187;EBS21;context only (review)
+Form1;Edit422;edtEBS21422;EBS21;context only (review)
+Form1;Edit423;edtEBS21423;EBS21;context only (review)
+Form1;GroupBox108;grpNagruzka;Нагрузка;caption/hint
+Form1;GroupBox129;grpTyagach;Тягач;caption/hint
+Form1;Label455;lblRearAxleLoadKg;Rear Axle Load                          kg;caption/hint
+Form1;Label469;lblFrontAxleLoadKg;Front Axle Load                          kg;caption/hint
+Form1;Label462;lblHitchLoadKg;Hitch Load                                 kg;caption/hint
+Form1;Label461;lblEBLKoef;EBL Koef;caption/hint
+Form1;Edit204;edtTyagach204;Тягач;context only (review)
+Form1;Edit217;edtTyagach217;Тягач;context only (review)
+Form1;Edit210;edtTyagach210;Тягач;context only (review)
+Form1;Edit209;edtEBLKoef;EBL Koef;nearby label (review)
+Form1;GroupBox130;grpTrain;Train;caption/hint
+Form1;Label464;lblMassBreakEstKg;Mass Break Est                       kg;caption/hint
+Form1;Label460;lblMassEngineEstKg;Mass Engine Est                     kg;caption/hint
+Form1;Label465;lblLoadKoef;Load Koef;caption/hint
+Form1;Label474;lblMassMeasureKg;Mass  Measure                        kg;caption/hint
+Form1;Label564;lblMassECASEstKg;Mass ECAS Est                       kg;caption/hint
+Form1;Label698;lblCalc;Calc;caption/hint
+Form1;Label699;lblCalc2;Calc;caption/hint
+Form1;Edit212;edtTrain212;Train;context only (review)
+Form1;Edit208;edtTrain208;Train;context only (review)
+Form1;Edit213;edtLoadKoef;Load Koef;nearby label (review)
+Form1;Edit225;edtTrain225;Train;context only (review)
+Form1;Edit331;edtTrain331;Train;context only (review)
+Form1;Edit459;edtCalc;Calc;nearby label (review)
+Form1;Edit460;edtCalc2;Calc;nearby label (review)
+Form1;GroupBox144;grpSelfTuning;Self Tuning;caption/hint
+Form1;Label650;lblNastroykaCFG;Настройка CFG;caption/hint
+Form1;Label651;lblSamonastroyka;Самонастройка;caption/hint
+Form1;GroupBox116;grpEngine2;Engine;caption/hint
+Form1;Label480;lblPeakTorqueNm;Peak Torque                   Nм;caption/hint
+Form1;Label481;lblKPoint4;K Point4;caption/hint
+Form1;Label482;lblKPoint2;K Point2;caption/hint
+Form1;Label484;lblTorqueXX;Torque  XX                      %;caption/hint
+Form1;Label485;lblTorqueLossNm;Torque  Loss                   Nм             %;caption/hint
+Form1;Edit236;edtEngine236;Engine;context only (review)
+Form1;Edit237;edtKPoint4;K Point4;nearby label (review)
+Form1;Edit238;edtKPoint2;K Point2;nearby label (review)
+Form1;Edit240;edtPeakTorqueNm;Peak Torque                   Nм;nearby label (review)
+Form1;Edit243;edtTorqueXX;Torque  XX                      %;nearby label (review)
+Form1;Edit244;edtEngine244;Engine;context only (review)
+Form1;Edit271;edtEngine271;Engine;context only (review)
+Form1;Edit419;edtEngine419;Engine;context only (review)
+Form1;Edit420;edtEngine420;Engine;context only (review)
+Form1;Edit421;edtEngine421;Engine;context only (review)
+Form1;GroupBox143;grpTormozhenie;Торможение;caption/hint
+Form1;Label305;lblLoadKoef2;Load Koef;caption/hint
+Form1;Edit230;edtTormozhenie230;Торможение;context only (review)
+Form1;Edit231;edtLoadKoef2;Load Koef;nearby label (review)
+Form1;GroupBox109;grpDavlenie;Давление;caption/hint
+Form1;Label458;lblFrontInPressAtm;Front In Press                 atm;caption/hint
+Form1;Label459;lblRearInPressAtm;Rear In Press                 atm;caption/hint
+Form1;Edit206;edtDavlenie206;Давление;context only (review)
+Form1;Edit207;edtDavlenie207;Давление;context only (review)
+Form1;GroupBox145;grpKonfiguratsiyaDvigatelyaCANEC1;Конфигурация двигателя CAN  EC1;caption/hint
+Form1;Label479;lblRefTorqueNm;Ref Torque                     Nм;caption/hint
+Form1;Label483;lblPeakTorqueNm2;Peak Torque                   Nм;caption/hint
+Form1;Label486;lblPeakTorque;Peak Torque                   %;caption/hint
+Form1;Label487;lblTorquePoint1;Torque Point1                 %;caption/hint
+Form1;Label488;lblTaxoXXRpm;Taxo  XX                         rpm;caption/hint
+Form1;Label517;lblTaxoP2Rpm;Taxo  P2                         rpm;caption/hint
+Form1;Edit232;edtKonfiguratsiyaDvigatelyaCANEC1232;Конфигурация двигателя CAN  EC1;context only (review)
+Form1;Edit233;edtKonfiguratsiyaDvigatelyaCANEC1233;Конфигурация двигателя CAN  EC1;context only (review)
+Form1;Edit234;edtKonfiguratsiyaDvigatelyaCANEC1234;Конфигурация двигателя CAN  EC1;context only (review)
+Form1;Edit235;edtKonfiguratsiyaDvigatelyaCANEC1235;Конфигурация двигателя CAN  EC1;context only (review)
+Form1;Edit239;edtKonfiguratsiyaDvigatelyaCANEC1239;Конфигурация двигателя CAN  EC1;context only (review)
+Form1;Edit268;edtKonfiguratsiyaDvigatelyaCANEC1268;Конфигурация двигателя CAN  EC1;context only (review)
+Form1;Panel6;pnlOstsillograf6;Осциллограф;context only (review)
+Form1;Label56;lbl034;0;caption/hint
+Form1;Label57;lbl035;0;caption/hint
+Form1;Label58;lbl036;0;caption/hint
+Form1;Label59;lbl037;0;caption/hint
+Form1;Label60;lbl038;0;caption/hint
+Form1;Label61;lbl039;0;caption/hint
+Form1;Label62;lbl040;0;caption/hint
+Form1;Label63;lbl041;0;caption/hint
+Form1;Label64;lbl042;0;caption/hint
+Form1;Label65;lbl043;0;caption/hint
+Form1;Label66;lbl044;0;caption/hint
+Form1;Label67;lbl045;0;caption/hint
+Form1;Label259;lbl046;0;caption/hint
+Form1;Label260;lbl047;0;caption/hint
+Form1;Label261;lbl048;0;caption/hint
+Form1;Label262;lbl049;0;caption/hint
+Form1;Label279;lbl050;0;caption/hint
+Form1;Label280;lbl051;0;caption/hint
+Form1;Label281;lbl052;0;caption/hint
+Form1;Label282;lbl053;0;caption/hint
+Form1;Label326;lblTP;TP;caption/hint
+Form1;Label687;lbl054;0;caption/hint
+Form1;Label689;lbl055;0;caption/hint
+Form1;Label690;lbl056;0;caption/hint
+Form1;Label691;lbl057;0;caption/hint
+Form1;Edit1;edtOstsillograf1;Осциллограф;context only (review)
+Form1;Edit2;edtOstsillograf2;Осциллограф;context only (review)
+Form1;Edit3;edtOstsillograf3;Осциллограф;context only (review)
+Form1;Edit4;edt0;0;nearby label (review)
+Form1;Edit5;edt02;0;nearby label (review)
+Form1;Edit6;edt03;0;nearby label (review)
+Form1;Edit7;edt04;0;nearby label (review)
+Form1;Edit8;edt05;0;nearby label (review)
+Form1;Edit9;edt06;0;nearby label (review)
+Form1;Edit10;edt07;0;nearby label (review)
+Form1;Edit11;edt08;0;nearby label (review)
+Form1;Edit12;edt09;0;nearby label (review)
+Form1;CheckBox1;chkOstsillograf1;Осциллограф;context only (review)
+Form1;CheckBox2;chkOstsillograf2;Осциллограф;context only (review)
+Form1;CheckBox3;chkOstsillograf3;Осциллограф;context only (review)
+Form1;CheckBox4;chkOstsillograf4;Осциллограф;context only (review)
+Form1;CheckBox5;chkOstsillograf5;Осциллограф;context only (review)
+Form1;CheckBox6;chkOstsillograf6;Осциллограф;context only (review)
+Form1;CheckBox7;chkOstsillograf7;Осциллограф;context only (review)
+Form1;CheckBox8;chkOstsillograf8;Осциллограф;context only (review)
+Form1;CheckBox9;chkOstsillograf9;Осциллограф;context only (review)
+Form1;CheckBox10;chkOstsillograf10;Осциллограф;context only (review)
+Form1;CheckBox11;chkOstsillograf11;Осциллограф;context only (review)
+Form1;CheckBox12;chkOstsillograf12;Осциллограф;context only (review)
+Form1;Button10;btnPaused;Paused;caption/hint
+Form1;CheckBox86;chkOstsillograf86;Осциллограф;context only (review)
+Form1;Edit14;edtOstsillograf14;Осциллограф;context only (review)
+Form1;CheckBox87;chkOstsillograf87;Осциллограф;context only (review)
+Form1;Edit15;edt010;0;nearby label (review)
+Form1;CheckBox88;chkOstsillograf88;Осциллограф;context only (review)
+Form1;Edit16;edt011;0;nearby label (review)
+Form1;CheckBox89;chkOstsillograf89;Осциллограф;context only (review)
+Form1;Edit17;edt012;0;nearby label (review)
+Form1;CheckBox100;chkOstsillograf100;Осциллограф;context only (review)
+Form1;Edit88;edtOstsillograf88;Осциллограф;context only (review)
+Form1;CheckBox101;chkOstsillograf101;Осциллограф;context only (review)
+Form1;Edit89;edt013;0;nearby label (review)
+Form1;CheckBox102;chkOstsillograf102;Осциллограф;context only (review)
+Form1;Edit90;edt014;0;nearby label (review)
+Form1;CheckBox103;chkOstsillograf103;Осциллограф;context only (review)
+Form1;Edit91;edt015;0;nearby label (review)
+Form1;Edit427;edtTP;TP;nearby label (review)
+Form1;GroupBox1111;grpCelektorStsenariev;Cелектор сценариев;caption/hint
+Form1;Edit100;edtCelektorStsenariev100;Cелектор сценариев;context only (review)
+Form1;CheckBox341;chkOstsillograf341;Осциллограф;context only (review)
+Form1;Edit452;edtOstsillograf452;Осциллограф;context only (review)
+Form1;CheckBox342;chkOstsillograf342;Осциллограф;context only (review)
+Form1;Edit453;edt016;0;nearby label (review)
+Form1;CheckBox343;chkOstsillograf343;Осциллограф;context only (review)
+Form1;Edit457;edt017;0;nearby label (review)
+Form1;CheckBox346;chkOstsillograf346;Осциллограф;context only (review)
+Form1;Edit458;edt018;0;nearby label (review)
+Form1;GroupBox1107;grpCelektorRoad;Cелектор Road;caption/hint
+Form1;Edit418;edtOstsillograf418;Осциллограф;context only (review)
+Form1;rg3;rgOstsillograf3;Осциллограф;context only (review)
+Form1;Panel8;pnlOstsillograf8;Осциллограф;context only (review)
+Form1;Button3;btnUpdateOSCAdr;Update OSC Adr;caption/hint
+Form1;GroupBox4;grpMOTOROLA;MOTOROLA;caption/hint
+Form1;GroupBox14;grpPeremennaya;Переменная;caption/hint
+Form1;GroupBox17;grpATMEL;ATMEL;caption/hint
+Form1;Label86;lblATMEL86;ATMEL;context only (review)
+Form1;Label87;lblATMEL87;ATMEL;context only (review)
+Form1;Label88;lblATMEL88;ATMEL;context only (review)
+Form1;Label89;lblATMEL89;ATMEL;context only (review)
+Form1;Label90;lblATMEL90;ATMEL;context only (review)
+Form1;GroupBox18;grpPeremennaya2;Переменная;caption/hint
+Form1;Edit19;edtATMEL19;ATMEL;context only (review)
+Form1;Edit18;edtATMEL18;ATMEL;context only (review)
+Form1;Label4;lblForm12;-----------;caption/hint
+Form1;GroupBox9;grpEEPROM;EEPROM;caption/hint
+Form1;Label68;lblRazmerEEPROMOblasti;Размер EEPROM области:;caption/hint
+Form1;Label115;lblKontrolNayaSumma;Контрольная сумма:;caption/hint
+Form1;Label116;lblEEPROM116;EEPROM;context only (review)
+Form1;Label288;lblVBloke;В блоке:;caption/hint
+Form1;Label289;lblEEPROM289;EEPROM;context only (review)
+Form1;Label290;lblVFayle;В файле:;caption/hint
+Form1;Memo1;memMOTOROLA1;MOTOROLA;context only (review)
+Form1;GroupBox22;grpROM;ROM;caption/hint
+Form1;Label113;lblKontrolNayaSumma2;Контрольная сумма:;caption/hint
+Form1;Label114;lblROM114;ROM;context only (review)
+Form1;Label291;lblVFayle2;В файле:;caption/hint
+Form1;Label292;lblVBloke2;В блоке:;caption/hint
+Form1;Label293;lblROM293;ROM;context only (review)
+Form1;GroupBox88;grpMOTOROLA88;MOTOROLA;context only (review)
+Form1;Button32;btnProshitS19;Прошить S19;caption/hint
+Form1;Button26;btnDUMP;DUMP;caption/hint
+Form1;Button11;btnUtIls;UtIls;caption/hint
+Form1;Button5;btnProshitConst;Прошить Const;caption/hint
+Form1;Button14;btnLoadConstFile;Load_Const_File;caption/hint
+Form1;Button15;btnSaveConstFile;Save_Const_File;caption/hint
+Form1;Button57;btnProtected;Protected;caption/hint
+Form1;Button58;btnUnProtected;Un Protected;caption/hint
+Form1;Label69;lblFaylNastroekATMEL;Файл настроек ATMEL;caption/hint
+Form1;Button13;btnDUMP2;DUMP;caption/hint
+Form1;Button12;btnZapisatEEPROM;Записать EEPROM;caption/hint
+Form1;Button16;btnSokhranitNastroyki;Сохранить настройки;caption/hint
+Form1;Label380;lblForm13;------------;caption/hint
+Form1;GroupBox23;grpNastroyka23;Настройка;context only (review)
+Form1;Button4;btnSokhranit2;Сохранить;caption/hint
+Form1;Button39;btnZagruzit;Загрузить;caption/hint
+Form1;Button2;btnInitsializatsiyaNomera;Инициализация номера;caption/hint
+Form1;CheckBox50;chkTekushchayaData;Текущая дата;caption/hint
+Form1;RadioGroup1;rgUpravlenieDvigatelem;Управление двигателем;caption/hint
+Form1;GroupBox34;grpMotornyyTormoz;Моторный тормоз;caption/hint
+Form1;CheckBox36;chkUpravlenieVklyucheno;Управление включено;caption/hint
+Form1;CheckBox39;chkReleUstanovleno;Реле  установлено;caption/hint
+Form1;GroupBox35;grpKanalCAN;Канал CAN;caption/hint
+Form1;Label159;lblPrioritetPBS;Приоритет  ПБС;caption/hint
+Form1;Label187;lblKoeffitsientUsileniyaPBS;Коеффициент усиления ПБС                %;caption/hint
+Form1;Label188;lblMomentTormozaZamedlitelya;Момент тормоза-замедлителя            %;caption/hint
+Form1;Label189;lblPrefferedAdress;Preffered_Adress;caption/hint
+Form1;ComboBox5;cmbPrioritetPBS;Приоритет  ПБС;nearby label (review)
+Form1;Edit20;edtKanalCAN20;Канал CAN;context only (review)
+Form1;Edit29;edtKanalCAN29;Канал CAN;context only (review)
+Form1;Edit30;edtPrefferedAdress;Preffered_Adress;nearby label (review)
+Form1;CheckBox42;chkZaprosDvigatelyuPostoyanno;Запрос двигателю постоянно;caption/hint
+Form1;CheckBox49;chkTakhografCCAN;Тахограф c CAN;caption/hint
+Form1;CheckBox94;chkAdresCANVDCWabco;Адрес CAN VDC Wabco;caption/hint
+Form1;CheckBox126;chkCANDM1Postoyanno;CAN DM1 постоянно;caption/hint
+Form1;CheckBox25;chkTSCAEArbitrage;TSC_AE  Arbitrage;caption/hint
+Form1;GroupBox43;grpUpravlenieTyagovymMomentom;Управление тяговым моментом;caption/hint
+Form1;CheckBox34;chkRezhimDragTCIspolZuetsya;Режим Drag TC используется;caption/hint
+Form1;GroupBox52;grpBlokirovkaDifferentsiala;Блокировка дифференциала;caption/hint
+Form1;CheckBox53;chkVedushchegoMostaUstanovlena;Ведущего моста установлена;caption/hint
+Form1;GroupBox28;grpStopSignal2;Стоп-сигнал;caption/hint
+Form1;RadioGroup4;rgStopSignal4;Стоп-сигнал;context only (review)
+Form1;CheckBox68;chkOffSet;OffSet;caption/hint
+Form1;GroupBox27;grpPereklyuchateli;Переключатели;caption/hint
+Form1;RadioGroup6;rgTSET;TSET;caption/hint
+Form1;RadioGroup3;rgASRVDC;ASR  VDC;caption/hint
+Form1;RadioGroup2;rgABS;ABS;caption/hint
+Form1;GroupBox164;grpLampy;Лампы;caption/hint
+Form1;CheckBox31;chkLampaPBSUstanovlena;Лампа ПБС установлена;caption/hint
+Form1;CheckBox40;chkLampaABSUstanovlena;Лампа ABS установлена;caption/hint
+Form1;RadioGroup7;rgKonfiguratsiyaModulyatorov;Конфигурация Модуляторов;caption/hint
+Form1;RadioGroup8;rgKonfiguratsiya8;Конфигурация;context only (review)
+Form1;GroupBox10;grpNastroykiKoles;Настройки колес;caption/hint
+Form1;CheckBox37;chkAvtomaticheskayaKompensatsiya;Автоматическая компенсация;caption/hint
+Form1;GroupBox121;grpPerednyayaOs;Передняя ось;caption/hint
+Form1;Label72;lblChisloZubovRotora;Число зубов ротора;caption/hint
+Form1;Label73;lblDiametrKolesM;Диаметр колес                          м;caption/hint
+Form1;Edit26;edtChisloZubovRotora;Число зубов ротора;nearby label (review)
+Form1;Edit27;edtPerednyayaOs27;Передняя ось;context only (review)
+Form1;GroupBox122;grpZadnyayaOs;Задняя ось;caption/hint
+Form1;Label423;lblChisloZubovRotora2;Число зубов ротора;caption/hint
+Form1;Label74;lblDiametrKolesM2;Диаметр колес                          м;caption/hint
+Form1;Edit21;edtChisloZubovRotora2;Число зубов ротора;nearby label (review)
+Form1;Edit22;edtZadnyayaOs22;Задняя ось;context only (review)
+Form1;CheckBox162;chkTireTandem;Tire Tandem;caption/hint
+Form1;GroupBox123;grpTretYaOs;Третья ось;caption/hint
+Form1;Label157;lblChisloZubovRotora3;Число зубов ротора;caption/hint
+Form1;Label158;lblDiametrKolesM3;Диаметр колес                          м;caption/hint
+Form1;Edit174;edtChisloZubovRotora3;Число зубов ротора;nearby label (review)
+Form1;Edit175;edtTretYaOs175;Третья ось;context only (review)
+Form1;CheckBox163;chkTireTandem2;Tire Tandem;caption/hint
+Form1;GroupBox36;grpPnevmatika;Пневматика;caption/hint
+Form1;GroupBox41;grpPered;Перед;caption/hint
+Form1;Label168;lblTormoznayaKamera;Tормозная  камера;caption/hint
+Form1;ComboBox6;cmbPered6;Перед;context only (review)
+Form1;GroupBox72;grpKoefModeli;Коеф. Модели;caption/hint
+Form1;Label164;lblKExhaust;K Exhaust;caption/hint
+Form1;Label165;lblKInject;K Inject;caption/hint
+Form1;Edit23;edtKExhaust;K Exhaust;nearby label (review)
+Form1;Edit24;edtKInject;K Inject;nearby label (review)
+Form1;GroupBox73;grpZad;Зад;caption/hint
+Form1;Label169;lblTormoznayaKamera2;Tормозная  камера;caption/hint
+Form1;ComboBox7;cmbZad7;Зад;context only (review)
+Form1;GroupBox74;grpKoefModeli2;Коеф. Модели;caption/hint
+Form1;Label166;lblKExhaust2;K Exhaust;caption/hint
+Form1;Label167;lblKInject2;K Inject;caption/hint
+Form1;Edit25;edtKExhaust2;K Exhaust;nearby label (review)
+Form1;Edit28;edtKInject2;K Inject;nearby label (review)
+Form1;RadioGroup5;rgNapryazheniePitaniya;Напряжение питания;caption/hint
+Form1;GroupBox193;grpKalKulyator;Калькулятор;caption/hint
+Form1;Label424;lblRazmerR;Размер             /        R;caption/hint
+Form1;Label631;lblDiametrM;Диаметр                м;caption/hint
+Form1;Edit344;edtKalKulyator344;Калькулятор;context only (review)
+Form1;Edit345;edtKalKulyator345;Калькулятор;context only (review)
+Form1;Edit346;edtRazmerR;Размер             /        R;nearby label (review)
+Form1;Edit343;edtKalKulyator343;Калькулятор;context only (review)
+Form1;rg1;rgTyre;Tyre;caption/hint
+Form1;GroupBox158;grpPhase4;Phase 4;caption/hint
+Form1;GroupBox159;grpZavisimostP;Зависимость P;caption/hint
+Form1;Label524;lblKPress;K Press;caption/hint
+Form1;Label523;lblKAccel;K Accel;caption/hint
+Form1;Label565;lblPeredZad;перед      зад;caption/hint
+Form1;Edit274;edtKPress;K Press;nearby label (review)
+Form1;Edit275;edtKPress2;K Press;nearby label (review)
+Form1;Edit276;edtKAccel;K Accel;nearby label (review)
+Form1;Edit277;edtKAccel2;K Accel;nearby label (review)
+Form1;CheckBox183;chkRekursiyaEnableK;Rekursiya  Enable     K;caption/hint
+Form1;Edit279;edtZavisimostP279;Зависимость P;context only (review)
+Form1;GroupBox161;grpPhase5;Phase 5;caption/hint
+Form1;Label528;lblPauseMs;Pause                  ms;caption/hint
+Form1;Edit283;edtPhase5283;Phase 5;context only (review)
+Form1;CheckBox286;chkPauseSlipKoef;Pause Slip             Koef;caption/hint
+Form1;Edit365;edtPhase5365;Phase 5;context only (review)
+Form1;GroupBox176;grpPhase6;Phase 6;caption/hint
+Form1;CheckBox226;chkDdPTip2KoefNumP;ddP Tip2      Koef NumP;caption/hint
+Form1;Edit278;edtPhase6278;Phase 6;context only (review)
+Form1;CheckBox224;chkEndTip2HighMu;End Tip2         High Mu;caption/hint
+Form1;Edit317;edtPhase6317;Phase 6;context only (review)
+Form1;GroupBox183;grpPhase3;Phase 3;caption/hint
+Form1;CheckBox219;chkSlipExh;Slip Exh            %;caption/hint
+Form1;CheckBox184;chkEndAccelMC2;End Accel            m/c2;caption/hint
+Form1;Edit304;edtPhase3304;Phase 3;context only (review)
+Form1;Edit316;edtPhase3316;Phase 3;context only (review)
+Form1;CheckBox287;chkSlipOptim;Slip Optim               %;caption/hint
+Form1;Edit321;edtPhase3321;Phase 3;context only (review)
+Form1;GroupBox1120;grpProMotion;ProMotion;caption/hint
+Form1;CheckBox182;chkRearKmH;Rear             km/h;caption/hint
+Form1;Edit318;edtProMotion318;ProMotion;context only (review)
+Form1;CheckBox142;chkFront;Front;caption/hint
+Form1;GroupBox184;grpParametryRegulirovaniya;Параметры регулирования;caption/hint
+Form1;Label556;lblSpeedMinKmH;Speed  Min             km/h;caption/hint
+Form1;Edit320;edtParametryRegulirovaniya320;Параметры регулирования;context only (review)
+Form1;GroupBox196;grpSpeedThresh;Speed Thresh;caption/hint
+Form1;Label584;lblConstKmH;Const                                km/h;caption/hint
+Form1;Label421;lblPeredZad2;перед      зад;caption/hint
+Form1;Label578;lblDPpumpKmH;[dPpump]                                 km/h;caption/hint
+Form1;GroupBox197;grpBrakeCondition;Brake Condition;caption/hint
+Form1;CheckBox160;chkNotABSEnable;Not ABS Enable;caption/hint
+Form1;CheckBox165;chkActiveABSEnable;Active ABS Enable;caption/hint
+Form1;Edit349;edtSpeedThresh349;Speed Thresh;context only (review)
+Form1;Edit350;edtSpeedThresh350;Speed Thresh;context only (review)
+Form1;Edit314;edtSpeedThresh314;Speed Thresh;context only (review)
+Form1;Edit348;edtSpeedThresh348;Speed Thresh;context only (review)
+Form1;GroupBox1103;grpAntiGAZ;AntiGAZ;caption/hint
+Form1;CheckBox173;chkEnable;Enable;caption/hint
+Form1;CheckBox222;chkActiveABSEnable2;Active ABS Enable;caption/hint
+Form1;CheckBox164;chkABSEnable;ABS  Enable;caption/hint
+Form1;GroupBox107;grpPorogi;Пороги;caption/hint
+Form1;Label531;lblSlipABSOn;Slip ABS On                               %;caption/hint
+Form1;Label575;lblPeredZad3;перед      зад;caption/hint
+Form1;Label527;lblAccelABSOnMC2;Accel ABS On                              m/c2;caption/hint
+Form1;Edit289;edtPorogi289;Пороги;context only (review)
+Form1;Edit290;edtPorogi290;Пороги;context only (review)
+Form1;Edit282;edtPorogi282;Пороги;context only (review)
+Form1;Edit288;edtPorogi288;Пороги;context only (review)
+Form1;CheckBox221;chkSlipThrChangeKoef;SlipThr Change         Koef;caption/hint
+Form1;Edit319;edtPorogi319;Пороги;context only (review)
+Form1;CheckBox223;chkSlipDecChange;Slip Dec_Change;caption/hint
+Form1;GroupBox182;grpKonfiguratsiyaPh1;Конфигурация  Ph1;caption/hint
+Form1;CheckBox217;chkTAIExh3Enable;TAI Exh3  Enable;caption/hint
+Form1;CheckBox181;chkTimeDExh1Enable;Time dExh1  Enable;caption/hint
+Form1;GroupBox189;grpUkorachivanieVypuska;Укорачивание выпуска;caption/hint
+Form1;Label559;lblZaderzhkaMs;Задержка                          мс;caption/hint
+Form1;Label568;lblPeredZad4;перед      зад;caption/hint
+Form1;CheckBox161;chkEnableKoef;Enable                 Koef;caption/hint
+Form1;Edit325;edtUkorachivanieVypuska325;Укорачивание выпуска;context only (review)
+Form1;Edit323;edtUkorachivanieVypuska323;Укорачивание выпуска;context only (review)
+Form1;Edit337;edtUkorachivanieVypuska337;Укорачивание выпуска;context only (review)
+Form1;Edit338;edtUkorachivanieVypuska338;Укорачивание выпуска;context only (review)
+Form1;CheckBox214;chkAisEnable;Ais Enable;caption/hint
+Form1;GroupBox162;grpMIRFront;MIR Front;caption/hint
+Form1;GroupBox163;grpZavisimostDP;Зависимость dP;caption/hint
+Form1;Label529;lblKoefDPT;Koef  dP(T);caption/hint
+Form1;Label532;lblDP0FLFRAtm;dP0       FL                   FR            atm;caption/hint
+Form1;Label557;lblDPmaxAtm;dPmax            atm;caption/hint
+Form1;Edit285;edtKoefDPT;Koef  dP(T);nearby label (review)
+Form1;Edit284;edtZavisimostDP284;Зависимость dP;context only (review)
+Form1;Edit286;edtZavisimostDP286;Зависимость dP;context only (review)
+Form1;Edit327;edtKoefDPT2;Koef  dP(T);nearby label (review)
+Form1;CheckBox167;chkMIRDisable;MIR Disable;caption/hint
+Form1;CheckBox216;chkMIRAlways;MIR always;caption/hint
+Form1;CheckBox225;chkExhMPh3Only;ExhM Ph3 only;caption/hint
+Form1;CheckBox220;chkYawCheckDegS;Yaw Check                             deg/s;caption/hint
+Form1;CheckBox112;chkRelationPressK;Relation Press          K;caption/hint
+Form1;Edit326;edtMIRFront326;MIR Front;context only (review)
+Form1;Edit322;edtMIRFront322;MIR Front;context only (review)
+Form1;GroupBox167;grpKonfiguratsiya;Конфигурация;caption/hint
+Form1;CheckBox298;chkABSOffRoadEnable;ABS OffRoad Enable;caption/hint
+Form1;CheckBox303;chkABSBaseRtoF;ABS_BaseRtoF;caption/hint
+Form1;CheckBox230;chkABSDisableAxFail;ABS Disable AxFail;caption/hint
+Form1;CheckBox122;chkMIRRearEnable;MIR Rear  Enable;caption/hint
+Form1;CheckBox111;chkDragABSRear;Drag ABS Rear;caption/hint
+Form1;GroupBox53;grpKonfiguratsiya2;Конфигурация;caption/hint
+Form1;CheckBox83;chkDatchikDavleniyaUstanovlen;Датчик давления установлен;caption/hint
+Form1;CheckBox85;chkKontrolerVDCUstanovlen;Контролер VDC установлен;caption/hint
+Form1;GroupBox98;grpDifKlapan2;Диф. Клапан;caption/hint
+Form1;CheckBox66;chkPeredneyOsiUstanovlen;Передней оси установлен;caption/hint
+Form1;CheckBox33;chkZadneyOsiUstanovlen;Задней оси установлен;caption/hint
+Form1;GroupBox148;grpSensorAGS;Сенсор AGS;caption/hint
+Form1;CheckBox54;chkUstanovlen;Установлен;caption/hint
+Form1;CheckBox299;chkRazEmNazad;Разъем назад;caption/hint
+Form1;CheckBox119;chkTakhografTCOUstanovlen;Тахограф TCO  установлен;caption/hint
+Form1;GroupBox1122;grpSensorSAS;Сенсор SAS;caption/hint
+Form1;CheckBox357;chkRazEmNazad2;Разъем назад;caption/hint
+Form1;CheckBox82;chkUstanovlen2;Установлен;caption/hint
+Form1;GroupBox54;grpParametryAvtomobilya;Параметры автомобиля;caption/hint
+Form1;Label225;lblPeredatochnoeChisloSteer;Передаточное число Steer;caption/hint
+Form1;Label226;lblBazaAvtomobilyaLM;База автомобиля  L,   м;caption/hint
+Form1;Label245;lblPerednyayaKoleyaTfM;Передняя колея    Tf,  м;caption/hint
+Form1;Label475;lblKoeffitsientTrapetsii;Коэффициент трапеции, %;caption/hint
+Form1;Label387;lblSnaryazhennayaMassaKg;Снаряженная масса,  кг;caption/hint
+Form1;Label419;lblNagruzkaOsiPeredKg;Нагрузка оси перед,  кг;caption/hint
+Form1;Label420;lblNagruzkaOsiZadKg;Нагрузка оси зад, кг;caption/hint
+Form1;Label418;lblMaksimalNayaNagruzkaKg;Максимальная нагрузка кг;caption/hint
+Form1;Label234;lblTsentrStsepkiAM;Центр сцепки       A, м;caption/hint
+Form1;Label429;lblKolichestvoZadnikhOsey;Количество задних осей;caption/hint
+Form1;Label535;lblBazaPovorotaLoOM;База поворота   Lо'о,   м;caption/hint
+Form1;Label530;lblMassaZadneyOsiKg;Масса задней оси,  кг;caption/hint
+Form1;Label561;lblVysotaTsentraMassHM;Высота центра масс  H, м;caption/hint
+Form1;Edit48;edtPeredatochnoeChisloSteer;Передаточное число Steer;nearby label (review)
+Form1;Edit49;edtBazaAvtomobilyaLM;База автомобиля  L,   м;nearby label (review)
+Form1;Edit73;edtPerednyayaKoleyaTfM;Передняя колея    Tf,  м;nearby label (review)
+Form1;Edit226;edtKoeffitsientTrapetsii;Коэффициент трапеции, %;nearby label (review)
+Form1;Edit154;edtSnaryazhennayaMassaKg;Снаряженная масса,  кг;nearby label (review)
+Form1;Edit169;edtNagruzkaOsiPeredKg;Нагрузка оси перед,  кг;nearby label (review)
+Form1;Edit170;edtNagruzkaOsiZadKg;Нагрузка оси зад, кг;nearby label (review)
+Form1;Edit168;edtMaksimalNayaNagruzkaKg;Максимальная нагрузка кг;nearby label (review)
+Form1;Edit53;edtTsentrStsepkiAM;Центр сцепки       A, м;nearby label (review)
+Form1;Edit178;edtKolichestvoZadnikhOsey;Количество задних осей;nearby label (review)
+Form1;Edit293;edtBazaPovorotaLoOM;База поворота   Lо'о,   м;nearby label (review)
+Form1;Edit328;edtMassaZadneyOsiKg;Масса задней оси,  кг;nearby label (review)
+Form1;Edit330;edtVysotaTsentraMassHM;Высота центра масс  H, м;nearby label (review)
+Form1;CheckBox293;chkGearBoxAutomatic;GearBox Automatic;caption/hint
+Form1;GroupBox239;grpPodveskaZadneyOsi;Подвеска задней оси;caption/hint
+Form1;Label364;lblTip;Тип;caption/hint
+Form1;CheckBox131;chkPnevmoPodveska;Пневмо подвеска;caption/hint
+Form1;Edit405;edtTip;Тип;nearby label (review)
+Form1;GroupBox66;grpPnevmatika2;Пневматикa;caption/hint
+Form1;GroupBox207;grpZadnyayaOs2;Задняя ось;caption/hint
+Form1;Label477;lblTip2;Тип;caption/hint
+Form1;CheckBox233;chkBaraban;Барабан;caption/hint
+Form1;Edit270;edtTip2;Тип;nearby label (review)
+Form1;GroupBox208;grpPerednyayaOs2;Передняя ось;caption/hint
+Form1;Label582;lblTip3;Тип;caption/hint
+Form1;Label452;lblKamera;Камера;caption/hint
+Form1;Edit269;edtTip3;Тип;nearby label (review)
+Form1;CheckBox232;chkBaraban2;Барабан;caption/hint
+Form1;GroupBox200;grpPritsep;Прицеп;caption/hint
+Form1;CheckBox84;chkCANPritsepaUstanovlen;CAN прицепа установлен;caption/hint
+Form1;CheckBox127;chkLampaPritsepaUstanovlena;Лампа Прицепа установлена;caption/hint
+Form1;RadioGroup9;rgKontrolDavleniyaPritsepa;Контроль давления прицепа;caption/hint
+Form1;CheckBox231;chkDatchikDavleniyaUstanovlen2;Датчик давления установлен;caption/hint
+Form1;grp8;grpRegulirovanie;Регулирование;caption/hint
+Form1;CheckBox59;chkYawControlTormozamiVklyuchen;Yaw Control тормозами включен;caption/hint
+Form1;CheckBox60;chkYawControlDvigatelemVklyuchen;Yaw Control двигателем включен;caption/hint
+Form1;CheckBox61;chkRollControlVklyuchen;Roll Control включен;caption/hint
+Form1;CheckBox62;chkSideSleepControlVklyuchen;SideSleep Control включен;caption/hint
+Form1;CheckBox55;chkRezhimESPVklyuchen;Режим ESP включен;caption/hint
+Form1;GroupBox77;grpPorogi2;Пороги;caption/hint
+Form1;Label295;lblAyBrakeONMC2;Ay BrakeON                     m/c2;caption/hint
+Form1;Label233;lblAxDesireMC2;Ax Desire                         m/c2;caption/hint
+Form1;Label318;lblSpeedONKmH;Speed ON               km/h;caption/hint
+Form1;Label320;lblVxR20mEmptyKmH;Vx R20m Empty                km/h;caption/hint
+Form1;Label307;lblVxR20mLadenKmH;Vx R20m Laden                km/h;caption/hint
+Form1;Label473;lblDeltaAyMC2;Delta Ay                           m/c2;caption/hint
+Form1;Edit98;edtPorogi98;Пороги;context only (review)
+Form1;Edit80;edtPorogi80;Пороги;context only (review)
+Form1;Edit110;edtPorogi110;Пороги;context only (review)
+Form1;Edit122;edtPorogi122;Пороги;context only (review)
+Form1;Edit107;edtPorogi107;Пороги;context only (review)
+Form1;Edit222;edtPorogi222;Пороги;context only (review)
+Form1;GroupBox170;grpExpert;Expert;caption/hint
+Form1;Label317;lblDVxPh3KmH;dVx  Ph3              km/h;caption/hint
+Form1;Edit120;edtExpert120;Expert;context only (review)
+Form1;GroupBox127;grpThrON;Thr ON;caption/hint
+Form1;Label271;lblKSp;K_Sp;caption/hint
+Form1;Label227;lblKDAy;K_dAy;caption/hint
+Form1;Label294;lblKLoad;K_load;caption/hint
+Form1;Edit79;edtKSp;K_Sp;nearby label (review)
+Form1;Edit51;edtKDAy;K_dAy;nearby label (review)
+Form1;Edit65;edtKLoad;K_load;nearby label (review)
+Form1;GroupBox81;grpRegulirovanieDvigatelya;Регулирование двигателя;caption/hint
+Form1;Label296;lblDAyONMC2;dAy_ON                m/c2;caption/hint
+Form1;Label323;lblDAyOFFMC2;dAy_OFF               m/c2;caption/hint
+Form1;Edit99;edtRegulirovanieDvigatelya99;Регулирование двигателя;context only (review)
+Form1;Edit124;edtRegulirovanieDvigatelya124;Регулирование двигателя;context only (review)
+Form1;CheckBox117;chkKontrolDvigatelyaPriROPPritsepa;Контроль двигателя при ROP прицепа;caption/hint
+Form1;CheckBox137;chkIzmeneniePoroga;Изменение порога;caption/hint
+Form1;CheckBox174;chkKontrolOborotov;Контроль оборотов;caption/hint
+Form1;GroupBox171;grpExpert2;Expert;caption/hint
+Form1;Label316;lblTorqueMin;Torque Min             %;caption/hint
+Form1;Label314;lblKDriver;K Driver              %;caption/hint
+Form1;Label466;lblThrInt;Thr Int;caption/hint
+Form1;Edit119;edtExpert119;Expert;context only (review)
+Form1;Edit117;edtExpert117;Expert;context only (review)
+Form1;Edit118;edtThrInt;Thr Int;nearby label (review)
+Form1;GroupBox128;grpRegulirovanieDavleniya;Регулирование давления;caption/hint
+Form1;GroupBox79;grpTyagach2;Тягач;caption/hint
+Form1;Label236;lblDPpumpAtm;dPpump                             atm;caption/hint
+Form1;Label300;lblPoAtm;Po                               atm;caption/hint
+Form1;Label302;lblDPexhAtm;dPexh                                atm;caption/hint
+Form1;Label301;lblPeredZad5;Перед       Зад;caption/hint
+Form1;Label428;lblPMaxAtm;P max                               atm;caption/hint
+Form1;Edit70;edtTyagach70;Тягач;context only (review)
+Form1;Edit64;edtTyagach64;Тягач;context only (review)
+Form1;Edit57;edtTyagach57;Тягач;context only (review)
+Form1;Edit55;edtTyagach55;Тягач;context only (review)
+Form1;Edit52;edtTyagach52;Тягач;context only (review)
+Form1;Edit101;edtTyagach101;Тягач;context only (review)
+Form1;Edit176;edtTyagach176;Тягач;context only (review)
+Form1;Edit177;edtTyagach177;Тягач;context only (review)
+Form1;GroupBox168;grpExpert3;Expert;caption/hint
+Form1;Label490;lblPeredZad6;Перед       Зад;caption/hint
+Form1;Label446;lblExpert446;Expert;context only (review)
+Form1;Label470;lblKPmaxVx;K Pmax(Vx);caption/hint
+Form1;Label365;lblSleepN;SleepN               %;caption/hint
+Form1;Label309;lblTcutMc;Tcut                mc;caption/hint
+Form1;Label312;lblKPh3exh;K Ph3exh             %;caption/hint
+Form1;Edit190;edtExpert190;Expert;context only (review)
+Form1;Edit191;edtExpert191;Expert;context only (review)
+Form1;Edit165;edtKPmaxVx;K Pmax(Vx);nearby label (review)
+Form1;CheckBox154;chkPh1EnableSleep;Ph1 Enable Sleep                                      %;caption/hint
+Form1;Edit56;edtExpert56;Expert;context only (review)
+Form1;Edit58;edtExpert58;Expert;context only (review)
+Form1;Edit143;edtExpert143;Expert;context only (review)
+Form1;Edit108;edtExpert108;Expert;context only (review)
+Form1;Edit109;edtTcutMc;Tcut                mc;nearby label (review)
+Form1;CheckBox136;chkPressLoadK1;Press (Load_K1);caption/hint
+Form1;GroupBox80;grpPritsep2;Прицеп;caption/hint
+Form1;Label363;lblPressDesireAtm;Press Desire               atm;caption/hint
+Form1;Label366;lblDeltaPressAtm;Delta Press                 atm;caption/hint
+Form1;CheckBox70;chkKontrolDavleniya;Контроль давления;caption/hint
+Form1;Edit141;edtPritsep141;Прицеп;context only (review)
+Form1;Edit144;edtPritsep144;Прицеп;context only (review)
+Form1;GroupBox169;grpExpert4;Expert;caption/hint
+Form1;Label434;lblPressAtm;Press                 atm;caption/hint
+Form1;Label448;lblExpert448;Expert;context only (review)
+Form1;Label361;lblKAx;K Ax               %;caption/hint
+Form1;CheckBox123;chkFilTrTrailerPress;Фильтр Trailer Press;caption/hint
+Form1;CheckBox150;chkBeforeROP;Before ROP;caption/hint
+Form1;Edit214;edtExpert214;Expert;context only (review)
+Form1;Edit139;edtExpert139;Expert;context only (review)
+Form1;Edit194;edtExpert194;Expert;context only (review)
+Form1;CheckBox242;chkVDCBrakeLightAktiviruetsya;VDC brake light  активируется;caption/hint
+Form1;CheckBox328;chkPoDatchiku;по датчику;caption/hint
+Form1;GroupBox141;grpKonfiguratsiyaExpert;Конфигурация  Expert;caption/hint
+Form1;CheckBox120;chkWmPumpNotCut;Wm Pump Not Cut;caption/hint
+Form1;CheckBox118;chkONCheckVxEnd;ON Check VxEnd;caption/hint
+Form1;CheckBox116;chkTilting55MC2;Tilting   5,5 m/c2;caption/hint
+Form1;CheckBox218;chkOFFDAy025mC2;OFF dAy 0.25m/c2;caption/hint
+Form1;GroupBox76;grpRegulirovanieDavleniya2;Регулирование давления;caption/hint
+Form1;GroupBox86;grpTyagach3;Тягач;caption/hint
+Form1;Label272;lblPressOFFAtm;Press OFF             atm;caption/hint
+Form1;GroupBox100;grpPulsPress;Puls Press;caption/hint
+Form1;Label298;lblPered;Перед;caption/hint
+Form1;Label362;lblZad;Зад;caption/hint
+Form1;Label240;lblPsetAtm;Pset                            atm;caption/hint
+Form1;Label238;lblTcut;Tcut;caption/hint
+Form1;Edit61;edtPulsPress61;Puls Press;context only (review)
+Form1;Edit62;edtPulsPress62;Puls Press;context only (review)
+Form1;Edit66;edtTcut;Tcut;nearby label (review)
+Form1;Edit103;edtTyagach103;Тягач;context only (review)
+Form1;CheckBox44;chkBrakeAbortDYC;Brake abort DYC;caption/hint
+Form1;GroupBox87;grpRegulyatorPD;Регулятор PD;caption/hint
+Form1;Label285;lblDeltaLimDegS;Delta Lim                 deg/s;caption/hint
+Form1;Label283;lblKProp;K prop;caption/hint
+Form1;Label284;lblKDif;K dif;caption/hint
+Form1;Edit106;edtRegulyatorPD106;Регулятор PD;context only (review)
+Form1;CheckBox121;chkNormirovaniePDout;Нормирование PDout;caption/hint
+Form1;Edit92;edtKProp;K prop;nearby label (review)
+Form1;Edit93;edtKDif;K dif;nearby label (review)
+Form1;GroupBox99;grpPritsep3;Прицеп;caption/hint
+Form1;Label371;lblPressDesireAtm2;Press Desire              atm;caption/hint
+Form1;CheckBox69;chkKontrolDavleniya2;Контроль давления;caption/hint
+Form1;Edit140;edtPritsep140;Прицеп;context only (review)
+Form1;CheckBox52;chkProtivSkladyvanie;Против Складывание;caption/hint
+Form1;CheckBox129;chkTip2;Tip 2;caption/hint
+Form1;GroupBox82;grpUnderSteering;Under Steering;caption/hint
+Form1;Label304;lblPDThresh;PD Thresh;caption/hint
+Form1;Label322;lblAyMaxMC2;Ay Max               m/c2;caption/hint
+Form1;CheckBox125;chkDerivativeAkkerThr;Derivative Akker   Thr;caption/hint
+Form1;Edit104;edtPDThresh;PD Thresh;nearby label (review)
+Form1;Edit126;edtUnderSteering126;Under Steering;context only (review)
+Form1;Edit123;edtUnderSteering123;Under Steering;context only (review)
+Form1;CheckBox145;chkOnlyCircle;Only Circle;caption/hint
+Form1;GroupBox173;grpExpert5;Expert;caption/hint
+Form1;Label303;lblDerivativeOmegaZ;Derivative OmegaZ;caption/hint
+Form1;Label319;lblDeltaOmegaZDegS;Delta OmegaZ             deg/s;caption/hint
+Form1;Edit102;edtDerivativeOmegaZ;Derivative OmegaZ;nearby label (review)
+Form1;Edit121;edtExpert121;Expert;context only (review)
+Form1;GroupBox83;grpOverSteering;Over Steering;caption/hint
+Form1;Label311;lblYawBiasDegS;Yaw Bias                   deg/s;caption/hint
+Form1;Label315;lblPDThresh2;PD Thresh;caption/hint
+Form1;Edit111;edtOverSteering111;Over Steering;context only (review)
+Form1;Edit94;edtPDThresh2;PD Thresh;nearby label (review)
+Form1;GroupBox84;grpRegulirovanieDvigatelya2;Регулирование двигателя;caption/hint
+Form1;GroupBox85;grpDrag;Drag;caption/hint
+Form1;Label286;lblTorqueMax;Torque Max              %;caption/hint
+Form1;CheckBox128;chkTorqueMin;Torque Min                %;caption/hint
+Form1;Edit95;edtDrag95;Drag;context only (review)
+Form1;Edit96;edtDrag96;Drag;context only (review)
+Form1;CheckBox51;chkLowMuDragEnable;LowMu Drag Enable;caption/hint
+Form1;GroupBox172;grpKonfiguratsiyaExpert2;Конфигурация  Expert;caption/hint
+Form1;CheckBox130;chkWrefCorrect;Wref Correct;caption/hint
+Form1;CheckBox114;chkRoadMuAxEnable;RoadMu Ax Enable;caption/hint
+Form1;CheckBox179;chkABSDYCDisable;ABS  DYC  Disable;caption/hint
+Form1;CheckBox210;chkValidityAbortDYC;Validity abort DYC;caption/hint
+Form1;CheckBox273;chkVDCActiveOnStopFailEnable;VDC Active on Stop Fail  Enable;caption/hint
+Form1;GroupBox101;grpSideSleepAngle;Side Sleep Angle;caption/hint
+Form1;Label372;lblDeltaOmegaZDegS2;Delta OmegaZ             deg/s;caption/hint
+Form1;Label373;lblThreshSADeg;Thresh  SA                  deg;caption/hint
+Form1;Label232;lblZhestkostShinyNDeg;Жесткость шины,  N/deg;caption/hint
+Form1;Label231;lblKeffitsietOmegaZVUgle;кэффициет Omega_Z в угле;caption/hint
+Form1;CheckBox113;chkUchityvatOmegaZ;Учитывать OmegaZ;caption/hint
+Form1;Edit127;edtSideSleepAngle127;Side Sleep Angle;context only (review)
+Form1;Edit112;edtSideSleepAngle112;Side Sleep Angle;context only (review)
+Form1;Edit188;edtKeffitsietOmegaZVUgle;кэффициет Omega_Z в угле;nearby label (review)
+Form1;Edit60;edtZhestkostShinyNDeg;Жесткость шины,  N/deg;nearby label (review)
+Form1;GroupBox155;grpKonfiguratsiya3;Конфигурация;caption/hint
+Form1;CheckBox155;chkASREnable;ASR Enable;caption/hint
+Form1;CheckBox156;chkUpravlenieTormozamiVklyucheno;Управление тормозами включено;caption/hint
+Form1;CheckBox157;chkUpravlenieDvigatelemVklyucheno;Управление двигателем включено;caption/hint
+Form1;CheckBox158;chkTSCKontrolOborotov;TSC контроль оборотов;caption/hint
+Form1;GroupBox165;grpRegulirovanieDavleniya3;Регулирование давления;caption/hint
+Form1;Label533;lblPorogSlezheniyaDPAtm;Порог слежения dP           атм;caption/hint
+Form1;Label534;lblDavleniePodkachkiAtm;Давление подкачки              атм;caption/hint
+Form1;Label536;lblSleepOn;Sleep  On               %;caption/hint
+Form1;Label542;lblSpeedOffKmH;Speed Off              km/h;caption/hint
+Form1;Label585;lblMaksimalNoeDavlenieAtm;Максимальное давление               атм;caption/hint
+Form1;Edit291;edtRegulirovanieDavleniya291;Регулирование давления;context only (review)
+Form1;Edit292;edtRegulirovanieDavleniya292;Регулирование давления;context only (review)
+Form1;Edit294;edtRegulirovanieDavleniya294;Регулирование давления;context only (review)
+Form1;GroupBox175;grpPIDRegulyator;PID регулятор;caption/hint
+Form1;Label478;lblProportsionalNyyK;Пропорциональный  K;caption/hint
+Form1;Label537;lblDifferentsialNyyK;Дифференциальный K;caption/hint
+Form1;Label538;lblIntegralNyyK;Интегральный  K +              --;caption/hint
+Form1;Label596;lblPorogRefK;Порог Ref  K;caption/hint
+Form1;Edit295;edtProportsionalNyyK;Пропорциональный  K;nearby label (review)
+Form1;Edit296;edtDifferentsialNyyK;Дифференциальный K;nearby label (review)
+Form1;Edit297;edtPIDRegulyator297;PID регулятор;context only (review)
+Form1;Edit362;edtIntegralNyyK;Интегральный  K +              --;nearby label (review)
+Form1;Edit363;edtPorogRefK;Порог Ref  K;nearby label (review)
+Form1;Edit298;edtRegulirovanieDavleniya298;Регулирование давления;context only (review)
+Form1;Edit303;edtRegulirovanieDavleniya303;Регулирование давления;context only (review)
+Form1;Edit351;edtRegulirovanieDavleniya351;Регулирование давления;context only (review)
+Form1;CheckBox258;chkTimeOutBrakeC;Time Out  Brake             c;caption/hint
+Form1;Edit352;edtRegulirovanieDavleniya352;Регулирование давления;context only (review)
+Form1;CheckBox269;chkZagruzkaNeUchityvaetsya;Загрузка не учитывается;caption/hint
+Form1;CheckBox264;chkToutBrakeOFF;Tout Brake  OFF;caption/hint
+Form1;GroupBox174;grpRegulirovanieDvigatelya3;Регулирование двигателя;caption/hint
+Form1;Label588;lblONDelayMc;ON Delay               mc;caption/hint
+Form1;CheckBox259;chkTimeOutC;Time Out               c;caption/hint
+Form1;Edit353;edtRegulirovanieDvigatelya353;Регулирование двигателя;context only (review)
+Form1;Edit356;edtRegulirovanieDvigatelya356;Регулирование двигателя;context only (review)
+Form1;GroupBox214;grpPIDRegulyatorMomenta;PID регулятор Момента;caption/hint
+Form1;Label287;lblProportsionalNyyK2;Пропорциональный  K;caption/hint
+Form1;Label308;lblDifferentsialNyyK2;Дифференциальный K;caption/hint
+Form1;Label590;lblIntegralNyyK2;Интегральный K +              --;caption/hint
+Form1;Label554;lblNachalNyyMomentDriver;Начальный момент Driver             %;caption/hint
+Form1;Edit357;edtProportsionalNyyK2;Пропорциональный  K;nearby label (review)
+Form1;Edit358;edtDifferentsialNyyK2;Дифференциальный K;nearby label (review)
+Form1;Edit359;edtPIDRegulyatorMomenta359;PID регулятор Момента;context only (review)
+Form1;Edit360;edtIntegralNyyK2;Интегральный K +              --;nearby label (review)
+Form1;Edit335;edtPIDRegulyatorMomenta335;PID регулятор Момента;context only (review)
+Form1;Edit315;edtPIDRegulyatorMomenta315;PID регулятор Момента;context only (review)
+Form1;CheckBox263;chkDavleniyaK;Давления  K;caption/hint
+Form1;GroupBox210;grpExpert6;Expert;caption/hint
+Form1;CheckBox176;chkOgranichenieGradTaxo;Ограничение Grad Taxo;caption/hint
+Form1;CheckBox177;chkFilTratsiyaTaxo;Фильтрация Taxo;caption/hint
+Form1;CheckBox171;chkAdjstKTS;Adjst KTS;caption/hint
+Form1;CheckBox178;chkOgranichenieDTaxoRpm;Ограничение  dTaxo              rpm;caption/hint
+Form1;Edit246;edtExpert246;Expert;context only (review)
+Form1;CheckBox26;chkRazdelNoeUpravlenieElMotorami;Раздельное управление Эл.Моторами;caption/hint
+Form1;CheckBox109;chkFilTratsiyaMomenta;Фильтрация момента;caption/hint
+Form1;GroupBox103;grpExpert7;Expert;caption/hint
+Form1;CheckBox265;chkTCOFailDisableASR;TCO Fail  Disable ASR;caption/hint
+Form1;CheckBox266;chkErrorNoiceDisableASR;Error Noice Disable ASR;caption/hint
+Form1;CheckBox172;chkBrakeAbortASR;Brake Abort  ASR;caption/hint
+Form1;CheckBox236;chkCheckSafeEnable;Check Safe Enable;caption/hint
+Form1;CheckBox133;chkNotUsed;Not used;caption/hint
+Form1;GroupBox51;grpOpredelenieZagruzki;Определение загрузки;caption/hint
+Form1;GroupBox132;grpRazgon;Разгон;caption/hint
+Form1;Label471;lblMinimalNayaSkorostKmChas;Минимальная скорость                 км/час;caption/hint
+Form1;Label586;lblZaderzhkaTorqueC;Задержка Torque                 c;caption/hint
+Form1;Label558;lblVmaxKmChas;Vmax                 км/час;caption/hint
+Form1;GroupBox131;grpEngine3;Engine;caption/hint
+Form1;Label489;lblMomentXX;Момент  XX                           %;caption/hint
+Form1;Label321;lblMaksimalnyyMomentNm;Максималный момент                   Nm;caption/hint
+Form1;Edit125;edtEngine125;Engine;context only (review)
+Form1;Edit245;edtEngine245;Engine;context only (review)
+Form1;GroupBox156;grpLosses;Losses;caption/hint
+Form1;Label467;lblLosses467;Losses;context only (review)
+Form1;Label468;lblLosses468;Losses;context only (review)
+Form1;Edit215;edtLosses215;Losses;context only (review)
+Form1;Edit216;edtLosses216;Losses;context only (review)
+Form1;GroupBox150;grpVechicleLosses;Vechicle Losses;caption/hint
+Form1;Label522;lblTransmitionEfficiency;Transmition Efficiency                  %;caption/hint
+Form1;Label560;lblZamedlenieVybegaMC2;Замедление выбега                  м/c2;caption/hint
+Form1;Edit113;edtVechicleLosses113;Vechicle Losses;context only (review)
+Form1;Edit273;edtVechicleLosses273;Vechicle Losses;context only (review)
+Form1;CheckBox153;chkPrioritetMetod2;Приоритет Метод 2;caption/hint
+Form1;Edit202;edtRazgon202;Разгон;context only (review)
+Form1;Edit218;edtRazgon218;Разгон;context only (review)
+Form1;CheckBox278;chkOgranichenieRaznitsyZamerov;Ограничение разницы замеров;caption/hint
+Form1;CheckBox270;chkKTS;KTS;caption/hint
+Form1;Edit364;edtRazgon364;Разгон;context only (review)
+Form1;CheckBox330;chkBuff;Buff;caption/hint
+Form1;GroupBox133;grpTormozhenie2;Торможение;caption/hint
+Form1;Label310;lblZaderzhkaBrakeC;Задержка Brake                   c;caption/hint
+Form1;Label591;lblDavlenieAktivatsiiAtm;Давление активации                  атм;caption/hint
+Form1;Label700;lblLoadBrakeKoef;Load Brake Koef;caption/hint
+Form1;Edit219;edtLoadBrakeKoef;Load Brake Koef;nearby label (review)
+Form1;Edit220;edtTormozhenie220;Торможение;context only (review)
+Form1;CheckBox152;chkPrioritetMetod22;Приоритет Метод 2;caption/hint
+Form1;Edit334;edtTormozhenie334;Торможение;context only (review)
+Form1;CheckBox312;chkUchityvatRetarderK;Учитывать Ретардер K;caption/hint
+Form1;Edit403;edtTormozhenie403;Торможение;context only (review)
+Form1;CheckBox276;chkFilTrMediana;Фильтр медиана;caption/hint
+Form1;CheckBox329;chkBuff2;Buff;caption/hint
+Form1;GroupBox117;grpRegulirovanieDavleniya4;Регулирование давления;caption/hint
+Form1;Label406;lblPorogSlezheniyaDPAtm2;Порог слежения         dP              атм;caption/hint
+Form1;Label592;lblAtm2;атм;caption/hint
+Form1;Label567;lblSkorostOtklyucheniyaKmChas;Скорость Отключения               км/час;caption/hint
+Form1;CheckBox238;chkDavlenieOtsechkiPoAtm;Давление отсечки       Po              атм;caption/hint
+Form1;CheckBox212;chkPodkachkaOtZagruzki;Подкачка от загрузки;caption/hint
+Form1;Edit163;edtRegulirovanieDavleniya163;Регулирование давления;context only (review)
+Form1;Edit164;edtRegulirovanieDavleniya164;Регулирование давления;context only (review)
+Form1;Edit97;edtRegulirovanieDavleniya97;Регулирование давления;context only (review)
+Form1;CheckBox211;chkOtklyucheniePriSilNomTormozhenii;Отключение при сильном торможении;caption/hint
+Form1;CheckBox234;chkPereraspredelenieFz;Перераспределение Fz;caption/hint
+Form1;GroupBox194;grpProskalZyvanie;Проскальзывание;caption/hint
+Form1;CheckBox138;chkPorog;Порог                                            %;caption/hint
+Form1;Edit171;edtProskalZyvanie171;Проскальзывание;context only (review)
+Form1;CheckBox213;chkKorrektsiyaKoeffRegulyatora;Коррекция  коэфф.  регулятора;caption/hint
+Form1;GroupBox195;grpKoeffitsient;Kоэффициент;caption/hint
+Form1;CheckBox139;chkPopravka;Поправка                                     %;caption/hint
+Form1;CheckBox140;chkZnakPopravki;Знак поправки  +;caption/hint
+Form1;Edit172;edtKoeffitsient172;Kоэффициент;context only (review)
+Form1;Edit116;edtRegulirovanieDavleniya116;Регулирование давления;context only (review)
+Form1;CheckBox41;chkEBLIspolZuetsya;EBL используется;caption/hint
+Form1;GroupBox49;grpParametryPritsepa;Параметры  прицепа;caption/hint
+Form1;Label445;lblSnaryazhennayaMassaKg2;Снаряженная масса, кг;caption/hint
+Form1;Label463;lblZavisimostK4;Зависимость K4;caption/hint
+Form1;Edit189;edtSnaryazhennayaMassaKg2;Снаряженная масса, кг;nearby label (review)
+Form1;Edit211;edtZavisimostK4;Зависимость K4;nearby label (review)
+Form1;CheckBox151;chkLoadKoefEnable;LoadKoef_Enable;caption/hint
+Form1;GroupBox102;grpKonfiguratsiya4;Конфигурация;caption/hint
+Form1;CheckBox228;chkDeccel5015KmH;Deccel  50 - 15 km/h;caption/hint
+Form1;CheckBox243;chkReleStopUstanovleno;Rele Stop установлено;caption/hint
+Form1;CheckBox260;chkTestZemliWLRazreshen;Тест земли WL разрешен;caption/hint
+Form1;CheckBox56;chkLampaESPUstanovlena;Лампа ESP установлена;caption/hint
+Form1;CheckBox295;chkDatchikClutchUstanovlen;Датчик Clutch установлен;caption/hint
+Form1;CheckBox63;chkESPStopAktiviruetsya;ESP Stop  активируется;caption/hint
+Form1;GroupBox191;grpCAN3;CAN;caption/hint
+Form1;GroupBox204;grpTrailerISO11992;Trailer ISO 11992;caption/hint
+Form1;CheckBox143;chkEBS12CurvatureTx;EBS12 Curvature Tx;caption/hint
+Form1;CheckBox124;chkEBS11PressSensorTx;EBS11  Press Sensor Tx;caption/hint
+Form1;CheckBox144;chkCANOneWireEnable;CAN OneWire Enable;caption/hint
+Form1;CheckBox71;chkStatusyEBS21EBS22Rx;Статусы EBS21 EBS22  Rx;caption/hint
+Form1;CheckBox74;chkRouteToJ1939;Route to J1939;caption/hint
+Form1;GroupBox205;grpTruckJ1939;Truck  J1939;caption/hint
+Form1;CheckBox141;chkStatusCCVSEnable;Status CCVS Enable;caption/hint
+Form1;CheckBox175;chkEngineConfigurationEC1;Engine Configuration EC1;caption/hint
+Form1;CheckBox297;chkEBC1SPN521BrakePedal;EBC1  SPN521 BrakePedal;caption/hint
+Form1;CheckBox308;chkVWEverySecond;VW every second;caption/hint
+Form1;GroupBox50;grpDatchikiDavleniya;Датчики давления;caption/hint
+Form1;CheckBox296;chkECASPsenKalibrovkaOffSetAtm;ECAS Psen  Калибровка      OffSet              atm;caption/hint
+Form1;CheckBox159;chkOffSetEnableBreakPressAtm;OffSet  Enable                Break Press             атм;caption/hint
+Form1;CheckBox149;chkOffSetRepeat;OffSet  Repeat;caption/hint
+Form1;Edit200;edtDatchikiDavleniya200;Датчики давления;context only (review)
+Form1;Edit201;edtDatchikiDavleniya201;Датчики давления;context only (review)
+Form1;CheckBox208;chkTrailerPressSensAUX2;Trailer Press Sens AUX2;caption/hint
+Form1;CheckBox209;chkBreakPressSensCAN;Break Press Sens CAN;caption/hint
+Form1;CheckBox229;chkECASPsenUstanovlenKmp;ECAS Psen  Установлен         Kmp;caption/hint
+Form1;Edit155;edtDatchikiDavleniya155;Датчики давления;context only (review)
+Form1;GroupBox55;grpDatchikiSASIAGS;Датчики  SAS  и  AGS;caption/hint
+Form1;Label587;lblKalibrovkaSASOmegaZDpsSADeg;Калибровка SAS  OmegaZ            dps   SA            deg;caption/hint
+Form1;GroupBox57;grpSensor;Sensor;caption/hint
+Form1;Label237;lblSteerAngle;Steer Angle;caption/hint
+Form1;Label239;lblYawRate;Yaw Rate;caption/hint
+Form1;Label241;lblAccelY;Accel  Y;caption/hint
+Form1;Label243;lblAccelYMgDigMC2;Accel  Y           mg/dig                        m/c2;caption/hint
+Form1;Label229;lblRef;Ref;caption/hint
+Form1;Label230;lblAccelXMgDigMC2;Accel  X           mg/dig                        m/c2;caption/hint
+Form1;Label242;lblPos;Pos -;caption/hint
+Form1;Label244;lblDmDig;Dm             dig;caption/hint
+Form1;Label443;lblEnable;Enable;caption/hint
+Form1;Label444;lblOffset;Offset;caption/hint
+Form1;Edit54;edtSensor54;Sensor;context only (review)
+Form1;Edit59;edtSensor59;Sensor;context only (review)
+Form1;CheckBox72;chkSensor72;Sensor;context only (review)
+Form1;CheckBox73;chkSensor73;Sensor;context only (review)
+Form1;CheckBox75;chkSensor75;Sensor;context only (review)
+Form1;CheckBox76;chkSensor76;Sensor;context only (review)
+Form1;CheckBox77;chkSensor77;Sensor;context only (review)
+Form1;CheckBox78;chkSensor78;Sensor;context only (review)
+Form1;Edit74;edtSteerAngle;Steer Angle;nearby label (review)
+Form1;CheckBox80;chkSensor80;Sensor;context only (review)
+Form1;CheckBox81;chkSensor81;Sensor;context only (review)
+Form1;CheckBox107;chkSensor107;Sensor;context only (review)
+Form1;CheckBox108;chkPitch;Pitch;caption/hint
+Form1;CheckBox146;chkRoll;Roll;caption/hint
+Form1;CheckBox105;chkDrift;Drift;caption/hint
+Form1;Edit354;edtDatchikiSASIAGS354;Датчики  SAS  и  AGS;context only (review)
+Form1;Edit355;edtDatchikiSASIAGS355;Датчики  SAS  и  AGS;context only (review)
+Form1;GroupBox206;grpParametryAvtomobilya2;Параметры автомобиля;caption/hint
+Form1;Label228;lblGradientKusDegG;Градиент  Kus                 deg/g;caption/hint
+Form1;Label324;lblZaderzhkaYawC;Задержка Yaw               c;caption/hint
+Form1;Edit50;edtParametryAvtomobilya50;Параметры автомобиля;context only (review)
+Form1;Edit128;edtParametryAvtomobilya128;Параметры автомобиля;context only (review)
+Form1;GroupBox1125;grpPribornayaPanel;Приборная панель;caption/hint
+Form1;Label246;lblCANAdres;CAN адрес;caption/hint
+Form1;Edit142;edtCANAdres;CAN адрес;nearby label (review)
+Form1;rg5;rgTip;Тип;caption/hint
+Form1;GroupBox136;grpPnevmatikaTruck;Пневматикa Truck;caption/hint
+Form1;GroupBox139;grpTromoznoyKran;Тромозной кран;caption/hint
+Form1;Label472;lblKoefSnizheniyaP;Kоеф. снижения    P;caption/hint
+Form1;CheckBox302;chkBPSNaTormoznomKrane;BPS на Тормозном кране;caption/hint
+Form1;CheckBox268;chkGradientPodEmaPAtmS;Градиент подъема    P              атм/с;caption/hint
+Form1;Edit195;edtTromoznoyKran195;Тромозной кран;context only (review)
+Form1;Edit221;edtKoefSnizheniyaP;Kоеф. снижения    P;nearby label (review)
+Form1;GroupBox190;grpModulyatory2;Модуляторы;caption/hint
+Form1;GroupBox135;grpModulyatory135;Модуляторы;context only (review)
+Form1;Label270;lblKInject3;K  Inject;caption/hint
+Form1;Label267;lblKExhaust3;K Exhaust;caption/hint
+Form1;Label450;lblFullPressAtm;Full Press                             atm;caption/hint
+Form1;Label508;lblGradInjectLR;Grad. Inject    L               R;caption/hint
+Form1;Label509;lblGradExhaust;Grad. Exhaust;caption/hint
+Form1;Label426;lblFront;Front;caption/hint
+Form1;Label553;lblRear;Rear;caption/hint
+Form1;Edit76;edtKInject3;K  Inject;nearby label (review)
+Form1;Edit77;edtKInject4;K  Inject;nearby label (review)
+Form1;Edit75;edtKExhaust3;K Exhaust;nearby label (review)
+Form1;Edit78;edtKExhaust4;K Exhaust;nearby label (review)
+Form1;Edit197;edtModulyatory197;Модуляторы;context only (review)
+Form1;Edit196;edtModulyatory196;Модуляторы;context only (review)
+Form1;Edit324;edtModulyatory324;Модуляторы;context only (review)
+Form1;Edit253;edtGradInjectLR;Grad. Inject    L               R;nearby label (review)
+Form1;Edit254;edtGradExhaust;Grad. Exhaust;nearby label (review)
+Form1;Edit266;edtGradInjectLR2;Grad. Inject    L               R;nearby label (review)
+Form1;Edit267;edtGradExhaust2;Grad. Exhaust;nearby label (review)
+Form1;GroupBox138;grpDelay;Delay;caption/hint
+Form1;Label369;lblKo;Ko;caption/hint
+Form1;Label492;lblKDP;K dP;caption/hint
+Form1;Label491;lblInj;Inj;caption/hint
+Form1;Label494;lblExh;Exh;caption/hint
+Form1;Edit227;edtKo;Ko;nearby label (review)
+Form1;Edit228;edtKo2;Ko;nearby label (review)
+Form1;Edit248;edtKDP;K dP;nearby label (review)
+Form1;Edit247;edtKDP2;K dP;nearby label (review)
+Form1;CheckBox166;chkModelStatusPA;Model StatusPA;caption/hint
+Form1;GroupBox192;grpPodkachki;Подкачки;caption/hint
+Form1;Label526;lblPeredZad7;перед      зад;caption/hint
+Form1;Label580;lblPressLowMuAtm;Press Low Mu                            atm;caption/hint
+Form1;Label540;lblDavleniePoAtm;Давление    Po                               atm;caption/hint
+Form1;Label577;lblMinimalNayaMs;Минимальная                                 мс;caption/hint
+Form1;CheckBox241;chkZnakKoefDPP;Знак  +  Koef  dP(P);caption/hint
+Form1;Edit280;edtPodkachki280;Подкачки;context only (review)
+Form1;Edit281;edtPodkachki281;Подкачки;context only (review)
+Form1;Edit301;edtPodkachki301;Подкачки;context only (review)
+Form1;Edit302;edtPodkachki302;Подкачки;context only (review)
+Form1;Edit299;edtPodkachki299;Подкачки;context only (review)
+Form1;Edit300;edtPodkachki300;Подкачки;context only (review)
+Form1;Edit332;edtPodkachki332;Подкачки;context only (review)
+Form1;Edit333;edtPodkachki333;Подкачки;context only (review)
+Form1;GroupBox134;grpDiffKlapan;Дифф. клапан;caption/hint
+Form1;Label264;lblKInject4;K  Inject;caption/hint
+Form1;Label253;lblKExhaust4;K Exhaust;caption/hint
+Form1;Label451;lblDelay;Delay;caption/hint
+Form1;Label579;lblFront2;Front;caption/hint
+Form1;Label581;lblRear2;Rear;caption/hint
+Form1;Edit67;edtKInject5;K  Inject;nearby label (review)
+Form1;Edit68;edtKInject6;K  Inject;nearby label (review)
+Form1;Edit71;edtKExhaust5;K Exhaust;nearby label (review)
+Form1;Edit72;edtKExhaust6;K Exhaust;nearby label (review)
+Form1;Edit198;edtDelay;Delay;nearby label (review)
+Form1;Edit199;edtDelay2;Delay;nearby label (review)
+Form1;CheckBox267;chkPWMOn;PWM on;caption/hint
+Form1;CheckBox147;chkCutMEnable;CutM Enable;caption/hint
+Form1;GroupBox142;grpROP;ROP;caption/hint
+Form1;Label447;lblDP;dP;caption/hint
+Form1;Label299;lblPoAtm2;Po+             atm;caption/hint
+Form1;Edit192;edtDP;dP;nearby label (review)
+Form1;Edit193;edtROP193;ROP;context only (review)
+Form1;GroupBox213;grpDYC;DYC;caption/hint
+Form1;Label235;lblDPPoAtm;dP               Po                              atm;caption/hint
+Form1;Label539;lblPered2;Перед;caption/hint
+Form1;Label589;lblZad2;Зад;caption/hint
+Form1;Edit69;edtDYC69;DYC;context only (review)
+Form1;Edit63;edtDYC63;DYC;context only (review)
+Form1;Edit105;edtDYC105;DYC;context only (review)
+Form1;GroupBox140;grpUskoritelNyyKlapan;Ускорительный клапан;caption/hint
+Form1;Label476;lblUskoritelNyyKlapan476;Ускорительный клапан;context only (review)
+Form1;Label405;lblFront3;Front;caption/hint
+Form1;Label422;lblRear3;Rear;caption/hint
+Form1;Label343;lblKPress2;K  Press;caption/hint
+Form1;Label427;lblDavlenieAtm;Давление, атм;caption/hint
+Form1;CheckBox239;chkModel;Модель;caption/hint
+Form1;Edit223;edtDavlenieAtm;Давление, атм;nearby label (review)
+Form1;Edit224;edtDavlenieAtm2;Давление, атм;nearby label (review)
+Form1;Edit366;edtKPress3;K  Press;nearby label (review)
+Form1;Edit367;edtKPress4;K  Press;nearby label (review)
+Form1;CheckBox288;chkAlways;Always;caption/hint
+Form1;CheckBox289;chkFiltrAirDropEnable;Filtr AirDrop Enable;caption/hint
+Form1;GroupBox137;grpPnevmatikaTRAILER;Пневматикa TRAILER;caption/hint
+Form1;Label342;lblGradientInjEhx;Gradient        Inj                   Ehx;caption/hint
+Form1;Edit131;edtPnevmatikaTRAILER131;Пневматикa TRAILER;context only (review)
+Form1;Edit132;edtGradientInjEhx;Gradient        Inj                   Ehx;nearby label (review)
+Form1;GroupBox198;grpKonfiguratsiyaDBR;Конфигурация DBR;caption/hint
+Form1;CheckBox240;chkDBREnable;DBR  Enable;caption/hint
+Form1;CheckBox294;chkZadanieMomenta;Задание Момента;caption/hint
+Form1;GroupBox236;grpKontrolZamedleniya;Контроль замедления;caption/hint
+Form1;Label628;lblZhelaemoeAxMC2;Желаемое  Ax             m/c2;caption/hint
+Form1;Label629;lblMoment;Момент                  %;caption/hint
+Form1;Edit401;edtKontrolZamedleniya401;Контроль замедления;context only (review)
+Form1;CheckBox311;chkKontrolRazreshen;Контроль разрешен;caption/hint
+Form1;Edit402;edtKontrolZamedleniya402;Контроль замедления;context only (review)
+Form1;GroupBox237;grpKontrolProskalZyvaniya;Контроль проскальзывания;caption/hint
+Form1;Label572;lblSlipDBROn;Slip DBR  On                %;caption/hint
+Form1;Label573;lblSlipDBROff;Slip DBR  Off                %;caption/hint
+Form1;Label574;lblSpeedONKmH2;Speed ON               km/h;caption/hint
+Form1;Edit339;edtKontrolProskalZyvaniya339;Контроль проскальзывания;context only (review)
+Form1;Edit340;edtKontrolProskalZyvaniya340;Контроль проскальзывания;context only (review)
+Form1;Edit341;edtKontrolProskalZyvaniya341;Контроль проскальзывания;context only (review)
+Form1;GroupBox1126;grpHillHolder;Hill Holder;caption/hint
+Form1;Label543;lblTimeC;Time                c;caption/hint
+Form1;Label702;lblPressAtm2;Press               atm;caption/hint
+Form1;CheckBox245;chkIndikatorESP;Индикатор ESP;caption/hint
+Form1;CheckBox246;chkRearDIFEnable;RearDIF Enable;caption/hint
+Form1;CheckBox275;chkFailureEnable;Failure Enable;caption/hint
+Form1;CheckBox244;chkEnable2;Enable;caption/hint
+Form1;Edit347;edtHillHolder347;Hill Holder;context only (review)
+Form1;GroupBox1127;grpAktivatsiya;Активация;caption/hint
+Form1;CheckBox254;chkTormozom;Tормозом;caption/hint
+Form1;CheckBox253;chkEBC1Switch;EBC1 Switch;caption/hint
+Form1;CheckBox57;chkTSETSwitch;TSET Switch;caption/hint
+Form1;Edit462;edtHillHolder462;Hill Holder;context only (review)
+Form1;GroupBox177;grpHaltBrake2;Halt Brake;caption/hint
+Form1;CheckBox304;chkEnable3;Enable;caption/hint
+Form1;CheckBox305;chkAuto;Auto;caption/hint
+Form1;CheckBox306;chkGAZDeActivate;GAZ DeActivate;caption/hint
+Form1;GroupBox199;grpBrakeAsist;Brake Asist;caption/hint
+Form1;Label566;lblTimeC2;Time                c;caption/hint
+Form1;CheckBox237;chkEnable4;Enable;caption/hint
+Form1;Edit342;edtBrakeAsist342;Brake Asist;context only (review)
+Form1;GroupBox1128;grpXBR;XBR;caption/hint
+Form1;CheckBox307;chkEnable5;Enable;caption/hint
+Form1;GroupBox1123;grpEmergencyBrake;Emergency Brake;caption/hint
+Form1;Label703;lblPressAtm3;Press               atm;caption/hint
+Form1;CheckBox257;chk6MC2;6 m/c2;caption/hint
+Form1;CheckBox256;chkAktiviruetsya;Активируется;caption/hint
+Form1;Edit336;edtEmergencyBrake336;Emergency Brake;context only (review)
+Form1;GroupBox211;grpPressSensorValidation;Press Sensor Validation;caption/hint
+Form1;CheckBox261;chkFailPSPressEstEnable;FailPS  PressEst  Enable;caption/hint
+Form1;CheckBox277;chkFilTrBreakDemand;Фильтр Break Demand;caption/hint
+Form1;CheckBox279;chkStopSwitchLyagushkaTest;Stop Switch Лягушка  Test;caption/hint
+Form1;CheckBox284;chkStopLightAUX1Test;Stop Light AUX1 Test;caption/hint
+Form1;GroupBox212;grpTrailerPressSensorTest;Trailer Press Sensor Test;caption/hint
+Form1;CheckBox282;chkDostovernostSignala;Достоверность сигнала;caption/hint
+Form1;CheckBox283;chkObryvAUX2;Обрыв AUX2;caption/hint
+Form1;CheckBox285;chkOtsutstvieSignala;Отсутствие Сигнала;caption/hint
+Form1;GroupBox219;grpBrakePressSensorTest;Brake Press Sensor Test;caption/hint
+Form1;CheckBox280;chkSignalBezNazhatiya;Сигнал без Нажатия;caption/hint
+Form1;CheckBox281;chkOtsutstvieSignala2;Отсутствие Сигнала;caption/hint
+Form1;CheckBox148;chkNetCANIliObryv;Нет CAN или Обрыв;caption/hint
+Form1;GroupBox216;grpWheelSpeed;Wheel Speed;caption/hint
+Form1;CheckBox271;chkExtapolationEnable;Extapolation Enable;caption/hint
+Form1;CheckBox170;chkSpeedHighHz;Speed High Hz;caption/hint
+Form1;CheckBox215;chkHighHzCapture;High Hz Capture;caption/hint
+Form1;CheckBox272;chkExtapolationAccel;Extapolation Accel;caption/hint
+Form1;CheckBox115;chkVxFilTr1Hz;Vx Фильтр 1Hz;caption/hint
+Form1;GroupBox218;grpDiagnostikaISO;Диагностика ISO;caption/hint
+Form1;GroupBox186;grpPnevmoTest;Pnevmo Test;caption/hint
+Form1;Label313;lblZadanieDavleniyaAtm;Задание давления                              atm;caption/hint
+Form1;Label449;lblFrontRear;Front         Rear;caption/hint
+Form1;CheckBox235;chkBrakeOneAxisEnable;Brake One Axis Enable;caption/hint
+Form1;CheckBox110;chkSoundDifEnable;Sound Dif Enable;caption/hint
+Form1;CheckBox67;chkMDTRightSideEnable;MDT Right Side Enable;caption/hint
+Form1;CheckBox290;chkMDTLeftSideEnable;MDT Left Side Enable;caption/hint
+Form1;CheckBox291;chkMDTFrontAxisEnable;MDT Front Axis Enable;caption/hint
+Form1;CheckBox292;chkMDTRearAxisEnable;MDT Rear Axis Enable;caption/hint
+Form1;Edit114;edtPnevmoTest114;Pnevmo Test;context only (review)
+Form1;Edit115;edtPnevmoTest115;Pnevmo Test;context only (review)
+Form1;CheckBox180;chkDiagnoseEnable;Diagnose Enable;caption/hint
+Form1;CheckBox274;chkTP2MyMain;TP2  My_Main;caption/hint
+Form1;GroupBox56;grpSPY;SPY;caption/hint
+Form1;CheckBox64;chkSPYVklyuchen;SPY включен;caption/hint
+Form1;CheckBox65;chkPressModelForABS;Press model  for ABS;caption/hint
+Form1;CheckBox79;chkPoligonRazreshen;Полигон разрешен;caption/hint
+Form1;GroupBox166;grpEmul;Emul;caption/hint
+Form1;CheckBox168;chkEmulAyAx;Emul  Ay Ax;caption/hint
+Form1;CheckBox169;chkEmulTaxo;Emul Taxo;caption/hint
+Form1;CheckBox58;chkModelirovanieTruckSim;Моделирование TruckSim;caption/hint
+Form1;CheckBox95;chkNovyeKlyuchiVStarykhBlokakh;Новые ключи в старых блоках;caption/hint
+Form1;CheckBox300;chkKLineBlinkCode;K Line Blink Code;caption/hint
+Form1;CheckBox333;chkBlinkCodeEnable;Blink Code Enable;caption/hint
+Form1;GroupBox78;grpPlataAGS;Plata AGS;caption/hint
+Form1;CheckBox301;chkEnable6;Enable;caption/hint
+Form1;RadioGroup11;rgOrientatsiyaBloka;Ориентация Блока;caption/hint
+Form1;GroupBox224;grpSensorAGS2;Sensor AGS;caption/hint
+Form1;CheckBox309;chkGYROSelfSetZero;GYRO Self Set Zero;caption/hint
+Form1;CheckBox310;chkLastError;Last Error;caption/hint
+Form1;GroupBox1124;grpFaultMaska;Fault Maska;caption/hint
+Form1;CheckBox247;chkAGSZeroFail;AGS  Zero Fail;caption/hint
+Form1;CheckBox248;chkAGSMountFail;AGS  Mount Fail;caption/hint
+Form1;CheckBox249;chkAGSInstallFail;AGS  Install Fail;caption/hint
+Form1;CheckBox250;chkSASZeroFail;SAS  Zero Fail;caption/hint
+Form1;CheckBox251;chkSASInstallFail;SAS  Install Fail;caption/hint
+Form1;CheckBox252;chkModelInstallFail;Model  Install Fail;caption/hint
+Form1;CheckBox255;chkFailLampOff;Fail LampOff;caption/hint
+Form1;CheckBox262;chkAccXFailEnable;AccX Fail Enable;caption/hint
+Form1;CheckBox106;chkTireKoefEnable;Tire Koef Enable;caption/hint
+Form1;btn7;btnMAKESKU;MAKE SKU;caption/hint
+Form1;GroupBox147;grpKomandyKalibrovki;Команды Калибровки;caption/hint
+Form1;Label493;lblKalibrovkaAGS;Калибровка  AGS;caption/hint
+Form1;Label510;lblUstanovkaNulyaSAS;Установка нуля SAS;caption/hint
+Form1;Label521;lblUgolGrad;Угол               град;caption/hint
+Form1;Label425;lblSbrosKalibrovki;Сброс Калибровки;caption/hint
+Form1;Label453;lblKalibrovkiECASPs;Калибровки ECAS Ps;caption/hint
+Form1;Label525;lblOffSetAtm;OffSet              atm;caption/hint
+Form1;Label325;lblSbrosVINIKalibr;Сброс VIN и Калибр;caption/hint
+Form1;Button61;btnCmd36;Cmd 36;caption/hint
+Form1;Button62;btnCmd37;Cmd 37;caption/hint
+Form1;Button65;btnCmd38;Cmd 38;caption/hint
+Form1;Edit272;edtKomandyKalibrovki272;Команды Калибровки;context only (review)
+Form1;Button69;btnCmd39;Cmd 39;caption/hint
+Form1;Edit368;edtKomandyKalibrovki368;Команды Калибровки;context only (review)
+Form1;Button72;btnDefault;Default;caption/hint
+Form1;GroupBox154;grpDiagnostikaCAN;Диагностика CAN;caption/hint
+Form1;Label593;lblOtladkaPeredachiVIN;Отладка  передачи VIN;caption/hint
+Form1;Label594;lblZaprosVINKomuDA;Запрос VIN кому DA;caption/hint
+Form1;Label597;lblOtladkaPeredachiVW;Отладка  передачи VW;caption/hint
+Form1;Label518;lblVehicleWeight;Vehicle Weight;caption/hint
+Form1;Label598;lblOtladkaPeredachiECUID;Отладка  передачи ECUID;caption/hint
+Form1;Label601;lblZaprosECUIDKomuDA;Запрос ECUID кому DA;caption/hint
+Form1;Button66;btnCmd129;Cmd 129;caption/hint
+Form1;Button67;btnCmd130;Cmd 130;caption/hint
+Form1;Edit361;edtZaprosVINKomuDA;Запрос VIN кому DA;nearby label (review)
+Form1;Button68;btnCmd131;Cmd 131;caption/hint
+Form1;Button70;btnCmd132;Cmd 132;caption/hint
+Form1;Edit370;edtZaprosECUIDKomuDA;Запрос ECUID кому DA;nearby label (review)
+Form1;Button71;btnCmd133;Cmd 133;caption/hint
+Form1;GroupBox1108;grpELMOBDII;ELM OBDII;caption/hint
+Form1;GroupBox240;grpCFGExcel;CFG Excel;caption/hint
+Form1;Button77;btnMakeCFGExcel;Make CFG Excel;caption/hint
+Form1;ButtonXBR1;btnSokhranitDoc;Сохранить Doc;caption/hint
+Form1;CheckBox318;chkZagruzitCFGBezSvyaziSBlokom;Загрузить CFG без связи с блоком;caption/hint
+Form1;Wr1;btnMakeReport;Make Report;caption/hint
+Form1;GroupBox1104;grpUTIL1104;UTIL;context only (review)
+Form1;Label644;lblBlokirovkaVIN;Блокировка VIN;caption/hint
+Form1;Label645;lblSbrosSamonastroek;Сброс самонастроек;caption/hint
+Form1;Label663;lblUstanovkaProbega;Установка пробега;caption/hint
+Form1;Wr2;btnCmd48;Cmd 48;caption/hint
+Form1;Wr3;btnCmd49;Cmd 49;caption/hint
+Form1;Wr4;btnCmd71;Cmd 71;caption/hint
+Form1;GroupBox146;grpSmenaAdresaCAN;Смена адреса CAN;caption/hint
+Form1;Button60;btnCANAdres;CAN Adres;caption/hint
+Form1;GroupBox1109;grpAdres;Адрес;caption/hint
+Form1;Label555;lblOld;Old;caption/hint
+Form1;Label570;lblAdres570;Адрес;context only (review)
+Form1;Label595;lblNew;New;caption/hint
+Form1;Label583;lblForm14;-----;caption/hint
+Form1;Edit369;edtOld;Old;nearby label (review)
+Form1;Edit229;edtNew;New;nearby label (review)
+Form1;CheckBox327;chkPcbTestEnable;Pcb Test Enable;caption/hint
+Form1;CheckBox35;chkIzmeritelNyeDatchkiDavleniya;Измерительные датчки давления;caption/hint
+Form1;GroupBox31;grpKonfiguratsiyaOLD;Конфигурация OLD;caption/hint
+Form1;Label297;lblSlipEndR;Slip End R           %;caption/hint
+Form1;Label701;lblSlipEndF;Slip End F            %;caption/hint
+Form1;Edit463;edtKonfiguratsiyaOLD463;Конфигурация OLD;context only (review)
+Form1;Edit464;edtKonfiguratsiyaOLD464;Конфигурация OLD;context only (review)
+Form1;Button74;btnNotUsed74;Not Used;context only (review)
+Form1;ELM2;btnNotUsed2;Not Used;context only (review)
+Form1;Label640;lblAGS640;AGS;context only (review)
+Form1;Label649;lblChipICM;Chip ICM;caption/hint
+Form1;GroupBox226;grpUpGrade;Up Grade;caption/hint
+Form1;Label615;lblFile2;File;caption/hint
+Form1;SpeedButton4;btnStart2;Старт;caption/hint
+Form1;Label616;lblSize2;Size;caption/hint
+Form1;Label617;lblCRC2;CRC;caption/hint
+Form1;btn2;btnMAKE;MAKE;caption/hint
+Form1;Button80;btnLoadFile;Load File;caption/hint
+Form1;Edit381;edtSize3;Size;nearby label (review)
+Form1;Edit382;edtSize4;Size;nearby label (review)
+Form1;Edit383;edtCRC;CRC;nearby label (review)
+Form1;Memo4;memUpGrade4;Up Grade;context only (review)
+Form1;Edit384;edtFile2;File;nearby label (review)
+Form1;chk1;chkAdapterABSSKU;Adapter ABS SKU;caption/hint
+Form1;Edit461;edtUpGrade461;Up Grade;context only (review)
+Form1;GroupBox227;grpCFG;CFG;caption/hint
+Form1;lbl1;lblAddress;Address;caption/hint
+Form1;Label619;lblCRC3;CRC;caption/hint
+Form1;Button81;btnDump3;Dump;caption/hint
+Form1;Edit385;edtAddress;Address;nearby label (review)
+Form1;Edit386;edtCRC2;CRC;nearby label (review)
+Form1;GroupBox230;grpSize;Size;caption/hint
+Form1;lbl2;lblFlashK;Flash            K;caption/hint
+Form1;lbl4;lblPage;Page;caption/hint
+Form1;Edit389;edtSize389;Size;context only (review)
+Form1;Edit391;edtPage;Page;nearby label (review)
+Form1;GroupBox235;grpSchetchikZapisey;Счетчик записей;caption/hint
+Form1;Label618;lblForm15;------;caption/hint
+Form1;GroupBox232;grpDannyeAGS;Данные AGS;caption/hint
+Form1;GroupBox231;grpDecimalNumber;Decimal Number;caption/hint
+Form1;Edit393;edtDecimalNumber393;Decimal Number;context only (review)
+Form1;GroupBox229;grpChip;Chip;caption/hint
+Form1;lbl3;lblIDRev;ID                Rev;caption/hint
+Form1;Edit388;edtChip388;Chip;context only (review)
+Form1;Edit390;edtChip390;Chip;context only (review)
+Form1;GroupBox228;grpUID;UID;caption/hint
+Form1;Label620;lblWAF;WAF;caption/hint
+Form1;Label621;lblLOT;LOT;caption/hint
+Form1;Edit387;edtWAF;WAF;nearby label (review)
+Form1;Edit392;edtLOT;LOT;nearby label (review)
+Form1;GroupBox234;grpDannyeAGS234;Данные AGS;context only (review)
+Form1;Label624;lblNomerSN;Номер SN;caption/hint
+Form1;Label625;lblDataVypuska;Дата выпуска;caption/hint
+Form1;GroupBox233;grpPO;ПО;caption/hint
+Form1;Label622;lblCRC4;CRC;caption/hint
+Form1;Label623;lblVersiya;Версия;caption/hint
+Form1;Edit394;edtVersiya;Версия;nearby label (review)
+Form1;Edit395;edtCRC3;CRC;nearby label (review)
+Form1;Edit396;edtDataVypuska;Дата выпуска;nearby label (review)
+Form1;Edit397;edtNomerSN;Номер SN;nearby label (review)
+Form1;GroupBox225;grpVvodNomeraSN;Ввод номера SN;caption/hint
+Form1;CheckBox319;chkInkrementNomera;Инкремент номера;caption/hint
+Form1;chk2;chkPartiyaSN;Партия              SN;caption/hint
+Form1;Edit399;edtVvodNomeraSN399;Ввод номера SN;context only (review)
+Form1;Edit400;edtVvodNomeraSN400;Ввод номера SN;context only (review)
+Form1;GroupBox1100;grpNastroykiAGS;Настройки AGS;caption/hint
+Form1;GroupBox1101;grpNastroykiAGS1101;Настройки AGS;context only (review)
+Form1;Label662;lblSKUAGS;SKU         AGS;caption/hint
+Form1;CheckBox320;chkSTIniOn;ST_IniOn;caption/hint
+Form1;CheckBox321;chkGXOffSetDegC;GX_OffSet              deg/c;caption/hint
+Form1;CheckBox322;chkGYOffSetDegC;GY_OffSet              deg/c;caption/hint
+Form1;CheckBox323;chkGZOffSetDegC;GZ_OffSet              deg/c;caption/hint
+Form1;CheckBox324;chkAXOffSetMC2;AX_OffSet               m/c2;caption/hint
+Form1;CheckBox325;chkAYOffSetMC2;AY_OffSet               m/c2;caption/hint
+Form1;CheckBox326;chkAZOffSetMC2;AZ_OffSet               m/c2;caption/hint
+Form1;Edit407;edtConfig1407;Config_1;context only (review)
+Form1;Edit408;edtConfig1408;Config_1;context only (review)
+Form1;Edit409;edtConfig1409;Config_1;context only (review)
+Form1;Edit410;edtConfig1410;Config_1;context only (review)
+Form1;Edit411;edtConfig1411;Config_1;context only (review)
+Form1;Edit412;edtConfig1412;Config_1;context only (review)
+Form1;Edit414;edtConfig1414;Config_1;context only (review)
+Form1;Edit424;edtSKUAGS;SKU         AGS;nearby label (review)
+Form1;GroupBox1102;grpError;Error;caption/hint
+Form1;Label641;lblLo2;Lo;caption/hint
+Form1;Label642;lblHi;Hi;caption/hint
+Form1;Edit406;edtLo;Lo;nearby label (review)
+Form1;Edit413;edtHi;Hi;nearby label (review)
+Form1;GroupBox1105;grpTEMP;TEMP;caption/hint
+Form1;Label647;lblIAM;IAM;caption/hint
+Form1;Label648;lblSTM;STM;caption/hint
+Form1;Edit415;edtIAM;IAM;nearby label (review)
+Form1;Edit416;edtSTM;STM;nearby label (review)
+Form1;Edit417;edtChipICM;Chip ICM;nearby label (review)
+Form1;Label686;lblSAS686;SAS;context only (review)
+Form1;GroupBox26;grpUpGrade2;Up Grade;caption/hint
+Form1;Label669;lblFile3;File;caption/hint
+Form1;SpeedButton5;btnStart3;Старт;caption/hint
+Form1;Label670;lblSize3;Size;caption/hint
+Form1;Label671;lblCRC5;CRC;caption/hint
+Form1;SpeedButton6;btnMAKE2;MAKE;caption/hint
+Form1;Edit428;edtSize5;Size;nearby label (review)
+Form1;Edit429;edtSize6;Size;nearby label (review)
+Form1;Edit430;edtCRC4;CRC;nearby label (review)
+Form1;Memo5;memUpGrade5;Up Grade;context only (review)
+Form1;Edit431;edtFile3;File;nearby label (review)
+Form1;CheckBox336;chkAdapterABSSKU2;Adapter ABS SKU;caption/hint
+Form1;GroupBox32;grpDannyeSAS;Данные SAS;caption/hint
+Form1;GroupBox241;grpDecimalNumber2;Decimal Number;caption/hint
+Form1;Edit432;edtDecimalNumber432;Decimal Number;context only (review)
+Form1;GroupBox242;grpChip2;Chip;caption/hint
+Form1;Label672;lblIDRev2;ID                Rev;caption/hint
+Form1;Edit433;edtChip433;Chip;context only (review)
+Form1;Edit434;edtChip434;Chip;context only (review)
+Form1;GroupBox243;grpUID2;UID;caption/hint
+Form1;Label673;lblWAF2;WAF;caption/hint
+Form1;Label674;lblLOT2;LOT;caption/hint
+Form1;Edit435;edtWAF2;WAF;nearby label (review)
+Form1;Edit436;edtLOT2;LOT;nearby label (review)
+Form1;GroupBox244;grpDannyeSAS244;Данные SAS;context only (review)
+Form1;Label675;lblNomerSN2;Номер SN;caption/hint
+Form1;Label676;lblDataVypuska2;Дата выпуска;caption/hint
+Form1;GroupBox245;grpPO2;ПО;caption/hint
+Form1;Label677;lblCRC6;CRC;caption/hint
+Form1;Label678;lblVersiya2;Версия;caption/hint
+Form1;Edit437;edtVersiya2;Версия;nearby label (review)
+Form1;Edit438;edtCRC5;CRC;nearby label (review)
+Form1;Edit439;edtDataVypuska2;Дата выпуска;nearby label (review)
+Form1;Edit440;edtNomerSN2;Номер SN;nearby label (review)
+Form1;GroupBox246;grpCFG2;CFG;caption/hint
+Form1;Label679;lblAddress2;Address;caption/hint
+Form1;Label680;lblCRC7;CRC;caption/hint
+Form1;Button41;btnDump4;Dump;caption/hint
+Form1;Edit441;edtAddress2;Address;nearby label (review)
+Form1;Edit442;edtCRC6;CRC;nearby label (review)
+Form1;GroupBox247;grpSize2;Size;caption/hint
+Form1;Label681;lblFlashK2;Flash            K;caption/hint
+Form1;Label682;lblPage2;Page;caption/hint
+Form1;Edit443;edtSize443;Size;context only (review)
+Form1;Edit444;edtPage2;Page;nearby label (review)
+Form1;GroupBox248;grpSchetchikZapisey2;Счетчик записей;caption/hint
+Form1;Label683;lblForm16;------;caption/hint
+Form1;GroupBox249;grpError2;Error;caption/hint
+Form1;Label684;lblLo3;Lo;caption/hint
+Form1;Label685;lblHi2;Hi;caption/hint
+Form1;Edit445;edtLo2;Lo;nearby label (review)
+Form1;Edit446;edtHi2;Hi;nearby label (review)
+Form1;GroupBox250;grpNastroykiSAS;Настройки SAS;caption/hint
+Form1;GroupBox251;grpNastroykiSAS251;Настройки SAS;context only (review)
+Form1;CheckBox338;chkDA1OffSetDig;DA1_OffSet              dig;caption/hint
+Form1;CheckBox339;chkDA2OffSetDig;DA2_OffSet              dig;caption/hint
+Form1;Edit447;edtConfig1447;Config_1;context only (review)
+Form1;Edit448;edtConfig1448;Config_1;context only (review)
+Form1;Edit454;edtConfig1454;Config_1;context only (review)
+Form1;GroupBox252;grpVvodNomeraSN2;Ввод номера SN;caption/hint
+Form1;CheckBox344;chkInkrementNomera2;Инкремент номера;caption/hint
+Form1;CheckBox345;chkPartiyaSN2;Партия              SN;caption/hint
+Form1;Edit455;edtVvodNomeraSN455;Ввод номера SN;context only (review)
+Form1;Edit456;edtVvodNomeraSN456;Ввод номера SN;context only (review)
+Form1;Button78;btnSave;Save;caption/hint
+Form1;GroupBox1112;grpTakhografB7;Тахограф  B7;caption/hint
+Form1;Label665;lblKoefB7;Koef B7;caption/hint
+Form1;CheckBox38;chkTakhografIspolZuetsya;Тахограф используется;caption/hint
+Form1;Edit31;edtKoefB7;Koef B7;nearby label (review)
+Form1;GroupBox1113;grpPnevmotsilindr;Пневмоцилиндр;caption/hint
+Form1;Label135;lblTip4;Тип;caption/hint
+Form1;Label196;lblKu;Ku;caption/hint
+Form1;Label197;lblKo2;Ko;caption/hint
+Form1;Label265;lblDKu;dKu;caption/hint
+Form1;Label194;lblDKoD;dKoD;caption/hint
+Form1;Label195;lblKvolt;Kvolt;caption/hint
+Form1;Label660;lblKper;Kper;caption/hint
+Form1;Label661;lblPWMPeriodMc;PWM period           mc;caption/hint
+Form1;ComboBox4;cmbTip;Тип;nearby label (review)
+Form1;Edit34;edtKo3;Ko;nearby label (review)
+Form1;Edit33;edtKu;Ku;nearby label (review)
+Form1;Edit36;edtDKu;dKu;nearby label (review)
+Form1;Edit37;edtDKoD;dKoD;nearby label (review)
+Form1;Edit39;edtKvolt;Kvolt;nearby label (review)
+Form1;CheckBox32;chkPropKlapanUstanovlen;Проп.клапан установлен;caption/hint
+Form1;Edit450;edtKper;Kper;nearby label (review)
+Form1;Edit451;edtPnevmotsilindr451;Пневмоцилиндр;context only (review)
+Form1;GroupBox1114;grpOgranichenieSkorosti;Ограничение скорости;caption/hint
+Form1;Label136;lblVelichinaMaksimalNoySkorosti;Величина максимальной скорости;caption/hint
+Form1;Label137;lblKmCh7;км/ч;caption/hint
+Form1;Label192;lblOgranichenieSkorosti192;Ограничение скорости;context only (review)
+Form1;Label199;lblKmCh8;км/ч;caption/hint
+Form1;Label254;lblOgranichenieSkorosti254;Ограничение скорости;context only (review)
+Form1;SpinEdit1;spnVelichinaMaksimalNoySkorosti;Величина максимальной скорости;nearby label (review)
+Form1;CheckBox43;chkTSETIspolZuetsyaTSETVmin;TSET используется     TSET Vmin;caption/hint
+Form1;SpinEdit2;spnOgranichenieSkorosti2;Ограничение скорости;context only (review)
+Form1;Button1;btnUstanovit;Установить;caption/hint
+Form1;Memo3;memProgrammer3;Programmer;context only (review)
+Form1;GroupBox89;grpPROGRAMMIROVANIESTM1;ПРОГРАММИРОВАНИЕ  STM 1;caption/hint
+Form1;Label327;lblFayl;файл;caption/hint
+Form1;SpeedButton1;btnStart4;Старт;caption/hint
+Form1;Label339;lblForm17;----;caption/hint
+Form1;Label340;lblForm18;----;caption/hint
+Form1;Label341;lblCRC32;CRC32--;caption/hint
+Form1;Button54;btnLoadFile2;Load File;caption/hint
+Form1;Edit129;edtCRC32;CRC32--;nearby label (review)
+Form1;CheckBox332;chkBootUp;Boot Up;caption/hint
+Form1;CheckBox335;chkCAN;CAN;caption/hint
+Form1;GroupBox90;grpPROGRAMMIROVANIEPA;ПРОГРАММИРОВАНИЕ  PA;caption/hint
+Form1;Label328;lblFayl2;файл;caption/hint
+Form1;SpeedButton2;btnStart5;Старт;caption/hint
+Form1;Label329;lblForm19;----;caption/hint
+Form1;Label330;lblForm110;----;caption/hint
+Form1;Label331;lblForm111;----;caption/hint
+Form1;Label332;lblCRC322;CRC32--;caption/hint
+Form1;Button55;btnLoadFile3;Load File;caption/hint
+Form1;Edit130;edtCRC322;CRC32--;nearby label (review)
+Form1;GroupBox91;grpPROGRAMMIROVANIEGZ;ПРОГРАММИРОВАНИЕ  GZ;caption/hint
+Form1;Button35;btnLoadFile4;Load File;caption/hint
+Form1;GroupBox48;grpZAPISFLASHMOTOROLAGZ;ЗАПИСЬ  FLASH MOTOROLA GZ;caption/hint
+Form1;Label213;lblZAPISFLASHMOTOROLAGZ213;ЗАПИСЬ  FLASH MOTOROLA GZ;context only (review)
+Form1;Label214;lblZAPISFLASHMOTOROLAGZ214;ЗАПИСЬ  FLASH MOTOROLA GZ;context only (review)
+Form1;ProgressBar1;prgZAPISFLASHMOTOROLAGZ1;ЗАПИСЬ  FLASH MOTOROLA GZ;context only (review)
+Form1;GroupBox44;grpFile;File;caption/hint
+Form1;Label134;lblFile134;File;context only (review)
+Form1;Button17;btnMonitor;Monitor;caption/hint
+Form1;GroupBox92;grpPROGRAMMIROVANIEDZ;ПРОГРАММИРОВАНИЕ  DZ;caption/hint
+Form1;Label333;lblFayl3;файл;caption/hint
+Form1;SpeedButton3;btnStart6;Старт;caption/hint
+Form1;Label334;lblForm112;----;caption/hint
+Form1;Label335;lblForm113;----;caption/hint
+Form1;Label336;lblForm114;----;caption/hint
+Form1;Label337;lblForm115;----;caption/hint
+Form1;Label338;lblZashchitaFLASH;Защита  FLASH;caption/hint
+Form1;Button56;btnLoadFile5;Load File;caption/hint
+Form1;CheckBox134;chkNeZapisyvatConfig;Не записывать Config;caption/hint
+Form1;CheckBox135;chkZapisTolKoOblastiProgrammy;Запись только области программы;caption/hint
+Form1;CheckBox45;chkPokazyvatMemo;показывать мемо;caption/hint
+Form1;GroupBox1110;grpPROGRAMMIROVANIESTM2;ПРОГРАММИРОВАНИЕ  STM 2;caption/hint
+Form1;Label664;lblFayl4;файл;caption/hint
+Form1;btn1;btnStart7;Старт;caption/hint
+Form1;Label666;lblForm116;----;caption/hint
+Form1;Label667;lblForm117;----;caption/hint
+Form1;Label668;lblCRC323;CRC32--;caption/hint
+Form1;ELM1;btnLoadFile6;Load File;caption/hint
+Form1;Edit426;edtCRC323;CRC32--;nearby label (review)
+Form1;chk3;chkBootUp2;Boot Up;caption/hint
+Form1;CheckBox334;chkCAN2;CAN;caption/hint
+Form1;GroupBox1115;grpProgrammer1115;Programmer;context only (review)
+Form1;btn4;btnSTM;STM;caption/hint
+Form1;btn5;btnDZ;DZ;caption/hint
+Form1;btn6;btnPA;PA;caption/hint
+Form1;btn3;btnMAKESKU2;MAKE SKU;caption/hint
+Form1;rg2;rgProgrammator;Программатор;caption/hint
+Form1;Prop1;btnCHS;CHS;caption/hint
+Form1;GroupBox1116;grpStendTuckSIM;Stend TuckSIM;caption/hint
+Form1;CheckBox340;chkCod5bod42;Cod5bod 42;caption/hint
+Form1;CheckBox337;chkNotEcho;NotEcho;caption/hint
+Form1;CheckBox351;chkProgrammer351;Programmer;context only (review)
+Form1;CheckBox352;chkProgrammer352;Programmer;context only (review)
+Form1;CheckBox353;chkProgrammer353;Programmer;context only (review)
+Form1;GroupBox1121;grpNovyy;Новый;caption/hint
+Form1;btn_GD1;btnNovyy1;Новый;context only (review)
+Form1;btn_GD2;btnNovyy2;Новый;context only (review)
+Form1;CheckBox354;chkNovyy354;Новый;context only (review)
+Form1;CheckBox355;chkNovyy355;Новый;context only (review)
+Form1;rg4;rgProgrammator2;Программатор;caption/hint
+Form1;GroupBox187;grpForm1187;Form1;context only (review)
+Form1;Label562;lblTime1C;Time[1]              c;caption/hint
+Form1;Label563;lblDeccel1MC2;Deccel[1]             m/c2;caption/hint
+Form1;Edit241;edtForm1241;Form1;context only (review)
+Form1;Edit242;edtForm1242;Form1;context only (review)
+Form1;Edit373;edtForm1373;Form1;context only (review)
+paswrdForm;Button1;btnOk;Ok;caption/hint
+paswrdForm;Button2;btnOtmena;Отмена;caption/hint

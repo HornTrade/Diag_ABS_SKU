@@ -249,3 +249,41 @@ vm.runInContext(`
     if(ChartRedraw(objFull19)[0].points.length===0) throw Error('full model chart');
 `,ctx);
 console.log('0.1.20 chart preparation passed');
+
+vm.runInContext(`
+    const arrStatus21 = PolySBRedraw({It:200,dt:0.005,SumVMed:12.5,SumJ:-10,SumI:2,Re:80,Preciv0st:8,Preciv1st:8,Preciv0:7,Preciv1:6});
+    if(arrStatus21.join('|') !== 't: 1.000 с|S: 12.500 м|Z: 5.000 м/с2|Rµ_max: 80.0%|dP: 3.000 атм.') throw Error('status panels');
+    if(!PolySBRedraw({SumI:0})[2].includes('—')) throw Error('missing average');
+`,ctx);
+console.log('0.1.21 status panels passed');
+
+// Friendly component names must be unique within each Delphi form.
+const objNameContext = vm.createContext({});
+vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'Forms.js'), 'utf8'), objNameContext);
+const objForms = vm.runInContext('forms', objNameContext);
+let nRenamed = 0;
+for (const objForm of Object.values(objForms)) {
+    const setNames = new Set();
+    const setLegacyNames = new Set();
+    function visit(objComponent) {
+        const strName = objComponent.name.toLowerCase();
+        assert(!setNames.has(strName), objForm.name + ': ' + strName);
+        setNames.add(strName);
+        if (objComponent.legacyName) {
+            assert.notEqual(objComponent.name, objComponent.legacyName);
+            assert(!setLegacyNames.has(objComponent.legacyName));
+            setLegacyNames.add(objComponent.legacyName);
+            nRenamed++;
+        }
+        objComponent.children.forEach(visit);
+    }
+    visit(objForm);
+}
+assert.equal(nRenamed, 2724);
+const objPolygon = objForms.Form1.children.find(c => c.name === 'PageControl1').children.find(c => c.name === 'pol');
+const arrPolygonNames = ['edtInitialSpeed', 'edtReceiverPressure', 'edtAdditionalMass', 'edtRoadGrade', 'edtEngineTorqueWheelCorrection', 'cmbLeftRoadSurface', 'cmbRightRoadSurface', 'cmbVehicleFile', 'chkPressureControl'];
+function findComponent(objComponent, strName) {
+    return objComponent.name === strName || objComponent.children.some(c => findComponent(c, strName));
+}
+for (const strName of arrPolygonNames) assert(findComponent(objPolygon, strName), strName);
+console.log('0.1.22 friendly component names passed');

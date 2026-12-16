@@ -116,3 +116,12 @@
 - Add dependency-free Canvas renderer and offline model panel for loaded .car files.
 - Fixed offline commands, no ECU; browser rendering not tested.
 - Add chart preparation regression tests.
+
+## 0.1.21
+- Add PolySBRedraw status formatting and offline polygon overlay integration.
+- Read original polygon controls, display loaded car name, and add series visibility controls to offline panel.
+- Preserve fixed offline commands; no ECU communication. Browser integration not tested.
+
+## 0.1.22
+- Rename numbered visual controls using captions, nearby labels and context; preserve legacyName and original event handlers.
+- Update polygon UI bindings and add COMPONENT_NAMES.csv for review.

@@ -28,3 +28,6 @@ ASR branch uses OSS1/OSS2 and rear-wheel dynamics. Synthetic tests reach Vend in
 
 ## 0.1.20
 ChartRedraw maps the 24 active Delphi series to independent XY arrays. Missing values are null, not zero. The offline panel runs a bounded Model loop with fixed inputs (MKL=0, OSS1=0, OSS2=225, other OSS=0, road indices=0, weight=0, grade=0). It does not simulate a closed-loop ECU or the complete post-stop phase. Canvas groups separate V, P, J, M, OSS and timing; ASR P/M fields have mixed meanings inherited from the source. Browser rendering and Delphi numerical equivalence remain unverified.
+
+## 0.1.21
+PolySBRedraw formats five status values. Offline completion uses i as It; undefined averages are shown as a dash. The polygon overlay uses the original input names and a native canvas; mode and series selection remain in the separate offline panel. Edit47 is used for both Meng and wheel correction as in the original source. Browser layout and numerical parity remain unverified.

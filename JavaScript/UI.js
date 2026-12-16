@@ -13,6 +13,7 @@ const UI = (() => {
     let objDumpEditor = null;
     let strDumpName = "dump.bin";
     let objRoadFile = null;
+    let fnConnectPolygon = () => {};
 
     // Browser download is explicit and never writes to the ECU.
     function downloadBinary(strFileName, bufData) {
@@ -132,6 +133,7 @@ const UI = (() => {
             dialog.showModal();
         dialog.querySelector(".overlay-zoom").value = $("zoom").value;
         updateScale(dialog.querySelector(".overlay-body"));
+        if (n.name === "pol") fnConnectPolygon(dialog);
     }
 
     function render(n, root = false, doc = document, strForm = root ? n.name : "Form1") {
@@ -189,6 +191,12 @@ const UI = (() => {
                 e.append(o);
             }
         }
+        else if (t === "TChart" && n === forms.Form1.children.find(c => c.name === "PageControl1")?.children.find(c => c.name === "pol")?.children.find(c => c.name === "Chart1")) {
+            e = make("div");
+            const elCanvas = make("canvas");
+            elCanvas.className = "polygon-canvas";
+            e.append(elCanvas);
+        }
         else if (t === "TStringGrid") {
             e = make("div");
             e.className = "grid";
@@ -213,6 +221,7 @@ const UI = (() => {
             }
         }
         e.dataset.component = n.name;
+        if (n.legacyName) e.dataset.delphiComponent = n.legacyName;
         if (p.OnChange) {
             e.addEventListener("change", objEvent => {
                 EventRegistry.dispatch(strForm, p.OnChange, e, objEvent);
@@ -228,7 +237,7 @@ const UI = (() => {
             if (size > 0)
                 e.style.fontSize = size + "px";
         }
-        e.title = n.name + " : " + t;
+        e.title = n.name + " : " + t + (n.legacyName ? " (Delphi: " + n.legacyName + ")" : "");
         e.style.position = root ? "relative" : "absolute";
         if (!root) {
             e.style.left = (+p.Left || 0) + "px";
@@ -282,7 +291,8 @@ const UI = (() => {
         }
         else
             for (const c of n.children)
-                e.append(render(c, false, doc, strForm));
+                if (!(t === "TChart" && e.querySelector("canvas") && /^Series\d+$/.test(c.name)))
+                    e.append(render(c, false, doc, strForm));
         return e;
     }
 
@@ -359,11 +369,53 @@ const UI = (() => {
 
         let objCarIni = null;
         let arrModelSeries = [];
+        let objLastModel = null;
+        let strCarName = "";
+        const setHiddenSeries = new Set();
+        function selectSeries(strGroup) {
+            return arrModelSeries.filter(objSeries => !setHiddenSeries.has(objSeries.name) &&
+                (strGroup === "time" ? objSeries.field === "J" :
+                    objSeries.field.startsWith(strGroup) && objSeries.field !== "J"));
+        }
+        function redrawPolygon() {
+            const elDialog = pageOverlays.get("pol");
+            if (!elDialog?.open) return;
+            const elCanvas = elDialog.querySelector(".polygon-canvas");
+            if (elCanvas) drawModelChart(elCanvas, selectSeries($("modelGroup").value));
+            const elStatus = elDialog.querySelector('[data-component="StatusBar1"]');
+            if (elStatus && objLastModel) elStatus.textContent = PolySBRedraw(objLastModel).join(" | ");
+        }
+        fnConnectPolygon = elDialog => {
+            const fnFind = strName => elDialog.querySelector(`[data-component="${strName}"]`);
+            const elCar = fnFind("cmbVehicleFile");
+            if (elCar) elCar.replaceChildren(new Option(strCarName || "Загрузите .car"));
+            if (!elDialog.dataset.modelConnected) {
+                elDialog.dataset.modelConnected = "true";
+                fnFind("edtInitialSpeed").value ||= "36";
+                const elStart = fnFind("PolyBtn");
+                elStart.textContent = "Офлайн";
+                elStart.onclick = () => {
+                    try {
+                        const fnNumber = strName => {
+                            const strValue = fnFind(strName).value.trim().replace(",", ".");
+                            if (!strValue || !Number.isFinite(Number(strValue))) throw Error(strName + ": неверное число");
+                            return Number(strValue);
+                        };
+                        runOfflineModel({ bABS: $("modelMode").value === "ABS",
+                            V0: fnNumber("edtInitialSpeed"), Weight: fnNumber("edtAdditionalMass"),
+                            Preciv0st: fnNumber("edtReceiverPressure"), Meng: fnNumber("edtEngineTorqueWheelCorrection"),
+                            nRoadL: fnFind("cmbLeftRoadSurface").selectedIndex, nRoadR: fnFind("cmbRightRoadSurface").selectedIndex,
+                            fGrade: fnNumber("edtRoadGrade"), nWheelCorrection: fnNumber("edtEngineTorqueWheelCorrection"),
+                            bCheckBox48: fnFind("chkPressureControl").querySelector("input").checked });
+                        elDialog.querySelector(".overlay-status").textContent = $("modelResult").textContent;
+                    } catch (objError) { elDialog.querySelector(".overlay-status").textContent = objError.message; }
+                };
+            }
+            redrawPolygon();
+        };
         function redrawModelChart() {
             const strGroup = $("modelGroup").value;
-            const arrSelected = arrModelSeries.filter(objSeries => strGroup === "time"
-                ? objSeries.field === "J"
-                : objSeries.field.startsWith(strGroup) && objSeries.field !== "J");
+            const arrSelected = selectSeries(strGroup);
             $("modelLegend").replaceChildren(...arrSelected.map((objSeries, nIndex) => {
                 const elLabel = document.createElement("span");
                 elLabel.style.color = modelChartColors[nIndex % modelChartColors.length];
@@ -371,18 +423,20 @@ const UI = (() => {
                 return elLabel;
             }));
             drawModelChart($("Chart1"), arrSelected);
+            redrawPolygon();
         }
         $("modelGroup").onchange = redrawModelChart;
         $("modelPanel").ontoggle = redrawModelChart;
         new ResizeObserver(redrawModelChart).observe($("Chart1"));
-        $("runModel").onclick = () => {
+        function runOfflineModel(objOptions) {
             try {
-                const bABS = $("modelMode").value === "ABS";
+                if (!objCarIni) throw Error("Сначала загрузите .car");
+                const { bABS, V0, Weight, Preciv0st, Meng, nRoadL, nRoadR,
+                    fGrade, nWheelCorrection, bCheckBox48 } = objOptions;
                 const objState = startPolygonPhases(initializePolygon(objCarIni,
-                    Number($("modelSpeed").value), 0, Number($("modelPressure").value),
-                    Number($("modelMeng").value), 0, 0), bABS);
+                    V0, Weight, Preciv0st, Meng, nRoadL, nRoadR), bABS);
                 for (let n = 0; n < 700 && objState.PolyPhase === 1; n++) PolygonAcceleration(objState, () => 0);
-                const objInputs = { MKL: 0, bCheckBox48: true, fGrade: 0, nWheelCorrection: 0,
+                const objInputs = { MKL: 0, bCheckBox48, fGrade, nWheelCorrection,
                     OSS1: 0, OSS2: 225, OSS3: 0, OSS4: 0, OSS5: 0, OSS6: 0 };
                 objState.StartF = performance.now();
                 let nResult = 1;
@@ -390,18 +444,43 @@ const UI = (() => {
                     nResult = Model(0, objState, objInputs, () => performance.now());
                     if (!Number.isFinite(objState.Vi)) throw new Error("Некорректная скорость модели");
                 }
+                objState.It = objState.i;
+                objLastModel = objState;
                 arrModelSeries = ChartRedraw(objState);
+                renderSeriesChoices();
                 $("modelResult").textContent = (objState.Poly_Abort_F ? "Прервано" : nResult === 0 ? "Расчёт завершён" : "Лимит циклов") +
                     "; i=" + objState.i + "; Vi=" + (objState.Vi * 3.6).toFixed(2) + " км/ч. Фиксированные команды, без ECU.";
                 redrawModelChart();
             } catch (objError) {
                 arrModelSeries = [];
+                objLastModel = null;
+                renderSeriesChoices();
                 $("modelResult").textContent = objError.message;
                 redrawModelChart();
             }
-        };
+        }
+        function renderSeriesChoices() {
+            $("modelSeries").replaceChildren(...arrModelSeries.map(objSeries => {
+                const elLabel = document.createElement("label");
+                const elCheck = document.createElement("input");
+                elCheck.type = "checkbox";
+                elCheck.checked = !setHiddenSeries.has(objSeries.name);
+                elCheck.onchange = () => {
+                    if (elCheck.checked) setHiddenSeries.delete(objSeries.name);
+                    else setHiddenSeries.add(objSeries.name);
+                    redrawModelChart();
+                };
+                elLabel.append(elCheck, objSeries.name);
+                return elLabel;
+            }));
+        }
+        $("runModel").onclick = () => runOfflineModel({ bABS: $("modelMode").value === "ABS",
+            V0: Number($("modelSpeed").value), Weight: 0, Preciv0st: Number($("modelPressure").value),
+            Meng: Number($("modelMeng").value), nRoadL: 0, nRoadR: 0,
+            fGrade: 0, nWheelCorrection: 0, bCheckBox48: true });
         $("car").onchange = async () => {
             objCarIni = null;
+            strCarName = "";
             $("runModel").disabled = true;
             const objFile = $("car").files[0];
             if (!objFile) return;
@@ -410,6 +489,7 @@ const UI = (() => {
                 if ($("car").files[0] !== objFile) return;
                 objCarIni = decodeIni(bufData);
                 const objCar = readCarParameters(objCarIni);
+                strCarName = objFile.name;
                 $("runModel").disabled = false;
                 $("output").textContent = Object.entries(objCar)
                     .map(([strName, fValue]) => `${strName}: ${fValue}`).join("\n");

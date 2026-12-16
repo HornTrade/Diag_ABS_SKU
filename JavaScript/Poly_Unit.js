@@ -442,3 +442,16 @@ function ChartRedraw(objState) {
         return { name: "Series" + arrNumbers[nIndex], field: strField, points: arrPoints };
     });
 }
+
+// Текст пяти панелей StatusBar1; без обращения к DOM.
+function PolySBRedraw(objState) {
+    const fnFixed = (fValue, nDigits) => Number.isFinite(fValue)
+        ? fValue.toFixed(nDigits) : "—";
+    return [
+        "t: " + fnFixed(objState.It * objState.dt, 3) + " с",
+        "S: " + fnFixed(objState.SumVMed, 3) + " м",
+        "Z: " + fnFixed(objState.SumI ? -objState.SumJ / objState.SumI : NaN, 3) + " м/с2",
+        "Rµ_max: " + fnFixed(objState.Re, 1) + "%",
+        "dP: " + fnFixed(objState.Preciv1st - objState.Preciv1 + objState.Preciv0st - objState.Preciv0, 3) + " атм."
+    ];
+}
