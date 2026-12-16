@@ -50,3 +50,9 @@
 - RoadTest: encoding and decoding four record sizes; live recording pending.
 - dump: offline ViewDump table, decimal bytes and hexadecimal addresses.
 - Tests expanded. No changes to UI or Link_Unit. Browser not tested.
+
+## 0.1.9
+- Offline RoadTest recording lifecycle; fixed 28-byte output, injected millisecond clock.
+- Offline TDumpEditor with validated decimal cells and touched-byte tracking.
+- Delphi Copy, Pos, mod helpers; initial TForm1 facade in mainABSdiag.js.
+- Model dependency notes. No UI or ECU changes; no live recording or automatic disk writes.

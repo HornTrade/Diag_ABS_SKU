@@ -49,3 +49,23 @@ vm.runInContext(`
     if (arrCells[1].join(',') !== ' 000,0,255') throw Error('ViewDump');
 `, ctx);
 console.log('Queue, Poly_Unit, RoadTest and dump tests passed');
+
+vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'mainABSdiag.js'), 'utf8'), ctx);
+vm.runInContext(`
+    if (Copy('abc', 2, 2) !== 'bc' || Pos('b', 'abc') !== 2 || mod(-5, 3) !== -2) throw Error('Delphi helpers');
+    if (new TForm1().ByteToHexStr(255) !== 'FF') throw Error('TForm1');
+    for (const nOsc of [12, 16, 20, 24]) {
+        OpenRoadFile('test.bin', nOsc, () => 112.5);
+        RefreshOutFile(Uint8Array.from({length:257}, (_, i) => i), 100);
+        const objFile = CloseRoadFile();
+        const [objFrame] = decodeRoad(objFile.bufData);
+        if (objFile.bufData.length !== 28 || objFrame.TimerSynch !== 12 || objFrame.Osc[nOsc-1] !== nOsc+2) throw Error('record');
+        if (objFrame.Osc.slice(nOsc).some(Boolean)) throw Error('padding');
+    }
+    const objEditor = new TDumpEditor([1, 2]);
+    objEditor.GdumpSetEditText(null, 2, 1, '255');
+    objEditor.GdumpSetEditText(null, 1, 1, '1');
+    if (objEditor.collectPendingChanges().length !== 2 || objEditor.ViewDump()[1][2] !== '255') throw Error('editor');
+`, ctx);
+assert.throws(() => vm.runInContext("new TDumpEditor([1]).GdumpSetEditText(null, 1, 1, '256')", ctx), /Byte/);
+console.log('0.1.9 tests passed');

@@ -23,3 +23,21 @@ const DecBin = n => (n & 255).toString(2).padStart(8, "0");
 function text(s = "") {
     return [...s.matchAll(/'((?:''|[^'])*)'|#(\d+)/g)].map(m => m[2] ? String.fromCharCode(+m[2]) : m[1].replaceAll("''", "'")).join("") || s;
 }
+
+// Pascal strings use one-based positions.
+function Copy(strValue, nIndex, nCount) {
+    if (nCount <= 0) {
+        return "";
+    }
+    return strValue.slice(Math.max(1, nIndex) - 1,
+        Math.max(1, nIndex) - 1 + nCount);
+}
+
+function Pos(strNeedle, strValue) {
+    return strNeedle === "" ? 0 : strValue.indexOf(strNeedle) + 1;
+}
+
+function mod(nLeft, nRight) {
+    div(nLeft, nRight);
+    return nLeft % nRight || 0;
+}
