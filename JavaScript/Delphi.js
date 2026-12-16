@@ -18,12 +18,6 @@ const ByteToHexStr = b => {
     return b.toString(16).toUpperCase().padStart(2, "0");
 };
 
-function HexToByte(c) {
-    if (!/^[0-9a-f]$/i.test(c))
-        throw new RangeError("HEX");
-    return parseInt(c, 16);
-}
-
 const DecBin = n => (n & 255).toString(2).padStart(8, "0");
 
 function text(s = "") {
