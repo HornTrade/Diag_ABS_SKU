@@ -362,6 +362,24 @@ const UI = (() => {
             }
         });
 
+        const objErrorForm = new TFormError();
+        EventRegistry.register("FormError", "FormShow", Sender => {
+            const elGrid = Sender.querySelector('[data-component="sgError"]');
+            const elTable = elGrid.querySelector("table");
+            elTable.replaceChildren();
+            for (const [nRow, arrCells] of objErrorForm.FormShow().entries()) {
+                const elRow = elTable.insertRow();
+                for (const strCell of arrCells) elRow.insertCell().textContent = strCell;
+                elRow.onclick = () => objErrorForm.sgErrorSelectCell(elGrid, 0, nRow);
+            }
+            Sender.querySelector('[data-component="btnDelete"]').disabled = true;
+        });
+        EventRegistry.register("FormError", "btnDeleteClick", () => objErrorForm.btnDeleteClick());
+        EventRegistry.register("FormError", "btnQuitClick", () => {
+            $("forms").value = "Form1";
+            show();
+        });
+
         $("forms").onchange = show;
 
         show();

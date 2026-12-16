@@ -39,3 +39,6 @@ Wheel zooms around pointer; Shift restricts X, Alt restricts Y. Drag selects a r
 
 ### 0.2.3 measurement
 Move pointer for cursor; Ctrl-click sets A, Ctrl-Alt-click sets B (Meta also supported). Clear markers with button. Values interpolate adjacent finite samples only, with no extrapolation. Markers share time coordinates across both charts and groups. ΔY = B − A. Live pan and selection preview use pointer events. Browser interaction remains unverified.
+
+### UnitViewError (0.2.4)
+`new TFormError(objData).FormShow()` returns row-major grid data. Supply Tag, Tip_Block, Adr_PassEr_H, Adr_CntErr_H, Adr_TimeErr_H, DumpEPROM (original Pascal indices), Active_Errors_Array, DiagIni, objConfig (checkbox booleans and radio group indices), Image_Err_Num, Const_Image_Err_Old, NumBit_ErrByte for older blocks. Set bOfflineSnapshot=true for explicitly supplied offline data. No hardware reads, writes or busy wait. Missing bytes throw rather than invent values. The UI currently only displays disconnected state; integration with Link_Processor remains pending.

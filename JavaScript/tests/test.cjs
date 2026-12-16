@@ -296,3 +296,21 @@ vm.runInContext(`
     if(chartMeasurements([{points:arr23}],{A:0,B:2})[0].delta!==null) throw Error('missing delta');
 `,ctx);
 console.log('0.2.3 chart measurements passed');
+
+vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'UnitViewError.js'), 'utf8'), ctx);
+vm.runInContext(`{
+    const d = {Tag:0, bOfflineSnapshot:true, Tip_Block:8, Adr_PassEr_H:1,
+        Adr_CntErr_H:100, Adr_TimeErr_H:200, DumpEPROM:new Uint8Array(512),
+        Active_Errors_Array:[1], DiagIni:parseIni('[B0]\\nbit=15\\n0=Active\\n8=Passive')};
+    d.DumpEPROM[1]=1; d.DumpEPROM[2]=1; d.DumpEPROM[100]=3;
+    d.DumpEPROM[108]=4; d.DumpEPROM[201]=9;
+    const e = new TFormError(d);
+    if (e.PasErr(0)!==257 || e.AdrPasErr(21,8)!==38 || e.CntPasErr(1,8)!==9) throw Error('addresses');
+    const rows=e.FormShow();
+    if(rows.length!==3 || rows[1][1]!=='3' || rows[1][2]!=='---' || rows[2][1]!=='4' || rows[2][2]!=='9') throw Error('fault rows');
+    if(e.btnDeleteClick()!==false || d.DumpEPROM[1]!==1) throw Error('read only');
+    d.Tag=22; if(!e.FormShow()[1][0].includes('конфигурации')) throw Error('config');
+    d.Tip_Block=3; d.NumBit_ErrByte=[4,5]; if(e.CntPasErr(1,1)!==7) throw Error('old count');
+    if(!new TFormError().FormShow()[1][0].includes('связь')) throw Error('offline');
+}` ,ctx);
+console.log('UnitViewError tests passed');

@@ -142,3 +142,9 @@
 - Shared measurement cursor and A/B markers, interpolated values and signed differences.
 - Live horizontal pan and selection rectangle; clear markers on new calculation or car load.
 - Browser interaction not verified; original model and Delphi component names unchanged.
+
+## 0.2.4 — UnitViewError
+- Ported read-only passive error addressing, repetition counters and active/passive rows from UnitViewError.pas.
+- FormError displays disconnected state; btnQuit returns to Form1; deletion disabled.
+- Snapshot API accepts explicit diagnostic state; no live transport or snapshot import UI yet.
+- Node regression and syntax tests passed; browser not tested.
