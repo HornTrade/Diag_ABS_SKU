@@ -475,19 +475,19 @@ main {
 }
 
 /* Offline dump editor */
-[data-component="grdMemoryDump"] input {
+[data-component="Gdump"] input {
     width: 42px;
     min-width: 42px;
     padding: 2px;
     text-align: right;
 }
-[data-component="grdMemoryDump"] .dump-edited {
+[data-component="Gdump"] .dump-edited {
     background: #fff0b3;
 }
 
 .model-panel { margin: 12px; padding: 12px; background: white; }
 .model-panel label { display: inline-block; margin: 6px; }
 .model-panel input[type=number] { width: 90px; }
-#chtOfflineModel { display: block; width: 100%; height: 320px; }
+#Chart1 { display: block; width: 100%; height: 320px; }
 .polygon-canvas { display: block; width: 100%; height: 100%; }
-[data-page="tabPolygon"] [data-component="stbPolygonResults"] { font-size: 11px; white-space: nowrap; overflow: auto; }
+[data-page="pol"] [data-component="StatusBar1"] { font-size: 11px; white-space: nowrap; overflow: auto; }

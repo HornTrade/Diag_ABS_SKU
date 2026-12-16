@@ -257,78 +257,10 @@ vm.runInContext(`
 `,ctx);
 console.log('0.1.21 status panels passed');
 
-// Friendly component names must be unique within each Delphi form.
-const objNameContext = vm.createContext({});
-vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'Forms.js'), 'utf8'), objNameContext);
-const objForms = vm.runInContext('forms', objNameContext);
-let nRenamed = 0;
-for (const objForm of Object.values(objForms)) {
-    const setNames = new Set();
-    const setLegacyNames = new Set();
-    function visit(objComponent) {
-        const strName = objComponent.name.toLowerCase();
-        assert(!setNames.has(strName), objForm.name + ': ' + strName);
-        setNames.add(strName);
-        if (objComponent.legacyName) {
-            assert.notEqual(objComponent.name, objComponent.legacyName);
-            assert(!setLegacyNames.has(objComponent.legacyName));
-            setLegacyNames.add(objComponent.legacyName);
-            nRenamed++;
-        }
-        objComponent.children.forEach(visit);
-    }
-    visit(objForm);
-}
-assert.equal(nRenamed, 2782);
-const objPolygon = objForms.Form1.children.find(c => c.name === 'pgcDiagnostics').children.find(c => c.name === 'tabPolygon');
-const arrPolygonNames = ['edtInitialSpeed', 'edtReceiverPressure', 'edtAdditionalMass', 'edtRoadGrade', 'edtEngineTorqueWheelCorrection', 'cmbLeftRoadSurface', 'cmbRightRoadSurface', 'cmbVehicleFile', 'chkPressureControl'];
-function findComponent(objComponent, strName) {
-    return objComponent.name === strName || objComponent.children.some(c => findComponent(c, strName));
-}
-for (const strName of arrPolygonNames) assert(findComponent(objPolygon, strName), strName);
-console.log('0.1.22 friendly component names passed');
-
-// Check tab references and legacy event aliases after renaming.
-for (const objForm of Object.values(objForms)) {
-    function checkTabs(n) {
-        if (n.type === 'TPageControl' && n.props.ActivePage) {
-            assert(n.children.some(c => c.name === n.props.ActivePage), n.name + ': ' + n.props.ActivePage);
-        }
-        n.children.forEach(checkTabs);
-    }
-    checkTabs(objForm);
-}
-const objEventContext = vm.createContext({});
-vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'EventRegistry.js'), 'utf8'), objEventContext);
-const arrEventRows = fs.readFileSync(path.join(__dirname, '..', 'EVENT_NAMES.csv'), 'utf8').trim().split(/\r?\n/).slice(1);
-for (const strRow of arrEventRows) {
-    const [strForm, strOld, strNew] = strRow.split(';');
-    vm.runInContext(`EventRegistry.register(${JSON.stringify(strForm)}, ${JSON.stringify(strOld)}, () => {});`, objEventContext);
-    assert(vm.runInContext(`EventRegistry.dispatch(${JSON.stringify(strForm)}, ${JSON.stringify(strNew)})`, objEventContext));
-}
-console.log('0.1.23 tab references and event aliases passed');
-
-for (const strName of ['btnStartPolygon', 'chtPolygon', 'stbPolygonResults']) assert(findComponent(objPolygon, strName), strName);
-assert(Object.values(objForms).some(f => findComponent(f, 'grdMemoryDump')));
-console.log('0.1.24 semantic names passed');
-
-// Functional names reviewed in 0.1.25.
-for (const strName of ["grpSensors", "grpModulators", "grpActiveFaults", "lblFrontRightModulator", "lblFrontLeftWheelSensor", "lblFrontRightWheelSensor", "lblRearRightWheelSensor", "lblRearLeftWheelSensor", "lblFrontLeftModulator", "lblRearRightModulator", "lblRearLeftModulator", "lblThirdAxleLeftWheelSensor", "lblThirdAxleRightWheelSensor", "lblThirdAxleLeftModulator", "lblThirdAxleRightModulator", "lblSteeringAngleSensorSAS", "lblAccelerationSensorAGS", "lblPressureSensors", "lblTrailerModulator", "grpFaultLegend", "grpSpeed", "chkCircuit2Fault", "chkCircuit1Fault", "chkCriticalEDCFault", "chkNonCriticalEDCFault", "grpSteeringAngleSensor", "edtSteeringAngleDeg", "grpAccelerationSensorAndGyroscope", "grpAcceleration", "edtAccelerationX", "edtAccelerationY", "edtAccelerationZ", "edtTCORearSpeedFactor", "edtTCOFrontSpeedFactor", "btnWriteEEPROM", "grpEngineBrake", "grpCANChannel", "edtCANASRGainPercent", "edtCANEngineBrakeGain", "rgModulatorConfiguration", "chkSkipConfigurationWrite", "chkProgramAreaOnly"]) assert(findComponent(objForms.Form1, strName), strName);
-console.log("0.1.25 functional names passed");
-
-// 0.1.26: reviewed component names and unchanged legacy identifiers.
-for (const [strForm, strName] of [["ChoicePort", "rdoBaud38400"], ["ChoicePort", "rdoBaud57600"], ["ChoicePort", "rdoBaud100000"], ["ChoicePort", "rdoBaud115200"], ["ChoicePort", "rdoUSBTestBench"], ["Form1", "lblTestDuration"], ["Form1", "lblTimeMarkers"], ["Form1", "edtTimeMarkers"], ["Form1", "grpRoadTrace"], ["Form1", "lblRoadCursorTime"], ["Form1", "scrRoadTracePosition"], ["Form1", "chkRoadChannel1"], ["Form1", "chkRoadChannel2"], ["Form1", "chkRoadChannel3"], ["Form1", "chkRoadChannel6"], ["Form1", "chkRoadChannel5"], ["Form1", "chkRoadChannel4"], ["Form1", "chkRoadChannel9"], ["Form1", "chkRoadChannel8"], ["Form1", "chkRoadChannel7"], ["Form1", "chkRoadChannel12"], ["Form1", "chkRoadChannel11"], ["Form1", "chkRoadChannel10"], ["Form1", "chkRoadChannel13"], ["Form1", "chkRoadChannel14"], ["Form1", "chkRoadChannel15"], ["Form1", "chkRoadChannel16"], ["Form1", "chkRoadChannel17"], ["Form1", "chkRoadChannel18"], ["Form1", "chkRoadChannel19"], ["Form1", "chkRoadChannel20"], ["Form1", "chkRoadChannel21"], ["Form1", "chkRoadChannel22"], ["Form1", "chkRoadChannel23"], ["Form1", "chkRoadChannel24"], ["Form1", "lblRoadFileName"], ["Form1", "lblRoadFileType"], ["Form1", "chkScopeChannel1"], ["Form1", "chkScopeChannel2"], ["Form1", "chkScopeChannel3"], ["Form1", "chkScopeChannel4"], ["Form1", "chkScopeChannel5"], ["Form1", "chkScopeChannel6"], ["Form1", "chkScopeChannel7"], ["Form1", "chkScopeChannel8"], ["Form1", "chkScopeChannel9"], ["Form1", "chkScopeChannel10"], ["Form1", "chkScopeChannel11"], ["Form1", "chkScopeChannel12"], ["Form1", "chkScopeChannel13"], ["Form1", "chkScopeChannel14"], ["Form1", "chkScopeChannel15"], ["Form1", "chkScopeChannel16"], ["Form1", "chkScopeChannel17"], ["Form1", "chkScopeChannel18"], ["Form1", "chkScopeChannel19"], ["Form1", "chkScopeChannel20"], ["Form1", "grpScenarioSelector"], ["Form1", "chkScopeChannel21"], ["Form1", "chkScopeChannel22"], ["Form1", "chkScopeChannel23"], ["Form1", "chkScopeChannel24"], ["Form1", "grpRoadScenarioSelector"], ["Form1", "btnUpdateScopeAddresses"], ["Form1", "grpMotorolaVariable"], ["Form1", "grpAtmelVariable"]]) assert(findComponent(objForms[strForm], strName), strName);
-console.log("0.1.26 functional names passed");
-
-// 0.1.27: verify exact Delphi-to-friendly mapping.
-for (const [strLegacy, strFriendly] of [["Label247", "lblTrailerCAN"], ["Label367", "lblEBC1SourceAddress"], ["Edit249", "edtEBC1SourceAddress"], ["Edit250", "edtEBC1Byte3"], ["Edit251", "edtEBC1Byte6"], ["Edit252", "edtEBC1Byte7"], ["Label626", "lblDC1SourceAddress"], ["Edit398", "edtDC1SourceAddress"], ["grp7", "grpCANUSBAdapterUpgrade"], ["Edit149", "edtEEC1ActualTorquePercent"], ["Edit150", "edtEEC1DriverDemandTorquePercent"], ["GroupBox145", "grpCANEC1EngineConfiguration"], ["Label68", "lblEEPROMRegionSize"], ["Label189", "lblPreferredSourceAddress"], ["Edit30", "edtPreferredSourceAddress"], ["CheckBox49", "chkCANTachograph"], ["CheckBox94", "chkWabcoVDCCANAddress"], ["CheckBox126", "chkContinuousCANDM1"], ["Label246", "lblDashboardSourceAddress"], ["Edit142", "edtDashboardSourceAddress"], ["GroupBox154", "grpCANDiagnostics"], ["GroupBox146", "grpCANAddressChange"]]) {
-    function findLegacy(n) {
-        if (n.legacyName === strLegacy) return n;
-        for (const child of n.children) {
-            const found = findLegacy(child);
-            if (found) return found;
-        }
-    }
-    assert.equal(findLegacy(objForms.Form1).name, strFriendly);
-}
-console.log("0.1.27 CAN and EEPROM naming passed");
+vm.runInContext(`
+    if(nextPolygonMode("ABS")!=="ASR" || nextPolygonMode("ASR")!=="ABS") throw Error("Button33 mode");
+    const strCSV20 = exportPolygonCSV({i:2,mas_gt:[{i:0,V:36},, {i:0.01,V:35}]});
+    const arrCSV20 = strCSV20.trim().split("\\r\\n");
+    if(arrCSV20.length!==3 || arrCSV20[0].split(";").length!==25 || !arrCSV20[2].startsWith("0.01;35;")) throw Error("CSV export");
+`,ctx);
+console.log('0.2.0 mode and CSV passed');

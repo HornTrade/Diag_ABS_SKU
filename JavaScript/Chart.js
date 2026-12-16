@@ -11,6 +11,7 @@ function drawModelChart(elCanvas, arrSeries) {
     elCanvas.width = Math.round(nWidth * fRatio);
     elCanvas.height = Math.round(nHeight * fRatio);
     const objCtx = elCanvas.getContext("2d");
+    if (!objCtx) return;
     objCtx.scale(fRatio, fRatio);
     objCtx.fillStyle = "#ffffff";
     objCtx.fillRect(0, 0, nWidth, nHeight);

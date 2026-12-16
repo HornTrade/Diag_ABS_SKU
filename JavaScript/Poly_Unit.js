@@ -455,3 +455,19 @@ function PolySBRedraw(objState) {
         "dP: " + fnFixed(objState.Preciv1st - objState.Preciv1 + objState.Preciv0st - objState.Preciv0, 3) + " атм."
     ];
 }
+
+// Button33Click: переключение режима без зависимости от DOM.
+function nextPolygonMode(strMode) {
+    return strMode === "ASR" ? "ABS" : "ASR";
+}
+
+// Экспорт всех активных серий, независимо от видимости на графике.
+function exportPolygonCSV(objState) {
+    const arrSeries = ChartRedraw(objState);
+    const arrRows = [["t_s", ...arrSeries.map(objSeries => objSeries.field)].join(";")];
+    for (let n = 0; n < arrSeries[0].points.length; n++) {
+        arrRows.push([arrSeries[0].points[n].x,
+            ...arrSeries.map(objSeries => objSeries.points[n].y ?? "")].join(";"));
+    }
+    return arrRows.join("\r\n") + "\r\n";
+}

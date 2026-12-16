@@ -122,37 +122,8 @@
 - Read original polygon controls, display loaded car name, and add series visibility controls to offline panel.
 - Preserve fixed offline commands; no ECU communication. Browser integration not tested.
 
-## 0.1.22
-- Rename numbered visual controls using captions, nearby labels and context; preserve legacyName and original event handlers.
-- Update polygon UI bindings and add COMPONENT_NAMES.csv for review.
-
-## 0.1.23
-- Renamed 54 tab containers and 183 event handlers; retained Delphi aliases in EventRegistry and CSV maps.
-- Updated active-page references, overlay routing and CSS.
-- Ambiguous transliterated names remain for manual review.
-
-## 0.1.24
-- Semantic English names for 130 components (4 newly tracked legacy names).
-- Updated polygon and dump selectors, event aliases and CSV mappings.
-- Ambiguous context-only names retained.
-
-## 0.1.25
-- Refined 42 component names in Form1; eight based on Pascal assignments, remaining based on explicit captions.
-- Added NAMING_REVIEW.csv; retained legacy identifiers and event aliases.
-- No calculation or ECU communication changes.
-
-## 0.1.26
-- Refine 66 RoadTest, oscilloscope and serial-port component names. Preserve legacy names and shared event handlers.
-- Add NAMING_REVIEW_026.csv with naming evidence.
-
-## 0.1.27
-
-- Refine 22 CAN/EEPROM component names; nine fields checked against Pascal assignments or export.
-- Preserve legacy identifiers and algorithms; add NAMING_REVIEW_027.csv and mapping tests.
-- No browser or ECU testing.
-
-## 0.1.28 — Systematic Naming Audit
-- Inventory: 2,957 component/form nodes, 290 form-qualified event handlers and 563 named JS declarations.
-- Added component, event, JS and mapping audit CSVs and NAMING_CONVENTIONS.md.
-- Corrected four stale entries in COMPONENT_NAMES.csv; mapping audit retains the original discrepancies.
-- No runtime identifier or algorithm changes. Browser verification remains pending.
+## 0.2.0 — functional branch from 0.1.21
+- Restore original Delphi identifiers by branching from 0.1.21.
+- Connect Button33 ABS/ASR toggle and synchronize offline selector.
+- Export all 24 model series to CSV; clear stale results on car selection.
+- Guard missing Canvas context.
