@@ -132,3 +132,8 @@
 - Chart1 overlay series controls, synchronized group and visibility with offline panel.
 - Stable series colors and overlay resize redraw.
 - No model or communication changes.
+
+## 0.2.2 — Chart Zoom & Navigation
+- Canvas wheel zoom XY, Shift X, Alt Y; drag selection, Shift drag horizontal pan, double-click reset.
+- Shared per-group viewport; reset on new model or car; plot clipping.
+- Geometry tests; browser interaction not verified. Selection applies on release without preview.

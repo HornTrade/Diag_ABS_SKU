@@ -274,3 +274,15 @@ vm.runInContext(`
     if(modelSeriesColor('Series2') !== modelChartColors[2]) throw Error('stable color');
 `,ctx);
 console.log('0.2.1 series selection passed');
+
+vm.runInContext(`
+    const objView22 = {xMin:0,xMax:10,yMin:-10,yMax:10};
+    const objZoom22 = zoomChartView(objView22,0.5,0.5,0.5,'X');
+    if(objZoom22.xMin!==2.5 || objZoom22.xMax!==7.5 || objZoom22.yMin!==-10) throw Error('X zoom');
+    if(zoomChartView(objView22,0,0.5,0.5,'Y').yMax!==5) throw Error('Y zoom');
+    if(panChartView(objView22,0.2).xMin!==2) throw Error('pan');
+    const objSelection22 = selectChartView(objView22,{x:0.8,y:0.75},{x:0.2,y:0.25});
+    if(objSelection22.xMin!==2 || objSelection22.xMax!==8 || objSelection22.yMin!==-5 || objSelection22.yMax!==5) throw Error('selection');
+    if(selectChartView(objView22,{x:0,y:0},{x:0,y:0})!==objView22) throw Error('empty selection');
+`,ctx);
+console.log('0.2.2 chart navigation geometry passed');

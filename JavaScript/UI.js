@@ -371,6 +371,21 @@ const UI = (() => {
         let objLastModel = null;
         let strCarName = "";
         const setHiddenSeries = new Set();
+        const mapChartViews = new Map();
+        const mapChartBounds = new Map();
+        function connectNavigation(elCanvas) {
+            connectChartNavigation(elCanvas, () => mapChartBounds.get($("modelGroup").value), objView => {
+                const strGroup = $("modelGroup").value;
+                if (objView) mapChartViews.set(strGroup, objView);
+                else mapChartViews.delete(strGroup);
+                redrawModelChart();
+            });
+        }
+        function drawNavigationChart(elCanvas, arrSeries) {
+            const strGroup = $("modelGroup").value;
+            const objBounds = drawModelChart(elCanvas, arrSeries, mapChartViews.get(strGroup));
+            if (objBounds) mapChartBounds.set(strGroup, objBounds);
+        }
         function selectSeries(strGroup) {
             return selectModelSeries(arrModelSeries, setHiddenSeries, strGroup);
         }
@@ -386,7 +401,7 @@ const UI = (() => {
             const elDialog = pageOverlays.get("pol");
             if (!elDialog?.open) return;
             const elCanvas = elDialog.querySelector(".polygon-canvas");
-            if (elCanvas) drawModelChart(elCanvas, selectSeries($("modelGroup").value));
+            if (elCanvas) drawNavigationChart(elCanvas, selectSeries($("modelGroup").value));
             const elStatus = elDialog.querySelector('[data-component="StatusBar1"]');
             if (elStatus) elStatus.textContent = objLastModel ? PolySBRedraw(objLastModel).join(" | ") : "";
         }
@@ -426,6 +441,7 @@ const UI = (() => {
                 }
                 elDialog.querySelector(".overlay-bar").after(elTools);
                 renderSeriesChoices();
+                connectNavigation(elDialog.querySelector(".polygon-canvas"));
                 new ResizeObserver(redrawPolygon).observe(elDialog.querySelector(".polygon-canvas"));
                 fnFind("Edit32").value ||= "36";
                 const elMode = fnFind("Button33");
@@ -462,13 +478,14 @@ const UI = (() => {
             syncSeriesControls();
             const strGroup = $("modelGroup").value;
             const arrSelected = selectSeries(strGroup);
+            mapChartBounds.delete(strGroup);
             $("modelLegend").replaceChildren(...arrSelected.map((objSeries, nIndex) => {
                 const elLabel = document.createElement("span");
                 elLabel.style.color = modelSeriesColor(objSeries.name);
                 elLabel.textContent = objSeries.name + "=" + objSeries.field + "  ";
                 return elLabel;
             }));
-            drawModelChart($("Chart1"), arrSelected);
+            drawNavigationChart($("Chart1"), arrSelected);
             redrawPolygon();
         }
         $("modelMode").onchange = () => {
@@ -480,6 +497,7 @@ const UI = (() => {
         };
         $("modelGroup").onchange = redrawModelChart;
         $("modelPanel").ontoggle = redrawModelChart;
+        connectNavigation($("Chart1"));
         new ResizeObserver(redrawModelChart).observe($("Chart1"));
         function runOfflineModel(objOptions) {
             try {
@@ -499,12 +517,16 @@ const UI = (() => {
                 }
                 objState.It = objState.i;
                 objLastModel = objState;
+                mapChartViews.clear();
+                mapChartBounds.clear();
                 arrModelSeries = ChartRedraw(objState);
                 renderSeriesChoices();
                 $("modelResult").textContent = (objState.Poly_Abort_F ? "Прервано" : nResult === 0 ? "Расчёт завершён" : "Лимит циклов") +
                     "; i=" + objState.i + "; Vi=" + (objState.Vi * 3.6).toFixed(2) + " км/ч. Фиксированные команды, без ECU.";
                 redrawModelChart();
             } catch (objError) {
+                mapChartViews.clear();
+                mapChartBounds.clear();
                 arrModelSeries = [];
                 objLastModel = null;
                 renderSeriesChoices();
@@ -539,6 +561,8 @@ const UI = (() => {
             objCarIni = null;
             strCarName = "";
             objLastModel = null;
+            mapChartViews.clear();
+            mapChartBounds.clear();
             arrModelSeries = [];
             renderSeriesChoices();
             redrawModelChart();

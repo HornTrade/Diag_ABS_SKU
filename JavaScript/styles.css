@@ -495,3 +495,6 @@ main {
 .polygon-series-tools { flex: 0 0 auto; padding: 6px 12px; background: white; color: #263b50; max-height: 30vh; overflow: auto; }
 .polygon-series-choices { display: flex; flex-wrap: wrap; gap: 4px 12px; }
 .polygon-series-choices label { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; }
+
+#Chart1, .polygon-canvas { touch-action: none; cursor: crosshair; }
+.chart-navigation-help { font-size: 12px; }
