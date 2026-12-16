@@ -2723,3 +2723,57 @@ Form1;Edit242;edtForm1242;Form1;context only (review)
 Form1;Edit373;edtForm1373;Form1;context only (review)
 paswrdForm;Button1;btnOk;Ok;caption/hint
 paswrdForm;Button2;btnOtmena;Отмена;caption/hint
+Form4;PageControl1;pgcDecelerationTests;;manual container mapping
+Form4;TabSheet1;tabMaxDeceleration;'Max_Deceleration';manual container mapping
+Form4;TabSheet2;tabPumpSequence;'Pump_Sequence';manual container mapping
+Form4;yyyyyy;pgcTimingTests;;manual container mapping
+Form4;TabSheet3;tabDeltaT;'DeltaT';manual container mapping
+Form4;TabSheet4;tabTimingPumpSequence;'Pump_Sequence';manual container mapping
+Form4;TabSheet5;tabGapTable;'GapTab';manual container mapping
+Form4;SleepSafe;tabSleepSafe;'SleepSafe';manual container mapping
+Form4;TabSheet6;tabABSSD;'ABS_SD';manual container mapping
+Form1;PageControl1;pgcDiagnostics;;manual container mapping
+Form1;DataSheet;tabLiveData;#1044#1072#1085#1085#1099#1077' ABS';manual container mapping
+Form1;ErrorSheet;tabFaults;#1053#1077#1080#1089#1087#1088#1072#1074#1085#1086#1089#1090#1080;manual container mapping
+Form1;pol;tabPolygon;#1055#1086#1083#1080#1075#1086#1085;manual container mapping
+Form1;RoadTestPage;tabRoadTest;'RoadTest';manual container mapping
+Form1;TabSheet4;tabTests;#1058#1077#1089#1090#1099;manual container mapping
+Form1;PageControl3;pgcTests;;manual container mapping
+Form1;TabSheet5;tabModulators;#1052#1086#1076#1091#1083#1103#1090#1086#1088#1099;manual container mapping
+Form1;TabSheet6;tabSensors;#1044#1072#1090#1095#1080#1082#1080;manual container mapping
+Form1;TabSheet7;tabBodyController;'Body Controller';manual container mapping
+Form1;PropKl;tabProportionalValve;#1055#1088#1086#1087'.'#1082#1083#1072#1087#1072#1085;manual container mapping
+Form1;TabSheet11;tabCAN;'CAN';manual container mapping
+Form1;TabSheet16;tabTractorVDC;#1058#1103#1075#1072#1095' VDC ';manual container mapping
+Form1;TabSheet17;tabTrailerVDC;#1055#1088#1080#1094#1077#1087' VDC ';manual container mapping
+Form1;TabSheet23;tabEBL;'EBL';manual container mapping
+Form1;OscPage;tabOscilloscope;#1054#1089#1094#1080#1083#1083#1086#1075#1088#1072#1092;manual container mapping
+Form1;TabSheet1;tabEEPROM;'EEPROM';manual container mapping
+Form1;EEPROM;pgcEEPROM;;manual container mapping
+Form1;TabSheet2;tabMotorola;'MOTOROLA';manual container mapping
+Form1;TabSheet3;tabEPROM;'EPROM';manual container mapping
+Form1;TabSheet8;tabSettings;#1053#1072#1089#1090#1088#1086#1081#1082#1072;manual container mapping
+Form1;PageControl2;pgcSettings;;manual container mapping
+Form1;TabSheet9;tabConfiguration;#1050#1086#1085#1092#1080#1075#1091#1088#1072#1094#1080#1103;manual container mapping
+Form1;TabSheet10;tabParameters;#1055#1072#1088#1072#1084#1077#1090#1088#1099;manual container mapping
+Form1;TabSheet13;tabABSSettings;#1053#1072#1089#1090#1088#1086#1081#1082#1072' '#1040#1041#1057;manual container mapping
+Form1;TabSheet18;tabESPSettings;#1053#1072#1089#1090#1088#1086#1081#1082#1072' ESP';manual container mapping
+Form1;PageControl4;pgcESPSettings;;manual container mapping
+Form1;TabSheet19;tabESPParameters;#1055#1072#1088#1072#1084#1077#1090#1088#1099' ';manual container mapping
+Form1;TabSheet20;tabRollOverProtection;'Roll Over Protection   ROP';manual container mapping
+Form1;TabSheet21;tabDirectYawControl;'Direct Yaw Control   DYC';manual container mapping
+Form1;TabSheet15;tabSideSlipControl;'Side Slip Control   SSC';manual container mapping
+Form1;TabSheet14;tabASRSettings;#1053#1072#1089#1090#1088#1086#1081#1082#1072' '#1040'SR';manual container mapping
+Form1;TabSheet26;tabEBLSettings;#1053#1072#1089#1090#1088#1086#1081#1082#1072' EBL';manual container mapping
+Form1;TabSheet22;tabExpert;'EXPERT';manual container mapping
+Form1;PageControl5;pgcExpert;;manual container mapping
+Form1;TabSheet25;tabExpertConfiguration;#1050#1086#1085#1092#1080#1075#1091#1088#1072#1094#1080#1103' ';manual container mapping
+Form1;TabSheet27;tabPneumatics;#1055#1085#1077#1074#1084#1072#1090#1080#1082#1072;manual container mapping
+Form1;TabSheet24;tabControl;'Control';manual container mapping
+Form1;TabSheet31;tabValidation;'Validation';manual container mapping
+Form1;TabSheet30;tabUtilities;'UTIL';manual container mapping
+Form1;TabSheet28;tabUnused;'Not Used';manual container mapping
+Form1;TabSheet29;tabAGS;'AGS';manual container mapping
+Form1;TabSheet32;tabSAS;'SAS';manual container mapping
+Form1;ts1;tabLIM;'LIM';manual container mapping
+Form1;TabSheet12;tabProgrammer;'Programmer';manual container mapping

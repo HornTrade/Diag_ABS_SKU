@@ -125,3 +125,8 @@
 ## 0.1.22
 - Rename numbered visual controls using captions, nearby labels and context; preserve legacyName and original event handlers.
 - Update polygon UI bindings and add COMPONENT_NAMES.csv for review.
+
+## 0.1.23
+- Renamed 54 tab containers and 183 event handlers; retained Delphi aliases in EventRegistry and CSV maps.
+- Updated active-page references, overlay routing and CSS.
+- Ambiguous transliterated names remain for manual review.

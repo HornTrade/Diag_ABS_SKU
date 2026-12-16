@@ -33,7 +33,7 @@ const forms = {
                     "Height": "25",
                     "Caption": "#1042#1085#1077#1089#1090#1080' '#1074' '#1057#1087#1080#1089#1086#1082",
                     "TabOrder": "0",
-                    "OnClick": "Button1Click"
+                    "OnClick": "btnVnestiVSpisokClick"
                 },
                 "children": [],
                 "legacyName": "Button1"
@@ -1978,7 +1978,7 @@ const forms = {
                             "Caption": "'Close  Excel'",
                             "Enabled": "False",
                             "TabOrder": "2",
-                            "OnClick": "ButtonXBR1Click"
+                            "OnClick": "btnCloseExcelClick"
                         },
                         "children": [],
                         "legacyName": "ButtonXBR1"
@@ -2070,7 +2070,7 @@ const forms = {
                             "Height": "25",
                             "Caption": "#1042#1099#1073#1086#1088'  Excel Sheet'",
                             "TabOrder": "4",
-                            "OnClick": "ButtonXBR3Click"
+                            "OnClick": "btnVyborExcelSheetClick"
                         },
                         "children": [],
                         "legacyName": "ButtonXBR3"
@@ -2085,7 +2085,7 @@ const forms = {
                             "Height": "25",
                             "Caption": "'Make CFG File'",
                             "TabOrder": "5",
-                            "OnClick": "ButtonXBR2Click"
+                            "OnClick": "btnMakeCFGFileClick"
                         },
                         "children": [],
                         "legacyName": "ButtonXBR2"
@@ -2130,7 +2130,7 @@ const forms = {
                                     "Height": "25",
                                     "Caption": "'Load'",
                                     "TabOrder": "0",
-                                    "OnClick": "Button1Click"
+                                    "OnClick": "btnLoadClick"
                                 },
                                 "children": [],
                                 "legacyName": "Button1"
@@ -2145,7 +2145,7 @@ const forms = {
                                     "Height": "25",
                                     "Caption": "'Save'",
                                     "TabOrder": "1",
-                                    "OnClick": "Button2Click"
+                                    "OnClick": "btnSaveClick"
                                 },
                                 "children": [],
                                 "legacyName": "Button2"
@@ -2203,7 +2203,7 @@ const forms = {
                     "Height": "25",
                     "Caption": "'Abort Test'",
                     "TabOrder": "0",
-                    "OnClick": "BitBtn1Click",
+                    "OnClick": "btnAbortTestClick",
                     "Kind": "bkCancel"
                 },
                 "children": [],
@@ -3952,7 +3952,7 @@ const forms = {
                     "Font.Style": "[]",
                     "ParentFont": "False",
                     "TabOrder": "8",
-                    "OnClick": "Button1Click"
+                    "OnClick": "btnPowerOFFClick"
                 },
                 "children": [],
                 "legacyName": "Button1"
@@ -3973,7 +3973,7 @@ const forms = {
                     "Font.Style": "[]",
                     "ParentFont": "False",
                     "TabOrder": "9",
-                    "OnClick": "Button2Click"
+                    "OnClick": "btnRESETClick"
                 },
                 "children": [],
                 "legacyName": "Button2"
@@ -3988,7 +3988,7 @@ const forms = {
                     "Height": "25",
                     "Caption": "#1053#1072#1089#1090#1088#1086#1081#1082#1072' '#1059#1089#1090#1072#1074#1086#1082",
                     "TabOrder": "10",
-                    "OnClick": "Button3Click"
+                    "OnClick": "btnNastroykaUstavokClick"
                 },
                 "children": [],
                 "legacyName": "Button3"
@@ -4005,7 +4005,7 @@ const forms = {
                     "Enabled": "False",
                     "TabOrder": "11",
                     "Visible": "False",
-                    "OnClick": "Button4Click"
+                    "OnClick": "btnFormStend4Click"
                 },
                 "children": [],
                 "legacyName": "Button4"
@@ -4021,7 +4021,7 @@ const forms = {
                     "Caption": "#1058#1080#1087'  '#1073#1083#1086#1082#1072",
                     "Items.Strings": "(\n'16-04'\n'19-05'\n'024')",
                     "TabOrder": "12",
-                    "OnClick": "RadioGroup1Click"
+                    "OnClick": "rgTipBlokaClick"
                 },
                 "children": [],
                 "legacyName": "RadioGroup1"
@@ -4342,7 +4342,7 @@ const forms = {
                     "Height": "25",
                     "Caption": "'Connect'",
                     "TabOrder": "3",
-                    "OnClick": "ButtonXBR1Click"
+                    "OnClick": "btnConnectClick"
                 },
                 "children": [],
                 "legacyName": "ButtonXBR1"
@@ -4357,7 +4357,7 @@ const forms = {
                     "Height": "25",
                     "Caption": "'Disconnect'",
                     "TabOrder": "4",
-                    "OnClick": "ButtonXBR2Click"
+                    "OnClick": "btnDisconnectClick"
                 },
                 "children": [],
                 "legacyName": "ButtonXBR2"
@@ -4385,7 +4385,7 @@ const forms = {
                     "Height": "25",
                     "Caption": "'Send'",
                     "TabOrder": "6",
-                    "OnClick": "ButtonXBR3Click"
+                    "OnClick": "btnSendClick"
                 },
                 "children": [],
                 "legacyName": "ButtonXBR3"
@@ -4444,7 +4444,7 @@ const forms = {
                     "ItemHeight": "13",
                     "Items.Strings": "(\n'AT Z'\n'AT I'\n'AT SP A'\n'AT DM1'\n'AT MP FE BF'\n''\n'AT SP 9'\n'AT AL'\n'MR B'\n'MT B'\n''\n'AT CP 18'\n'AT SH EA B FF'\n'AT FC  SH 18 EA B FF'\n'AT FC  SD 0 FE EC'\n'AT FC SM 1')",
                     "TabOrder": "10",
-                    "OnClick": "lst1Click"
+                    "OnClick": "lstForm101Click"
                 },
                 "children": [],
                 "legacyName": "lst1"
@@ -4488,20 +4488,20 @@ const forms = {
         },
         "children": [
             {
-                "name": "PageControl1",
+                "name": "pgcDecelerationTests",
                 "type": "TPageControl",
                 "props": {
                     "Left": "0",
                     "Top": "0",
                     "Width": "1366",
                     "Height": "706",
-                    "ActivePage": "TabSheet1",
+                    "ActivePage": "tabMaxDeceleration",
                     "Align": "alClient",
                     "TabOrder": "0"
                 },
                 "children": [
                     {
-                        "name": "TabSheet1",
+                        "name": "tabMaxDeceleration",
                         "type": "TTabSheet",
                         "props": {
                             "Caption": "'Max_Deceleration'"
@@ -4623,10 +4623,11 @@ const forms = {
                                 "children": [],
                                 "legacyName": "Button5"
                             }
-                        ]
+                        ],
+                        "legacyName": "TabSheet1"
                     },
                     {
-                        "name": "TabSheet2",
+                        "name": "tabPumpSequence",
                         "type": "TTabSheet",
                         "props": {
                             "Caption": "'Pump_Sequence'",
@@ -4829,25 +4830,27 @@ const forms = {
                                 "children": [],
                                 "legacyName": "Edit6"
                             }
-                        ]
+                        ],
+                        "legacyName": "TabSheet2"
                     }
-                ]
+                ],
+                "legacyName": "PageControl1"
             },
             {
-                "name": "yyyyyy",
+                "name": "pgcTimingTests",
                 "type": "TPageControl",
                 "props": {
                     "Left": "0",
                     "Top": "0",
                     "Width": "1366",
                     "Height": "706",
-                    "ActivePage": "TabSheet3",
+                    "ActivePage": "tabDeltaT",
                     "Align": "alClient",
                     "TabOrder": "1"
                 },
                 "children": [
                     {
-                        "name": "TabSheet3",
+                        "name": "tabDeltaT",
                         "type": "TTabSheet",
                         "props": {
                             "Caption": "'DeltaT'"
@@ -5000,7 +5003,7 @@ const forms = {
                                     "Height": "25",
                                     "Caption": "'dT_Max'",
                                     "TabOrder": "1",
-                                    "OnClick": "Button7Click"
+                                    "OnClick": "btnDTMaxClick"
                                 },
                                 "children": [],
                                 "legacyName": "Button7"
@@ -5029,7 +5032,7 @@ const forms = {
                                     "Height": "25",
                                     "Caption": "'dT_Min'",
                                     "TabOrder": "3",
-                                    "OnClick": "Button9Click"
+                                    "OnClick": "btnDTMinClick"
                                 },
                                 "children": [],
                                 "legacyName": "Button9"
@@ -5058,7 +5061,7 @@ const forms = {
                                     "Height": "25",
                                     "Caption": "'dT_Min_Ch'",
                                     "TabOrder": "5",
-                                    "OnClick": "Button8Click"
+                                    "OnClick": "btnDTMinChClick"
                                 },
                                 "children": [],
                                 "legacyName": "Button8"
@@ -5073,7 +5076,7 @@ const forms = {
                                     "Height": "25",
                                     "Caption": "'dT_Max_Ch'",
                                     "TabOrder": "6",
-                                    "OnClick": "Button11Click"
+                                    "OnClick": "btnDTMaxChClick"
                                 },
                                 "children": [],
                                 "legacyName": "Button11"
@@ -5102,7 +5105,7 @@ const forms = {
                                     "Height": "25",
                                     "Caption": "'Button13'",
                                     "TabOrder": "8",
-                                    "OnClick": "Button13Click"
+                                    "OnClick": "btnDeltaT13Click"
                                 },
                                 "children": [],
                                 "legacyName": "Button13"
@@ -5149,10 +5152,11 @@ const forms = {
                                 "children": [],
                                 "legacyName": "Edit23"
                             }
-                        ]
+                        ],
+                        "legacyName": "TabSheet3"
                     },
                     {
-                        "name": "TabSheet4",
+                        "name": "tabTimingPumpSequence",
                         "type": "TTabSheet",
                         "props": {
                             "Caption": "'Pump_Sequence'",
@@ -5282,7 +5286,7 @@ const forms = {
                                     "Height": "25",
                                     "Caption": "'Calculate'",
                                     "TabOrder": "3",
-                                    "OnClick": "Button10Click"
+                                    "OnClick": "btnCalculate2Click"
                                 },
                                 "children": [],
                                 "legacyName": "Button10"
@@ -5329,10 +5333,11 @@ const forms = {
                                 "children": [],
                                 "legacyName": "Edit14"
                             }
-                        ]
+                        ],
+                        "legacyName": "TabSheet4"
                     },
                     {
-                        "name": "TabSheet5",
+                        "name": "tabGapTable",
                         "type": "TTabSheet",
                         "props": {
                             "Caption": "'GapTab'",
@@ -5349,7 +5354,7 @@ const forms = {
                                     "Height": "25",
                                     "Caption": "'Gap  Calc'",
                                     "TabOrder": "0",
-                                    "OnClick": "Button6Click"
+                                    "OnClick": "btnGapCalcClick"
                                 },
                                 "children": [],
                                 "legacyName": "Button6"
@@ -5374,10 +5379,11 @@ const forms = {
                                 "children": [],
                                 "legacyName": "Memo5"
                             }
-                        ]
+                        ],
+                        "legacyName": "TabSheet5"
                     },
                     {
-                        "name": "SleepSafe",
+                        "name": "tabSleepSafe",
                         "type": "TTabSheet",
                         "props": {
                             "Caption": "'SleepSafe'",
@@ -5418,10 +5424,11 @@ const forms = {
                                 },
                                 "children": []
                             }
-                        ]
+                        ],
+                        "legacyName": "SleepSafe"
                     },
                     {
-                        "name": "TabSheet6",
+                        "name": "tabABSSD",
                         "type": "TTabSheet",
                         "props": {
                             "Caption": "'ABS_SD'",
@@ -5573,7 +5580,7 @@ const forms = {
                                     "Height": "25",
                                     "Caption": "'ABS_SD_Calc'",
                                     "TabOrder": "5",
-                                    "OnClick": "Button12Click"
+                                    "OnClick": "btnABSSDCalcClick"
                                 },
                                 "children": [],
                                 "legacyName": "Button12"
@@ -5707,9 +5714,11 @@ const forms = {
                                     }
                                 ]
                             }
-                        ]
+                        ],
+                        "legacyName": "TabSheet6"
                     }
-                ]
+                ],
+                "legacyName": "yyyyyy"
             }
         ]
     },
@@ -5935,7 +5944,7 @@ const forms = {
                             "Height": "21",
                             "TabOrder": "0",
                             "Text": "'124'",
-                            "OnChange": "Edit1Change"
+                            "OnChange": "edtDatchiki1Change"
                         },
                         "children": [],
                         "legacyName": "Edit1"
@@ -5950,7 +5959,7 @@ const forms = {
                             "Height": "21",
                             "TabOrder": "1",
                             "Text": "'125'",
-                            "OnChange": "Edit1Change"
+                            "OnChange": "edtDatchiki1Change"
                         },
                         "children": [],
                         "legacyName": "Edit2"
@@ -5965,7 +5974,7 @@ const forms = {
                             "Height": "21",
                             "TabOrder": "2",
                             "Text": "'10'",
-                            "OnChange": "Edit1Change"
+                            "OnChange": "edtDatchiki1Change"
                         },
                         "children": [],
                         "legacyName": "Edit3"
@@ -5980,7 +5989,7 @@ const forms = {
                             "Height": "21",
                             "TabOrder": "3",
                             "Text": "'30'",
-                            "OnChange": "Edit1Change"
+                            "OnChange": "edtDatchiki1Change"
                         },
                         "children": [],
                         "legacyName": "Edit4"
@@ -6075,7 +6084,7 @@ const forms = {
                             "Height": "21",
                             "TabOrder": "0",
                             "Text": "'5'",
-                            "OnChange": "Edit1Change"
+                            "OnChange": "edtDatchiki1Change"
                         },
                         "children": [],
                         "legacyName": "Edit5"
@@ -6090,7 +6099,7 @@ const forms = {
                             "Height": "21",
                             "TabOrder": "1",
                             "Text": "'5'",
-                            "OnChange": "Edit1Change"
+                            "OnChange": "edtDatchiki1Change"
                         },
                         "children": [],
                         "legacyName": "Edit6"
@@ -6105,7 +6114,7 @@ const forms = {
                             "Height": "21",
                             "TabOrder": "2",
                             "Text": "'126'",
-                            "OnChange": "Edit1Change"
+                            "OnChange": "edtDatchiki1Change"
                         },
                         "children": [],
                         "legacyName": "Edit7"
@@ -6120,7 +6129,7 @@ const forms = {
                             "Height": "21",
                             "TabOrder": "3",
                             "Text": "'134'",
-                            "OnChange": "Edit1Change"
+                            "OnChange": "edtDatchiki1Change"
                         },
                         "children": [],
                         "legacyName": "Edit8"
@@ -6135,7 +6144,7 @@ const forms = {
                             "Height": "21",
                             "TabOrder": "4",
                             "Text": "'127'",
-                            "OnChange": "Edit1Change"
+                            "OnChange": "edtDatchiki1Change"
                         },
                         "children": [],
                         "legacyName": "Edit9"
@@ -6150,7 +6159,7 @@ const forms = {
                             "Height": "21",
                             "TabOrder": "5",
                             "Text": "'120'",
-                            "OnChange": "Edit1Change"
+                            "OnChange": "edtDatchiki1Change"
                         },
                         "children": [],
                         "legacyName": "Edit10"
@@ -6165,7 +6174,7 @@ const forms = {
                             "Height": "21",
                             "TabOrder": "6",
                             "Text": "'129'",
-                            "OnChange": "Edit1Change"
+                            "OnChange": "edtDatchiki1Change"
                         },
                         "children": [],
                         "legacyName": "Edit11"
@@ -6221,7 +6230,7 @@ const forms = {
                             "Height": "21",
                             "TabOrder": "0",
                             "Text": "'150'",
-                            "OnChange": "Edit1Change"
+                            "OnChange": "edtDatchiki1Change"
                         },
                         "children": [],
                         "legacyName": "Edit12"
@@ -6236,7 +6245,7 @@ const forms = {
                             "Height": "21",
                             "TabOrder": "1",
                             "Text": "'150'",
-                            "OnChange": "Edit1Change"
+                            "OnChange": "edtDatchiki1Change"
                         },
                         "children": [],
                         "legacyName": "Edit13"
@@ -6318,7 +6327,7 @@ const forms = {
                             "Height": "21",
                             "TabOrder": "0",
                             "Text": "'0'",
-                            "OnChange": "Edit1Change"
+                            "OnChange": "edtDatchiki1Change"
                         },
                         "children": [],
                         "legacyName": "Edit14"
@@ -6333,7 +6342,7 @@ const forms = {
                             "Height": "21",
                             "TabOrder": "1",
                             "Text": "'148'",
-                            "OnChange": "Edit1Change"
+                            "OnChange": "edtDatchiki1Change"
                         },
                         "children": [],
                         "legacyName": "Edit15"
@@ -6348,7 +6357,7 @@ const forms = {
                             "Height": "21",
                             "TabOrder": "2",
                             "Text": "'1'",
-                            "OnChange": "Edit1Change"
+                            "OnChange": "edtDatchiki1Change"
                         },
                         "children": [],
                         "legacyName": "Edit16"
@@ -6363,7 +6372,7 @@ const forms = {
                             "Height": "21",
                             "TabOrder": "3",
                             "Text": "'148'",
-                            "OnChange": "Edit1Change"
+                            "OnChange": "edtDatchiki1Change"
                         },
                         "children": [],
                         "legacyName": "Edit17"
@@ -6378,7 +6387,7 @@ const forms = {
                             "Height": "21",
                             "TabOrder": "4",
                             "Text": "'147'",
-                            "OnChange": "Edit1Change"
+                            "OnChange": "edtDatchiki1Change"
                         },
                         "children": [],
                         "legacyName": "Edit18"
@@ -6393,7 +6402,7 @@ const forms = {
                             "Height": "21",
                             "TabOrder": "5",
                             "Text": "'2'",
-                            "OnChange": "Edit1Change"
+                            "OnChange": "edtDatchiki1Change"
                         },
                         "children": [],
                         "legacyName": "Edit19"
@@ -6408,7 +6417,7 @@ const forms = {
                             "Height": "21",
                             "TabOrder": "6",
                             "Text": "'145'",
-                            "OnChange": "Edit1Change"
+                            "OnChange": "edtDatchiki1Change"
                         },
                         "children": [],
                         "legacyName": "Edit20"
@@ -6423,7 +6432,7 @@ const forms = {
                             "Height": "21",
                             "TabOrder": "7",
                             "Text": "'2'",
-                            "OnChange": "Edit1Change"
+                            "OnChange": "edtDatchiki1Change"
                         },
                         "children": [],
                         "legacyName": "Edit21"
@@ -6505,7 +6514,7 @@ const forms = {
                             "Height": "21",
                             "TabOrder": "0",
                             "Text": "'70'",
-                            "OnChange": "Edit1Change"
+                            "OnChange": "edtDatchiki1Change"
                         },
                         "children": [],
                         "legacyName": "Edit22"
@@ -6520,7 +6529,7 @@ const forms = {
                             "Height": "21",
                             "TabOrder": "1",
                             "Text": "'70'",
-                            "OnChange": "Edit1Change"
+                            "OnChange": "edtDatchiki1Change"
                         },
                         "children": [],
                         "legacyName": "Edit23"
@@ -6535,7 +6544,7 @@ const forms = {
                             "Height": "21",
                             "TabOrder": "2",
                             "Text": "'8'",
-                            "OnChange": "Edit1Change"
+                            "OnChange": "edtDatchiki1Change"
                         },
                         "children": [],
                         "legacyName": "Edit24"
@@ -6550,7 +6559,7 @@ const forms = {
                             "Height": "21",
                             "TabOrder": "3",
                             "Text": "'2'",
-                            "OnChange": "Edit1Change"
+                            "OnChange": "edtDatchiki1Change"
                         },
                         "children": [],
                         "legacyName": "Edit25"
@@ -6632,7 +6641,7 @@ const forms = {
                     "Height": "25",
                     "Caption": "#1057#1073#1088#1086#1089",
                     "TabOrder": "0",
-                    "OnClick": "Button1Click"
+                    "OnClick": "btnPulsClick"
                 },
                 "children": [],
                 "legacyName": "Button5"
@@ -6671,7 +6680,7 @@ const forms = {
                                     "Height": "25",
                                     "Caption": "#1042#1099#1082#1083#1102#1095#1077#1085",
                                     "TabOrder": "0",
-                                    "OnClick": "Button1Click"
+                                    "OnClick": "btnPulsClick"
                                 },
                                 "children": [],
                                 "legacyName": "Button7"
@@ -6701,7 +6710,7 @@ const forms = {
                                     "Height": "25",
                                     "Caption": "#1042#1099#1082#1083#1102#1095#1077#1085",
                                     "TabOrder": "0",
-                                    "OnClick": "Button1Click"
+                                    "OnClick": "btnPulsClick"
                                 },
                                 "children": [],
                                 "legacyName": "Button8"
@@ -6731,7 +6740,7 @@ const forms = {
                                     "Height": "25",
                                     "Caption": "#1042#1099#1082#1083#1102#1095#1077#1085",
                                     "TabOrder": "0",
-                                    "OnClick": "Button1Click"
+                                    "OnClick": "btnPulsClick"
                                 },
                                 "children": []
                             }
@@ -6775,7 +6784,7 @@ const forms = {
                                     "Height": "25",
                                     "Caption": "#1042#1099#1082#1083#1102#1095#1077#1085#1086",
                                     "TabOrder": "0",
-                                    "OnClick": "Button1Click"
+                                    "OnClick": "btnPulsClick"
                                 },
                                 "children": [],
                                 "legacyName": "Button10"
@@ -6805,7 +6814,7 @@ const forms = {
                                     "Height": "25",
                                     "Caption": "#1042#1099#1082#1083#1102#1095#1077#1085#1086",
                                     "TabOrder": "0",
-                                    "OnClick": "Button1Click"
+                                    "OnClick": "btnPulsClick"
                                 },
                                 "children": [],
                                 "legacyName": "Button9"
@@ -6903,7 +6912,7 @@ const forms = {
                             "Height": "25",
                             "Caption": "'Puls'",
                             "TabOrder": "0",
-                            "OnClick": "Button1Click"
+                            "OnClick": "btnPulsClick"
                         },
                         "children": [],
                         "legacyName": "Button1"
@@ -6918,7 +6927,7 @@ const forms = {
                             "Height": "25",
                             "Caption": "'Puls'",
                             "TabOrder": "1",
-                            "OnClick": "Button1Click"
+                            "OnClick": "btnPulsClick"
                         },
                         "children": [],
                         "legacyName": "Button2"
@@ -6933,7 +6942,7 @@ const forms = {
                             "Height": "25",
                             "Caption": "'Puls'",
                             "TabOrder": "2",
-                            "OnClick": "Button1Click"
+                            "OnClick": "btnPulsClick"
                         },
                         "children": [],
                         "legacyName": "Button3"
@@ -6948,7 +6957,7 @@ const forms = {
                             "Height": "25",
                             "Caption": "'Puls'",
                             "TabOrder": "3",
-                            "OnClick": "Button1Click"
+                            "OnClick": "btnPulsClick"
                         },
                         "children": [],
                         "legacyName": "Button4"
@@ -6963,7 +6972,7 @@ const forms = {
                             "Height": "25",
                             "Caption": "'Puls'",
                             "TabOrder": "4",
-                            "OnClick": "Button1Click"
+                            "OnClick": "btnPulsClick"
                         },
                         "children": [],
                         "legacyName": "Button6"
@@ -7005,7 +7014,7 @@ const forms = {
                                     "Height": "25",
                                     "Caption": "#1042#1099#1082#1083#1102#1095#1077#1085",
                                     "TabOrder": "0",
-                                    "OnClick": "Button1Click"
+                                    "OnClick": "btnPulsClick"
                                 },
                                 "children": [],
                                 "legacyName": "Button11"
@@ -7035,7 +7044,7 @@ const forms = {
                                     "Height": "25",
                                     "Caption": "#1042#1099#1082#1083#1102#1095#1077#1085",
                                     "TabOrder": "0",
-                                    "OnClick": "Button1Click"
+                                    "OnClick": "btnPulsClick"
                                 },
                                 "children": [],
                                 "legacyName": "Button12"
@@ -7065,7 +7074,7 @@ const forms = {
                                     "Height": "25",
                                     "Caption": "#1042#1099#1082#1083#1102#1095#1077#1085",
                                     "TabOrder": "0",
-                                    "OnClick": "Button1Click"
+                                    "OnClick": "btnPulsClick"
                                 },
                                 "children": [],
                                 "legacyName": "Button13"
@@ -7091,7 +7100,7 @@ const forms = {
                     "TabOrder": "5",
                     "ThumbLength": "25",
                     "TickMarks": "tmTopLeft",
-                    "OnChange": "TrackBar2Change"
+                    "OnChange": "trkTestDSC2Change"
                 },
                 "children": [],
                 "legacyName": "TrackBar2"
@@ -7118,7 +7127,7 @@ const forms = {
                             "Height": "25",
                             "Caption": "#1042#1099#1082#1083#1102#1095#1077#1085",
                             "TabOrder": "0",
-                            "OnClick": "Button1Click"
+                            "OnClick": "btnPulsClick"
                         },
                         "children": [],
                         "legacyName": "Button14"
@@ -7148,7 +7157,7 @@ const forms = {
                             "Height": "25",
                             "Caption": "#1042#1099#1082#1083#1102#1095#1077#1085",
                             "TabOrder": "0",
-                            "OnClick": "Button1Click"
+                            "OnClick": "btnPulsClick"
                         },
                         "children": [],
                         "legacyName": "Button15"
@@ -7178,7 +7187,7 @@ const forms = {
                             "Height": "25",
                             "Caption": "#1042#1099#1082#1083#1102#1095#1077#1085",
                             "TabOrder": "0",
-                            "OnClick": "Button1Click"
+                            "OnClick": "btnPulsClick"
                         },
                         "children": [],
                         "legacyName": "Button16"
@@ -7208,7 +7217,7 @@ const forms = {
                             "Height": "25",
                             "Caption": "#1042#1099#1082#1083#1102#1095#1077#1085",
                             "TabOrder": "0",
-                            "OnClick": "Button1Click"
+                            "OnClick": "btnPulsClick"
                         },
                         "children": [],
                         "legacyName": "Button17"
@@ -7238,7 +7247,7 @@ const forms = {
                             "Height": "25",
                             "Caption": "#1042#1099#1082#1083#1102#1095#1077#1085",
                             "TabOrder": "0",
-                            "OnClick": "Button1Click"
+                            "OnClick": "btnPulsClick"
                         },
                         "children": [],
                         "legacyName": "Button18"
@@ -7268,7 +7277,7 @@ const forms = {
                             "Height": "25",
                             "Caption": "#1042#1099#1082#1083#1102#1095#1077#1085",
                             "TabOrder": "0",
-                            "OnClick": "Button1Click"
+                            "OnClick": "btnPulsClick"
                         },
                         "children": [],
                         "legacyName": "Button19"
@@ -7298,7 +7307,7 @@ const forms = {
                             "Height": "25",
                             "Caption": "#1042#1099#1082#1083#1102#1095#1077#1085",
                             "TabOrder": "0",
-                            "OnClick": "Button1Click"
+                            "OnClick": "btnPulsClick"
                         },
                         "children": []
                     }
@@ -7327,7 +7336,7 @@ const forms = {
                             "Height": "25",
                             "Caption": "#1042#1099#1082#1083#1102#1095#1077#1085#1086",
                             "TabOrder": "0",
-                            "OnClick": "Button1Click"
+                            "OnClick": "btnPulsClick"
                         },
                         "children": [],
                         "legacyName": "btn1"
@@ -7357,7 +7366,7 @@ const forms = {
                             "Height": "25",
                             "Caption": "#1042#1099#1082#1083#1102#1095#1077#1085#1086",
                             "TabOrder": "0",
-                            "OnClick": "Button1Click"
+                            "OnClick": "btnPulsClick"
                         },
                         "children": [],
                         "legacyName": "btn2"
@@ -7437,7 +7446,7 @@ const forms = {
                     "Height": "25",
                     "Caption": "#1057#1073#1088#1086#1089",
                     "TabOrder": "0",
-                    "OnClick": "Button1Click"
+                    "OnClick": "btnSbrosClick"
                 },
                 "children": [],
                 "legacyName": "Button1"
@@ -7476,7 +7485,7 @@ const forms = {
                             "Width": "42",
                             "Height": "21",
                             "TabOrder": "1",
-                            "OnChange": "Edit259Change"
+                            "OnChange": "edtVIN259Change"
                         },
                         "children": [],
                         "legacyName": "Edit259"
@@ -7490,7 +7499,7 @@ const forms = {
                             "Width": "20",
                             "Height": "21",
                             "TabOrder": "2",
-                            "OnChange": "Edit260Change"
+                            "OnChange": "edtVIN260Change"
                         },
                         "children": [],
                         "legacyName": "Edit260"
@@ -7504,7 +7513,7 @@ const forms = {
                             "Width": "50",
                             "Height": "21",
                             "TabOrder": "4",
-                            "OnChange": "Edit261Change"
+                            "OnChange": "edtVIN261Change"
                         },
                         "children": [],
                         "legacyName": "Edit261"
@@ -7518,7 +7527,7 @@ const forms = {
                             "Width": "28",
                             "Height": "21",
                             "TabOrder": "0",
-                            "OnChange": "Edit262Change"
+                            "OnChange": "edtVIN262Change"
                         },
                         "children": [],
                         "legacyName": "Edit262"
@@ -7532,7 +7541,7 @@ const forms = {
                             "Width": "16",
                             "Height": "21",
                             "TabOrder": "3",
-                            "OnChange": "Edit263Change"
+                            "OnChange": "edtVIN263Change"
                         },
                         "children": [],
                         "legacyName": "Edit263"
@@ -7549,7 +7558,7 @@ const forms = {
                     "Width": "27",
                     "Height": "21",
                     "TabOrder": "2",
-                    "OnChange": "Edit265Change"
+                    "OnChange": "edtKodChange"
                 },
                 "children": [],
                 "legacyName": "Edit265"
@@ -7565,7 +7574,7 @@ const forms = {
                     "Caption": "#1057#1086#1093#1088#1072#1085#1080#1090#1100",
                     "Enabled": "False",
                     "TabOrder": "3",
-                    "OnClick": "Button64Click"
+                    "OnClick": "btnSokhranitClick"
                 },
                 "children": [],
                 "legacyName": "Button64"
@@ -10279,7 +10288,7 @@ const forms = {
                             "Caption": "#1057#1090#1077#1085#1076",
                             "Items.Strings": "(\n#1069#1082#1088#1072#1085\n#1040#1041#1057\n#1055#1083#1072#1090#1072)",
                             "TabOrder": "5",
-                            "OnClick": "RadioGroup2Click"
+                            "OnClick": "rgStendClick"
                         },
                         "children": [],
                         "legacyName": "RadioGroup2"
@@ -11934,7 +11943,7 @@ const forms = {
                     "Height": "25",
                     "Caption": "'Connect'",
                     "TabOrder": "3",
-                    "OnClick": "ButtonXBR1Click"
+                    "OnClick": "btnConnectClick"
                 },
                 "children": [],
                 "legacyName": "ButtonXBR1"
@@ -11949,7 +11958,7 @@ const forms = {
                     "Height": "25",
                     "Caption": "'Disconnect'",
                     "TabOrder": "4",
-                    "OnClick": "ButtonXBR2Click"
+                    "OnClick": "btnDisconnectClick"
                 },
                 "children": [],
                 "legacyName": "ButtonXBR2"
@@ -11977,7 +11986,7 @@ const forms = {
                     "Height": "25",
                     "Caption": "'Send'",
                     "TabOrder": "6",
-                    "OnClick": "ButtonXBR3Click"
+                    "OnClick": "btnSendClick"
                 },
                 "children": [],
                 "legacyName": "ButtonXBR3"
@@ -12036,7 +12045,7 @@ const forms = {
                     "ItemHeight": "13",
                     "Items.Strings": "(\n'AT Z'\n'AT I'\n'AT SP A'\n'AT DM1'\n'AT MP FE BF'\n''\n'AT AL'\n'AT AR'\n'MR B'\n'MT B'\n'AT CS'\n''\n'AT SH 18 EA 0B 88'\n'C5 FD 00'\n'AT FC  SH 18 EA 0B FF'\n'AT FC  SD C5 FD 00 00 00 00 00 00'\n'AT FC SM 1'\n'AT E0'\n''\n'18 EA 0B 88'\n'AT CP18'\n'AT SH  EA 0B 88'\n'C5 FD 00 00 00 00 00 00')",
                     "TabOrder": "10",
-                    "OnClick": "lst1Click"
+                    "OnClick": "lstFormELM1Click"
                 },
                 "children": [],
                 "legacyName": "lst1"
@@ -12065,7 +12074,7 @@ const forms = {
                     "Height": "25",
                     "Caption": "' DM1'",
                     "TabOrder": "12",
-                    "OnClick": "Wr2Click"
+                    "OnClick": "btnFormELM2Click"
                 },
                 "children": [],
                 "legacyName": "Wr2"
@@ -12080,7 +12089,7 @@ const forms = {
                     "Height": "25",
                     "Caption": "'AT Z'",
                     "TabOrder": "13",
-                    "OnClick": "Wr3Click"
+                    "OnClick": "btnATZClick"
                 },
                 "children": [],
                 "legacyName": "Wr3"
@@ -12165,7 +12174,7 @@ const forms = {
                     "Height": "25",
                     "Caption": "' DM2'",
                     "TabOrder": "19",
-                    "OnClick": "WrDM2Click"
+                    "OnClick": "btnFormELM22Click"
                 },
                 "children": [],
                 "legacyName": "WrDM2"
@@ -12194,7 +12203,7 @@ const forms = {
                     "Height": "25",
                     "Caption": "' DM1'",
                     "TabOrder": "21",
-                    "OnClick": "WrDM_1Click"
+                    "OnClick": "btnFormELM1Click"
                 },
                 "children": [],
                 "legacyName": "WrDM_1"
@@ -12348,7 +12357,7 @@ const forms = {
                     "Height": "25",
                     "Caption": "'Ok'",
                     "TabOrder": "0",
-                    "OnClick": "Button1Click"
+                    "OnClick": "btnOkClick"
                 },
                 "children": [],
                 "legacyName": "Button1"
@@ -12363,7 +12372,7 @@ const forms = {
                     "Height": "25",
                     "Caption": "#1054#1090#1084#1077#1085#1072",
                     "TabOrder": "1",
-                    "OnClick": "Button2Click"
+                    "OnClick": "btnOtmenaClick"
                 },
                 "children": [],
                 "legacyName": "Button2"
@@ -12980,22 +12989,22 @@ const forms = {
                 ]
             },
             {
-                "name": "PageControl1",
+                "name": "pgcDiagnostics",
                 "type": "TPageControl",
                 "props": {
                     "Left": "0",
                     "Top": "46",
                     "Width": "666",
                     "Height": "514",
-                    "ActivePage": "OscPage",
+                    "ActivePage": "tabOscilloscope",
                     "Align": "alBottom",
                     "MultiLine": "True",
                     "TabOrder": "2",
-                    "OnChange": "PageControl1Change"
+                    "OnChange": "pgcDiagnosticsChange"
                 },
                 "children": [
                     {
-                        "name": "DataSheet",
+                        "name": "tabLiveData",
                         "type": "TTabSheet",
                         "props": {
                             "Caption": "#1044#1072#1085#1085#1099#1077' ABS'"
@@ -13048,7 +13057,7 @@ const forms = {
                                             "Width": "86",
                                             "Height": "13",
                                             "Caption": "#1053#1077#1090' '#1080#1085#1092#1086#1088#1084#1072#1094#1080#1080",
-                                            "OnDblClick": "Label34DblClick"
+                                            "OnDblClick": "lblNetInformatsiiDblClick"
                                         },
                                         "children": [],
                                         "legacyName": "Label34"
@@ -13155,7 +13164,7 @@ const forms = {
                                             "Height": "13",
                                             "Caption": "#1069#1092#1092#1077#1082#1090#1080#1085#1086#1089#1090#1100' '#1087#1086#1089#1083#1077#1076#1085#1077#1075#1086' '#1090#1086#1088#1084#1086#1078#1077#1085#1080#1103' '#1089' ABS'",
                                             "Visible": "False",
-                                            "OnDblClick": "Label156DblClick"
+                                            "OnDblClick": "lblNetInformatsii6DblClick"
                                         },
                                         "children": [],
                                         "legacyName": "Label149"
@@ -13170,7 +13179,7 @@ const forms = {
                                             "Height": "13",
                                             "Caption": "#1053#1077#1090' '#1080#1085#1092#1086#1088#1084#1072#1094#1080#1080",
                                             "Visible": "False",
-                                            "OnDblClick": "Label156DblClick"
+                                            "OnDblClick": "lblNetInformatsii6DblClick"
                                         },
                                         "children": [],
                                         "legacyName": "Label156"
@@ -13185,7 +13194,7 @@ const forms = {
                                             "Height": "13",
                                             "Caption": "#1069#1092#1092#1077#1082#1090#1080#1085#1086#1089#1090#1100'  '#1090#1086#1088#1084#1086#1078#1077#1085#1080#1103",
                                             "Visible": "False",
-                                            "OnDblClick": "Label156DblClick"
+                                            "OnDblClick": "lblNetInformatsii6DblClick"
                                         },
                                         "children": [],
                                         "legacyName": "Label160"
@@ -13214,7 +13223,7 @@ const forms = {
                                             "Height": "13",
                                             "Caption": "#1050#1086#1083#1080#1095#1077#1089#1090#1074#1086' '#1090#1086#1088#1084#1086#1078#1077#1085#1080#1081",
                                             "Visible": "False",
-                                            "OnDblClick": "Label156DblClick"
+                                            "OnDblClick": "lblNetInformatsii6DblClick"
                                         },
                                         "children": [],
                                         "legacyName": "Label162"
@@ -13229,7 +13238,7 @@ const forms = {
                                             "Height": "13",
                                             "Caption": "#1053#1077#1090' '#1080#1085#1092#1086#1088#1084#1072#1094#1080#1080",
                                             "Visible": "False",
-                                            "OnDblClick": "Label156DblClick"
+                                            "OnDblClick": "lblNetInformatsii6DblClick"
                                         },
                                         "children": [],
                                         "legacyName": "Label163"
@@ -13683,7 +13692,7 @@ const forms = {
                                             "Width": "39",
                                             "Height": "13",
                                             "Caption": "#1052#1086#1076#1077#1083#1100",
-                                            "OnClick": "Label20Click"
+                                            "OnClick": "lblModelClick"
                                         },
                                         "children": [],
                                         "legacyName": "Label20"
@@ -13697,7 +13706,7 @@ const forms = {
                                             "Width": "18",
                                             "Height": "13",
                                             "Caption": "'VIN'",
-                                            "OnClick": "Label21Click"
+                                            "OnClick": "lblVINClick"
                                         },
                                         "children": [],
                                         "legacyName": "Label21"
@@ -13789,7 +13798,7 @@ const forms = {
                                             "Width": "109",
                                             "Height": "13",
                                             "Caption": "#1042#1074#1086#1076' '#1074' '#1101#1082#1089#1087#1083#1091#1072#1090#1072#1094#1080#1102",
-                                            "OnClick": "Label513Click"
+                                            "OnClick": "lblVvodVEkspluatatsiyuClick"
                                         },
                                         "children": [],
                                         "legacyName": "Label513"
@@ -14089,9 +14098,9 @@ const forms = {
                                             "Width": "40",
                                             "Height": "21",
                                             "TabOrder": "1",
-                                            "OnChange": "Edit264Enter",
-                                            "OnClick": "Edit264Enter",
-                                            "OnEnter": "Edit264Enter"
+                                            "OnChange": "edtProtokolEnter",
+                                            "OnClick": "edtProtokolEnter",
+                                            "OnEnter": "edtProtokolEnter"
                                         },
                                         "children": [],
                                         "legacyName": "Edit265"
@@ -14107,7 +14116,7 @@ const forms = {
                                             "Caption": "#1057#1086#1093#1088#1072#1085#1080#1090#1100",
                                             "Enabled": "False",
                                             "TabOrder": "2",
-                                            "OnClick": "Button64Click"
+                                            "OnClick": "btnSokhranitClick"
                                         },
                                         "children": [],
                                         "legacyName": "Button64"
@@ -14122,9 +14131,9 @@ const forms = {
                                             "Height": "21",
                                             "TabOrder": "3",
                                             "Visible": "False",
-                                            "OnChange": "Edit264Enter",
-                                            "OnClick": "Edit264Enter",
-                                            "OnEnter": "Edit264Enter"
+                                            "OnChange": "edtProtokolEnter",
+                                            "OnClick": "edtProtokolEnter",
+                                            "OnEnter": "edtProtokolEnter"
                                         },
                                         "children": [],
                                         "legacyName": "Edit264"
@@ -14139,7 +14148,7 @@ const forms = {
                                             "Height": "25",
                                             "Caption": "#1042#1099#1093#1086#1076",
                                             "TabOrder": "4",
-                                            "OnClick": "Button73Click"
+                                            "OnClick": "btnVykhodClick"
                                         },
                                         "children": [],
                                         "legacyName": "Button73"
@@ -14249,7 +14258,7 @@ const forms = {
                                             "Height": "25",
                                             "Caption": "#1042#1099#1093#1086#1076",
                                             "TabOrder": "5",
-                                            "OnClick": "ButtonXBR2Click"
+                                            "OnClick": "btnVykhod2Click"
                                         },
                                         "children": [],
                                         "legacyName": "ButtonXBR2"
@@ -14395,10 +14404,11 @@ const forms = {
                                 ],
                                 "legacyName": "GroupBox1117"
                             }
-                        ]
+                        ],
+                        "legacyName": "DataSheet"
                     },
                     {
-                        "name": "ErrorSheet",
+                        "name": "tabFaults",
                         "type": "TTabSheet",
                         "props": {
                             "Caption": "#1053#1077#1080#1089#1087#1088#1072#1074#1085#1086#1089#1090#1080",
@@ -15405,10 +15415,11 @@ const forms = {
                                 },
                                 "children": []
                             }
-                        ]
+                        ],
+                        "legacyName": "ErrorSheet"
                     },
                     {
-                        "name": "pol",
+                        "name": "tabPolygon",
                         "type": "TTabSheet",
                         "props": {
                             "Caption": "#1055#1086#1083#1080#1075#1086#1085",
@@ -15626,7 +15637,7 @@ const forms = {
                                             "Font.Style": "[]",
                                             "ParentFont": "False",
                                             "TabOrder": "1",
-                                            "OnClick": "Button33Click"
+                                            "OnClick": "btnABSClick"
                                         },
                                         "children": [],
                                         "legacyName": "Button33"
@@ -16256,10 +16267,11 @@ const forms = {
                                 "children": [],
                                 "legacyName": "CheckBox48"
                             }
-                        ]
+                        ],
+                        "legacyName": "pol"
                     },
                     {
-                        "name": "RoadTestPage",
+                        "name": "tabRoadTest",
                         "type": "TTabSheet",
                         "props": {
                             "Cursor": "crCross",
@@ -16302,7 +16314,7 @@ const forms = {
                                             "Height": "22",
                                             "Caption": "'Load Road Test File'",
                                             "TabOrder": "0",
-                                            "OnClick": "Button8Click"
+                                            "OnClick": "btnLoadRoadTestFileClick"
                                         },
                                         "children": [],
                                         "legacyName": "Button8"
@@ -16317,7 +16329,7 @@ const forms = {
                                             "Height": "22",
                                             "Caption": "'Save Road File as...'",
                                             "TabOrder": "1",
-                                            "OnClick": "Button7Click"
+                                            "OnClick": "btnSaveRoadFileAsClick"
                                         },
                                         "children": [],
                                         "legacyName": "Button7"
@@ -16400,7 +16412,7 @@ const forms = {
                                             "Height": "25",
                                             "Caption": "'Start Test'",
                                             "TabOrder": "0",
-                                            "OnClick": "Button6Click"
+                                            "OnClick": "btnStartTestClick"
                                         },
                                         "children": [],
                                         "legacyName": "Button6"
@@ -16469,7 +16481,7 @@ const forms = {
                                             "Width": "38",
                                             "Height": "13",
                                             "Caption": "'Label70'",
-                                            "OnClick": "Label70Click"
+                                            "OnClick": "lblRoadOsc70Click"
                                         },
                                         "children": [],
                                         "legacyName": "Label70"
@@ -16483,7 +16495,7 @@ const forms = {
                                             "Width": "7",
                                             "Height": "13",
                                             "Caption": "'A'",
-                                            "OnClick": "Label126Click"
+                                            "OnClick": "lblAClick"
                                         },
                                         "children": [],
                                         "legacyName": "Label126"
@@ -16498,7 +16510,7 @@ const forms = {
                                             "Height": "16",
                                             "PageSize": "0",
                                             "TabOrder": "0",
-                                            "OnChange": "ScrollBar1Change"
+                                            "OnChange": "scrRoadOsc1Change"
                                         },
                                         "children": [],
                                         "legacyName": "ScrollBar1"
@@ -16513,7 +16525,7 @@ const forms = {
                                             "Height": "17",
                                             "Caption": "'R1'",
                                             "TabOrder": "1",
-                                            "OnClick": "CheckBox22Click"
+                                            "OnClick": "chkRoadOsc22Click"
                                         },
                                         "children": [],
                                         "legacyName": "CheckBox13"
@@ -16528,7 +16540,7 @@ const forms = {
                                             "Height": "17",
                                             "Caption": "'R2'",
                                             "TabOrder": "2",
-                                            "OnClick": "CheckBox22Click"
+                                            "OnClick": "chkRoadOsc22Click"
                                         },
                                         "children": [],
                                         "legacyName": "CheckBox14"
@@ -16543,7 +16555,7 @@ const forms = {
                                             "Height": "17",
                                             "Caption": "'R3'",
                                             "TabOrder": "3",
-                                            "OnClick": "CheckBox22Click"
+                                            "OnClick": "chkRoadOsc22Click"
                                         },
                                         "children": [],
                                         "legacyName": "CheckBox15"
@@ -16558,7 +16570,7 @@ const forms = {
                                             "Height": "17",
                                             "Caption": "'R6'",
                                             "TabOrder": "4",
-                                            "OnClick": "CheckBox22Click"
+                                            "OnClick": "chkRoadOsc22Click"
                                         },
                                         "children": [],
                                         "legacyName": "CheckBox16"
@@ -16573,7 +16585,7 @@ const forms = {
                                             "Height": "17",
                                             "Caption": "'R5'",
                                             "TabOrder": "5",
-                                            "OnClick": "CheckBox22Click"
+                                            "OnClick": "chkRoadOsc22Click"
                                         },
                                         "children": [],
                                         "legacyName": "CheckBox17"
@@ -16588,7 +16600,7 @@ const forms = {
                                             "Height": "17",
                                             "Caption": "'R4'",
                                             "TabOrder": "6",
-                                            "OnClick": "CheckBox22Click"
+                                            "OnClick": "chkRoadOsc22Click"
                                         },
                                         "children": [],
                                         "legacyName": "CheckBox18"
@@ -16603,7 +16615,7 @@ const forms = {
                                             "Height": "17",
                                             "Caption": "'R9'",
                                             "TabOrder": "7",
-                                            "OnClick": "CheckBox22Click"
+                                            "OnClick": "chkRoadOsc22Click"
                                         },
                                         "children": [],
                                         "legacyName": "CheckBox19"
@@ -16618,7 +16630,7 @@ const forms = {
                                             "Height": "17",
                                             "Caption": "'R8'",
                                             "TabOrder": "8",
-                                            "OnClick": "CheckBox22Click"
+                                            "OnClick": "chkRoadOsc22Click"
                                         },
                                         "children": [],
                                         "legacyName": "CheckBox20"
@@ -16633,7 +16645,7 @@ const forms = {
                                             "Height": "17",
                                             "Caption": "'R7'",
                                             "TabOrder": "9",
-                                            "OnClick": "CheckBox22Click"
+                                            "OnClick": "chkRoadOsc22Click"
                                         },
                                         "children": [],
                                         "legacyName": "CheckBox21"
@@ -16648,7 +16660,7 @@ const forms = {
                                             "Height": "17",
                                             "Caption": "'R12'",
                                             "TabOrder": "10",
-                                            "OnClick": "CheckBox22Click"
+                                            "OnClick": "chkRoadOsc22Click"
                                         },
                                         "children": [],
                                         "legacyName": "CheckBox22"
@@ -16663,7 +16675,7 @@ const forms = {
                                             "Height": "17",
                                             "Caption": "'R11'",
                                             "TabOrder": "11",
-                                            "OnClick": "CheckBox22Click"
+                                            "OnClick": "chkRoadOsc22Click"
                                         },
                                         "children": [],
                                         "legacyName": "CheckBox23"
@@ -16678,7 +16690,7 @@ const forms = {
                                             "Height": "17",
                                             "Caption": "'R10'",
                                             "TabOrder": "12",
-                                            "OnClick": "CheckBox22Click"
+                                            "OnClick": "chkRoadOsc22Click"
                                         },
                                         "children": [],
                                         "legacyName": "CheckBox24"
@@ -16693,7 +16705,7 @@ const forms = {
                                             "Height": "17",
                                             "Caption": "'R13'",
                                             "TabOrder": "13",
-                                            "OnClick": "CheckBox22Click"
+                                            "OnClick": "chkRoadOsc22Click"
                                         },
                                         "children": [],
                                         "legacyName": "CheckBox90"
@@ -16708,7 +16720,7 @@ const forms = {
                                             "Height": "17",
                                             "Caption": "'R14'",
                                             "TabOrder": "14",
-                                            "OnClick": "CheckBox22Click"
+                                            "OnClick": "chkRoadOsc22Click"
                                         },
                                         "children": [],
                                         "legacyName": "CheckBox91"
@@ -16723,7 +16735,7 @@ const forms = {
                                             "Height": "17",
                                             "Caption": "'R15'",
                                             "TabOrder": "15",
-                                            "OnClick": "CheckBox22Click"
+                                            "OnClick": "chkRoadOsc22Click"
                                         },
                                         "children": [],
                                         "legacyName": "CheckBox92"
@@ -16738,7 +16750,7 @@ const forms = {
                                             "Height": "17",
                                             "Caption": "'R16'",
                                             "TabOrder": "16",
-                                            "OnClick": "CheckBox22Click"
+                                            "OnClick": "chkRoadOsc22Click"
                                         },
                                         "children": [],
                                         "legacyName": "CheckBox93"
@@ -16753,7 +16765,7 @@ const forms = {
                                             "Height": "17",
                                             "Caption": "'R17'",
                                             "TabOrder": "17",
-                                            "OnClick": "CheckBox22Click"
+                                            "OnClick": "chkRoadOsc22Click"
                                         },
                                         "children": [],
                                         "legacyName": "CheckBox96"
@@ -16768,7 +16780,7 @@ const forms = {
                                             "Height": "17",
                                             "Caption": "'R18'",
                                             "TabOrder": "18",
-                                            "OnClick": "CheckBox22Click"
+                                            "OnClick": "chkRoadOsc22Click"
                                         },
                                         "children": [],
                                         "legacyName": "CheckBox97"
@@ -16783,7 +16795,7 @@ const forms = {
                                             "Height": "17",
                                             "Caption": "'R19'",
                                             "TabOrder": "19",
-                                            "OnClick": "CheckBox22Click"
+                                            "OnClick": "chkRoadOsc22Click"
                                         },
                                         "children": [],
                                         "legacyName": "CheckBox98"
@@ -16798,7 +16810,7 @@ const forms = {
                                             "Height": "17",
                                             "Caption": "'R20'",
                                             "TabOrder": "20",
-                                            "OnClick": "CheckBox22Click"
+                                            "OnClick": "chkRoadOsc22Click"
                                         },
                                         "children": [],
                                         "legacyName": "CheckBox99"
@@ -16813,7 +16825,7 @@ const forms = {
                                             "Height": "17",
                                             "Caption": "'R21'",
                                             "TabOrder": "21",
-                                            "OnClick": "CheckBox22Click"
+                                            "OnClick": "chkRoadOsc22Click"
                                         },
                                         "children": [],
                                         "legacyName": "CheckBox347"
@@ -16828,7 +16840,7 @@ const forms = {
                                             "Height": "17",
                                             "Caption": "'R22'",
                                             "TabOrder": "22",
-                                            "OnClick": "CheckBox22Click"
+                                            "OnClick": "chkRoadOsc22Click"
                                         },
                                         "children": [],
                                         "legacyName": "CheckBox348"
@@ -16843,7 +16855,7 @@ const forms = {
                                             "Height": "17",
                                             "Caption": "'R23'",
                                             "TabOrder": "23",
-                                            "OnClick": "CheckBox22Click"
+                                            "OnClick": "chkRoadOsc22Click"
                                         },
                                         "children": [],
                                         "legacyName": "CheckBox349"
@@ -16858,7 +16870,7 @@ const forms = {
                                             "Height": "17",
                                             "Caption": "'R24'",
                                             "TabOrder": "24",
-                                            "OnClick": "CheckBox22Click"
+                                            "OnClick": "chkRoadOsc22Click"
                                         },
                                         "children": [],
                                         "legacyName": "CheckBox350"
@@ -16888,7 +16900,7 @@ const forms = {
                                             "Height": "22",
                                             "Caption": "'Emulation'",
                                             "TabOrder": "0",
-                                            "OnClick": "Button9Click"
+                                            "OnClick": "btnEmulationClick"
                                         },
                                         "children": [],
                                         "legacyName": "Button9"
@@ -16903,7 +16915,7 @@ const forms = {
                                             "Height": "22",
                                             "Caption": "'Truck Sim'",
                                             "TabOrder": "1",
-                                            "OnClick": "Button31Click"
+                                            "OnClick": "btnTruckSimClick"
                                         },
                                         "children": [],
                                         "legacyName": "Button31"
@@ -16962,7 +16974,7 @@ const forms = {
                                             "Height": "17",
                                             "Caption": "'Deccel'",
                                             "TabOrder": "5",
-                                            "OnClick": "CheckBox227Click"
+                                            "OnClick": "chkDeccelClick"
                                         },
                                         "children": [],
                                         "legacyName": "CheckBox227"
@@ -17017,7 +17029,7 @@ const forms = {
                                             "Width": "54",
                                             "Height": "13",
                                             "Caption": "#1058#1080#1087' '#1092#1072#1081#1083#1072",
-                                            "OnClick": "Label263Click"
+                                            "OnClick": "lblTipFaylaClick"
                                         },
                                         "children": [],
                                         "legacyName": "Label263"
@@ -17025,10 +17037,11 @@ const forms = {
                                 ],
                                 "legacyName": "GroupBox58"
                             }
-                        ]
+                        ],
+                        "legacyName": "RoadTestPage"
                     },
                     {
-                        "name": "TabSheet4",
+                        "name": "tabTests",
                         "type": "TTabSheet",
                         "props": {
                             "Caption": "#1058#1077#1089#1090#1099",
@@ -17036,21 +17049,21 @@ const forms = {
                         },
                         "children": [
                             {
-                                "name": "PageControl3",
+                                "name": "pgcTests",
                                 "type": "TPageControl",
                                 "props": {
                                     "Left": "0",
                                     "Top": "0",
                                     "Width": "658",
                                     "Height": "486",
-                                    "ActivePage": "TabSheet23",
+                                    "ActivePage": "tabEBL",
                                     "Align": "alClient",
                                     "TabOrder": "0",
-                                    "OnChange": "PageControl3Change"
+                                    "OnChange": "pgcTestsChange"
                                 },
                                 "children": [
                                     {
-                                        "name": "TabSheet5",
+                                        "name": "tabModulators",
                                         "type": "TTabSheet",
                                         "props": {
                                             "Caption": "#1052#1086#1076#1091#1083#1103#1090#1086#1088#1099"
@@ -17118,7 +17131,7 @@ const forms = {
                                                             "Height": "25",
                                                             "Caption": "#1058#1077#1089#1090",
                                                             "TabOrder": "0",
-                                                            "OnClick": "Button18Click"
+                                                            "OnClick": "btnTest2Click"
                                                         },
                                                         "children": [],
                                                         "legacyName": "Button20"
@@ -17135,7 +17148,7 @@ const forms = {
                                                             "Enabled": "False",
                                                             "TabOrder": "1",
                                                             "Visible": "False",
-                                                            "OnClick": "Button18Click"
+                                                            "OnClick": "btnTest2Click"
                                                         },
                                                         "children": [],
                                                         "legacyName": "Button21"
@@ -17179,7 +17192,7 @@ const forms = {
                                                             "Height": "25",
                                                             "Caption": "#1058#1077#1089#1090",
                                                             "TabOrder": "0",
-                                                            "OnClick": "Button18Click"
+                                                            "OnClick": "btnTest2Click"
                                                         },
                                                         "children": [],
                                                         "legacyName": "Button18"
@@ -17196,7 +17209,7 @@ const forms = {
                                                             "Enabled": "False",
                                                             "TabOrder": "1",
                                                             "Visible": "False",
-                                                            "OnClick": "Button18Click"
+                                                            "OnClick": "btnTest2Click"
                                                         },
                                                         "children": [],
                                                         "legacyName": "Button19"
@@ -17240,7 +17253,7 @@ const forms = {
                                                             "Height": "25",
                                                             "Caption": "#1058#1077#1089#1090",
                                                             "TabOrder": "0",
-                                                            "OnClick": "Button18Click"
+                                                            "OnClick": "btnTest2Click"
                                                         },
                                                         "children": [],
                                                         "legacyName": "Button22"
@@ -17257,7 +17270,7 @@ const forms = {
                                                             "Enabled": "False",
                                                             "TabOrder": "1",
                                                             "Visible": "False",
-                                                            "OnClick": "Button18Click"
+                                                            "OnClick": "btnTest2Click"
                                                         },
                                                         "children": [],
                                                         "legacyName": "Button23"
@@ -17301,7 +17314,7 @@ const forms = {
                                                             "Height": "25",
                                                             "Caption": "#1058#1077#1089#1090",
                                                             "TabOrder": "0",
-                                                            "OnClick": "Button18Click"
+                                                            "OnClick": "btnTest2Click"
                                                         },
                                                         "children": [],
                                                         "legacyName": "Button24"
@@ -17318,7 +17331,7 @@ const forms = {
                                                             "Enabled": "False",
                                                             "TabOrder": "1",
                                                             "Visible": "False",
-                                                            "OnClick": "Button18Click"
+                                                            "OnClick": "btnTest2Click"
                                                         },
                                                         "children": [],
                                                         "legacyName": "Button25"
@@ -17421,7 +17434,7 @@ const forms = {
                                                             "Height": "25",
                                                             "Caption": "#1058#1077#1089#1090",
                                                             "TabOrder": "0",
-                                                            "OnClick": "Button18Click"
+                                                            "OnClick": "btnTest2Click"
                                                         },
                                                         "children": [],
                                                         "legacyName": "Button34"
@@ -17438,7 +17451,7 @@ const forms = {
                                                             "Enabled": "False",
                                                             "TabOrder": "1",
                                                             "Visible": "False",
-                                                            "OnClick": "Button18Click"
+                                                            "OnClick": "btnTest2Click"
                                                         },
                                                         "children": [],
                                                         "legacyName": "Button36"
@@ -17482,7 +17495,7 @@ const forms = {
                                                             "Height": "25",
                                                             "Caption": "#1058#1077#1089#1090",
                                                             "TabOrder": "0",
-                                                            "OnClick": "Button18Click"
+                                                            "OnClick": "btnTest2Click"
                                                         },
                                                         "children": [],
                                                         "legacyName": "Button37"
@@ -17499,7 +17512,7 @@ const forms = {
                                                             "Enabled": "False",
                                                             "TabOrder": "1",
                                                             "Visible": "False",
-                                                            "OnClick": "Button18Click"
+                                                            "OnClick": "btnTest2Click"
                                                         },
                                                         "children": [],
                                                         "legacyName": "Button38"
@@ -17507,15 +17520,16 @@ const forms = {
                                                 ],
                                                 "legacyName": "GroupBox47"
                                             }
-                                        ]
+                                        ],
+                                        "legacyName": "TabSheet5"
                                     },
                                     {
-                                        "name": "TabSheet6",
+                                        "name": "tabSensors",
                                         "type": "TTabSheet",
                                         "props": {
                                             "Caption": "#1044#1072#1090#1095#1080#1082#1080",
                                             "ImageIndex": "1",
-                                            "OnShow": "TabSheet6Show"
+                                            "OnShow": "tabSensorsShow"
                                         },
                                         "children": [
                                             {
@@ -17832,7 +17846,7 @@ const forms = {
                                                             "ParentFont": "False",
                                                             "State": "cbChecked",
                                                             "TabOrder": "1",
-                                                            "OnClick": "CheckBox1Click"
+                                                            "OnClick": "chkOstsillograf1Click"
                                                         },
                                                         "children": [],
                                                         "legacyName": "CheckBox28"
@@ -17857,7 +17871,7 @@ const forms = {
                                                             "ParentFont": "False",
                                                             "State": "cbChecked",
                                                             "TabOrder": "0",
-                                                            "OnClick": "CheckBox1Click"
+                                                            "OnClick": "chkOstsillograf1Click"
                                                         },
                                                         "children": [],
                                                         "legacyName": "CheckBox27"
@@ -17882,7 +17896,7 @@ const forms = {
                                                             "ParentFont": "False",
                                                             "State": "cbChecked",
                                                             "TabOrder": "2",
-                                                            "OnClick": "CheckBox1Click"
+                                                            "OnClick": "chkOstsillograf1Click"
                                                         },
                                                         "children": [],
                                                         "legacyName": "CheckBox29"
@@ -17907,7 +17921,7 @@ const forms = {
                                                             "ParentFont": "False",
                                                             "State": "cbChecked",
                                                             "TabOrder": "3",
-                                                            "OnClick": "CheckBox1Click"
+                                                            "OnClick": "chkOstsillograf1Click"
                                                         },
                                                         "children": [],
                                                         "legacyName": "CheckBox30"
@@ -18909,7 +18923,7 @@ const forms = {
                                                             "ParentFont": "False",
                                                             "State": "cbChecked",
                                                             "TabOrder": "8",
-                                                            "OnClick": "CheckBox1Click"
+                                                            "OnClick": "chkOstsillograf1Click"
                                                         },
                                                         "children": [],
                                                         "legacyName": "CheckBox46"
@@ -18934,7 +18948,7 @@ const forms = {
                                                             "ParentFont": "False",
                                                             "State": "cbChecked",
                                                             "TabOrder": "9",
-                                                            "OnClick": "CheckBox1Click"
+                                                            "OnClick": "chkOstsillograf1Click"
                                                         },
                                                         "children": [],
                                                         "legacyName": "CheckBox47"
@@ -18971,10 +18985,11 @@ const forms = {
                                                 ],
                                                 "legacyName": "Panel7"
                                             }
-                                        ]
+                                        ],
+                                        "legacyName": "TabSheet6"
                                     },
                                     {
-                                        "name": "TabSheet7",
+                                        "name": "tabBodyController",
                                         "type": "TTabSheet",
                                         "props": {
                                             "Caption": "'Body Controller'",
@@ -20469,10 +20484,11 @@ const forms = {
                                                 ],
                                                 "legacyName": "GroupBox223"
                                             }
-                                        ]
+                                        ],
+                                        "legacyName": "TabSheet7"
                                     },
                                     {
-                                        "name": "PropKl",
+                                        "name": "tabProportionalValve",
                                         "type": "TTabSheet",
                                         "props": {
                                             "Cursor": "crHandPoint",
@@ -20559,7 +20575,7 @@ const forms = {
                                                             "TabOrder": "0",
                                                             "ThumbLength": "25",
                                                             "TickMarks": "tmTopLeft",
-                                                            "OnChange": "TrackBar1Change"
+                                                            "OnChange": "trkPWM1Change"
                                                         },
                                                         "children": [],
                                                         "legacyName": "TrackBar1"
@@ -20697,7 +20713,7 @@ const forms = {
                                                             "Height": "25",
                                                             "Caption": "'Off'",
                                                             "TabOrder": "4",
-                                                            "OnClick": "Button30Click"
+                                                            "OnClick": "btnOffClick"
                                                         },
                                                         "children": [],
                                                         "legacyName": "Button30"
@@ -20705,15 +20721,16 @@ const forms = {
                                                 ],
                                                 "legacyName": "GroupBox42"
                                             }
-                                        ]
+                                        ],
+                                        "legacyName": "PropKl"
                                     },
                                     {
-                                        "name": "TabSheet11",
+                                        "name": "tabCAN",
                                         "type": "TTabSheet",
                                         "props": {
                                             "Caption": "'CAN'",
                                             "ImageIndex": "4",
-                                            "OnShow": "TabSheet6Show"
+                                            "OnShow": "tabSensorsShow"
                                         },
                                         "children": [
                                             {
@@ -20750,7 +20767,7 @@ const forms = {
                                                     "Height": "25",
                                                     "Caption": "'Graph'",
                                                     "TabOrder": "0",
-                                                    "OnClick": "Button27Click"
+                                                    "OnClick": "btnGraphClick"
                                                 },
                                                 "children": [],
                                                 "legacyName": "Button27"
@@ -20765,7 +20782,7 @@ const forms = {
                                                     "Height": "25",
                                                     "Caption": "'Start Test'",
                                                     "TabOrder": "1",
-                                                    "OnClick": "Button28Click"
+                                                    "OnClick": "btnStartTest2Click"
                                                 },
                                                 "children": [],
                                                 "legacyName": "Button28"
@@ -20780,7 +20797,7 @@ const forms = {
                                                     "Height": "25",
                                                     "Caption": "'Save File as...'",
                                                     "TabOrder": "2",
-                                                    "OnClick": "Button29Click"
+                                                    "OnClick": "btnSaveFileAsClick"
                                                 },
                                                 "children": [],
                                                 "legacyName": "Button29"
@@ -20795,7 +20812,7 @@ const forms = {
                                                     "Height": "25",
                                                     "Caption": "'Stop'",
                                                     "TabOrder": "4",
-                                                    "OnClick": "Button76Click"
+                                                    "OnClick": "btnStop2Click"
                                                 },
                                                 "children": [],
                                                 "legacyName": "Button76"
@@ -20874,7 +20891,7 @@ const forms = {
                                                                     "Caption": "'Stop'",
                                                                     "Enabled": "False",
                                                                     "TabOrder": "1",
-                                                                    "OnClick": "Test1Click"
+                                                                    "OnClick": "btnStop3Click"
                                                                 },
                                                                 "children": [],
                                                                 "legacyName": "Test1"
@@ -20902,7 +20919,7 @@ const forms = {
                                                                             "Caption": "'Stop'",
                                                                             "Enabled": "False",
                                                                             "TabOrder": "0",
-                                                                            "OnClick": "Test2Click"
+                                                                            "OnClick": "btnStop4Click"
                                                                         },
                                                                         "children": [],
                                                                         "legacyName": "Test2"
@@ -20933,7 +20950,7 @@ const forms = {
                                                                             "Caption": "'Stop'",
                                                                             "Enabled": "False",
                                                                             "TabOrder": "0",
-                                                                            "OnClick": "Test3Click"
+                                                                            "OnClick": "btnStop5Click"
                                                                         },
                                                                         "children": [],
                                                                         "legacyName": "Test3"
@@ -21019,7 +21036,7 @@ const forms = {
                                                                     "Width": "25",
                                                                     "Height": "21",
                                                                     "TabOrder": "0",
-                                                                    "OnDblClick": "Edit374DblClick"
+                                                                    "OnDblClick": "edtCOMDblClick"
                                                                 },
                                                                 "children": [],
                                                                 "legacyName": "Edit374"
@@ -21033,7 +21050,7 @@ const forms = {
                                                                     "Width": "57",
                                                                     "Height": "21",
                                                                     "TabOrder": "1",
-                                                                    "OnDblClick": "Edit379DblClick"
+                                                                    "OnDblClick": "edtBaudRateDblClick"
                                                                 },
                                                                 "children": [],
                                                                 "legacyName": "Edit379"
@@ -21157,7 +21174,7 @@ const forms = {
                                                                     "Width": "511",
                                                                     "Height": "21",
                                                                     "TabOrder": "3",
-                                                                    "OnDblClick": "Edit378DblClick"
+                                                                    "OnDblClick": "edtFileDblClick"
                                                                 },
                                                                 "children": [],
                                                                 "legacyName": "Edit378"
@@ -21195,10 +21212,11 @@ const forms = {
                                                 ],
                                                 "legacyName": "grp1"
                                             }
-                                        ]
+                                        ],
+                                        "legacyName": "TabSheet11"
                                     },
                                     {
-                                        "name": "TabSheet16",
+                                        "name": "tabTractorVDC",
                                         "type": "TTabSheet",
                                         "props": {
                                             "Caption": "#1058#1103#1075#1072#1095' VDC '",
@@ -21876,7 +21894,7 @@ const forms = {
                                                     "Height": "25",
                                                     "Caption": "#1054#1090#1082#1088#1099#1090#1100' '#1092#1086#1088#1084#1091' '#1058#1077#1089#1090' '",
                                                     "TabOrder": "5",
-                                                    "OnClick": "Button40Click"
+                                                    "OnClick": "btnOtkrytFormuTestClick"
                                                 },
                                                 "children": [],
                                                 "legacyName": "Button40"
@@ -22942,10 +22960,11 @@ const forms = {
                                                 ],
                                                 "legacyName": "GroupBox238"
                                             }
-                                        ]
+                                        ],
+                                        "legacyName": "TabSheet16"
                                     },
                                     {
-                                        "name": "TabSheet17",
+                                        "name": "tabTrailerVDC",
                                         "type": "TTabSheet",
                                         "props": {
                                             "Caption": "#1055#1088#1080#1094#1077#1087' VDC '",
@@ -23827,10 +23846,11 @@ const forms = {
                                                 ],
                                                 "legacyName": "GroupBox93"
                                             }
-                                        ]
+                                        ],
+                                        "legacyName": "TabSheet17"
                                     },
                                     {
-                                        "name": "TabSheet23",
+                                        "name": "tabEBL",
                                         "type": "TTabSheet",
                                         "props": {
                                             "Caption": "'EBL'",
@@ -24735,14 +24755,17 @@ const forms = {
                                                 ],
                                                 "legacyName": "GroupBox145"
                                             }
-                                        ]
+                                        ],
+                                        "legacyName": "TabSheet23"
                                     }
-                                ]
+                                ],
+                                "legacyName": "PageControl3"
                             }
-                        ]
+                        ],
+                        "legacyName": "TabSheet4"
                     },
                     {
-                        "name": "OscPage",
+                        "name": "tabOscilloscope",
                         "type": "TTabSheet",
                         "props": {
                             "Caption": "#1054#1089#1094#1080#1083#1083#1086#1075#1088#1072#1092",
@@ -25239,7 +25262,7 @@ const forms = {
                                             "TabOrder": "1",
                                             "Text": "'0'",
                                             "OnClick": "EditAdrOssClick",
-                                            "OnKeyPress": "Edit1KeyPress"
+                                            "OnKeyPress": "edtOstsillograf1KeyPress"
                                         },
                                         "children": [],
                                         "legacyName": "Edit1"
@@ -25255,7 +25278,7 @@ const forms = {
                                             "TabOrder": "2",
                                             "Text": "'0'",
                                             "OnClick": "EditAdrOssClick",
-                                            "OnKeyPress": "Edit1KeyPress"
+                                            "OnKeyPress": "edtOstsillograf1KeyPress"
                                         },
                                         "children": [],
                                         "legacyName": "Edit2"
@@ -25271,7 +25294,7 @@ const forms = {
                                             "TabOrder": "3",
                                             "Text": "'0'",
                                             "OnClick": "EditAdrOssClick",
-                                            "OnKeyPress": "Edit1KeyPress"
+                                            "OnKeyPress": "edtOstsillograf1KeyPress"
                                         },
                                         "children": [],
                                         "legacyName": "Edit3"
@@ -25287,7 +25310,7 @@ const forms = {
                                             "TabOrder": "4",
                                             "Text": "'0'",
                                             "OnClick": "EditAdrOssClick",
-                                            "OnKeyPress": "Edit1KeyPress"
+                                            "OnKeyPress": "edtOstsillograf1KeyPress"
                                         },
                                         "children": [],
                                         "legacyName": "Edit4"
@@ -25303,7 +25326,7 @@ const forms = {
                                             "TabOrder": "5",
                                             "Text": "'0'",
                                             "OnClick": "EditAdrOssClick",
-                                            "OnKeyPress": "Edit1KeyPress"
+                                            "OnKeyPress": "edtOstsillograf1KeyPress"
                                         },
                                         "children": [],
                                         "legacyName": "Edit5"
@@ -25319,7 +25342,7 @@ const forms = {
                                             "TabOrder": "6",
                                             "Text": "'0'",
                                             "OnClick": "EditAdrOssClick",
-                                            "OnKeyPress": "Edit1KeyPress"
+                                            "OnKeyPress": "edtOstsillograf1KeyPress"
                                         },
                                         "children": [],
                                         "legacyName": "Edit6"
@@ -25335,7 +25358,7 @@ const forms = {
                                             "TabOrder": "7",
                                             "Text": "'0'",
                                             "OnClick": "EditAdrOssClick",
-                                            "OnKeyPress": "Edit1KeyPress"
+                                            "OnKeyPress": "edtOstsillograf1KeyPress"
                                         },
                                         "children": [],
                                         "legacyName": "Edit7"
@@ -25351,7 +25374,7 @@ const forms = {
                                             "TabOrder": "8",
                                             "Text": "'0'",
                                             "OnClick": "EditAdrOssClick",
-                                            "OnKeyPress": "Edit1KeyPress"
+                                            "OnKeyPress": "edtOstsillograf1KeyPress"
                                         },
                                         "children": [],
                                         "legacyName": "Edit8"
@@ -25367,7 +25390,7 @@ const forms = {
                                             "TabOrder": "9",
                                             "Text": "'0'",
                                             "OnClick": "EditAdrOssClick",
-                                            "OnKeyPress": "Edit1KeyPress"
+                                            "OnKeyPress": "edtOstsillograf1KeyPress"
                                         },
                                         "children": [],
                                         "legacyName": "Edit9"
@@ -25383,7 +25406,7 @@ const forms = {
                                             "TabOrder": "10",
                                             "Text": "'0'",
                                             "OnClick": "EditAdrOssClick",
-                                            "OnKeyPress": "Edit1KeyPress"
+                                            "OnKeyPress": "edtOstsillograf1KeyPress"
                                         },
                                         "children": [],
                                         "legacyName": "Edit10"
@@ -25399,7 +25422,7 @@ const forms = {
                                             "TabOrder": "11",
                                             "Text": "'0'",
                                             "OnClick": "EditAdrOssClick",
-                                            "OnKeyPress": "Edit1KeyPress"
+                                            "OnKeyPress": "edtOstsillograf1KeyPress"
                                         },
                                         "children": [],
                                         "legacyName": "Edit11"
@@ -25415,7 +25438,7 @@ const forms = {
                                             "TabOrder": "13",
                                             "Text": "'0'",
                                             "OnClick": "EditAdrOssClick",
-                                            "OnKeyPress": "Edit1KeyPress"
+                                            "OnKeyPress": "edtOstsillograf1KeyPress"
                                         },
                                         "children": [],
                                         "legacyName": "Edit12"
@@ -25436,7 +25459,7 @@ const forms = {
                                             "ParentBiDiMode": "False",
                                             "State": "cbChecked",
                                             "TabOrder": "12",
-                                            "OnClick": "CheckBox1Click"
+                                            "OnClick": "chkOstsillograf1Click"
                                         },
                                         "children": [],
                                         "legacyName": "CheckBox1"
@@ -25457,7 +25480,7 @@ const forms = {
                                             "ParentBiDiMode": "False",
                                             "State": "cbChecked",
                                             "TabOrder": "14",
-                                            "OnClick": "CheckBox1Click"
+                                            "OnClick": "chkOstsillograf1Click"
                                         },
                                         "children": [],
                                         "legacyName": "CheckBox2"
@@ -25478,7 +25501,7 @@ const forms = {
                                             "ParentBiDiMode": "False",
                                             "State": "cbChecked",
                                             "TabOrder": "15",
-                                            "OnClick": "CheckBox1Click"
+                                            "OnClick": "chkOstsillograf1Click"
                                         },
                                         "children": [],
                                         "legacyName": "CheckBox3"
@@ -25499,7 +25522,7 @@ const forms = {
                                             "ParentBiDiMode": "False",
                                             "State": "cbChecked",
                                             "TabOrder": "16",
-                                            "OnClick": "CheckBox1Click"
+                                            "OnClick": "chkOstsillograf1Click"
                                         },
                                         "children": [],
                                         "legacyName": "CheckBox4"
@@ -25520,7 +25543,7 @@ const forms = {
                                             "ParentBiDiMode": "False",
                                             "State": "cbChecked",
                                             "TabOrder": "17",
-                                            "OnClick": "CheckBox1Click"
+                                            "OnClick": "chkOstsillograf1Click"
                                         },
                                         "children": [],
                                         "legacyName": "CheckBox5"
@@ -25541,7 +25564,7 @@ const forms = {
                                             "ParentBiDiMode": "False",
                                             "State": "cbChecked",
                                             "TabOrder": "18",
-                                            "OnClick": "CheckBox1Click"
+                                            "OnClick": "chkOstsillograf1Click"
                                         },
                                         "children": [],
                                         "legacyName": "CheckBox6"
@@ -25562,7 +25585,7 @@ const forms = {
                                             "ParentBiDiMode": "False",
                                             "State": "cbChecked",
                                             "TabOrder": "19",
-                                            "OnClick": "CheckBox1Click"
+                                            "OnClick": "chkOstsillograf1Click"
                                         },
                                         "children": [],
                                         "legacyName": "CheckBox7"
@@ -25583,7 +25606,7 @@ const forms = {
                                             "ParentBiDiMode": "False",
                                             "State": "cbChecked",
                                             "TabOrder": "21",
-                                            "OnClick": "CheckBox1Click"
+                                            "OnClick": "chkOstsillograf1Click"
                                         },
                                         "children": [],
                                         "legacyName": "CheckBox8"
@@ -25604,7 +25627,7 @@ const forms = {
                                             "ParentBiDiMode": "False",
                                             "State": "cbChecked",
                                             "TabOrder": "22",
-                                            "OnClick": "CheckBox1Click"
+                                            "OnClick": "chkOstsillograf1Click"
                                         },
                                         "children": [],
                                         "legacyName": "CheckBox9"
@@ -25625,7 +25648,7 @@ const forms = {
                                             "ParentBiDiMode": "False",
                                             "State": "cbChecked",
                                             "TabOrder": "23",
-                                            "OnClick": "CheckBox1Click"
+                                            "OnClick": "chkOstsillograf1Click"
                                         },
                                         "children": [],
                                         "legacyName": "CheckBox10"
@@ -25646,7 +25669,7 @@ const forms = {
                                             "ParentBiDiMode": "False",
                                             "State": "cbChecked",
                                             "TabOrder": "24",
-                                            "OnClick": "CheckBox1Click"
+                                            "OnClick": "chkOstsillograf1Click"
                                         },
                                         "children": [],
                                         "legacyName": "CheckBox11"
@@ -25667,7 +25690,7 @@ const forms = {
                                             "ParentBiDiMode": "False",
                                             "State": "cbChecked",
                                             "TabOrder": "26",
-                                            "OnClick": "CheckBox1Click"
+                                            "OnClick": "chkOstsillograf1Click"
                                         },
                                         "children": [],
                                         "legacyName": "CheckBox12"
@@ -25682,7 +25705,7 @@ const forms = {
                                             "Height": "25",
                                             "Caption": "'Paused'",
                                             "TabOrder": "0",
-                                            "OnClick": "Button10Click"
+                                            "OnClick": "btnPausedClick"
                                         },
                                         "children": [],
                                         "legacyName": "Button10"
@@ -25703,7 +25726,7 @@ const forms = {
                                             "ParentBiDiMode": "False",
                                             "State": "cbChecked",
                                             "TabOrder": "27",
-                                            "OnClick": "CheckBox1Click"
+                                            "OnClick": "chkOstsillograf1Click"
                                         },
                                         "children": [],
                                         "legacyName": "CheckBox86"
@@ -25719,7 +25742,7 @@ const forms = {
                                             "TabOrder": "28",
                                             "Text": "'0'",
                                             "OnClick": "EditAdrOssClick",
-                                            "OnKeyPress": "Edit1KeyPress"
+                                            "OnKeyPress": "edtOstsillograf1KeyPress"
                                         },
                                         "children": [],
                                         "legacyName": "Edit14"
@@ -25740,7 +25763,7 @@ const forms = {
                                             "ParentBiDiMode": "False",
                                             "State": "cbChecked",
                                             "TabOrder": "25",
-                                            "OnClick": "CheckBox1Click"
+                                            "OnClick": "chkOstsillograf1Click"
                                         },
                                         "children": [],
                                         "legacyName": "CheckBox87"
@@ -25756,7 +25779,7 @@ const forms = {
                                             "TabOrder": "20",
                                             "Text": "'0'",
                                             "OnClick": "EditAdrOssClick",
-                                            "OnKeyPress": "Edit1KeyPress"
+                                            "OnKeyPress": "edtOstsillograf1KeyPress"
                                         },
                                         "children": [],
                                         "legacyName": "Edit15"
@@ -25777,7 +25800,7 @@ const forms = {
                                             "ParentBiDiMode": "False",
                                             "State": "cbChecked",
                                             "TabOrder": "29",
-                                            "OnClick": "CheckBox1Click"
+                                            "OnClick": "chkOstsillograf1Click"
                                         },
                                         "children": [],
                                         "legacyName": "CheckBox88"
@@ -25793,7 +25816,7 @@ const forms = {
                                             "TabOrder": "30",
                                             "Text": "'0'",
                                             "OnClick": "EditAdrOssClick",
-                                            "OnKeyPress": "Edit1KeyPress"
+                                            "OnKeyPress": "edtOstsillograf1KeyPress"
                                         },
                                         "children": [],
                                         "legacyName": "Edit16"
@@ -25814,7 +25837,7 @@ const forms = {
                                             "ParentBiDiMode": "False",
                                             "State": "cbChecked",
                                             "TabOrder": "31",
-                                            "OnClick": "CheckBox1Click"
+                                            "OnClick": "chkOstsillograf1Click"
                                         },
                                         "children": [],
                                         "legacyName": "CheckBox89"
@@ -25830,7 +25853,7 @@ const forms = {
                                             "TabOrder": "32",
                                             "Text": "'0'",
                                             "OnClick": "EditAdrOssClick",
-                                            "OnKeyPress": "Edit1KeyPress"
+                                            "OnKeyPress": "edtOstsillograf1KeyPress"
                                         },
                                         "children": [],
                                         "legacyName": "Edit17"
@@ -25851,7 +25874,7 @@ const forms = {
                                             "ParentBiDiMode": "False",
                                             "State": "cbChecked",
                                             "TabOrder": "33",
-                                            "OnClick": "CheckBox1Click"
+                                            "OnClick": "chkOstsillograf1Click"
                                         },
                                         "children": [],
                                         "legacyName": "CheckBox100"
@@ -25867,7 +25890,7 @@ const forms = {
                                             "TabOrder": "34",
                                             "Text": "'0'",
                                             "OnClick": "EditAdrOssClick",
-                                            "OnKeyPress": "Edit1KeyPress"
+                                            "OnKeyPress": "edtOstsillograf1KeyPress"
                                         },
                                         "children": [],
                                         "legacyName": "Edit88"
@@ -25888,7 +25911,7 @@ const forms = {
                                             "ParentBiDiMode": "False",
                                             "State": "cbChecked",
                                             "TabOrder": "35",
-                                            "OnClick": "CheckBox1Click"
+                                            "OnClick": "chkOstsillograf1Click"
                                         },
                                         "children": [],
                                         "legacyName": "CheckBox101"
@@ -25904,7 +25927,7 @@ const forms = {
                                             "TabOrder": "36",
                                             "Text": "'0'",
                                             "OnClick": "EditAdrOssClick",
-                                            "OnKeyPress": "Edit1KeyPress"
+                                            "OnKeyPress": "edtOstsillograf1KeyPress"
                                         },
                                         "children": [],
                                         "legacyName": "Edit89"
@@ -25925,7 +25948,7 @@ const forms = {
                                             "ParentBiDiMode": "False",
                                             "State": "cbChecked",
                                             "TabOrder": "37",
-                                            "OnClick": "CheckBox1Click"
+                                            "OnClick": "chkOstsillograf1Click"
                                         },
                                         "children": [],
                                         "legacyName": "CheckBox102"
@@ -25941,7 +25964,7 @@ const forms = {
                                             "TabOrder": "38",
                                             "Text": "'0'",
                                             "OnClick": "EditAdrOssClick",
-                                            "OnKeyPress": "Edit1KeyPress"
+                                            "OnKeyPress": "edtOstsillograf1KeyPress"
                                         },
                                         "children": [],
                                         "legacyName": "Edit90"
@@ -25962,7 +25985,7 @@ const forms = {
                                             "ParentBiDiMode": "False",
                                             "State": "cbChecked",
                                             "TabOrder": "39",
-                                            "OnClick": "CheckBox1Click"
+                                            "OnClick": "chkOstsillograf1Click"
                                         },
                                         "children": [],
                                         "legacyName": "CheckBox103"
@@ -25978,7 +26001,7 @@ const forms = {
                                             "TabOrder": "40",
                                             "Text": "'0'",
                                             "OnClick": "EditAdrOssClick",
-                                            "OnKeyPress": "Edit1KeyPress"
+                                            "OnKeyPress": "edtOstsillograf1KeyPress"
                                         },
                                         "children": [],
                                         "legacyName": "Edit91"
@@ -26062,7 +26085,7 @@ const forms = {
                                             "ParentBiDiMode": "False",
                                             "State": "cbChecked",
                                             "TabOrder": "43",
-                                            "OnClick": "CheckBox1Click"
+                                            "OnClick": "chkOstsillograf1Click"
                                         },
                                         "children": [],
                                         "legacyName": "CheckBox341"
@@ -26078,7 +26101,7 @@ const forms = {
                                             "TabOrder": "44",
                                             "Text": "'0'",
                                             "OnClick": "EditAdrOssClick",
-                                            "OnKeyPress": "Edit1KeyPress"
+                                            "OnKeyPress": "edtOstsillograf1KeyPress"
                                         },
                                         "children": [],
                                         "legacyName": "Edit452"
@@ -26099,7 +26122,7 @@ const forms = {
                                             "ParentBiDiMode": "False",
                                             "State": "cbChecked",
                                             "TabOrder": "45",
-                                            "OnClick": "CheckBox1Click"
+                                            "OnClick": "chkOstsillograf1Click"
                                         },
                                         "children": [],
                                         "legacyName": "CheckBox342"
@@ -26115,7 +26138,7 @@ const forms = {
                                             "TabOrder": "46",
                                             "Text": "'0'",
                                             "OnClick": "EditAdrOssClick",
-                                            "OnKeyPress": "Edit1KeyPress"
+                                            "OnKeyPress": "edtOstsillograf1KeyPress"
                                         },
                                         "children": [],
                                         "legacyName": "Edit453"
@@ -26136,7 +26159,7 @@ const forms = {
                                             "ParentBiDiMode": "False",
                                             "State": "cbChecked",
                                             "TabOrder": "47",
-                                            "OnClick": "CheckBox1Click"
+                                            "OnClick": "chkOstsillograf1Click"
                                         },
                                         "children": [],
                                         "legacyName": "CheckBox343"
@@ -26152,7 +26175,7 @@ const forms = {
                                             "TabOrder": "48",
                                             "Text": "'0'",
                                             "OnClick": "EditAdrOssClick",
-                                            "OnKeyPress": "Edit1KeyPress"
+                                            "OnKeyPress": "edtOstsillograf1KeyPress"
                                         },
                                         "children": [],
                                         "legacyName": "Edit457"
@@ -26173,7 +26196,7 @@ const forms = {
                                             "ParentBiDiMode": "False",
                                             "State": "cbChecked",
                                             "TabOrder": "49",
-                                            "OnClick": "CheckBox1Click"
+                                            "OnClick": "chkOstsillograf1Click"
                                         },
                                         "children": [],
                                         "legacyName": "CheckBox346"
@@ -26189,7 +26212,7 @@ const forms = {
                                             "TabOrder": "50",
                                             "Text": "'0'",
                                             "OnClick": "EditAdrOssClick",
-                                            "OnKeyPress": "Edit1KeyPress"
+                                            "OnKeyPress": "edtOstsillograf1KeyPress"
                                         },
                                         "children": [],
                                         "legacyName": "Edit458"
@@ -26255,7 +26278,7 @@ const forms = {
                                             "Height": "46",
                                             "Items.Strings": "(\n'MC1'\n'MC2')",
                                             "TabOrder": "53",
-                                            "OnClick": "rg3Click"
+                                            "OnClick": "rgOstsillograf3Click"
                                         },
                                         "children": [],
                                         "legacyName": "rg3"
@@ -26305,7 +26328,7 @@ const forms = {
                                             "Height": "25",
                                             "Caption": "'Update OSC Adr'",
                                             "TabOrder": "0",
-                                            "OnClick": "Button3Click"
+                                            "OnClick": "btnUpdateOSCAdrClick"
                                         },
                                         "children": [],
                                         "legacyName": "Button3"
@@ -26578,10 +26601,11 @@ const forms = {
                                 ],
                                 "legacyName": "Panel8"
                             }
-                        ]
+                        ],
+                        "legacyName": "OscPage"
                     },
                     {
-                        "name": "TabSheet1",
+                        "name": "tabEEPROM",
                         "type": "TTabSheet",
                         "props": {
                             "Caption": "'EEPROM'",
@@ -26589,20 +26613,20 @@ const forms = {
                         },
                         "children": [
                             {
-                                "name": "EEPROM",
+                                "name": "pgcEEPROM",
                                 "type": "TPageControl",
                                 "props": {
                                     "Left": "0",
                                     "Top": "0",
                                     "Width": "658",
                                     "Height": "486",
-                                    "ActivePage": "TabSheet2",
+                                    "ActivePage": "tabMotorola",
                                     "Align": "alClient",
                                     "TabOrder": "0"
                                 },
                                 "children": [
                                     {
-                                        "name": "TabSheet2",
+                                        "name": "tabMotorola",
                                         "type": "TTabSheet",
                                         "props": {
                                             "Caption": "'MOTOROLA'"
@@ -26844,7 +26868,7 @@ const forms = {
                                                             "Height": "25",
                                                             "Caption": "#1055#1088#1086#1096#1080#1090#1100' S19'",
                                                             "TabOrder": "0",
-                                                            "OnClick": "Button32Click"
+                                                            "OnClick": "btnProshitS19Click"
                                                         },
                                                         "children": [],
                                                         "legacyName": "Button32"
@@ -26859,7 +26883,7 @@ const forms = {
                                                             "Height": "25",
                                                             "Caption": "'DUMP'",
                                                             "TabOrder": "1",
-                                                            "OnClick": "Button26Click"
+                                                            "OnClick": "btnDUMPClick"
                                                         },
                                                         "children": [],
                                                         "legacyName": "Button26"
@@ -26874,7 +26898,7 @@ const forms = {
                                                             "Height": "25",
                                                             "Caption": "'UtIls'",
                                                             "TabOrder": "2",
-                                                            "OnClick": "Button11Click"
+                                                            "OnClick": "btnUtIlsClick"
                                                         },
                                                         "children": [],
                                                         "legacyName": "Button11"
@@ -26889,7 +26913,7 @@ const forms = {
                                                             "Height": "25",
                                                             "Caption": "#1055#1088#1086#1096#1080#1090#1100' Const'",
                                                             "TabOrder": "3",
-                                                            "OnClick": "Button5Click"
+                                                            "OnClick": "btnProshitConstClick"
                                                         },
                                                         "children": [],
                                                         "legacyName": "Button5"
@@ -26904,7 +26928,7 @@ const forms = {
                                                             "Height": "25",
                                                             "Caption": "'Load_Const_File'",
                                                             "TabOrder": "4",
-                                                            "OnClick": "Button14Click"
+                                                            "OnClick": "btnLoadConstFileClick"
                                                         },
                                                         "children": [],
                                                         "legacyName": "Button14"
@@ -26919,7 +26943,7 @@ const forms = {
                                                             "Height": "25",
                                                             "Caption": "'Save_Const_File'",
                                                             "TabOrder": "5",
-                                                            "OnClick": "Button15Click"
+                                                            "OnClick": "btnSaveConstFileClick"
                                                         },
                                                         "children": [],
                                                         "legacyName": "Button15"
@@ -26937,7 +26961,7 @@ const forms = {
                                                     "Height": "25",
                                                     "Caption": "'Protected'",
                                                     "TabOrder": "5",
-                                                    "OnClick": "Button57Click"
+                                                    "OnClick": "btnProtectedClick"
                                                 },
                                                 "children": [],
                                                 "legacyName": "Button57"
@@ -26952,15 +26976,16 @@ const forms = {
                                                     "Height": "25",
                                                     "Caption": "'Un Protected'",
                                                     "TabOrder": "6",
-                                                    "OnClick": "Button58Click"
+                                                    "OnClick": "btnUnProtectedClick"
                                                 },
                                                 "children": [],
                                                 "legacyName": "Button58"
                                             }
-                                        ]
+                                        ],
+                                        "legacyName": "TabSheet2"
                                     },
                                     {
-                                        "name": "TabSheet3",
+                                        "name": "tabEPROM",
                                         "type": "TTabSheet",
                                         "props": {
                                             "Caption": "'EPROM'",
@@ -26977,7 +27002,7 @@ const forms = {
                                                     "Height": "13",
                                                     "Cursor": "crHandPoint",
                                                     "Caption": "#1060#1072#1081#1083' '#1085#1072#1089#1090#1088#1086#1077#1082' ATMEL'",
-                                                    "OnDblClick": "Label69DblClick"
+                                                    "OnDblClick": "lblFaylNastroekATMELDblClick"
                                                 },
                                                 "children": [],
                                                 "legacyName": "Label69"
@@ -27013,7 +27038,7 @@ const forms = {
                                                     "Height": "25",
                                                     "Caption": "'DUMP'",
                                                     "TabOrder": "1",
-                                                    "OnClick": "Button13Click"
+                                                    "OnClick": "btnDUMP2Click"
                                                 },
                                                 "children": [],
                                                 "legacyName": "Button13"
@@ -27029,7 +27054,7 @@ const forms = {
                                                     "Cursor": "crHandPoint",
                                                     "Caption": "#1047#1072#1087#1080#1089#1072#1090#1100' EEPROM'",
                                                     "TabOrder": "2",
-                                                    "OnClick": "Button12Click"
+                                                    "OnClick": "btnZapisatEEPROMClick"
                                                 },
                                                 "children": [],
                                                 "legacyName": "Button12"
@@ -27051,21 +27076,24 @@ const forms = {
                                                 "children": [],
                                                 "legacyName": "Button16"
                                             }
-                                        ]
+                                        ],
+                                        "legacyName": "TabSheet3"
                                     }
-                                ]
+                                ],
+                                "legacyName": "EEPROM"
                             }
-                        ]
+                        ],
+                        "legacyName": "TabSheet1"
                     },
                     {
-                        "name": "TabSheet8",
+                        "name": "tabSettings",
                         "type": "TTabSheet",
                         "props": {
                             "Caption": "#1053#1072#1089#1090#1088#1086#1081#1082#1072",
                             "ImageIndex": "7",
-                            "OnEnter": "TabSheet8Enter",
-                            "OnExit": "TabSheet8Exit",
-                            "OnShow": "TabSheet8Show"
+                            "OnEnter": "tabSettingsEnter",
+                            "OnExit": "tabSettingsExit",
+                            "OnShow": "tabSettingsShow"
                         },
                         "children": [
                             {
@@ -27102,7 +27130,7 @@ const forms = {
                                             "Height": "25",
                                             "Caption": "#1057#1086#1093#1088#1072#1085#1080#1090#1100",
                                             "TabOrder": "0",
-                                            "OnClick": "Button4Click"
+                                            "OnClick": "btnSokhranit2Click"
                                         },
                                         "children": [],
                                         "legacyName": "Button4"
@@ -27117,7 +27145,7 @@ const forms = {
                                             "Height": "25",
                                             "Caption": "#1047#1072#1075#1088#1091#1079#1080#1090#1100",
                                             "TabOrder": "1",
-                                            "OnClick": "Button39Click"
+                                            "OnClick": "btnZagruzitClick"
                                         },
                                         "children": [],
                                         "legacyName": "Button39"
@@ -27132,7 +27160,7 @@ const forms = {
                                             "Height": "25",
                                             "Caption": "#1048#1085#1080#1094#1080#1072#1083#1080#1079#1072#1094#1080#1103' '#1085#1086#1084#1077#1088#1072",
                                             "TabOrder": "2",
-                                            "OnClick": "Button2Click"
+                                            "OnClick": "btnInitsializatsiyaNomeraClick"
                                         },
                                         "children": [],
                                         "legacyName": "Button2"
@@ -27155,20 +27183,20 @@ const forms = {
                                 "legacyName": "GroupBox23"
                             },
                             {
-                                "name": "PageControl2",
+                                "name": "pgcSettings",
                                 "type": "TPageControl",
                                 "props": {
                                     "Left": "0",
                                     "Top": "0",
                                     "Width": "657",
                                     "Height": "424",
-                                    "ActivePage": "TabSheet14",
+                                    "ActivePage": "tabASRSettings",
                                     "TabOrder": "0",
-                                    "OnChange": "PageControl2Change"
+                                    "OnChange": "pgcSettingsChange"
                                 },
                                 "children": [
                                     {
-                                        "name": "TabSheet9",
+                                        "name": "tabConfiguration",
                                         "type": "TTabSheet",
                                         "props": {
                                             "Caption": "#1050#1086#1085#1092#1080#1075#1091#1088#1072#1094#1080#1103",
@@ -27687,10 +27715,11 @@ const forms = {
                                                 "children": [],
                                                 "legacyName": "RadioGroup8"
                                             }
-                                        ]
+                                        ],
+                                        "legacyName": "TabSheet9"
                                     },
                                     {
-                                        "name": "TabSheet10",
+                                        "name": "tabParameters",
                                         "type": "TTabSheet",
                                         "props": {
                                             "Caption": "#1055#1072#1088#1072#1084#1077#1090#1088#1099",
@@ -27719,7 +27748,7 @@ const forms = {
                                                             "Height": "17",
                                                             "Caption": "#1040#1074#1090#1086#1084#1072#1090#1080#1095#1077#1089#1082#1072#1103' '#1082#1086#1084#1087#1077#1085#1089#1072#1094#1080#1103",
                                                             "TabOrder": "0",
-                                                            "OnClick": "CheckBox37Click"
+                                                            "OnClick": "chkAvtomaticheskayaKompensatsiyaClick"
                                                         },
                                                         "children": [],
                                                         "legacyName": "CheckBox37"
@@ -27791,7 +27820,7 @@ const forms = {
                                                                     "TabOrder": "1",
                                                                     "Text": "'0'",
                                                                     "OnChange": "ParamChange",
-                                                                    "OnClick": "Edit27Click"
+                                                                    "OnClick": "edtPerednyayaOs27Click"
                                                                 },
                                                                 "children": [],
                                                                 "legacyName": "Edit27"
@@ -27866,7 +27895,7 @@ const forms = {
                                                                     "TabOrder": "1",
                                                                     "Text": "'0'",
                                                                     "OnChange": "ParamChange",
-                                                                    "OnClick": "Edit22Click"
+                                                                    "OnClick": "edtZadnyayaOs22Click"
                                                                 },
                                                                 "children": [],
                                                                 "legacyName": "Edit22"
@@ -27956,7 +27985,7 @@ const forms = {
                                                                     "TabOrder": "1",
                                                                     "Text": "'0'",
                                                                     "OnChange": "ParamChange",
-                                                                    "OnClick": "Edit175Click"
+                                                                    "OnClick": "edtTretYaOs175Click"
                                                                 },
                                                                 "children": [],
                                                                 "legacyName": "Edit175"
@@ -28033,7 +28062,7 @@ const forms = {
                                                                     "DropDownCount": "6",
                                                                     "ItemHeight": "13",
                                                                     "TabOrder": "0",
-                                                                    "OnChange": "ComboBox6Change",
+                                                                    "OnChange": "cmbPered6Change",
                                                                     "Items.Strings": "(\n#1058#1080#1087' '#1085#1077#1086#1087#1088#1077#1076#1077#1083#1077#1085\n'1 '#1083\n'0,7 '#1083\n'')"
                                                                 },
                                                                 "children": [],
@@ -28154,7 +28183,7 @@ const forms = {
                                                                     "DropDownCount": "6",
                                                                     "ItemHeight": "13",
                                                                     "TabOrder": "0",
-                                                                    "OnChange": "ComboBox6Change",
+                                                                    "OnChange": "cmbPered6Change",
                                                                     "Items.Strings": "(\n#1058#1080#1087' '#1085#1077#1086#1087#1088#1077#1076#1077#1083#1077#1085\n'1 '#1083\n'0,7 '#1083\n'')"
                                                                 },
                                                                 "children": [],
@@ -28364,7 +28393,7 @@ const forms = {
                                                                     "TabOrder": "3",
                                                                     "Text": "'0'",
                                                                     "OnChange": "ParamChange",
-                                                                    "OnClick": "Edit343Click"
+                                                                    "OnClick": "edtKalKulyator343Click"
                                                                 },
                                                                 "children": [],
                                                                 "legacyName": "Edit343"
@@ -28383,17 +28412,18 @@ const forms = {
                                                             "Caption": "'Tyre'",
                                                             "Items.Strings": "(\n'215/75R17.5'\n'235/75R17.5'\n'245/70R19.5'\n'275/70R22.5'\n'295/80R22.5'\n'315/70R22.5'\n'315/80R22.5'\n'385/55R22.5'\n'385/65R22.5')",
                                                             "TabOrder": "1",
-                                                            "OnClick": "rg1Click"
+                                                            "OnClick": "rgTyreClick"
                                                         },
                                                         "children": [],
                                                         "legacyName": "rg1"
                                                     }
                                                 ]
                                             }
-                                        ]
+                                        ],
+                                        "legacyName": "TabSheet10"
                                     },
                                     {
-                                        "name": "TabSheet13",
+                                        "name": "tabABSSettings",
                                         "type": "TTabSheet",
                                         "props": {
                                             "Caption": "#1053#1072#1089#1090#1088#1086#1081#1082#1072' '#1040#1041#1057",
@@ -29591,7 +29621,7 @@ const forms = {
                                                             "Height": "17",
                                                             "Caption": "'MIR always'",
                                                             "TabOrder": "2",
-                                                            "OnClick": "CheckBox140Click"
+                                                            "OnClick": "chkZnakPopravkiClick"
                                                         },
                                                         "children": [],
                                                         "legacyName": "CheckBox216"
@@ -29606,7 +29636,7 @@ const forms = {
                                                             "Height": "17",
                                                             "Caption": "'ExhM Ph3 only'",
                                                             "TabOrder": "3",
-                                                            "OnClick": "CheckBox140Click"
+                                                            "OnClick": "chkZnakPopravkiClick"
                                                         },
                                                         "children": [],
                                                         "legacyName": "CheckBox225"
@@ -29761,10 +29791,11 @@ const forms = {
                                                 ],
                                                 "legacyName": "GroupBox167"
                                             }
-                                        ]
+                                        ],
+                                        "legacyName": "TabSheet13"
                                     },
                                     {
-                                        "name": "TabSheet18",
+                                        "name": "tabESPSettings",
                                         "type": "TTabSheet",
                                         "props": {
                                             "Caption": "#1053#1072#1089#1090#1088#1086#1081#1082#1072' ESP'",
@@ -29772,21 +29803,21 @@ const forms = {
                                         },
                                         "children": [
                                             {
-                                                "name": "PageControl4",
+                                                "name": "pgcESPSettings",
                                                 "type": "TPageControl",
                                                 "props": {
                                                     "Left": "0",
                                                     "Top": "-3",
                                                     "Width": "603",
                                                     "Height": "399",
-                                                    "ActivePage": "TabSheet20",
+                                                    "ActivePage": "tabRollOverProtection",
                                                     "TabOrder": "0",
-                                                    "OnChange": "PageControl4Change",
-                                                    "OnEnter": "PageControl4Change"
+                                                    "OnChange": "pgcESPSettingsChange",
+                                                    "OnEnter": "pgcESPSettingsChange"
                                                 },
                                                 "children": [
                                                     {
-                                                        "name": "TabSheet19",
+                                                        "name": "tabESPParameters",
                                                         "type": "TTabSheet",
                                                         "props": {
                                                             "Caption": "#1055#1072#1088#1072#1084#1077#1090#1088#1099' '"
@@ -29919,7 +29950,7 @@ const forms = {
                                                                                     "Color": "clBtnFace",
                                                                                     "ParentColor": "False",
                                                                                     "TabOrder": "1",
-                                                                                    "OnClick": "CheckBox140Click"
+                                                                                    "OnClick": "chkZnakPopravkiClick"
                                                                                 },
                                                                                 "children": [],
                                                                                 "legacyName": "CheckBox299"
@@ -29966,7 +29997,7 @@ const forms = {
                                                                                     "Color": "clBtnFace",
                                                                                     "ParentColor": "False",
                                                                                     "TabOrder": "0",
-                                                                                    "OnClick": "CheckBox140Click"
+                                                                                    "OnClick": "chkZnakPopravkiClick"
                                                                                 },
                                                                                 "children": [],
                                                                                 "legacyName": "CheckBox357"
@@ -30377,7 +30408,7 @@ const forms = {
                                                                             "Height": "17",
                                                                             "Caption": "'GearBox Automatic'",
                                                                             "TabOrder": "13",
-                                                                            "OnClick": "CheckBox140Click"
+                                                                            "OnClick": "chkZnakPopravkiClick"
                                                                         },
                                                                         "children": [],
                                                                         "legacyName": "CheckBox293"
@@ -30418,7 +30449,7 @@ const forms = {
                                                                                     "Height": "17",
                                                                                     "Caption": "#1055#1085#1077#1074#1084#1086' '#1087#1086#1076#1074#1077#1089#1082#1072",
                                                                                     "TabOrder": "0",
-                                                                                    "OnClick": "CheckBox140Click"
+                                                                                    "OnClick": "chkZnakPopravkiClick"
                                                                                 },
                                                                                 "children": [],
                                                                                 "legacyName": "CheckBox131"
@@ -30492,7 +30523,7 @@ const forms = {
                                                                                     "Height": "17",
                                                                                     "Caption": "#1041#1072#1088#1072#1073#1072#1085",
                                                                                     "TabOrder": "0",
-                                                                                    "OnClick": "CheckBox140Click"
+                                                                                    "OnClick": "chkZnakPopravkiClick"
                                                                                 },
                                                                                 "children": [],
                                                                                 "legacyName": "CheckBox233"
@@ -30576,7 +30607,7 @@ const forms = {
                                                                                     "Height": "17",
                                                                                     "Caption": "#1041#1072#1088#1072#1073#1072#1085",
                                                                                     "TabOrder": "1",
-                                                                                    "OnClick": "CheckBox140Click"
+                                                                                    "OnClick": "chkZnakPopravkiClick"
                                                                                 },
                                                                                 "children": [],
                                                                                 "legacyName": "CheckBox232"
@@ -30752,10 +30783,11 @@ const forms = {
                                                                 ],
                                                                 "legacyName": "grp8"
                                                             }
-                                                        ]
+                                                        ],
+                                                        "legacyName": "TabSheet19"
                                                     },
                                                     {
-                                                        "name": "TabSheet20",
+                                                        "name": "tabRollOverProtection",
                                                         "type": "TTabSheet",
                                                         "props": {
                                                             "Caption": "'Roll Over Protection   ROP'",
@@ -31192,7 +31224,7 @@ const forms = {
                                                                             "Height": "17",
                                                                             "Caption": "#1050#1086#1085#1090#1088#1086#1083#1100' '#1086#1073#1086#1088#1086#1090#1086#1074",
                                                                             "TabOrder": "4",
-                                                                            "OnClick": "CheckBox140Click"
+                                                                            "OnClick": "chkZnakPopravkiClick"
                                                                         },
                                                                         "children": [],
                                                                         "legacyName": "CheckBox174"
@@ -31738,7 +31770,7 @@ const forms = {
                                                                                             "Height": "17",
                                                                                             "Caption": "'Press (Load_K1)'",
                                                                                             "TabOrder": "9",
-                                                                                            "OnClick": "CheckBox140Click"
+                                                                                            "OnClick": "chkZnakPopravkiClick"
                                                                                         },
                                                                                         "children": [],
                                                                                         "legacyName": "CheckBox136"
@@ -31986,7 +32018,7 @@ const forms = {
                                                                                     "Height": "17",
                                                                                     "Caption": "#1087#1086' '#1076#1072#1090#1095#1080#1082#1091",
                                                                                     "TabOrder": "4",
-                                                                                    "OnClick": "CheckBox140Click"
+                                                                                    "OnClick": "chkZnakPopravkiClick"
                                                                                 },
                                                                                 "children": [],
                                                                                 "legacyName": "CheckBox328"
@@ -32064,7 +32096,7 @@ const forms = {
                                                                             "Height": "17",
                                                                             "Caption": "'OFF dAy 0.25m/c2'",
                                                                             "TabOrder": "3",
-                                                                            "OnClick": "CheckBox140Click"
+                                                                            "OnClick": "chkZnakPopravkiClick"
                                                                         },
                                                                         "children": [],
                                                                         "legacyName": "CheckBox218"
@@ -32072,10 +32104,11 @@ const forms = {
                                                                 ],
                                                                 "legacyName": "GroupBox141"
                                                             }
-                                                        ]
+                                                        ],
+                                                        "legacyName": "TabSheet20"
                                                     },
                                                     {
-                                                        "name": "TabSheet21",
+                                                        "name": "tabDirectYawControl",
                                                         "type": "TTabSheet",
                                                         "props": {
                                                             "Caption": "'Direct Yaw Control   DYC'",
@@ -32902,10 +32935,11 @@ const forms = {
                                                                 ],
                                                                 "legacyName": "GroupBox172"
                                                             }
-                                                        ]
+                                                        ],
+                                                        "legacyName": "TabSheet21"
                                                     },
                                                     {
-                                                        "name": "TabSheet15",
+                                                        "name": "tabSideSlipControl",
                                                         "type": "TTabSheet",
                                                         "props": {
                                                             "Caption": "'Side Slip Control   SSC'",
@@ -33051,14 +33085,17 @@ const forms = {
                                                                 ],
                                                                 "legacyName": "GroupBox101"
                                                             }
-                                                        ]
+                                                        ],
+                                                        "legacyName": "TabSheet15"
                                                     }
-                                                ]
+                                                ],
+                                                "legacyName": "PageControl4"
                                             }
-                                        ]
+                                        ],
+                                        "legacyName": "TabSheet18"
                                     },
                                     {
-                                        "name": "TabSheet14",
+                                        "name": "tabASRSettings",
                                         "type": "TTabSheet",
                                         "props": {
                                             "Caption": "#1053#1072#1089#1090#1088#1086#1081#1082#1072' '#1040'SR'",
@@ -33132,7 +33169,7 @@ const forms = {
                                                             "Height": "17",
                                                             "Caption": "'TSC '#1082#1086#1085#1090#1088#1086#1083#1100' '#1086#1073#1086#1088#1086#1090#1086#1074",
                                                             "TabOrder": "3",
-                                                            "OnClick": "CheckBox140Click"
+                                                            "OnClick": "chkZnakPopravkiClick"
                                                         },
                                                         "children": [],
                                                         "legacyName": "CheckBox158"
@@ -33479,7 +33516,7 @@ const forms = {
                                                             "Height": "17",
                                                             "Caption": "#1047#1072#1075#1088#1091#1079#1082#1072' '#1085#1077' '#1091#1095#1080#1090#1099#1074#1072#1077#1090#1089#1103",
                                                             "TabOrder": "9",
-                                                            "OnClick": "CheckBox140Click"
+                                                            "OnClick": "chkZnakPopravkiClick"
                                                         },
                                                         "children": [],
                                                         "legacyName": "CheckBox269"
@@ -33494,7 +33531,7 @@ const forms = {
                                                             "Height": "17",
                                                             "Caption": "'Tout Brake  OFF'",
                                                             "TabOrder": "10",
-                                                            "OnClick": "CheckBox140Click"
+                                                            "OnClick": "chkZnakPopravkiClick"
                                                         },
                                                         "children": [],
                                                         "legacyName": "CheckBox264"
@@ -33729,7 +33766,7 @@ const forms = {
                                                                     "Height": "17",
                                                                     "Caption": "'           '#1044#1072#1074#1083#1077#1085#1080#1103'  K'",
                                                                     "TabOrder": "6",
-                                                                    "OnClick": "CheckBox140Click"
+                                                                    "OnClick": "chkZnakPopravkiClick"
                                                                 },
                                                                 "children": [],
                                                                 "legacyName": "CheckBox263"
@@ -33881,7 +33918,7 @@ const forms = {
                                                             "Height": "17",
                                                             "Caption": "'TCO Fail  Disable ASR'",
                                                             "TabOrder": "0",
-                                                            "OnClick": "CheckBox140Click"
+                                                            "OnClick": "chkZnakPopravkiClick"
                                                         },
                                                         "children": [],
                                                         "legacyName": "CheckBox265"
@@ -33948,10 +33985,11 @@ const forms = {
                                                 ],
                                                 "legacyName": "GroupBox103"
                                             }
-                                        ]
+                                        ],
+                                        "legacyName": "TabSheet14"
                                     },
                                     {
-                                        "name": "TabSheet26",
+                                        "name": "tabEBLSettings",
                                         "type": "TTabSheet",
                                         "props": {
                                             "Caption": "#1053#1072#1089#1090#1088#1086#1081#1082#1072' EBL'",
@@ -34591,7 +34629,7 @@ const forms = {
                                                             "Height": "17",
                                                             "Caption": "#1055#1086#1076#1082#1072#1095#1082#1072' '#1086#1090' '#1079#1072#1075#1088#1091#1079#1082#1080",
                                                             "TabOrder": "4",
-                                                            "OnClick": "CheckBox140Click"
+                                                            "OnClick": "chkZnakPopravkiClick"
                                                         },
                                                         "children": [],
                                                         "legacyName": "CheckBox212"
@@ -34763,7 +34801,7 @@ const forms = {
                                                                     "Height": "17",
                                                                     "Caption": "#1047#1085#1072#1082' '#1087#1086#1087#1088#1072#1074#1082#1080'  +'",
                                                                     "TabOrder": "1",
-                                                                    "OnClick": "CheckBox140Click"
+                                                                    "OnClick": "chkZnakPopravkiClick"
                                                                 },
                                                                 "children": [],
                                                                 "legacyName": "CheckBox140"
@@ -34904,10 +34942,11 @@ const forms = {
                                                 ],
                                                 "legacyName": "GroupBox49"
                                             }
-                                        ]
+                                        ],
+                                        "legacyName": "TabSheet26"
                                     },
                                     {
-                                        "name": "TabSheet22",
+                                        "name": "tabExpert",
                                         "type": "TTabSheet",
                                         "props": {
                                             "Caption": "'EXPERT'",
@@ -34915,21 +34954,21 @@ const forms = {
                                         },
                                         "children": [
                                             {
-                                                "name": "PageControl5",
+                                                "name": "pgcExpert",
                                                 "type": "TPageControl",
                                                 "props": {
                                                     "Left": "0",
                                                     "Top": "0",
                                                     "Width": "649",
                                                     "Height": "396",
-                                                    "ActivePage": "TabSheet28",
+                                                    "ActivePage": "tabUnused",
                                                     "TabOrder": "0",
-                                                    "OnChange": "PageControl5Change",
-                                                    "OnEnter": "PageControl5Change"
+                                                    "OnChange": "pgcExpertChange",
+                                                    "OnEnter": "pgcExpertChange"
                                                 },
                                                 "children": [
                                                     {
-                                                        "name": "TabSheet25",
+                                                        "name": "tabExpertConfiguration",
                                                         "type": "TTabSheet",
                                                         "props": {
                                                             "Caption": "#1050#1086#1085#1092#1080#1075#1091#1088#1072#1094#1080#1103' '"
@@ -34957,7 +34996,7 @@ const forms = {
                                                                             "Height": "17",
                                                                             "Caption": "'Deccel  50 - 15 km/h'",
                                                                             "TabOrder": "0",
-                                                                            "OnClick": "CheckBox140Click"
+                                                                            "OnClick": "chkZnakPopravkiClick"
                                                                         },
                                                                         "children": [],
                                                                         "legacyName": "CheckBox228"
@@ -35316,7 +35355,7 @@ const forms = {
                                                                             "Height": "17",
                                                                             "Caption": "'Trailer Press Sens AUX2'",
                                                                             "TabOrder": "4",
-                                                                            "OnClick": "CheckBox140Click"
+                                                                            "OnClick": "chkZnakPopravkiClick"
                                                                         },
                                                                         "children": [],
                                                                         "legacyName": "CheckBox208"
@@ -35331,7 +35370,7 @@ const forms = {
                                                                             "Height": "17",
                                                                             "Caption": "'Break Press Sens CAN'",
                                                                             "TabOrder": "5",
-                                                                            "OnClick": "CheckBox140Click"
+                                                                            "OnClick": "chkZnakPopravkiClick"
                                                                         },
                                                                         "children": [],
                                                                         "legacyName": "CheckBox209"
@@ -35911,7 +35950,7 @@ const forms = {
                                                                             "Caption": "#1058#1080#1087' '",
                                                                             "Items.Strings": "(\n#1065#1055'8155 '#1042#1080#1090#1077#1073#1089#1082\n#1041#1057#1059' '#1053#1043#1050' '#1052#1080#1085#1089#1082\n#1055#1048'10  '#1055#1088#1086#1090#1086#1082)",
                                                                             "TabOrder": "1",
-                                                                            "OnClick": "rg5Click"
+                                                                            "OnClick": "rgTipClick"
                                                                         },
                                                                         "children": [],
                                                                         "legacyName": "rg5"
@@ -35919,10 +35958,11 @@ const forms = {
                                                                 ],
                                                                 "legacyName": "GroupBox1125"
                                                             }
-                                                        ]
+                                                        ],
+                                                        "legacyName": "TabSheet25"
                                                     },
                                                     {
-                                                        "name": "TabSheet27",
+                                                        "name": "tabPneumatics",
                                                         "type": "TTabSheet",
                                                         "props": {
                                                             "Caption": "#1055#1085#1077#1074#1084#1072#1090#1080#1082#1072",
@@ -35976,7 +36016,7 @@ const forms = {
                                                                                     "Height": "17",
                                                                                     "Caption": "'BPS '#1085#1072' '#1058#1086#1088#1084#1086#1079#1085#1086#1084' '#1082#1088#1072#1085#1077",
                                                                                     "TabOrder": "3",
-                                                                                    "OnClick": "CheckBox140Click"
+                                                                                    "OnClick": "chkZnakPopravkiClick"
                                                                                 },
                                                                                 "children": [],
                                                                                 "legacyName": "CheckBox302"
@@ -36432,7 +36472,7 @@ const forms = {
                                                                                     "Height": "17",
                                                                                     "Caption": "'Model StatusPA'",
                                                                                     "TabOrder": "2",
-                                                                                    "OnClick": "CheckBox140Click"
+                                                                                    "OnClick": "chkZnakPopravkiClick"
                                                                                 },
                                                                                 "children": [],
                                                                                 "legacyName": "CheckBox166"
@@ -36511,7 +36551,7 @@ const forms = {
                                                                                             "Height": "17",
                                                                                             "Caption": "#1047#1085#1072#1082'  +  Koef  dP(P)'",
                                                                                             "TabOrder": "4",
-                                                                                            "OnClick": "CheckBox140Click"
+                                                                                            "OnClick": "chkZnakPopravkiClick"
                                                                                         },
                                                                                         "children": [],
                                                                                         "legacyName": "CheckBox241"
@@ -36809,7 +36849,7 @@ const forms = {
                                                                                     "Height": "17",
                                                                                     "Caption": "'PWM on'",
                                                                                     "TabOrder": "6",
-                                                                                    "OnClick": "CheckBox140Click"
+                                                                                    "OnClick": "chkZnakPopravkiClick"
                                                                                 },
                                                                                 "children": [],
                                                                                 "legacyName": "CheckBox267"
@@ -37085,7 +37125,7 @@ const forms = {
                                                                                     "Height": "17",
                                                                                     "Caption": "#1052#1086#1076#1077#1083#1100",
                                                                                     "TabOrder": "2",
-                                                                                    "OnClick": "CheckBox140Click"
+                                                                                    "OnClick": "chkZnakPopravkiClick"
                                                                                 },
                                                                                 "children": [],
                                                                                 "legacyName": "CheckBox239"
@@ -37156,7 +37196,7 @@ const forms = {
                                                                                     "Height": "17",
                                                                                     "Caption": "'Always'",
                                                                                     "TabOrder": "5",
-                                                                                    "OnClick": "CheckBox140Click"
+                                                                                    "OnClick": "chkZnakPopravkiClick"
                                                                                 },
                                                                                 "children": [],
                                                                                 "legacyName": "CheckBox288"
@@ -37171,7 +37211,7 @@ const forms = {
                                                                                     "Height": "17",
                                                                                     "Caption": "'Filtr AirDrop Enable'",
                                                                                     "TabOrder": "6",
-                                                                                    "OnClick": "CheckBox140Click"
+                                                                                    "OnClick": "chkZnakPopravkiClick"
                                                                                 },
                                                                                 "children": [],
                                                                                 "legacyName": "CheckBox289"
@@ -37238,10 +37278,11 @@ const forms = {
                                                                 ],
                                                                 "legacyName": "GroupBox137"
                                                             }
-                                                        ]
+                                                        ],
+                                                        "legacyName": "TabSheet27"
                                                     },
                                                     {
-                                                        "name": "TabSheet24",
+                                                        "name": "tabControl",
                                                         "type": "TTabSheet",
                                                         "props": {
                                                             "Caption": "'Control'",
@@ -37285,7 +37326,7 @@ const forms = {
                                                                             "Height": "17",
                                                                             "Caption": "#1047#1072#1076#1072#1085#1080#1077' '#1052#1086#1084#1077#1085#1090#1072",
                                                                             "TabOrder": "1",
-                                                                            "OnClick": "CheckBox140Click"
+                                                                            "OnClick": "chkZnakPopravkiClick"
                                                                         },
                                                                         "children": [],
                                                                         "legacyName": "CheckBox294"
@@ -37353,7 +37394,7 @@ const forms = {
                                                                                     "Height": "17",
                                                                                     "Caption": "#1050#1086#1085#1090#1088#1086#1083#1100' '#1088#1072#1079#1088#1077#1096#1077#1085",
                                                                                     "TabOrder": "1",
-                                                                                    "OnClick": "CheckBox140Click"
+                                                                                    "OnClick": "chkZnakPopravkiClick"
                                                                                 },
                                                                                 "children": [],
                                                                                 "legacyName": "CheckBox311"
@@ -37848,7 +37889,7 @@ const forms = {
                                                                             "Height": "17",
                                                                             "Caption": "'6 m/c2'",
                                                                             "TabOrder": "0",
-                                                                            "OnClick": "CheckBox140Click"
+                                                                            "OnClick": "chkZnakPopravkiClick"
                                                                         },
                                                                         "children": [],
                                                                         "legacyName": "CheckBox257"
@@ -37886,10 +37927,11 @@ const forms = {
                                                                 ],
                                                                 "legacyName": "GroupBox1123"
                                                             }
-                                                        ]
+                                                        ],
+                                                        "legacyName": "TabSheet24"
                                                     },
                                                     {
-                                                        "name": "TabSheet31",
+                                                        "name": "tabValidation",
                                                         "type": "TTabSheet",
                                                         "props": {
                                                             "Caption": "'Validation'",
@@ -38173,7 +38215,7 @@ const forms = {
                                                                             "Height": "17",
                                                                             "Caption": "'Vx '#1060#1080#1083#1100#1090#1088' 1Hz'",
                                                                             "TabOrder": "4",
-                                                                            "OnClick": "CheckBox140Click"
+                                                                            "OnClick": "chkZnakPopravkiClick"
                                                                         },
                                                                         "children": [],
                                                                         "legacyName": "CheckBox115"
@@ -38378,7 +38420,7 @@ const forms = {
                                                                             "Height": "17",
                                                                             "Caption": "'TP2  My_Main'",
                                                                             "TabOrder": "2",
-                                                                            "OnClick": "CheckBox140Click"
+                                                                            "OnClick": "chkZnakPopravkiClick"
                                                                         },
                                                                         "children": [],
                                                                         "legacyName": "CheckBox274"
@@ -38796,10 +38838,11 @@ const forms = {
                                                                 "children": [],
                                                                 "legacyName": "CheckBox106"
                                                             }
-                                                        ]
+                                                        ],
+                                                        "legacyName": "TabSheet31"
                                                     },
                                                     {
-                                                        "name": "TabSheet30",
+                                                        "name": "tabUtilities",
                                                         "type": "TTabSheet",
                                                         "props": {
                                                             "Caption": "'UTIL'",
@@ -38824,7 +38867,7 @@ const forms = {
                                                                     "Font.Name": "'MS Sans Serif'",
                                                                     "Font.Style": "[]",
                                                                     "ParentFont": "False",
-                                                                    "OnClick": "btn3Click"
+                                                                    "OnClick": "btnMAKESKU2Click"
                                                                 },
                                                                 "children": [],
                                                                 "legacyName": "btn7"
@@ -38942,7 +38985,7 @@ const forms = {
                                                                             "Height": "25",
                                                                             "Caption": "'Cmd 36'",
                                                                             "TabOrder": "0",
-                                                                            "OnClick": "Button61Click"
+                                                                            "OnClick": "btnCmd36Click"
                                                                         },
                                                                         "children": [],
                                                                         "legacyName": "Button61"
@@ -38957,7 +39000,7 @@ const forms = {
                                                                             "Height": "25",
                                                                             "Caption": "'Cmd 37'",
                                                                             "TabOrder": "1",
-                                                                            "OnClick": "Button62Click"
+                                                                            "OnClick": "btnCmd37Click"
                                                                         },
                                                                         "children": [],
                                                                         "legacyName": "Button62"
@@ -38972,7 +39015,7 @@ const forms = {
                                                                             "Height": "25",
                                                                             "Caption": "'Cmd 38'",
                                                                             "TabOrder": "2",
-                                                                            "OnClick": "Button65Click"
+                                                                            "OnClick": "btnCmd38Click"
                                                                         },
                                                                         "children": [],
                                                                         "legacyName": "Button65"
@@ -39000,7 +39043,7 @@ const forms = {
                                                                             "Height": "25",
                                                                             "Caption": "'Cmd 39'",
                                                                             "TabOrder": "4",
-                                                                            "OnClick": "Button69Click"
+                                                                            "OnClick": "btnCmd39Click"
                                                                         },
                                                                         "children": [],
                                                                         "legacyName": "Button69"
@@ -39029,7 +39072,7 @@ const forms = {
                                                                             "Height": "25",
                                                                             "Caption": "'Default'",
                                                                             "TabOrder": "6",
-                                                                            "OnClick": "Button72Click"
+                                                                            "OnClick": "btnDefaultClick"
                                                                         },
                                                                         "children": [],
                                                                         "legacyName": "Button72"
@@ -39137,7 +39180,7 @@ const forms = {
                                                                             "Height": "25",
                                                                             "Caption": "'Cmd 129'",
                                                                             "TabOrder": "0",
-                                                                            "OnClick": "Button66Click"
+                                                                            "OnClick": "btnCmd129Click"
                                                                         },
                                                                         "children": [],
                                                                         "legacyName": "Button66"
@@ -39152,7 +39195,7 @@ const forms = {
                                                                             "Height": "25",
                                                                             "Caption": "'Cmd 130'",
                                                                             "TabOrder": "1",
-                                                                            "OnClick": "Button67Click"
+                                                                            "OnClick": "btnCmd130Click"
                                                                         },
                                                                         "children": [],
                                                                         "legacyName": "Button67"
@@ -39181,7 +39224,7 @@ const forms = {
                                                                             "Height": "25",
                                                                             "Caption": "'Cmd 131'",
                                                                             "TabOrder": "3",
-                                                                            "OnClick": "Button68Click"
+                                                                            "OnClick": "btnCmd131Click"
                                                                         },
                                                                         "children": [],
                                                                         "legacyName": "Button68"
@@ -39196,7 +39239,7 @@ const forms = {
                                                                             "Height": "25",
                                                                             "Caption": "'Cmd 132'",
                                                                             "TabOrder": "4",
-                                                                            "OnClick": "Button70Click"
+                                                                            "OnClick": "btnCmd132Click"
                                                                         },
                                                                         "children": [],
                                                                         "legacyName": "Button70"
@@ -39225,7 +39268,7 @@ const forms = {
                                                                             "Height": "25",
                                                                             "Caption": "'Cmd 133'",
                                                                             "TabOrder": "6",
-                                                                            "OnClick": "Button71Click"
+                                                                            "OnClick": "btnCmd133Click"
                                                                         },
                                                                         "children": [],
                                                                         "legacyName": "Button71"
@@ -39284,7 +39327,7 @@ const forms = {
                                                                             "Height": "25",
                                                                             "Caption": "'Make CFG Excel'",
                                                                             "TabOrder": "0",
-                                                                            "OnClick": "Button77Click"
+                                                                            "OnClick": "btnMakeCFGExcelClick"
                                                                         },
                                                                         "children": [],
                                                                         "legacyName": "Button77"
@@ -39299,7 +39342,7 @@ const forms = {
                                                                             "Height": "25",
                                                                             "Caption": "#1057#1086#1093#1088#1072#1085#1080#1090#1100' Doc'",
                                                                             "TabOrder": "1",
-                                                                            "OnClick": "ButtonXBR1Click"
+                                                                            "OnClick": "btnSokhranitDocClick"
                                                                         },
                                                                         "children": [],
                                                                         "legacyName": "ButtonXBR1"
@@ -39328,7 +39371,7 @@ const forms = {
                                                                             "Height": "25",
                                                                             "Caption": "'Make Report'",
                                                                             "TabOrder": "3",
-                                                                            "OnClick": "Wr1Click"
+                                                                            "OnClick": "btnMakeReportClick"
                                                                         },
                                                                         "children": [],
                                                                         "legacyName": "Wr1"
@@ -39396,7 +39439,7 @@ const forms = {
                                                                             "Height": "25",
                                                                             "Caption": "'Cmd 48'",
                                                                             "TabOrder": "0",
-                                                                            "OnClick": "Button69Click"
+                                                                            "OnClick": "btnCmd39Click"
                                                                         },
                                                                         "children": [],
                                                                         "legacyName": "Wr2"
@@ -39411,7 +39454,7 @@ const forms = {
                                                                             "Height": "25",
                                                                             "Caption": "'Cmd 49'",
                                                                             "TabOrder": "1",
-                                                                            "OnClick": "Button69Click"
+                                                                            "OnClick": "btnCmd39Click"
                                                                         },
                                                                         "children": [],
                                                                         "legacyName": "Wr3"
@@ -39426,7 +39469,7 @@ const forms = {
                                                                             "Height": "25",
                                                                             "Caption": "'Cmd 71'",
                                                                             "TabOrder": "2",
-                                                                            "OnClick": "Button69Click"
+                                                                            "OnClick": "btnCmd39Click"
                                                                         },
                                                                         "children": [],
                                                                         "legacyName": "Wr4"
@@ -39456,7 +39499,7 @@ const forms = {
                                                                             "Height": "25",
                                                                             "Caption": "'CAN Adres'",
                                                                             "TabOrder": "0",
-                                                                            "OnClick": "Button60Click"
+                                                                            "OnClick": "btnCANAdresClick"
                                                                         },
                                                                         "children": [],
                                                                         "legacyName": "Button60"
@@ -39548,7 +39591,7 @@ const forms = {
                                                                                     "Height": "21",
                                                                                     "TabOrder": "1",
                                                                                     "Text": "'214'",
-                                                                                    "OnChange": "Edit229Change"
+                                                                                    "OnChange": "edtNewChange"
                                                                                 },
                                                                                 "children": [],
                                                                                 "legacyName": "Edit229"
@@ -39569,7 +39612,7 @@ const forms = {
                                                                     "Height": "17",
                                                                     "Caption": "'Pcb Test Enable'",
                                                                     "TabOrder": "5",
-                                                                    "OnClick": "CheckBox327Click"
+                                                                    "OnClick": "chkPcbTestEnableClick"
                                                                 },
                                                                 "children": [],
                                                                 "legacyName": "CheckBox327"
@@ -39589,10 +39632,11 @@ const forms = {
                                                                 "children": [],
                                                                 "legacyName": "CheckBox35"
                                                             }
-                                                        ]
+                                                        ],
+                                                        "legacyName": "TabSheet30"
                                                     },
                                                     {
-                                                        "name": "TabSheet28",
+                                                        "name": "tabUnused",
                                                         "type": "TTabSheet",
                                                         "props": {
                                                             "Caption": "'Not Used'",
@@ -39692,15 +39736,16 @@ const forms = {
                                                                     "Height": "25",
                                                                     "Caption": "'ELM2'",
                                                                     "TabOrder": "2",
-                                                                    "OnClick": "ELM2Click"
+                                                                    "OnClick": "btnNotUsed2Click"
                                                                 },
                                                                 "children": [],
                                                                 "legacyName": "ELM2"
                                                             }
-                                                        ]
+                                                        ],
+                                                        "legacyName": "TabSheet28"
                                                     },
                                                     {
-                                                        "name": "TabSheet29",
+                                                        "name": "tabAGS",
                                                         "type": "TTabSheet",
                                                         "props": {
                                                             "Caption": "'AGS'",
@@ -39778,7 +39823,7 @@ const forms = {
                                                                             "Font.Name": "'MS Sans Serif'",
                                                                             "Font.Style": "[]",
                                                                             "ParentFont": "False",
-                                                                            "OnClick": "SpeedButton4Click"
+                                                                            "OnClick": "btnStart2Click"
                                                                         },
                                                                         "children": [],
                                                                         "legacyName": "SpeedButton4"
@@ -39827,7 +39872,7 @@ const forms = {
                                                                             "Font.Name": "'MS Sans Serif'",
                                                                             "Font.Style": "[]",
                                                                             "ParentFont": "False",
-                                                                            "OnClick": "btn2Click"
+                                                                            "OnClick": "btnMAKEClick"
                                                                         },
                                                                         "children": [],
                                                                         "legacyName": "btn2"
@@ -39842,7 +39887,7 @@ const forms = {
                                                                             "Height": "25",
                                                                             "Caption": "'Load File'",
                                                                             "TabOrder": "0",
-                                                                            "OnClick": "Button80Click"
+                                                                            "OnClick": "btnLoadFileClick"
                                                                         },
                                                                         "children": [],
                                                                         "legacyName": "Button80"
@@ -39883,7 +39928,7 @@ const forms = {
                                                                             "Width": "75",
                                                                             "Height": "21",
                                                                             "TabOrder": "3",
-                                                                            "OnDblClick": "Edit383DblClick"
+                                                                            "OnDblClick": "edtCRCDblClick"
                                                                         },
                                                                         "children": [],
                                                                         "legacyName": "Edit383"
@@ -39913,7 +39958,7 @@ const forms = {
                                                                             "Height": "21",
                                                                             "TabOrder": "5",
                                                                             "Text": "\n'F:\\!!!2023_Projekt\\CAN_USB_Adapter\\stm103_v01\\Debug\\stm103_v01.b' +\n'in'",
-                                                                            "OnDblClick": "Edit384DblClick"
+                                                                            "OnDblClick": "edtFile2DblClick"
                                                                         },
                                                                         "children": [],
                                                                         "legacyName": "Edit384"
@@ -39928,7 +39973,7 @@ const forms = {
                                                                             "Height": "17",
                                                                             "Caption": "'Adapter ABS SKU'",
                                                                             "TabOrder": "6",
-                                                                            "OnClick": "chk1Click"
+                                                                            "OnClick": "chkAdapterABSSKUClick"
                                                                         },
                                                                         "children": [],
                                                                         "legacyName": "chk1"
@@ -39998,7 +40043,7 @@ const forms = {
                                                                             "Height": "25",
                                                                             "Caption": "'Dump'",
                                                                             "TabOrder": "0",
-                                                                            "OnClick": "Button81Click"
+                                                                            "OnClick": "btnDump3Click"
                                                                         },
                                                                         "children": [],
                                                                         "legacyName": "Button81"
@@ -40026,7 +40071,7 @@ const forms = {
                                                                             "Width": "74",
                                                                             "Height": "21",
                                                                             "TabOrder": "2",
-                                                                            "OnDblClick": "Edit386DblClick"
+                                                                            "OnDblClick": "edtCRC2DblClick"
                                                                         },
                                                                         "children": [],
                                                                         "legacyName": "Edit386"
@@ -40444,7 +40489,7 @@ const forms = {
                                                                                     "Width": "49",
                                                                                     "Height": "21",
                                                                                     "TabOrder": "2",
-                                                                                    "OnDblClick": "Edit397DblClick"
+                                                                                    "OnDblClick": "edtNomerSNDblClick"
                                                                                 },
                                                                                 "children": [],
                                                                                 "legacyName": "Edit397"
@@ -40465,7 +40510,7 @@ const forms = {
                                                                     "Height": "51",
                                                                     "Caption": "#1042#1074#1086#1076' '#1085#1086#1084#1077#1088#1072' SN'",
                                                                     "TabOrder": "3",
-                                                                    "OnDblClick": "GroupBox225DblClick"
+                                                                    "OnDblClick": "grpVvodNomeraSNDblClick"
                                                                 },
                                                                 "children": [
                                                                     {
@@ -40492,7 +40537,7 @@ const forms = {
                                                                             "Height": "17",
                                                                             "Caption": "#1055#1072#1088#1090#1080#1103'              SN         '",
                                                                             "TabOrder": "2",
-                                                                            "OnClick": "chk2Click"
+                                                                            "OnClick": "chkPartiyaSNClick"
                                                                         },
                                                                         "children": [],
                                                                         "legacyName": "chk2"
@@ -40587,7 +40632,7 @@ const forms = {
                                                                                     "Height": "17",
                                                                                     "Caption": "'ST_IniOn'",
                                                                                     "TabOrder": "0",
-                                                                                    "OnClick": "CheckBox320Click"
+                                                                                    "OnClick": "chkSTIniOnClick"
                                                                                 },
                                                                                 "children": [],
                                                                                 "legacyName": "CheckBox320"
@@ -40602,7 +40647,7 @@ const forms = {
                                                                                     "Height": "17",
                                                                                     "Caption": "'GX_OffSet              deg/c  '",
                                                                                     "TabOrder": "1",
-                                                                                    "OnClick": "CheckBox320Click"
+                                                                                    "OnClick": "chkSTIniOnClick"
                                                                                 },
                                                                                 "children": [],
                                                                                 "legacyName": "CheckBox321"
@@ -40617,7 +40662,7 @@ const forms = {
                                                                                     "Height": "17",
                                                                                     "Caption": "'GY_OffSet              deg/c'",
                                                                                     "TabOrder": "2",
-                                                                                    "OnClick": "CheckBox320Click"
+                                                                                    "OnClick": "chkSTIniOnClick"
                                                                                 },
                                                                                 "children": [],
                                                                                 "legacyName": "CheckBox322"
@@ -40632,7 +40677,7 @@ const forms = {
                                                                                     "Height": "17",
                                                                                     "Caption": "'GZ_OffSet              deg/c'",
                                                                                     "TabOrder": "3",
-                                                                                    "OnClick": "CheckBox320Click"
+                                                                                    "OnClick": "chkSTIniOnClick"
                                                                                 },
                                                                                 "children": [],
                                                                                 "legacyName": "CheckBox323"
@@ -40647,7 +40692,7 @@ const forms = {
                                                                                     "Height": "17",
                                                                                     "Caption": "'AX_OffSet               m/c2'",
                                                                                     "TabOrder": "4",
-                                                                                    "OnClick": "CheckBox320Click"
+                                                                                    "OnClick": "chkSTIniOnClick"
                                                                                 },
                                                                                 "children": [],
                                                                                 "legacyName": "CheckBox324"
@@ -40662,7 +40707,7 @@ const forms = {
                                                                                     "Height": "17",
                                                                                     "Caption": "'AY_OffSet               m/c2'",
                                                                                     "TabOrder": "5",
-                                                                                    "OnClick": "CheckBox320Click"
+                                                                                    "OnClick": "chkSTIniOnClick"
                                                                                 },
                                                                                 "children": [],
                                                                                 "legacyName": "CheckBox325"
@@ -40677,7 +40722,7 @@ const forms = {
                                                                                     "Height": "17",
                                                                                     "Caption": "'AZ_OffSet               m/c2'",
                                                                                     "TabOrder": "6",
-                                                                                    "OnClick": "CheckBox320Click"
+                                                                                    "OnClick": "chkSTIniOnClick"
                                                                                 },
                                                                                 "children": [],
                                                                                 "legacyName": "CheckBox326"
@@ -40692,7 +40737,7 @@ const forms = {
                                                                                     "Height": "21",
                                                                                     "TabOrder": "7",
                                                                                     "Text": "' '",
-                                                                                    "OnChange": "Edit407Change"
+                                                                                    "OnChange": "edtConfig1407Change"
                                                                                 },
                                                                                 "children": [],
                                                                                 "legacyName": "Edit407"
@@ -40707,7 +40752,7 @@ const forms = {
                                                                                     "Height": "21",
                                                                                     "TabOrder": "8",
                                                                                     "Text": "' '",
-                                                                                    "OnChange": "Edit407Change"
+                                                                                    "OnChange": "edtConfig1407Change"
                                                                                 },
                                                                                 "children": [],
                                                                                 "legacyName": "Edit408"
@@ -40722,7 +40767,7 @@ const forms = {
                                                                                     "Height": "21",
                                                                                     "TabOrder": "9",
                                                                                     "Text": "' '",
-                                                                                    "OnChange": "Edit407Change"
+                                                                                    "OnChange": "edtConfig1407Change"
                                                                                 },
                                                                                 "children": [],
                                                                                 "legacyName": "Edit409"
@@ -40736,7 +40781,7 @@ const forms = {
                                                                                     "Width": "40",
                                                                                     "Height": "21",
                                                                                     "TabOrder": "10",
-                                                                                    "OnChange": "Edit407Change"
+                                                                                    "OnChange": "edtConfig1407Change"
                                                                                 },
                                                                                 "children": [],
                                                                                 "legacyName": "Edit410"
@@ -40750,7 +40795,7 @@ const forms = {
                                                                                     "Width": "40",
                                                                                     "Height": "21",
                                                                                     "TabOrder": "11",
-                                                                                    "OnChange": "Edit407Change"
+                                                                                    "OnChange": "edtConfig1407Change"
                                                                                 },
                                                                                 "children": [],
                                                                                 "legacyName": "Edit411"
@@ -40764,7 +40809,7 @@ const forms = {
                                                                                     "Width": "40",
                                                                                     "Height": "21",
                                                                                     "TabOrder": "12",
-                                                                                    "OnChange": "Edit407Change"
+                                                                                    "OnChange": "edtConfig1407Change"
                                                                                 },
                                                                                 "children": [],
                                                                                 "legacyName": "Edit412"
@@ -40944,15 +40989,16 @@ const forms = {
                                                                     "Width": "77",
                                                                     "Height": "21",
                                                                     "TabOrder": "7",
-                                                                    "OnDblClick": "Edit397DblClick"
+                                                                    "OnDblClick": "edtNomerSNDblClick"
                                                                 },
                                                                 "children": [],
                                                                 "legacyName": "Edit417"
                                                             }
-                                                        ]
+                                                        ],
+                                                        "legacyName": "TabSheet29"
                                                     },
                                                     {
-                                                        "name": "TabSheet32",
+                                                        "name": "tabSAS",
                                                         "type": "TTabSheet",
                                                         "props": {
                                                             "Caption": "'SAS'",
@@ -41017,7 +41063,7 @@ const forms = {
                                                                             "Font.Name": "'MS Sans Serif'",
                                                                             "Font.Style": "[]",
                                                                             "ParentFont": "False",
-                                                                            "OnClick": "SpeedButton5Click"
+                                                                            "OnClick": "btnStart3Click"
                                                                         },
                                                                         "children": [],
                                                                         "legacyName": "SpeedButton5"
@@ -41066,7 +41112,7 @@ const forms = {
                                                                             "Font.Name": "'MS Sans Serif'",
                                                                             "Font.Style": "[]",
                                                                             "ParentFont": "False",
-                                                                            "OnClick": "btn2Click"
+                                                                            "OnClick": "btnMAKEClick"
                                                                         },
                                                                         "children": [],
                                                                         "legacyName": "SpeedButton6"
@@ -41121,7 +41167,7 @@ const forms = {
                                                                             "Width": "75",
                                                                             "Height": "21",
                                                                             "TabOrder": "3",
-                                                                            "OnDblClick": "Edit430DblClick"
+                                                                            "OnDblClick": "edtCRC4DblClick"
                                                                         },
                                                                         "children": [],
                                                                         "legacyName": "Edit430"
@@ -41151,7 +41197,7 @@ const forms = {
                                                                             "Height": "21",
                                                                             "TabOrder": "5",
                                                                             "Text": "\n'F:\\!!!2023_Projekt\\CAN_USB_Adapter\\stm103_v01\\Debug\\stm103_v01.b' +\n'in'",
-                                                                            "OnDblClick": "Edit384DblClick"
+                                                                            "OnDblClick": "edtFile2DblClick"
                                                                         },
                                                                         "children": [],
                                                                         "legacyName": "Edit431"
@@ -41166,7 +41212,7 @@ const forms = {
                                                                             "Height": "17",
                                                                             "Caption": "'Adapter ABS SKU'",
                                                                             "TabOrder": "6",
-                                                                            "OnClick": "CheckBox336Click"
+                                                                            "OnClick": "chkAdapterABSSKU2Click"
                                                                         },
                                                                         "children": [],
                                                                         "legacyName": "CheckBox336"
@@ -41432,7 +41478,7 @@ const forms = {
                                                                                             "Width": "74",
                                                                                             "Height": "21",
                                                                                             "TabOrder": "1",
-                                                                                            "OnDblClick": "Edit438DblClick"
+                                                                                            "OnDblClick": "edtCRC5DblClick"
                                                                                         },
                                                                                         "children": [],
                                                                                         "legacyName": "Edit438"
@@ -41462,7 +41508,7 @@ const forms = {
                                                                                     "Width": "49",
                                                                                     "Height": "21",
                                                                                     "TabOrder": "2",
-                                                                                    "OnDblClick": "Edit440DblClick"
+                                                                                    "OnDblClick": "edtNomerSN2DblClick"
                                                                                 },
                                                                                 "children": [],
                                                                                 "legacyName": "Edit440"
@@ -41521,7 +41567,7 @@ const forms = {
                                                                             "Height": "25",
                                                                             "Caption": "'Dump'",
                                                                             "TabOrder": "0",
-                                                                            "OnClick": "Button41Click"
+                                                                            "OnClick": "btnDump4Click"
                                                                         },
                                                                         "children": [],
                                                                         "legacyName": "Button41"
@@ -41549,7 +41595,7 @@ const forms = {
                                                                             "Width": "74",
                                                                             "Height": "21",
                                                                             "TabOrder": "2",
-                                                                            "OnDblClick": "Edit386DblClick"
+                                                                            "OnDblClick": "edtCRC2DblClick"
                                                                         },
                                                                         "children": [],
                                                                         "legacyName": "Edit442"
@@ -41781,7 +41827,7 @@ const forms = {
                                                                                     "Height": "17",
                                                                                     "Caption": "'DA1_OffSet              dig '",
                                                                                     "TabOrder": "0",
-                                                                                    "OnClick": "CheckBox338Click"
+                                                                                    "OnClick": "chkDA1OffSetDigClick"
                                                                                 },
                                                                                 "children": [],
                                                                                 "legacyName": "CheckBox338"
@@ -41796,7 +41842,7 @@ const forms = {
                                                                                     "Height": "17",
                                                                                     "Caption": "'DA2_OffSet              dig'",
                                                                                     "TabOrder": "1",
-                                                                                    "OnClick": "CheckBox338Click"
+                                                                                    "OnClick": "chkDA1OffSetDigClick"
                                                                                 },
                                                                                 "children": [],
                                                                                 "legacyName": "CheckBox339"
@@ -41811,7 +41857,7 @@ const forms = {
                                                                                     "Height": "21",
                                                                                     "TabOrder": "2",
                                                                                     "Text": "' '",
-                                                                                    "OnChange": "Edit447Change"
+                                                                                    "OnChange": "edtConfig1447Change"
                                                                                 },
                                                                                 "children": [],
                                                                                 "legacyName": "Edit447"
@@ -41826,7 +41872,7 @@ const forms = {
                                                                                     "Height": "21",
                                                                                     "TabOrder": "3",
                                                                                     "Text": "' '",
-                                                                                    "OnChange": "Edit447Change"
+                                                                                    "OnChange": "edtConfig1447Change"
                                                                                 },
                                                                                 "children": [],
                                                                                 "legacyName": "Edit448"
@@ -41860,7 +41906,7 @@ const forms = {
                                                                     "Height": "51",
                                                                     "Caption": "#1042#1074#1086#1076' '#1085#1086#1084#1077#1088#1072' SN'",
                                                                     "TabOrder": "5",
-                                                                    "OnDblClick": "GroupBox225DblClick"
+                                                                    "OnDblClick": "grpVvodNomeraSNDblClick"
                                                                 },
                                                                 "children": [
                                                                     {
@@ -41887,7 +41933,7 @@ const forms = {
                                                                             "Height": "17",
                                                                             "Caption": "#1055#1072#1088#1090#1080#1103'              SN         '",
                                                                             "TabOrder": "2",
-                                                                            "OnClick": "CheckBox345Click"
+                                                                            "OnClick": "chkPartiyaSN2Click"
                                                                         },
                                                                         "children": [],
                                                                         "legacyName": "CheckBox345"
@@ -41928,7 +41974,7 @@ const forms = {
                                                                             "Height": "25",
                                                                             "Caption": "'Save'",
                                                                             "TabOrder": "3",
-                                                                            "OnClick": "Button78Click"
+                                                                            "OnClick": "btnSaveClick"
                                                                         },
                                                                         "children": [],
                                                                         "legacyName": "Button78"
@@ -41936,10 +41982,11 @@ const forms = {
                                                                 ],
                                                                 "legacyName": "GroupBox252"
                                                             }
-                                                        ]
+                                                        ],
+                                                        "legacyName": "TabSheet32"
                                                     },
                                                     {
-                                                        "name": "ts1",
+                                                        "name": "tabLIM",
                                                         "type": "TTabSheet",
                                                         "props": {
                                                             "Caption": "'LIM'",
@@ -42133,7 +42180,7 @@ const forms = {
                                                                             "DropDownCount": "6",
                                                                             "ItemHeight": "13",
                                                                             "TabOrder": "0",
-                                                                            "OnChange": "ComboBox4Change",
+                                                                            "OnChange": "cmbTipChange",
                                                                             "Items.Strings": "(\n#1058#1080#1087' '#1085#1077#1086#1087#1088#1077#1076#1077#1083#1077#1085\n#1058#1080#1087' -1'\n#1058#1080#1087' -2'\n'')"
                                                                         },
                                                                         "children": [],
@@ -42403,13 +42450,17 @@ const forms = {
                                                                 ],
                                                                 "legacyName": "GroupBox1114"
                                                             }
-                                                        ]
+                                                        ],
+                                                        "legacyName": "ts1"
                                                     }
-                                                ]
+                                                ],
+                                                "legacyName": "PageControl5"
                                             }
-                                        ]
+                                        ],
+                                        "legacyName": "TabSheet22"
                                     }
-                                ]
+                                ],
+                                "legacyName": "PageControl2"
                             },
                             {
                                 "name": "btnUstanovit",
@@ -42422,7 +42473,7 @@ const forms = {
                                     "Caption": "#1059#1089#1090#1072#1085#1086#1074#1080#1090#1100",
                                     "Enabled": "False",
                                     "TabOrder": "1",
-                                    "OnClick": "Button1Click"
+                                    "OnClick": "btnUstanovitClick"
                                 },
                                 "children": [],
                                 "legacyName": "Button1"
@@ -42439,10 +42490,11 @@ const forms = {
                                 },
                                 "children": []
                             }
-                        ]
+                        ],
+                        "legacyName": "TabSheet8"
                     },
                     {
-                        "name": "TabSheet12",
+                        "name": "tabProgrammer",
                         "type": "TTabSheet",
                         "props": {
                             "Caption": "'Programmer'",
@@ -42507,7 +42559,7 @@ const forms = {
                                             "Font.Name": "'MS Sans Serif'",
                                             "Font.Style": "[]",
                                             "ParentFont": "False",
-                                            "OnClick": "SpeedButton1Click"
+                                            "OnClick": "btnStart4Click"
                                         },
                                         "children": [],
                                         "legacyName": "SpeedButton1"
@@ -42561,7 +42613,7 @@ const forms = {
                                             "Height": "25",
                                             "Caption": "'Load File'",
                                             "TabOrder": "0",
-                                            "OnClick": "Button54Click"
+                                            "OnClick": "btnLoadFile2Click"
                                         },
                                         "children": [],
                                         "legacyName": "Button54"
@@ -42653,7 +42705,7 @@ const forms = {
                                             "Font.Name": "'MS Sans Serif'",
                                             "Font.Style": "[]",
                                             "ParentFont": "False",
-                                            "OnClick": "SpeedButton2Click"
+                                            "OnClick": "btnStart5Click"
                                         },
                                         "children": [],
                                         "legacyName": "SpeedButton2"
@@ -42720,7 +42772,7 @@ const forms = {
                                             "Height": "25",
                                             "Caption": "'Load File'",
                                             "TabOrder": "0",
-                                            "OnClick": "Button55Click"
+                                            "OnClick": "btnLoadFile3Click"
                                         },
                                         "children": [],
                                         "legacyName": "Button55"
@@ -42807,7 +42859,7 @@ const forms = {
                                             "Height": "25",
                                             "Caption": "'Load File'",
                                             "TabOrder": "0",
-                                            "OnClick": "Button35Click"
+                                            "OnClick": "btnLoadFile4Click"
                                         },
                                         "children": [],
                                         "legacyName": "Button35"
@@ -42916,7 +42968,7 @@ const forms = {
                                             "Caption": "'Monitor'",
                                             "TabOrder": "3",
                                             "Visible": "False",
-                                            "OnClick": "Button17Click"
+                                            "OnClick": "btnMonitorClick"
                                         },
                                         "children": [],
                                         "legacyName": "Button17"
@@ -42967,7 +43019,7 @@ const forms = {
                                             "Font.Name": "'MS Sans Serif'",
                                             "Font.Style": "[]",
                                             "ParentFont": "False",
-                                            "OnClick": "SpeedButton3Click"
+                                            "OnClick": "btnStart6Click"
                                         },
                                         "children": [],
                                         "legacyName": "SpeedButton3"
@@ -43047,7 +43099,7 @@ const forms = {
                                             "Height": "25",
                                             "Caption": "'Load File'",
                                             "TabOrder": "0",
-                                            "OnClick": "Button56Click"
+                                            "OnClick": "btnLoadFile5Click"
                                         },
                                         "children": [],
                                         "legacyName": "Button56"
@@ -43076,7 +43128,7 @@ const forms = {
                                             "Height": "17",
                                             "Caption": "#1047#1072#1087#1080#1089#1100' '#1090#1086#1083#1100#1082#1086' '#1086#1073#1083#1072#1089#1090#1080' '#1087#1088#1086#1075#1088#1072#1084#1084#1099",
                                             "TabOrder": "2",
-                                            "OnClick": "CheckBox135Click"
+                                            "OnClick": "chkZapisTolKoOblastiProgrammyClick"
                                         },
                                         "children": [],
                                         "legacyName": "CheckBox135"
@@ -43096,7 +43148,7 @@ const forms = {
                                     "Checked": "True",
                                     "State": "cbChecked",
                                     "TabOrder": "5",
-                                    "OnClick": "CheckBox45Click"
+                                    "OnClick": "chkPokazyvatMemoClick"
                                 },
                                 "children": [],
                                 "legacyName": "CheckBox45"
@@ -43144,7 +43196,7 @@ const forms = {
                                             "Font.Name": "'MS Sans Serif'",
                                             "Font.Style": "[]",
                                             "ParentFont": "False",
-                                            "OnClick": "SpeedButton1Click"
+                                            "OnClick": "btnStart4Click"
                                         },
                                         "children": [],
                                         "legacyName": "btn1"
@@ -43198,7 +43250,7 @@ const forms = {
                                             "Height": "25",
                                             "Caption": "'Load File'",
                                             "TabOrder": "0",
-                                            "OnClick": "Button54Click"
+                                            "OnClick": "btnLoadFile2Click"
                                         },
                                         "children": [],
                                         "legacyName": "ELM1"
@@ -43276,7 +43328,7 @@ const forms = {
                                             "Font.Name": "'MS Sans Serif'",
                                             "Font.Style": "[]",
                                             "ParentFont": "False",
-                                            "OnClick": "btn4Click"
+                                            "OnClick": "btnSTMClick"
                                         },
                                         "children": [],
                                         "legacyName": "btn4"
@@ -43299,7 +43351,7 @@ const forms = {
                                             "Font.Name": "'MS Sans Serif'",
                                             "Font.Style": "[]",
                                             "ParentFont": "False",
-                                            "OnClick": "btn5Click"
+                                            "OnClick": "btnDZClick"
                                         },
                                         "children": [],
                                         "legacyName": "btn5"
@@ -43322,7 +43374,7 @@ const forms = {
                                             "Font.Name": "'MS Sans Serif'",
                                             "Font.Style": "[]",
                                             "ParentFont": "False",
-                                            "OnClick": "btn6Click"
+                                            "OnClick": "btnPAClick"
                                         },
                                         "children": [],
                                         "legacyName": "btn6"
@@ -43345,7 +43397,7 @@ const forms = {
                                             "Font.Name": "'MS Sans Serif'",
                                             "Font.Style": "[]",
                                             "ParentFont": "False",
-                                            "OnClick": "btn3Click"
+                                            "OnClick": "btnMAKESKU2Click"
                                         },
                                         "children": [],
                                         "legacyName": "btn3"
@@ -43361,7 +43413,7 @@ const forms = {
                                             "Caption": "#1055#1088#1086#1075#1088#1072#1084#1084#1072#1090#1086#1088",
                                             "Items.Strings": "(\n#1089#1090#1072#1088#1072#1103' '#1087#1083#1072#1090#1072\n'CKU + DUE')",
                                             "TabOrder": "0",
-                                            "OnClick": "rg2Click"
+                                            "OnClick": "rgProgrammatorClick"
                                         },
                                         "children": [],
                                         "legacyName": "rg2"
@@ -43376,7 +43428,7 @@ const forms = {
                                             "Height": "25",
                                             "Caption": "'CHS'",
                                             "TabOrder": "1",
-                                            "OnClick": "Prop1Click"
+                                            "OnClick": "btnCHSClick"
                                         },
                                         "children": [],
                                         "legacyName": "Prop1"
@@ -43493,7 +43545,7 @@ const forms = {
                                                     "Font.Name": "'MS Sans Serif'",
                                                     "Font.Style": "[]",
                                                     "ParentFont": "False",
-                                                    "OnClick": "btn_GD1Click"
+                                                    "OnClick": "btnNovyy1Click"
                                                 },
                                                 "children": [],
                                                 "legacyName": "btn_GD1"
@@ -43516,7 +43568,7 @@ const forms = {
                                                     "Font.Name": "'MS Sans Serif'",
                                                     "Font.Style": "[]",
                                                     "ParentFont": "False",
-                                                    "OnClick": "btn_GD2Click"
+                                                    "OnClick": "btnNovyy2Click"
                                                 },
                                                 "children": [],
                                                 "legacyName": "btn_GD2"
@@ -43530,7 +43582,7 @@ const forms = {
                                                     "Width": "17",
                                                     "Height": "17",
                                                     "TabOrder": "0",
-                                                    "OnClick": "CheckBox354Click"
+                                                    "OnClick": "chkNovyy354Click"
                                                 },
                                                 "children": [],
                                                 "legacyName": "CheckBox354"
@@ -43544,7 +43596,7 @@ const forms = {
                                                     "Width": "17",
                                                     "Height": "17",
                                                     "TabOrder": "1",
-                                                    "OnClick": "CheckBox355Click"
+                                                    "OnClick": "chkNovyy355Click"
                                                 },
                                                 "children": [],
                                                 "legacyName": "CheckBox355"
@@ -43560,7 +43612,7 @@ const forms = {
                                                     "Caption": "#1055#1088#1086#1075#1088#1072#1084#1084#1072#1090#1086#1088",
                                                     "Items.Strings": "(\n'PROG  1'\n'PROG  2'\n'PROG  3')",
                                                     "TabOrder": "2",
-                                                    "OnClick": "rg4Click"
+                                                    "OnClick": "rgProgrammator2Click"
                                                 },
                                                 "children": [],
                                                 "legacyName": "rg4"
@@ -43571,9 +43623,11 @@ const forms = {
                                 ],
                                 "legacyName": "GroupBox1115"
                             }
-                        ]
+                        ],
+                        "legacyName": "TabSheet12"
                     }
-                ]
+                ],
+                "legacyName": "PageControl1"
             },
             {
                 "name": "grpForm1187",
@@ -43946,7 +44000,7 @@ const forms = {
                     "Caption": "'Ok'",
                     "Default": "True",
                     "TabOrder": "1",
-                    "OnClick": "Button1Click"
+                    "OnClick": "btnOkClick"
                 },
                 "children": [],
                 "legacyName": "Button1"
@@ -43961,7 +44015,7 @@ const forms = {
                     "Height": "25",
                     "Caption": "#1054#1090#1084#1077#1085#1072",
                     "TabOrder": "2",
-                    "OnClick": "Button2Click"
+                    "OnClick": "btnOtmenaClick"
                 },
                 "children": [],
                 "legacyName": "Button2"

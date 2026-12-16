@@ -133,7 +133,7 @@ const UI = (() => {
             dialog.showModal();
         dialog.querySelector(".overlay-zoom").value = $("zoom").value;
         updateScale(dialog.querySelector(".overlay-body"));
-        if (n.name === "pol") fnConnectPolygon(dialog);
+        if (n.name === "tabPolygon") fnConnectPolygon(dialog);
     }
 
     function render(n, root = false, doc = document, strForm = root ? n.name : "Form1") {
@@ -191,7 +191,7 @@ const UI = (() => {
                 e.append(o);
             }
         }
-        else if (t === "TChart" && n === forms.Form1.children.find(c => c.name === "PageControl1")?.children.find(c => c.name === "pol")?.children.find(c => c.name === "Chart1")) {
+        else if (t === "TChart" && n === forms.Form1.children.find(c => c.name === "pgcDiagnostics")?.children.find(c => c.name === "tabPolygon")?.children.find(c => c.name === "Chart1")) {
             e = make("div");
             const elCanvas = make("canvas");
             elCanvas.className = "polygon-canvas";
@@ -256,7 +256,7 @@ const UI = (() => {
         if (t === "TPageControl") {
             const tabs = make("nav");
             tabs.className = "tabs";
-            if (n === forms.Form1.children.find(c => c.name === "PageControl1") && doc === document) {
+            if (n === forms.Form1.children.find(c => c.name === "pgcDiagnostics") && doc === document) {
                 tabs.style.flexWrap = "wrap";
                 for (const c of n.children) {
                     if (c.props.TabVisible === "False" || c.props.Visible === "False")
@@ -378,7 +378,7 @@ const UI = (() => {
                     objSeries.field.startsWith(strGroup) && objSeries.field !== "J"));
         }
         function redrawPolygon() {
-            const elDialog = pageOverlays.get("pol");
+            const elDialog = pageOverlays.get("tabPolygon");
             if (!elDialog?.open) return;
             const elCanvas = elDialog.querySelector(".polygon-canvas");
             if (elCanvas) drawModelChart(elCanvas, selectSeries($("modelGroup").value));

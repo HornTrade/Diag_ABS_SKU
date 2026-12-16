@@ -490,4 +490,4 @@ main {
 .model-panel input[type=number] { width: 90px; }
 #Chart1 { display: block; width: 100%; height: 320px; }
 .polygon-canvas { display: block; width: 100%; height: 100%; }
-[data-page="pol"] [data-component="StatusBar1"] { font-size: 11px; white-space: nowrap; overflow: auto; }
+[data-page="tabPolygon"] [data-component="StatusBar1"] { font-size: 11px; white-space: nowrap; overflow: auto; }

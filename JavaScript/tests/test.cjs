@@ -279,11 +279,31 @@ for (const objForm of Object.values(objForms)) {
     }
     visit(objForm);
 }
-assert.equal(nRenamed, 2724);
-const objPolygon = objForms.Form1.children.find(c => c.name === 'PageControl1').children.find(c => c.name === 'pol');
+assert.equal(nRenamed, 2778);
+const objPolygon = objForms.Form1.children.find(c => c.name === 'pgcDiagnostics').children.find(c => c.name === 'tabPolygon');
 const arrPolygonNames = ['edtInitialSpeed', 'edtReceiverPressure', 'edtAdditionalMass', 'edtRoadGrade', 'edtEngineTorqueWheelCorrection', 'cmbLeftRoadSurface', 'cmbRightRoadSurface', 'cmbVehicleFile', 'chkPressureControl'];
 function findComponent(objComponent, strName) {
     return objComponent.name === strName || objComponent.children.some(c => findComponent(c, strName));
 }
 for (const strName of arrPolygonNames) assert(findComponent(objPolygon, strName), strName);
 console.log('0.1.22 friendly component names passed');
+
+// Check tab references and legacy event aliases after renaming.
+for (const objForm of Object.values(objForms)) {
+    function checkTabs(n) {
+        if (n.type === 'TPageControl' && n.props.ActivePage) {
+            assert(n.children.some(c => c.name === n.props.ActivePage), n.name + ': ' + n.props.ActivePage);
+        }
+        n.children.forEach(checkTabs);
+    }
+    checkTabs(objForm);
+}
+const objEventContext = vm.createContext({});
+vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'EventRegistry.js'), 'utf8'), objEventContext);
+const arrEventRows = fs.readFileSync(path.join(__dirname, '..', 'EVENT_NAMES.csv'), 'utf8').trim().split(/\r?\n/).slice(1);
+for (const strRow of arrEventRows) {
+    const [strForm, strOld, strNew] = strRow.split(';');
+    vm.runInContext(`EventRegistry.register(${JSON.stringify(strForm)}, ${JSON.stringify(strOld)}, () => {});`, objEventContext);
+    assert(vm.runInContext(`EventRegistry.dispatch(${JSON.stringify(strForm)}, ${JSON.stringify(strNew)})`, objEventContext));
+}
+console.log('0.1.23 tab references and event aliases passed');
