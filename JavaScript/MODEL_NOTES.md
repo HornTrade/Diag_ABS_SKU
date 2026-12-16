@@ -42,3 +42,6 @@ Move pointer for cursor; Ctrl-click sets A, Ctrl-Alt-click sets B (Meta also sup
 
 ### UnitViewError (0.2.4)
 `new TFormError(objData).FormShow()` returns row-major grid data. Supply Tag, Tip_Block, Adr_PassEr_H, Adr_CntErr_H, Adr_TimeErr_H, DumpEPROM (original Pascal indices), Active_Errors_Array, DiagIni, objConfig (checkbox booleans and radio group indices), Image_Err_Num, Const_Image_Err_Old, NumBit_ErrByte for older blocks. Set bOfflineSnapshot=true for explicitly supplied offline data. No hardware reads, writes or busy wait. Missing bytes throw rather than invent values. The UI currently only displays disconnected state; integration with Link_Processor remains pending.
+
+### Link_Processor (0.2.5)
+TFormISO.ReadAllError(buf) and ReadAddError(buf, Tip_Block) accept already received, one-based ComBuf responses. They return a detached 27-element Uint16Array of active error masks. The first method only ports the response decoding portion of the Pascal procedure; its EEPROM read loop is deferred. ReadAddError preserves the previous snapshot for Tip_Block <= 3, matching the original conditional. Instantiate a new TFormISO for a new diagnostic session. The caller must verify transport success and response length before supplying a buffer; zero-filled transport buffers cannot establish success. No live ECU integration or writes are implemented.

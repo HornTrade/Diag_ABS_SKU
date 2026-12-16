@@ -148,3 +148,8 @@
 - FormError displays disconnected state; btnQuit returns to Form1; deletion disabled.
 - Snapshot API accepts explicit diagnostic state; no live transport or snapshot import UI yet.
 - Node regression and syntax tests passed; browser not tested.
+
+## 0.2.5 — Link Processor, Part I
+- Added TFormISO with offline decoding of ReadAllError and ReadAddError responses, matching Pascal byte/category mappings.
+- Validates one-based response bytes before committing a snapshot; no transport, EEPROM reads or writes, or UI wiring yet.
+- Added regression tests for both layouts, old block behavior, atomic rejection and snapshot isolation.

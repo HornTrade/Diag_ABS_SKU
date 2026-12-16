@@ -314,3 +314,26 @@ vm.runInContext(`{
     if(!new TFormError().FormShow()[1][0].includes('связь')) throw Error('offline');
 }` ,ctx);
 console.log('UnitViewError tests passed');
+
+vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'Link_Processor.js'), 'utf8'), ctx);
+vm.runInContext(`(() => {
+    const objISO = new TFormISO();
+    const buf = Array.from({length: 27}, (_, i) => i);
+    const arrExpected = [513,1027,1541,2055,2569,11,3340,3854,4368,4882,20,21,26,22,23,24,25];
+    const arrBase = objISO.ReadAllError(buf);
+    if (arrExpected.some((n,i) => arrBase[i] !== n)) throw Error('ReadAllError mapping');
+    const arrAdd = objISO.ReadAddError(buf, 4);
+    const arrExpectedAdd = [513,1027,1798,2312,3340,10,11,5,14,15];
+    if (arrExpectedAdd.some((n,i) => arrAdd[i+17] !== n)) throw Error('ReadAddError mapping');
+    if (arrExpected.some((n,i) => arrAdd[i] !== n)) throw Error('base preservation');
+    if (objISO.ReadAddError(null, 3)[26] !== 15) throw Error('old block');
+    const strBefore = String(objISO.Active_Errors_Array);
+    for (const arrBad of [buf.slice(0,26), [...buf.slice(0,26),256], [...buf.slice(0,26),NaN]]) {
+        let bRejected = false;
+        try { objISO.ReadAllError(arrBad); } catch (e) { bRejected = e instanceof RangeError; }
+        if (!bRejected || String(objISO.Active_Errors_Array) !== strBefore) throw Error('atomic validation');
+    }
+    arrAdd[0] = 0;
+    if (objISO.Active_Errors_Array[0] !== 513) throw Error('snapshot isolation');
+})()`, ctx);
+console.log('Link_Processor response decoding tests passed');
