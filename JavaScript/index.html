@@ -1,13 +1,13 @@
 <!doctype html><html lang="ru">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width">
-<title>ABS Diag — JavaScript Static 0.1.9</title>
+<title>ABS Diag — JavaScript Static 0.1.10</title>
 <link rel="stylesheet" href="styles.css">
 <body>
-<header><strong>ABS Diag v26.29 / JavaScript Static 0.1.9</strong><div class="zoom-tools"><label for="zoom">Масштаб</label><select id="zoom"><option value="auto">По ширине</option><option value="0.75">75%</option><option value="1" selected>100%</option><option value="1.25">125%</option><option value="1.5">150%</option><option value="2">200%</option></select></div><span>Офлайн-прототип · ECU не подключён</span>
+<header><strong>ABS Diag v26.29 / JavaScript Static 0.1.10</strong><div class="zoom-tools"><label for="zoom">Масштаб</label><select id="zoom"><option value="auto">По ширине</option><option value="0.75">75%</option><option value="1" selected>100%</option><option value="1.25">125%</option><option value="1.5">150%</option><option value="2">200%</option></select></div><span>Офлайн-прототип · ECU не подключён</span>
 </header>
 <main>
-<aside><label>Форма <select id="forms"></select></label><p id="status" role="status">Обработчики диагностики не реализованы.</p><h3>Офлайн-инструменты</h3><label>INI <input id="ini" type="file" accept=".ini"></label><label>Дамп <input id="dump" type="file"></label><label>Запись CAN (28 байт) <input id="can" type="file"></label><label>Формат CAN <select id="osc"><option>24</option><option>20</option></select></label><pre id="output"></pre>
+<aside><label>Форма <select id="forms"></select></label><p id="status" role="status">Обработчики диагностики не реализованы.</p><h3>Офлайн-инструменты</h3><label>INI <input id="ini" type="file" accept=".ini"></label><label>Дамп <input id="dump" type="file"></label><label>Запись CAN (28 байт) <input id="can" type="file"></label><label>Формат CAN <select id="osc"><option>24</option><option>20</option></select></label><label>Дорожная запись <input id="road" type="file"></label><label>Каналов в файле <select id="roadOsc"><option>12</option><option>16</option><option>20</option><option selected>24</option></select></label><button id="saveRoad" disabled>Сохранить дорожную запись</button><button id="saveDump" disabled>Сохранить дамп</button><pre id="output"></pre>
 </aside>
 <section id="view"></section>
 </main>

@@ -10,6 +10,61 @@ const UI = (() => {
 
     const stages = new Map();
 
+    let objDumpEditor = null;
+    let strDumpName = "dump.bin";
+    let objRoadFile = null;
+
+    // Browser download is explicit and never writes to the ECU.
+    function downloadBinary(strFileName, bufData) {
+        const strUrl = URL.createObjectURL(new Blob([bufData], {
+            type: "application/octet-stream"
+        }));
+        const elLink = document.createElement("a");
+        elLink.href = strUrl;
+        elLink.download = strFileName;
+        document.body.append(elLink);
+        elLink.click();
+        elLink.remove();
+        setTimeout(() => URL.revokeObjectURL(strUrl), 1000);
+    }
+
+    function renderGdump(elGrid) {
+        const elTable = document.createElement("table");
+        const arrCells = objDumpEditor.ViewDump();
+        arrCells.forEach((arrRow, nRow) => {
+            const elRow = elTable.insertRow();
+            arrRow.forEach((strValue, nCol) => {
+                const elCell = elRow.insertCell();
+                if (nRow === 0 || nCol === 0) {
+                    elCell.textContent = strValue;
+                    return;
+                }
+                const elInput = document.createElement("input");
+                elInput.type = "text";
+                elInput.inputMode = "numeric";
+                elInput.value = strValue;
+                elInput.setAttribute("aria-label", "Byte " + ((nRow - 1) * 16 + nCol - 1));
+                elInput.onchange = () => {
+                    try {
+                        if (elInput.value === "") throw new RangeError("Byte");
+                        objDumpEditor.GdumpSetEditText(null, nCol, nRow, elInput.value);
+                        elInput.value = String(objDumpEditor.dataArray[(nRow - 1) * 16 + nCol - 1]);
+                        elInput.classList.add("dump-edited");
+                        status("Изменено байтов: " + objDumpEditor.collectPendingChanges().length);
+                    } catch (objError) {
+                        elInput.value = String(objDumpEditor.dataArray[(nRow - 1) * 16 + nCol - 1]);
+                        status("Допустимы целые числа 0–255");
+                    }
+                };
+                if (objDumpEditor.changeArray[(nRow - 1) * 16 + nCol - 1]) {
+                    elInput.classList.add("dump-edited");
+                }
+                elCell.append(elInput);
+            });
+        });
+        elGrid.replaceChildren(elTable);
+    }
+
     function updateScale(host) {
         const stage = stages.get(host);
         if (!stage)
@@ -143,6 +198,7 @@ const UI = (() => {
                     tr.insertCell().textContent = "\u00A0";
             }
             e.append(table);
+            if (n.name === "Gdump" && objDumpEditor) renderGdump(e);
         }
         else {
             e = make("div");
@@ -242,6 +298,35 @@ const UI = (() => {
 
         show();
 
+        $("saveDump").onclick = () => {
+            if (objDumpEditor) downloadBinary(strDumpName, objDumpEditor.dataArray);
+        };
+        $("saveRoad").onclick = () => {
+            if (objRoadFile) downloadBinary(objRoadFile.strFileName, objRoadFile.bufData);
+        };
+        $("roadOsc").onchange = () => {
+            objRoadFile = null;
+            $("saveRoad").disabled = true;
+            $("road").value = "";
+        };
+        $("road").onchange = async () => {
+            objRoadFile = null;
+            $("saveRoad").disabled = true;
+            try {
+                const objFile = $("road").files[0];
+                if (!objFile) return;
+                const nOsc = Number($("roadOsc").value);
+                const bufData = new Uint8Array(await objFile.arrayBuffer());
+                const arrFrames = decodeRoad(bufData, nOsc);
+                if ($("road").files[0] !== objFile || Number($("roadOsc").value) !== nOsc) return;
+                objRoadFile = { strFileName: objFile.name, bufData: encodeRoad(arrFrames, nOsc) };
+                $("saveRoad").disabled = false;
+                status("Дорожная запись: " + arrFrames.length + " кадров");
+            } catch (objError) {
+                status(objError.message);
+            }
+        };
+
         for (const id of ["ini", "dump", "can"])
             $(id).onchange = async () => {
                 try {
@@ -254,8 +339,16 @@ const UI = (() => {
                         const ini = decodeIni(b);
                         result = [...ini.sections.keys()].join("\n");
                     }
-                    else if (id === "dump")
-                        result = dumpRows(b.slice(0, 4096)).map(r => r.address.toString(16).padStart(8, "0") + "  " + r.bytes.map(ByteToHexStr).join(" ")).join("\n");
+                    else if (id === "dump") {
+                        if (b.length > 2048) throw new RangeError("Дамп превышает 2048 байт");
+                        if ($(id).files[0] !== f) return;
+                        objDumpEditor = new TDumpEditor(b);
+                        strDumpName = f.name;
+                        $("saveDump").disabled = false;
+                        $("forms").value = "DumpForm";
+                        show();
+                        result = "Дамп: " + b.length + " байт. Редактирование в Gdump.";
+                    }
                     else
                         result = [...decodeCanFile(b, +$("osc").value)].map(([k, v]) => `${k}: ${v.length} кадров`).join("\n");
                     $("output").textContent = result;

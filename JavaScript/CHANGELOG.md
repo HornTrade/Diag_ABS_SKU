@@ -56,3 +56,9 @@
 - Offline TDumpEditor with validated decimal cells and touched-byte tracking.
 - Delphi Copy, Pos, mod helpers; initial TForm1 facade in mainABSdiag.js.
 - Model dependency notes. No UI or ECU changes; no live recording or automatic disk writes.
+
+## 0.1.10
+- Offline Gdump editor and explicit binary downloads.
+- Road file import/export for all four record sizes.
+- No ECU communication changes.
+- Model and additional TForm1 methods deferred.
