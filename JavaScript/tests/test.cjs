@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 const path = require('node:path');
-const ctx = vm.createContext({TextDecoder});
+const ctx = vm.createContext({TextDecoder, setTimeout, clearTimeout});
 for (const strFile of ['Delphi.js', 'Trash_Unit.js', 'Link_Unit.js']) {
     vm.runInContext(fs.readFileSync(path.join(__dirname, '..', strFile), 'utf8'), ctx);
 }
@@ -368,4 +368,28 @@ console.log('Link_Processor response decoding tests passed');
         if(!bad) throw Error('short response');
     })()`, ctx);
     console.log('Link_Processor EEPROM read tests passed');
+    await vm.runInContext(`(async () => {
+        let release;
+        const calls = [];
+        const iso = new TFormISO(async (cmd, out, input) => {
+            calls.push(out[3]);
+            if (out[3] === 0) await new Promise(r => { release = r; });
+            for (let i=1;i<=8;i++) input[i]=i;
+            return true;
+        }, 15);
+        const first = iso.ErrorATLoad(0,8).then(()=>false,e=>e.message.includes('timeout'));
+        const second = iso.ErrorATLoad(8,16).then(()=>false,()=>true);
+        const third = iso.ErrorATLoad(16,24).then(()=>false,e=>e.message.includes('cancelled'));
+        if (!await first || !iso.Com_Busy_F || String(calls)!=='0') throw Error('timeout lock');
+        if (iso.cancelPendingCommands()!==2 || !await third) throw Error('cancel');
+        if (!await second) throw Error('cancel second');
+        const next = iso.ErrorATLoad(24,32);
+        release();
+        await next;
+        if (String(calls)!=='0,24' || !iso.Fl_ATTime) throw Error('resume');
+        const order=[];
+        await Promise.all([iso.enqueueCommand(async()=>{order.push(1);}),iso.enqueueCommand(()=>{order.push(2);})]);
+        if(String(order)!=='1,2') throw Error('FIFO');
+    })()`, ctx);
+    console.log('Command queue tests passed');
 })().catch(err => { console.error(err); process.exitCode=1; });

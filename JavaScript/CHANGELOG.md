@@ -157,3 +157,8 @@
 ## 0.2.6
 - Port read-only ReadATEPROM, DumpATLoad, xErrorATLoad and asynchronous ErrorATLoad.
 - Inject transport callback; validate response and commit dump only on success.
+
+## 0.2.7
+- TFormISO: FIFO command queue using TQueue; ErrorATLoad queues complete transactions.
+- Configurable transport timeout (5000 ms default), lock retained until transport settles.
+- Cancel waiting commands, reject queue overflow, guard concurrent dump loads.

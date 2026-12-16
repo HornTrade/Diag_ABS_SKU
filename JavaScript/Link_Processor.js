@@ -3,7 +3,14 @@
 // Link_Processor.pas: ReadAllError / ReadAddError.
 // ComBuf uses indices 1..256; index 0 is unused.
 class TFormISO {
-    constructor(fnCommand = Com_Link_Command) {
+    constructor(fnCommand = Com_Link_Command, nTimeoutMs = 5000) {
+        if (!Number.isInteger(nTimeoutMs) || nTimeoutMs < 1 || nTimeoutMs > 2147483647) throw new RangeError("Timeout");
+        this.nTimeoutMs = nTimeoutMs;
+        this.comqueue = new TQueue();
+        this.Com_Busy_F = false;
+        this.bTransportBusy = false;
+        this.bDumpBusy = false;
+        this.objTransportPending = null;
         this.fnCommand = fnCommand;
         this.DumpEPROM = new Uint8Array(2048);
         this.Fl_ATTime = false;
@@ -57,7 +64,7 @@ class TFormISO {
         const arrIn = new Array(257);
         arrOut[2] = addr >>> 8;
         arrOut[3] = addr & 255;
-        if (await this.fnCommand(0x6B, arrOut, arrIn) !== true) {
+        if (await this.executeTransport(0x6B, arrOut, arrIn) !== true) {
             throw new Error("ReadATEPROM: transport failure at " + addr);
         }
         const arrBlock = new Uint8Array(8);
@@ -78,15 +85,21 @@ class TFormISO {
             Adr_Start + Math.ceil((Adr_Stop - Adr_Start) / 8) * 8 > this.DumpEPROM.length) {
             throw new RangeError("DumpATLoad: invalid range");
         }
-        const arrNext = this.DumpEPROM.slice();
-        for (let Bl_num = Adr_Start; Bl_num < Adr_Stop; Bl_num += 8) {
-            arrNext.set(await this.ReadATEPROM(Bl_num), Bl_num);
-            if ((Bl_num + 8) % 64 === 0) {
-                fnProgress(Round(100 * (Bl_num + 8) / 2048));
+        if (this.bDumpBusy) throw new Error("DumpATLoad: busy");
+        this.bDumpBusy = true;
+        try {
+            const arrNext = this.DumpEPROM.slice();
+            for (let Bl_num = Adr_Start; Bl_num < Adr_Stop; Bl_num += 8) {
+                arrNext.set(await this.ReadATEPROM(Bl_num), Bl_num);
+                if ((Bl_num + 8) % 64 === 0) {
+                    fnProgress(Round(100 * (Bl_num + 8) / 2048));
+                }
             }
+            this.DumpEPROM.set(arrNext);
+            return arrNext;
+        } finally {
+            this.bDumpBusy = false;
         }
-        this.DumpEPROM.set(arrNext);
-        return arrNext;
     }
 
     async xErrorATLoad(Adr_TimeErr_H, Adr_CorrKdec_H, fnProgress) {
@@ -102,9 +115,70 @@ class TFormISO {
         }
     }
 
-    // Direct async entry point until the original command queue is ported.
+    // Queue the entire diagnostic transaction.
     ErrorATLoad(Adr_TimeErr_H, Adr_CorrKdec_H, fnProgress) {
-        return this.xErrorATLoad(Adr_TimeErr_H, Adr_CorrKdec_H, fnProgress);
+        return this.enqueueCommand(() => this.xErrorATLoad(Adr_TimeErr_H, Adr_CorrKdec_H, fnProgress));
     }
 
+    // Timeout rejects the caller, but retains the transport lock until settlement.
+    async executeTransport(Command_Name, ArrayToSend, ArrayToReceive) {
+        if (this.bTransportBusy) throw new Error("Transport busy");
+        this.bTransportBusy = true;
+        const objPending = Promise.resolve().then(() =>
+            this.fnCommand(Command_Name, ArrayToSend, ArrayToReceive));
+        this.objTransportPending = objPending.then(() => {}, () => {}).finally(() => {
+            this.bTransportBusy = false;
+            this.objTransportPending = null;
+        });
+        let nTimer;
+        try {
+            return await Promise.race([objPending, new Promise((resolve, reject) => {
+                nTimer = setTimeout(() => reject(new Error("Transport timeout")), this.nTimeoutMs);
+            })]);
+        } finally {
+            clearTimeout(nTimer);
+        }
+    }
+
+    enqueueCommand(fnProc) {
+        if (typeof fnProc !== "function") return Promise.reject(new TypeError("Command"));
+        return new Promise((resolve, reject) => {
+            const objTask = {fnProc, resolve, reject};
+            if (!this.comqueue.Push(objTask)) {
+                reject(new Error("Command queue full"));
+                return;
+            }
+            void this.processQueue();
+        });
+    }
+
+    async processQueue() {
+        if (this.Com_Busy_F) return;
+        this.Com_Busy_F = true;
+        try {
+            while (this.comqueue.QPointer > 0) {
+                if (this.objTransportPending) await this.objTransportPending;
+                const objTask = this.comqueue.Pop();
+                if (!objTask) continue;
+                try {
+                    objTask.resolve(await objTask.fnProc());
+                } catch (err) {
+                    objTask.reject(err);
+                }
+            }
+            if (this.objTransportPending) await this.objTransportPending;
+        } finally {
+            this.Com_Busy_F = false;
+            if (this.comqueue.QPointer > 0) void this.processQueue();
+        }
+    }
+
+    cancelPendingCommands() {
+        let nCancelled = 0;
+        while (this.comqueue.QPointer > 0) {
+            this.comqueue.Pop().reject(new Error("Command cancelled"));
+            nCancelled++;
+        }
+        return nCancelled;
+    }
 }

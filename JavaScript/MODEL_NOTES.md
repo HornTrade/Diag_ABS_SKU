@@ -48,3 +48,6 @@ TFormISO.ReadAllError(buf) and ReadAddError(buf, Tip_Block) accept already recei
 
 ### 0.2.6 EEPROM read
 Transport callback follows Com_Link_Command(command, out, in), returning boolean or Promise<boolean>. Fill indices 1..8; output indices 2/3 hold address high/low. Command 0x6B only. DumpATLoad reads full eight-byte blocks, exclusive stop, 2048-byte buffer. Empty ranges rejected; atomic commit differs from Delphi. ErrorATLoad is direct async, not queued. No timeout, hardware or browser verification. Concurrent direct DumpATLoad calls are not supported.
+
+### Command queue (0.2.7)
+Use `ErrorATLoad` or `enqueueCommand(fnProc)` for serialized transactions. `cancelPendingCommands()` rejects waiting promises, not the active transaction. `Com_Busy_F` describes the queue worker; `bTransportBusy` describes physical transport settlement. Timeout rejects the operation without aborting transport; a never-settling transport leaves the queue blocked. Transport must settle only when safe to reuse. Direct low-level calls must not be mixed with queued operations; queue callbacks must not await another queued command. One TFormISO instance per physical connection. Synchronous blocking transport cannot be interrupted by JS timers. TQueue retains its original capacity of 101 waiting entries. No live hardware or browser validation.
