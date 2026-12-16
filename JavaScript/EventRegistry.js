@@ -6,7 +6,7 @@ const EventRegistry = (() => {
     const mapAliases = new Map([
     [
         "AuthorizedForm.Button1Click",
-        "AuthorizedForm.btnVnestiVSpisokClick"
+        "AuthorizedForm.btnAddToListClick"
     ],
     [
         "MakeCFG.ButtonXBR1Click",
@@ -14,7 +14,7 @@ const EventRegistry = (() => {
     ],
     [
         "MakeCFG.ButtonXBR3Click",
-        "MakeCFG.btnVyborExcelSheetClick"
+        "MakeCFG.btnSelectExcelSheetClick"
     ],
     [
         "MakeCFG.ButtonXBR2Click",
@@ -186,7 +186,7 @@ const EventRegistry = (() => {
     ],
     [
         "ChoicePort.Button2Click",
-        "ChoicePort.btnOtmenaClick"
+        "ChoicePort.btnCancelClick"
     ],
     [
         "Form1.PageControl1Change",
@@ -402,7 +402,7 @@ const EventRegistry = (() => {
     ],
     [
         "Form1.Button12Click",
-        "Form1.btnZapisatEEPROMClick"
+        "Form1.btnWriteEEPROMClick"
     ],
     [
         "Form1.TabSheet8Enter",
@@ -474,7 +474,7 @@ const EventRegistry = (() => {
     ],
     [
         "Form1.rg5Click",
-        "Form1.rgTipClick"
+        "Form1.rgTypeClick"
     ],
     [
         "Form1.Button61Click",
@@ -638,7 +638,7 @@ const EventRegistry = (() => {
     ],
     [
         "Form1.ComboBox4Change",
-        "Form1.cmbTipChange"
+        "Form1.cmbTypeChange"
     ],
     [
         "Form1.Button1Click",
@@ -678,7 +678,7 @@ const EventRegistry = (() => {
     ],
     [
         "Form1.CheckBox135Click",
-        "Form1.chkZapisTolKoOblastiProgrammyClick"
+        "Form1.chkProgramAreaOnlyClick"
     ],
     [
         "Form1.CheckBox45Click",
@@ -734,7 +734,7 @@ const EventRegistry = (() => {
     ],
     [
         "paswrdForm.Button2Click",
-        "paswrdForm.btnOtmenaClick"
+        "paswrdForm.btnCancelClick"
     ]
 ]);
 

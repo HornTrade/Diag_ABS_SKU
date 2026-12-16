@@ -24,7 +24,7 @@ const forms = {
         },
         "children": [
             {
-                "name": "btnVnestiVSpisok",
+                "name": "btnAddToList",
                 "type": "TButton",
                 "props": {
                     "Left": "136",
@@ -33,13 +33,13 @@ const forms = {
                     "Height": "25",
                     "Caption": "#1042#1085#1077#1089#1090#1080' '#1074' '#1057#1087#1080#1089#1086#1082",
                     "TabOrder": "0",
-                    "OnClick": "btnVnestiVSpisokClick"
+                    "OnClick": "btnAddToListClick"
                 },
                 "children": [],
                 "legacyName": "Button1"
             },
             {
-                "name": "grpSpisokAvtorizovannykhLits",
+                "name": "grpAuthorizedUsers",
                 "type": "TGroupBox",
                 "props": {
                     "Left": "8",
@@ -288,7 +288,7 @@ const forms = {
                 "legacyName": "Label10"
             },
             {
-                "name": "grpParametryIzExcel",
+                "name": "grpExcelParameters",
                 "type": "TGroupBox",
                 "props": {
                     "Left": "8",
@@ -339,7 +339,7 @@ const forms = {
                         "legacyName": "Label9"
                     },
                     {
-                        "name": "grpParametryAvtomobilya",
+                        "name": "grpVehicleParameters",
                         "type": "TGroupBox",
                         "props": {
                             "Left": "398",
@@ -351,7 +351,7 @@ const forms = {
                         },
                         "children": [
                             {
-                                "name": "lblPeredatochnoeChisloSteer",
+                                "name": "lblSteeringRatio",
                                 "type": "TLabel",
                                 "props": {
                                     "Left": "4",
@@ -364,7 +364,7 @@ const forms = {
                                 "legacyName": "Label225"
                             },
                             {
-                                "name": "lblBazaAvtomobilyaLM",
+                                "name": "lblWheelbaseM",
                                 "type": "TLabel",
                                 "props": {
                                     "Left": "4",
@@ -377,7 +377,7 @@ const forms = {
                                 "legacyName": "Label226"
                             },
                             {
-                                "name": "lblPerednyayaKoleyaTfM",
+                                "name": "lblFrontTrackWidthM",
                                 "type": "TLabel",
                                 "props": {
                                     "Left": "5",
@@ -390,7 +390,7 @@ const forms = {
                                 "legacyName": "Label245"
                             },
                             {
-                                "name": "lblKoeffitsientTrapetsii",
+                                "name": "lblSteeringTrapezoidCoefficient",
                                 "type": "TLabel",
                                 "props": {
                                     "Left": "4",
@@ -403,7 +403,7 @@ const forms = {
                                 "legacyName": "Label475"
                             },
                             {
-                                "name": "lblSnaryazhennayaMassaKg",
+                                "name": "lblCurbMassKg",
                                 "type": "TLabel",
                                 "props": {
                                     "Left": "5",
@@ -416,7 +416,7 @@ const forms = {
                                 "legacyName": "Label387"
                             },
                             {
-                                "name": "lblNagruzkaOsiPeredKg",
+                                "name": "lblFrontAxleLoadKg",
                                 "type": "TLabel",
                                 "props": {
                                     "Left": "5",
@@ -429,7 +429,7 @@ const forms = {
                                 "legacyName": "Label419"
                             },
                             {
-                                "name": "lblNagruzkaOsiZadKg",
+                                "name": "lblRearAxleLoadKg",
                                 "type": "TLabel",
                                 "props": {
                                     "Left": "4",
@@ -442,7 +442,7 @@ const forms = {
                                 "legacyName": "Label420"
                             },
                             {
-                                "name": "lblMaksimalNayaNagruzkaKg",
+                                "name": "lblMaximumLoadKg",
                                 "type": "TLabel",
                                 "props": {
                                     "Left": "4",
@@ -468,7 +468,7 @@ const forms = {
                                 "legacyName": "Label234"
                             },
                             {
-                                "name": "lblKolichestvoZadnikhOsey",
+                                "name": "lblRearAxleCount",
                                 "type": "TLabel",
                                 "props": {
                                     "Left": "12",
@@ -494,7 +494,7 @@ const forms = {
                                 "legacyName": "Label535"
                             },
                             {
-                                "name": "lblMassaZadneyOsiKg",
+                                "name": "lblRearAxleMassKg",
                                 "type": "TLabel",
                                 "props": {
                                     "Left": "12",
@@ -507,7 +507,7 @@ const forms = {
                                 "legacyName": "Label530"
                             },
                             {
-                                "name": "lblVysotaTsentraMassHM",
+                                "name": "lblCenterOfMassHeightM",
                                 "type": "TLabel",
                                 "props": {
                                     "Left": "5",
@@ -520,7 +520,7 @@ const forms = {
                                 "legacyName": "Label561"
                             },
                             {
-                                "name": "edtPeredatochnoeChisloSteer",
+                                "name": "edtSteeringRatio",
                                 "type": "TEdit",
                                 "props": {
                                     "Left": "144",
@@ -533,7 +533,7 @@ const forms = {
                                 "legacyName": "Edit48"
                             },
                             {
-                                "name": "edtBazaAvtomobilyaLM",
+                                "name": "edtWheelbaseM",
                                 "type": "TEdit",
                                 "props": {
                                     "Left": "144",
@@ -546,7 +546,7 @@ const forms = {
                                 "legacyName": "Edit49"
                             },
                             {
-                                "name": "edtPerednyayaKoleyaTfM",
+                                "name": "edtFrontTrackWidthM",
                                 "type": "TEdit",
                                 "props": {
                                     "Left": "144",
@@ -559,7 +559,7 @@ const forms = {
                                 "legacyName": "Edit73"
                             },
                             {
-                                "name": "edtKoeffitsientTrapetsii",
+                                "name": "edtSteeringTrapezoidCoefficient",
                                 "type": "TEdit",
                                 "props": {
                                     "Left": "144",
@@ -572,7 +572,7 @@ const forms = {
                                 "legacyName": "Edit226"
                             },
                             {
-                                "name": "edtSnaryazhennayaMassaKg",
+                                "name": "edtCurbMassKg",
                                 "type": "TEdit",
                                 "props": {
                                     "Left": "144",
@@ -585,7 +585,7 @@ const forms = {
                                 "legacyName": "Edit154"
                             },
                             {
-                                "name": "edtNagruzkaOsiPeredKg",
+                                "name": "edtFrontAxleLoadKg",
                                 "type": "TEdit",
                                 "props": {
                                     "Left": "144",
@@ -598,7 +598,7 @@ const forms = {
                                 "legacyName": "Edit169"
                             },
                             {
-                                "name": "edtNagruzkaOsiZadKg",
+                                "name": "edtRearAxleLoadKg",
                                 "type": "TEdit",
                                 "props": {
                                     "Left": "144",
@@ -611,7 +611,7 @@ const forms = {
                                 "legacyName": "Edit170"
                             },
                             {
-                                "name": "edtMaksimalNayaNagruzkaKg",
+                                "name": "edtMaximumLoadKg",
                                 "type": "TEdit",
                                 "props": {
                                     "Left": "144",
@@ -637,7 +637,7 @@ const forms = {
                                 "legacyName": "Edit53"
                             },
                             {
-                                "name": "edtKolichestvoZadnikhOsey",
+                                "name": "edtRearAxleCount",
                                 "type": "TEdit",
                                 "props": {
                                     "Left": "144",
@@ -663,7 +663,7 @@ const forms = {
                                 "legacyName": "Edit293"
                             },
                             {
-                                "name": "edtMassaZadneyOsiKg",
+                                "name": "edtRearAxleMassKg",
                                 "type": "TEdit",
                                 "props": {
                                     "Left": "144",
@@ -676,7 +676,7 @@ const forms = {
                                 "legacyName": "Edit328"
                             },
                             {
-                                "name": "edtVysotaTsentraMassHM",
+                                "name": "edtCenterOfMassHeightM",
                                 "type": "TEdit",
                                 "props": {
                                     "Left": "144",
@@ -703,7 +703,7 @@ const forms = {
                                 "legacyName": "CheckBox293"
                             },
                             {
-                                "name": "grpPodveskaZadneyOsi",
+                                "name": "grpRearAxleSuspension",
                                 "type": "TGroupBox",
                                 "props": {
                                     "Left": "4",
@@ -715,7 +715,7 @@ const forms = {
                                 },
                                 "children": [
                                     {
-                                        "name": "lblTip",
+                                        "name": "lblType",
                                         "type": "TLabel",
                                         "props": {
                                             "Left": "118",
@@ -729,7 +729,7 @@ const forms = {
                                         "legacyName": "Label364"
                                     },
                                     {
-                                        "name": "chkPnevmoPodveska",
+                                        "name": "chkAirSuspension",
                                         "type": "TCheckBox",
                                         "props": {
                                             "Left": "6",
@@ -743,7 +743,7 @@ const forms = {
                                         "legacyName": "CheckBox131"
                                     },
                                     {
-                                        "name": "edtTip",
+                                        "name": "edtType",
                                         "type": "TEdit",
                                         "props": {
                                             "Left": "141",
@@ -792,7 +792,7 @@ const forms = {
                         "legacyName": "GroupBox54"
                     },
                     {
-                        "name": "grpNastroykiKoles",
+                        "name": "grpWheelSettings",
                         "type": "TGroupBox",
                         "props": {
                             "Left": "8",
@@ -817,7 +817,7 @@ const forms = {
                                 "legacyName": "Label3"
                             },
                             {
-                                "name": "grpPerednyayaOs",
+                                "name": "grpFrontAxle",
                                 "type": "TGroupBox",
                                 "props": {
                                     "Left": "8",
@@ -830,7 +830,7 @@ const forms = {
                                 },
                                 "children": [
                                     {
-                                        "name": "lblChisloZubovRotora",
+                                        "name": "lblToneRingToothCount",
                                         "type": "TLabel",
                                         "props": {
                                             "Left": "8",
@@ -843,7 +843,7 @@ const forms = {
                                         "legacyName": "Label72"
                                     },
                                     {
-                                        "name": "lblDiametrKolesM",
+                                        "name": "lblWheelDiameterM",
                                         "type": "TLabel",
                                         "props": {
                                             "Left": "8",
@@ -868,7 +868,7 @@ const forms = {
                                         "legacyName": "Label5"
                                     },
                                     {
-                                        "name": "edtChisloZubovRotora",
+                                        "name": "edtToneRingToothCount",
                                         "type": "TEdit",
                                         "props": {
                                             "Left": "123",
@@ -901,7 +901,7 @@ const forms = {
                                 "legacyName": "GroupBox121"
                             },
                             {
-                                "name": "grpZadnyayaOs",
+                                "name": "grpRearAxle",
                                 "type": "TGroupBox",
                                 "props": {
                                     "Left": "8",
@@ -914,7 +914,7 @@ const forms = {
                                 },
                                 "children": [
                                     {
-                                        "name": "lblChisloZubovRotora2",
+                                        "name": "lblToneRingToothCount2",
                                         "type": "TLabel",
                                         "props": {
                                             "Left": "8",
@@ -927,7 +927,7 @@ const forms = {
                                         "legacyName": "Label423"
                                     },
                                     {
-                                        "name": "lblDiametrKolesM2",
+                                        "name": "lblWheelDiameterM2",
                                         "type": "TLabel",
                                         "props": {
                                             "Left": "8",
@@ -952,7 +952,7 @@ const forms = {
                                         "legacyName": "Label6"
                                     },
                                     {
-                                        "name": "edtChisloZubovRotora2",
+                                        "name": "edtToneRingToothCount2",
                                         "type": "TEdit",
                                         "props": {
                                             "Left": "123",
@@ -999,7 +999,7 @@ const forms = {
                                 "legacyName": "GroupBox122"
                             },
                             {
-                                "name": "grpTretYaOs",
+                                "name": "grpThirdAxle",
                                 "type": "TGroupBox",
                                 "props": {
                                     "Left": "8",
@@ -1012,7 +1012,7 @@ const forms = {
                                 },
                                 "children": [
                                     {
-                                        "name": "lblChisloZubovRotora3",
+                                        "name": "lblToneRingToothCount3",
                                         "type": "TLabel",
                                         "props": {
                                             "Left": "8",
@@ -1025,7 +1025,7 @@ const forms = {
                                         "legacyName": "Label157"
                                     },
                                     {
-                                        "name": "lblDiametrKolesM3",
+                                        "name": "lblWheelDiameterM3",
                                         "type": "TLabel",
                                         "props": {
                                             "Left": "8",
@@ -1038,7 +1038,7 @@ const forms = {
                                         "legacyName": "Label158"
                                     },
                                     {
-                                        "name": "edtChisloZubovRotora3",
+                                        "name": "edtToneRingToothCount3",
                                         "type": "TEdit",
                                         "props": {
                                             "Left": "123",
@@ -1114,7 +1114,7 @@ const forms = {
                         },
                         "children": [
                             {
-                                "name": "chkRazEmNazad",
+                                "name": "chkRearFacingConnector",
                                 "type": "TCheckBox",
                                 "props": {
                                     "Left": "8",
@@ -1147,7 +1147,7 @@ const forms = {
                         "legacyName": "Edit4"
                     },
                     {
-                        "name": "grpPnevmatika",
+                        "name": "grpPneumatics",
                         "type": "TGroupBox",
                         "props": {
                             "Left": "208",
@@ -1159,7 +1159,7 @@ const forms = {
                         },
                         "children": [
                             {
-                                "name": "grpZadnyayaOs2",
+                                "name": "grpRearAxle2",
                                 "type": "TGroupBox",
                                 "props": {
                                     "Left": "6",
@@ -1171,7 +1171,7 @@ const forms = {
                                 },
                                 "children": [
                                     {
-                                        "name": "lblTip2",
+                                        "name": "lblType2",
                                         "type": "TLabel",
                                         "props": {
                                             "Left": "73",
@@ -1197,7 +1197,7 @@ const forms = {
                                         "legacyName": "Label8"
                                     },
                                     {
-                                        "name": "chkBaraban",
+                                        "name": "chkDrumBrake",
                                         "type": "TCheckBox",
                                         "props": {
                                             "Left": "8",
@@ -1211,7 +1211,7 @@ const forms = {
                                         "legacyName": "CheckBox233"
                                     },
                                     {
-                                        "name": "edtTip2",
+                                        "name": "edtType2",
                                         "type": "TEdit",
                                         "props": {
                                             "Left": "94",
@@ -1227,7 +1227,7 @@ const forms = {
                                 "legacyName": "GroupBox207"
                             },
                             {
-                                "name": "grpPerednyayaOs2",
+                                "name": "grpFrontAxle2",
                                 "type": "TGroupBox",
                                 "props": {
                                     "Left": "6",
@@ -1239,7 +1239,7 @@ const forms = {
                                 },
                                 "children": [
                                     {
-                                        "name": "lblTip3",
+                                        "name": "lblType3",
                                         "type": "TLabel",
                                         "props": {
                                             "Left": "73",
@@ -1278,7 +1278,7 @@ const forms = {
                                         "legacyName": "Label7"
                                     },
                                     {
-                                        "name": "edtTip3",
+                                        "name": "edtType3",
                                         "type": "TEdit",
                                         "props": {
                                             "Left": "94",
@@ -1291,7 +1291,7 @@ const forms = {
                                         "legacyName": "Edit269"
                                     },
                                     {
-                                        "name": "chkBaraban2",
+                                        "name": "chkDrumBrake2",
                                         "type": "TCheckBox",
                                         "props": {
                                             "Left": "8",
@@ -1311,7 +1311,7 @@ const forms = {
                         "legacyName": "GroupBox66"
                     },
                     {
-                        "name": "grpPritsep",
+                        "name": "grpTrailer",
                         "type": "TGroupBox",
                         "props": {
                             "Left": "8",
@@ -1323,7 +1323,7 @@ const forms = {
                         },
                         "children": [
                             {
-                                "name": "chkCANPritsepaUstanovlen",
+                                "name": "chkTrailerCANInstalled",
                                 "type": "TCheckBox",
                                 "props": {
                                     "Left": "6",
@@ -1337,7 +1337,7 @@ const forms = {
                                 "legacyName": "CheckBox84"
                             },
                             {
-                                "name": "rgKontrolDavleniyaPritsepa",
+                                "name": "rgTrailerPressureMonitoring",
                                 "type": "TRadioGroup",
                                 "props": {
                                     "Left": "7",
@@ -1352,7 +1352,7 @@ const forms = {
                                 "legacyName": "RadioGroup9"
                             },
                             {
-                                "name": "chkDatchikDavleniyaUstanovlen",
+                                "name": "chkPressureSensorInstalled",
                                 "type": "TCheckBox",
                                 "props": {
                                     "Left": "6",
@@ -2061,7 +2061,7 @@ const forms = {
                         "legacyName": "GroupBox1"
                     },
                     {
-                        "name": "btnVyborExcelSheet",
+                        "name": "btnSelectExcelSheet",
                         "type": "TButton",
                         "props": {
                             "Left": "344",
@@ -2070,7 +2070,7 @@ const forms = {
                             "Height": "25",
                             "Caption": "#1042#1099#1073#1086#1088'  Excel Sheet'",
                             "TabOrder": "4",
-                            "OnClick": "btnVyborExcelSheetClick"
+                            "OnClick": "btnSelectExcelSheetClick"
                         },
                         "children": [],
                         "legacyName": "ButtonXBR3"
@@ -5871,7 +5871,7 @@ const forms = {
         },
         "children": [
             {
-                "name": "grpDatchiki",
+                "name": "grpSensors",
                 "type": "TGroupBox",
                 "props": {
                     "Left": "8",
@@ -6441,7 +6441,7 @@ const forms = {
                 "legacyName": "GroupBox5"
             },
             {
-                "name": "grpModulyatory",
+                "name": "grpModulators",
                 "type": "TGroupBox",
                 "props": {
                     "Left": "5",
@@ -7053,7 +7053,7 @@ const forms = {
                         "legacyName": "GroupBox6"
                     },
                     {
-                        "name": "grpPritsep",
+                        "name": "grpTrailer",
                         "type": "TGroupBox",
                         "props": {
                             "Left": "8",
@@ -9006,7 +9006,7 @@ const forms = {
                         "legacyName": "Label91"
                     },
                     {
-                        "name": "grpSkorost",
+                        "name": "grpSpeed",
                         "type": "TGroupBox",
                         "props": {
                             "Left": "38",
@@ -12363,7 +12363,7 @@ const forms = {
                 "legacyName": "Button1"
             },
             {
-                "name": "btnOtmena",
+                "name": "btnCancel",
                 "type": "TButton",
                 "props": {
                     "Left": "120",
@@ -12372,7 +12372,7 @@ const forms = {
                     "Height": "25",
                     "Caption": "#1054#1090#1084#1077#1085#1072",
                     "TabOrder": "1",
-                    "OnClick": "btnOtmenaClick"
+                    "OnClick": "btnCancelClick"
                 },
                 "children": [],
                 "legacyName": "Button2"
@@ -12476,7 +12476,7 @@ const forms = {
                 ]
             },
             {
-                "name": "grpSkorost",
+                "name": "grpSpeed",
                 "type": "TGroupBox",
                 "props": {
                     "Left": "8",
@@ -12660,7 +12660,7 @@ const forms = {
         },
         "children": [
             {
-                "name": "Gdump",
+                "name": "grdMemoryDump",
                 "type": "TStringGrid",
                 "props": {
                     "Left": "8",
@@ -12677,7 +12677,8 @@ const forms = {
                     "ColWidths": "(\n30\n30\n30\n30\n30\n30\n30\n30\n30\n30\n30\n30\n30\n30\n30\n30\n30)",
                     "RowHeights": "(\n16\n16\n16\n16\n16\n16\n16\n16\n16\n16\n16\n16\n16\n16\n16\n16\n16)"
                 },
-                "children": []
+                "children": [],
+                "legacyName": "Gdump"
             },
             {
                 "name": "bQuit",
@@ -13247,7 +13248,7 @@ const forms = {
                                 "legacyName": "GroupBox5"
                             },
                             {
-                                "name": "grpDatchiki",
+                                "name": "grpSensors",
                                 "type": "TGroupBox",
                                 "props": {
                                     "Left": "432",
@@ -13367,7 +13368,7 @@ const forms = {
                                 "legacyName": "GroupBox7"
                             },
                             {
-                                "name": "grpModulyatory",
+                                "name": "grpModulators",
                                 "type": "TGroupBox",
                                 "props": {
                                     "Left": "457",
@@ -14416,7 +14417,7 @@ const forms = {
                         },
                         "children": [
                             {
-                                "name": "grpAktivnyeNeispravnosti",
+                                "name": "grpActiveFaults",
                                 "type": "TGroupBox",
                                 "props": {
                                     "Left": "0",
@@ -14428,7 +14429,7 @@ const forms = {
                                 },
                                 "children": [
                                     {
-                                        "name": "lblModulyatorPerednegoPravogoKolesa",
+                                        "name": "lblFrontRightModulator",
                                         "type": "TLabel",
                                         "props": {
                                             "Left": "304",
@@ -14502,7 +14503,7 @@ const forms = {
                                         "legacyName": "sb3"
                                     },
                                     {
-                                        "name": "lblDatchikPerednegoLevogoKolesa",
+                                        "name": "lblFrontLeftWheelSensor",
                                         "type": "TLabel",
                                         "props": {
                                             "Left": "48",
@@ -14515,7 +14516,7 @@ const forms = {
                                         "legacyName": "Label5"
                                     },
                                     {
-                                        "name": "lblDatchikPerednegoPravogoKolesa",
+                                        "name": "lblFrontRightWheelSensor",
                                         "type": "TLabel",
                                         "props": {
                                             "Left": "48",
@@ -14528,7 +14529,7 @@ const forms = {
                                         "legacyName": "Label6"
                                     },
                                     {
-                                        "name": "lblDatchikZadnegoPravogoKolesa",
+                                        "name": "lblRearRightWheelSensor",
                                         "type": "TLabel",
                                         "props": {
                                             "Left": "48",
@@ -14541,7 +14542,7 @@ const forms = {
                                         "legacyName": "Label7"
                                     },
                                     {
-                                        "name": "lblDatchikZadnegoLevogoKolesa",
+                                        "name": "lblRearLeftWheelSensor",
                                         "type": "TLabel",
                                         "props": {
                                             "Left": "48",
@@ -14554,7 +14555,7 @@ const forms = {
                                         "legacyName": "Label8"
                                     },
                                     {
-                                        "name": "lblModulyatorPerednegoLevogoKolesa",
+                                        "name": "lblFrontLeftModulator",
                                         "type": "TLabel",
                                         "props": {
                                             "Left": "304",
@@ -14708,7 +14709,7 @@ const forms = {
                                         "legacyName": "Label10"
                                     },
                                     {
-                                        "name": "lblModulyatorZadnegoPravogoKolesa",
+                                        "name": "lblRearRightModulator",
                                         "type": "TLabel",
                                         "props": {
                                             "Left": "304",
@@ -14721,7 +14722,7 @@ const forms = {
                                         "legacyName": "Label2"
                                     },
                                     {
-                                        "name": "lblModulyatorZadnegoLevogoKolesa",
+                                        "name": "lblRearLeftModulator",
                                         "type": "TLabel",
                                         "props": {
                                             "Left": "304",
@@ -14937,7 +14938,7 @@ const forms = {
                                         "legacyName": "SB18"
                                     },
                                     {
-                                        "name": "lblDatchikLevogoKolesaTretEyOsi",
+                                        "name": "lblThirdAxleLeftWheelSensor",
                                         "type": "TLabel",
                                         "props": {
                                             "Left": "48",
@@ -14966,7 +14967,7 @@ const forms = {
                                         "legacyName": "SB19"
                                     },
                                     {
-                                        "name": "lblDatchikPravogoKolesaTretEyOsi",
+                                        "name": "lblThirdAxleRightWheelSensor",
                                         "type": "TLabel",
                                         "props": {
                                             "Left": "48",
@@ -15011,7 +15012,7 @@ const forms = {
                                         "legacyName": "SB21"
                                     },
                                     {
-                                        "name": "lblModulyatorLevogoKolesaTretEyOsi",
+                                        "name": "lblThirdAxleLeftModulator",
                                         "type": "TLabel",
                                         "props": {
                                             "Left": "304",
@@ -15024,7 +15025,7 @@ const forms = {
                                         "legacyName": "Label209"
                                     },
                                     {
-                                        "name": "lblModulyatorPravogoKolesaTretEyOsi",
+                                        "name": "lblThirdAxleRightModulator",
                                         "type": "TLabel",
                                         "props": {
                                             "Left": "304",
@@ -15065,7 +15066,7 @@ const forms = {
                                                 "legacyName": "SB23"
                                             },
                                             {
-                                                "name": "lblDatchikRulyaSAS",
+                                                "name": "lblSteeringAngleSensorSAS",
                                                 "type": "TLabel",
                                                 "props": {
                                                     "Left": "42",
@@ -15094,7 +15095,7 @@ const forms = {
                                                 "legacyName": "SB24"
                                             },
                                             {
-                                                "name": "lblDatchikUskoreniyaAGS",
+                                                "name": "lblAccelerationSensorAGS",
                                                 "type": "TLabel",
                                                 "props": {
                                                     "Left": "42",
@@ -15152,7 +15153,7 @@ const forms = {
                                                 "legacyName": "SB26"
                                             },
                                             {
-                                                "name": "lblDatchikiDavleniya",
+                                                "name": "lblPressureSensors",
                                                 "type": "TLabel",
                                                 "props": {
                                                     "Left": "202",
@@ -15181,7 +15182,7 @@ const forms = {
                                                 "legacyName": "SB22"
                                             },
                                             {
-                                                "name": "lblModulyatorPritsepa",
+                                                "name": "lblTrailerModulator",
                                                 "type": "TLabel",
                                                 "props": {
                                                     "Left": "336",
@@ -15229,7 +15230,7 @@ const forms = {
                                 "legacyName": "GroupBox1"
                             },
                             {
-                                "name": "grpLegendaNeispravnostey",
+                                "name": "grpFaultLegend",
                                 "type": "TGroupBox",
                                 "props": {
                                     "Left": "0",
@@ -15498,7 +15499,7 @@ const forms = {
                                 "legacyName": "Label141"
                             },
                             {
-                                "name": "PolyBtn",
+                                "name": "btnStartPolygon",
                                 "type": "TSpeedButton",
                                 "props": {
                                     "Left": "0",
@@ -15511,7 +15512,8 @@ const forms = {
                                     "Caption": "#1057#1090#1072#1088#1090",
                                     "OnClick": "PolyBtnClick"
                                 },
-                                "children": []
+                                "children": [],
+                                "legacyName": "PolyBtn"
                             },
                             {
                                 "name": "lblGt",
@@ -15540,7 +15542,7 @@ const forms = {
                                 "legacyName": "Label133"
                             },
                             {
-                                "name": "Chart1",
+                                "name": "chtPolygon",
                                 "type": "TChart",
                                 "props": {
                                     "Left": "0",
@@ -16132,10 +16134,11 @@ const forms = {
                                         },
                                         "children": []
                                     }
-                                ]
+                                ],
+                                "legacyName": "Chart1"
                             },
                             {
-                                "name": "StatusBar1",
+                                "name": "stbPolygonResults",
                                 "type": "TStatusBar",
                                 "props": {
                                     "Left": "0",
@@ -16145,7 +16148,8 @@ const forms = {
                                     "BiDiMode": "bdLeftToRight",
                                     "ParentBiDiMode": "False"
                                 },
-                                "children": []
+                                "children": [],
+                                "legacyName": "StatusBar1"
                             },
                             {
                                 "name": "cmbLeftRoadSurface",
@@ -17927,7 +17931,7 @@ const forms = {
                                                         "legacyName": "CheckBox30"
                                                     },
                                                     {
-                                                        "name": "grpSkorost",
+                                                        "name": "grpSpeed",
                                                         "type": "TGroupBox",
                                                         "props": {
                                                             "Left": "78",
@@ -19380,7 +19384,7 @@ const forms = {
                                                                 "legacyName": "CheckBox186"
                                                             },
                                                             {
-                                                                "name": "chkNeispravnostKontur2",
+                                                                "name": "chkCircuit2Fault",
                                                                 "type": "TCheckBox",
                                                                 "props": {
                                                                     "Left": "8",
@@ -19394,7 +19398,7 @@ const forms = {
                                                                 "legacyName": "CheckBox187"
                                                             },
                                                             {
-                                                                "name": "chkNeispravnostKontur1",
+                                                                "name": "chkCircuit1Fault",
                                                                 "type": "TCheckBox",
                                                                 "props": {
                                                                     "Left": "8",
@@ -19478,7 +19482,7 @@ const forms = {
                                                                 "legacyName": "CheckBox193"
                                                             },
                                                             {
-                                                                "name": "chkKriticheskayaOshibkaEDC",
+                                                                "name": "chkCriticalEDCFault",
                                                                 "type": "TCheckBox",
                                                                 "props": {
                                                                     "Left": "168",
@@ -19492,7 +19496,7 @@ const forms = {
                                                                 "legacyName": "CheckBox194"
                                                             },
                                                             {
-                                                                "name": "chkNeKritichnayaOshibkaEDC",
+                                                                "name": "chkNonCriticalEDCFault",
                                                                 "type": "TCheckBox",
                                                                 "props": {
                                                                     "Left": "168",
@@ -21394,7 +21398,7 @@ const forms = {
                                                 "legacyName": "GroupBox62"
                                             },
                                             {
-                                                "name": "grpDatchikPolozheniyaRulya",
+                                                "name": "grpSteeringAngleSensor",
                                                 "type": "TGroupBox",
                                                 "props": {
                                                     "Left": "484",
@@ -21419,7 +21423,7 @@ const forms = {
                                                         "legacyName": "Label269"
                                                     },
                                                     {
-                                                        "name": "edtDatchikPolozheniyaRulya86",
+                                                        "name": "edtSteeringAngleDeg",
                                                         "type": "TEdit",
                                                         "props": {
                                                             "Left": "56",
@@ -21465,7 +21469,7 @@ const forms = {
                                                 "legacyName": "GroupBox59"
                                             },
                                             {
-                                                "name": "grpDatchikUskoreniyaIGiroskop",
+                                                "name": "grpAccelerationSensorAndGyroscope",
                                                 "type": "TGroupBox",
                                                 "props": {
                                                     "Left": "484",
@@ -21573,7 +21577,7 @@ const forms = {
                                                         "legacyName": "GroupBox25"
                                                     },
                                                     {
-                                                        "name": "grpUskorenie",
+                                                        "name": "grpAcceleration",
                                                         "type": "TGroupBox",
                                                         "props": {
                                                             "Left": "8",
@@ -21624,7 +21628,7 @@ const forms = {
                                                                 "legacyName": "Label278"
                                                             },
                                                             {
-                                                                "name": "edtUskorenie83",
+                                                                "name": "edtAccelerationX",
                                                                 "type": "TEdit",
                                                                 "props": {
                                                                     "Left": "48",
@@ -21637,7 +21641,7 @@ const forms = {
                                                                 "legacyName": "Edit83"
                                                             },
                                                             {
-                                                                "name": "edtUskorenie84",
+                                                                "name": "edtAccelerationY",
                                                                 "type": "TEdit",
                                                                 "props": {
                                                                     "Left": "48",
@@ -21650,7 +21654,7 @@ const forms = {
                                                                 "legacyName": "Edit84"
                                                             },
                                                             {
-                                                                "name": "edtUskorenie85",
+                                                                "name": "edtAccelerationZ",
                                                                 "type": "TEdit",
                                                                 "props": {
                                                                     "Left": "48",
@@ -21824,7 +21828,7 @@ const forms = {
                                                         "legacyName": "Label409"
                                                     },
                                                     {
-                                                        "name": "lblPritsep",
+                                                        "name": "lblTrailer",
                                                         "type": "TLabel",
                                                         "props": {
                                                             "Left": "32",
@@ -22860,7 +22864,7 @@ const forms = {
                                                 },
                                                 "children": [
                                                     {
-                                                        "name": "edtKoeffSkorosti146",
+                                                        "name": "edtTCORearSpeedFactor",
                                                         "type": "TEdit",
                                                         "props": {
                                                             "Left": "113",
@@ -22874,7 +22878,7 @@ const forms = {
                                                         "legacyName": "Edit146"
                                                     },
                                                     {
-                                                        "name": "chkZadnyayaOs",
+                                                        "name": "chkRearAxle",
                                                         "type": "TCheckBox",
                                                         "props": {
                                                             "Left": "8",
@@ -22888,7 +22892,7 @@ const forms = {
                                                         "legacyName": "CheckBox313"
                                                     },
                                                     {
-                                                        "name": "chkPerednyayaOs",
+                                                        "name": "chkFrontAxle",
                                                         "type": "TCheckBox",
                                                         "props": {
                                                             "Left": "8",
@@ -22902,7 +22906,7 @@ const forms = {
                                                         "legacyName": "CheckBox314"
                                                     },
                                                     {
-                                                        "name": "edtKoeffSkorosti404",
+                                                        "name": "edtTCOFrontSpeedFactor",
                                                         "type": "TEdit",
                                                         "props": {
                                                             "Left": "113",
@@ -27044,7 +27048,7 @@ const forms = {
                                                 "legacyName": "Button13"
                                             },
                                             {
-                                                "name": "btnZapisatEEPROM",
+                                                "name": "btnWriteEEPROM",
                                                 "type": "TButton",
                                                 "props": {
                                                     "Left": "280",
@@ -27054,7 +27058,7 @@ const forms = {
                                                     "Cursor": "crHandPoint",
                                                     "Caption": "#1047#1072#1087#1080#1089#1072#1090#1100' EEPROM'",
                                                     "TabOrder": "2",
-                                                    "OnClick": "btnZapisatEEPROMClick"
+                                                    "OnClick": "btnWriteEEPROMClick"
                                                 },
                                                 "children": [],
                                                 "legacyName": "Button12"
@@ -27220,7 +27224,7 @@ const forms = {
                                                 "legacyName": "RadioGroup1"
                                             },
                                             {
-                                                "name": "grpMotornyyTormoz",
+                                                "name": "grpEngineBrake",
                                                 "type": "TGroupBox",
                                                 "props": {
                                                     "Left": "168",
@@ -27265,7 +27269,7 @@ const forms = {
                                                 "legacyName": "GroupBox34"
                                             },
                                             {
-                                                "name": "grpKanalCAN",
+                                                "name": "grpCANChannel",
                                                 "type": "TGroupBox",
                                                 "props": {
                                                     "Left": "368",
@@ -27348,7 +27352,7 @@ const forms = {
                                                         "legacyName": "ComboBox5"
                                                     },
                                                     {
-                                                        "name": "edtKanalCAN20",
+                                                        "name": "edtCANASRGainPercent",
                                                         "type": "TEdit",
                                                         "props": {
                                                             "Left": "176",
@@ -27363,7 +27367,7 @@ const forms = {
                                                         "legacyName": "Edit20"
                                                     },
                                                     {
-                                                        "name": "edtKanalCAN29",
+                                                        "name": "edtCANEngineBrakeGain",
                                                         "type": "TEdit",
                                                         "props": {
                                                             "Left": "176",
@@ -27685,7 +27689,7 @@ const forms = {
                                                 "legacyName": "GroupBox164"
                                             },
                                             {
-                                                "name": "rgKonfiguratsiyaModulyatorov",
+                                                "name": "rgModulatorConfiguration",
                                                 "type": "TRadioGroup",
                                                 "props": {
                                                     "Left": "4",
@@ -27727,7 +27731,7 @@ const forms = {
                                         },
                                         "children": [
                                             {
-                                                "name": "grpNastroykiKoles",
+                                                "name": "grpWheelSettings",
                                                 "type": "TGroupBox",
                                                 "props": {
                                                     "Left": "6",
@@ -27754,7 +27758,7 @@ const forms = {
                                                         "legacyName": "CheckBox37"
                                                     },
                                                     {
-                                                        "name": "grpPerednyayaOs",
+                                                        "name": "grpFrontAxle",
                                                         "type": "TGroupBox",
                                                         "props": {
                                                             "Left": "8",
@@ -27767,7 +27771,7 @@ const forms = {
                                                         },
                                                         "children": [
                                                             {
-                                                                "name": "lblChisloZubovRotora",
+                                                                "name": "lblToneRingToothCount",
                                                                 "type": "TLabel",
                                                                 "props": {
                                                                     "Left": "8",
@@ -27780,7 +27784,7 @@ const forms = {
                                                                 "legacyName": "Label72"
                                                             },
                                                             {
-                                                                "name": "lblDiametrKolesM",
+                                                                "name": "lblWheelDiameterM",
                                                                 "type": "TLabel",
                                                                 "props": {
                                                                     "Left": "8",
@@ -27793,7 +27797,7 @@ const forms = {
                                                                 "legacyName": "Label73"
                                                             },
                                                             {
-                                                                "name": "edtChisloZubovRotora",
+                                                                "name": "edtToneRingToothCount",
                                                                 "type": "TEdit",
                                                                 "props": {
                                                                     "Left": "123",
@@ -27829,7 +27833,7 @@ const forms = {
                                                         "legacyName": "GroupBox121"
                                                     },
                                                     {
-                                                        "name": "grpZadnyayaOs",
+                                                        "name": "grpRearAxle",
                                                         "type": "TGroupBox",
                                                         "props": {
                                                             "Left": "8",
@@ -27842,7 +27846,7 @@ const forms = {
                                                         },
                                                         "children": [
                                                             {
-                                                                "name": "lblChisloZubovRotora2",
+                                                                "name": "lblToneRingToothCount2",
                                                                 "type": "TLabel",
                                                                 "props": {
                                                                     "Left": "8",
@@ -27855,7 +27859,7 @@ const forms = {
                                                                 "legacyName": "Label423"
                                                             },
                                                             {
-                                                                "name": "lblDiametrKolesM2",
+                                                                "name": "lblWheelDiameterM2",
                                                                 "type": "TLabel",
                                                                 "props": {
                                                                     "Left": "8",
@@ -27868,7 +27872,7 @@ const forms = {
                                                                 "legacyName": "Label74"
                                                             },
                                                             {
-                                                                "name": "edtChisloZubovRotora2",
+                                                                "name": "edtToneRingToothCount2",
                                                                 "type": "TEdit",
                                                                 "props": {
                                                                     "Left": "123",
@@ -27919,7 +27923,7 @@ const forms = {
                                                         "legacyName": "GroupBox122"
                                                     },
                                                     {
-                                                        "name": "grpTretYaOs",
+                                                        "name": "grpThirdAxle",
                                                         "type": "TGroupBox",
                                                         "props": {
                                                             "Left": "8",
@@ -27932,7 +27936,7 @@ const forms = {
                                                         },
                                                         "children": [
                                                             {
-                                                                "name": "lblChisloZubovRotora3",
+                                                                "name": "lblToneRingToothCount3",
                                                                 "type": "TLabel",
                                                                 "props": {
                                                                     "Left": "8",
@@ -27945,7 +27949,7 @@ const forms = {
                                                                 "legacyName": "Label157"
                                                             },
                                                             {
-                                                                "name": "lblDiametrKolesM3",
+                                                                "name": "lblWheelDiameterM3",
                                                                 "type": "TLabel",
                                                                 "props": {
                                                                     "Left": "8",
@@ -27958,7 +27962,7 @@ const forms = {
                                                                 "legacyName": "Label158"
                                                             },
                                                             {
-                                                                "name": "edtChisloZubovRotora3",
+                                                                "name": "edtToneRingToothCount3",
                                                                 "type": "TEdit",
                                                                 "props": {
                                                                     "Left": "123",
@@ -28012,7 +28016,7 @@ const forms = {
                                                 "legacyName": "GroupBox10"
                                             },
                                             {
-                                                "name": "grpPnevmatika",
+                                                "name": "grpPneumatics",
                                                 "type": "TGroupBox",
                                                 "props": {
                                                     "Left": "320",
@@ -29837,7 +29841,7 @@ const forms = {
                                                                 },
                                                                 "children": [
                                                                     {
-                                                                        "name": "chkDatchikDavleniyaUstanovlen",
+                                                                        "name": "chkPressureSensorInstalled",
                                                                         "type": "TCheckBox",
                                                                         "props": {
                                                                             "Left": "8",
@@ -29939,7 +29943,7 @@ const forms = {
                                                                                 "legacyName": "CheckBox54"
                                                                             },
                                                                             {
-                                                                                "name": "chkRazEmNazad",
+                                                                                "name": "chkRearFacingConnector",
                                                                                 "type": "TCheckBox",
                                                                                 "props": {
                                                                                     "Left": "8",
@@ -29986,7 +29990,7 @@ const forms = {
                                                                         },
                                                                         "children": [
                                                                             {
-                                                                                "name": "chkRazEmNazad2",
+                                                                                "name": "chkRearFacingConnector2",
                                                                                 "type": "TCheckBox",
                                                                                 "props": {
                                                                                     "Left": "8",
@@ -30024,7 +30028,7 @@ const forms = {
                                                                 "legacyName": "GroupBox53"
                                                             },
                                                             {
-                                                                "name": "grpParametryAvtomobilya",
+                                                                "name": "grpVehicleParameters",
                                                                 "type": "TGroupBox",
                                                                 "props": {
                                                                     "Left": "402",
@@ -30036,7 +30040,7 @@ const forms = {
                                                                 },
                                                                 "children": [
                                                                     {
-                                                                        "name": "lblPeredatochnoeChisloSteer",
+                                                                        "name": "lblSteeringRatio",
                                                                         "type": "TLabel",
                                                                         "props": {
                                                                             "Left": "4",
@@ -30049,7 +30053,7 @@ const forms = {
                                                                         "legacyName": "Label225"
                                                                     },
                                                                     {
-                                                                        "name": "lblBazaAvtomobilyaLM",
+                                                                        "name": "lblWheelbaseM",
                                                                         "type": "TLabel",
                                                                         "props": {
                                                                             "Left": "4",
@@ -30062,7 +30066,7 @@ const forms = {
                                                                         "legacyName": "Label226"
                                                                     },
                                                                     {
-                                                                        "name": "lblPerednyayaKoleyaTfM",
+                                                                        "name": "lblFrontTrackWidthM",
                                                                         "type": "TLabel",
                                                                         "props": {
                                                                             "Left": "5",
@@ -30075,7 +30079,7 @@ const forms = {
                                                                         "legacyName": "Label245"
                                                                     },
                                                                     {
-                                                                        "name": "lblKoeffitsientTrapetsii",
+                                                                        "name": "lblSteeringTrapezoidCoefficient",
                                                                         "type": "TLabel",
                                                                         "props": {
                                                                             "Left": "4",
@@ -30088,7 +30092,7 @@ const forms = {
                                                                         "legacyName": "Label475"
                                                                     },
                                                                     {
-                                                                        "name": "lblSnaryazhennayaMassaKg",
+                                                                        "name": "lblCurbMassKg",
                                                                         "type": "TLabel",
                                                                         "props": {
                                                                             "Left": "5",
@@ -30127,7 +30131,7 @@ const forms = {
                                                                         "legacyName": "Label420"
                                                                     },
                                                                     {
-                                                                        "name": "lblMaksimalNayaNagruzkaKg",
+                                                                        "name": "lblMaximumLoadKg",
                                                                         "type": "TLabel",
                                                                         "props": {
                                                                             "Left": "4",
@@ -30153,7 +30157,7 @@ const forms = {
                                                                         "legacyName": "Label234"
                                                                     },
                                                                     {
-                                                                        "name": "lblKolichestvoZadnikhOsey",
+                                                                        "name": "lblRearAxleCount",
                                                                         "type": "TLabel",
                                                                         "props": {
                                                                             "Left": "12",
@@ -30179,7 +30183,7 @@ const forms = {
                                                                         "legacyName": "Label535"
                                                                     },
                                                                     {
-                                                                        "name": "lblMassaZadneyOsiKg",
+                                                                        "name": "lblRearAxleMassKg",
                                                                         "type": "TLabel",
                                                                         "props": {
                                                                             "Left": "12",
@@ -30192,7 +30196,7 @@ const forms = {
                                                                         "legacyName": "Label530"
                                                                     },
                                                                     {
-                                                                        "name": "lblVysotaTsentraMassHM",
+                                                                        "name": "lblCenterOfMassHeightM",
                                                                         "type": "TLabel",
                                                                         "props": {
                                                                             "Left": "5",
@@ -30205,7 +30209,7 @@ const forms = {
                                                                         "legacyName": "Label561"
                                                                     },
                                                                     {
-                                                                        "name": "edtPeredatochnoeChisloSteer",
+                                                                        "name": "edtSteeringRatio",
                                                                         "type": "TEdit",
                                                                         "props": {
                                                                             "Left": "144",
@@ -30220,7 +30224,7 @@ const forms = {
                                                                         "legacyName": "Edit48"
                                                                     },
                                                                     {
-                                                                        "name": "edtBazaAvtomobilyaLM",
+                                                                        "name": "edtWheelbaseM",
                                                                         "type": "TEdit",
                                                                         "props": {
                                                                             "Left": "144",
@@ -30235,7 +30239,7 @@ const forms = {
                                                                         "legacyName": "Edit49"
                                                                     },
                                                                     {
-                                                                        "name": "edtPerednyayaKoleyaTfM",
+                                                                        "name": "edtFrontTrackWidthM",
                                                                         "type": "TEdit",
                                                                         "props": {
                                                                             "Left": "144",
@@ -30250,7 +30254,7 @@ const forms = {
                                                                         "legacyName": "Edit73"
                                                                     },
                                                                     {
-                                                                        "name": "edtKoeffitsientTrapetsii",
+                                                                        "name": "edtSteeringTrapezoidCoefficient",
                                                                         "type": "TEdit",
                                                                         "props": {
                                                                             "Left": "144",
@@ -30265,7 +30269,7 @@ const forms = {
                                                                         "legacyName": "Edit226"
                                                                     },
                                                                     {
-                                                                        "name": "edtSnaryazhennayaMassaKg",
+                                                                        "name": "edtCurbMassKg",
                                                                         "type": "TEdit",
                                                                         "props": {
                                                                             "Left": "144",
@@ -30279,7 +30283,7 @@ const forms = {
                                                                         "legacyName": "Edit154"
                                                                     },
                                                                     {
-                                                                        "name": "edtNagruzkaOsiPeredKg",
+                                                                        "name": "edtFrontAxleLoadKg",
                                                                         "type": "TEdit",
                                                                         "props": {
                                                                             "Left": "144",
@@ -30294,7 +30298,7 @@ const forms = {
                                                                         "legacyName": "Edit169"
                                                                     },
                                                                     {
-                                                                        "name": "edtNagruzkaOsiZadKg",
+                                                                        "name": "edtRearAxleLoadKg",
                                                                         "type": "TEdit",
                                                                         "props": {
                                                                             "Left": "144",
@@ -30309,7 +30313,7 @@ const forms = {
                                                                         "legacyName": "Edit170"
                                                                     },
                                                                     {
-                                                                        "name": "edtMaksimalNayaNagruzkaKg",
+                                                                        "name": "edtMaximumLoadKg",
                                                                         "type": "TEdit",
                                                                         "props": {
                                                                             "Left": "144",
@@ -30339,7 +30343,7 @@ const forms = {
                                                                         "legacyName": "Edit53"
                                                                     },
                                                                     {
-                                                                        "name": "edtKolichestvoZadnikhOsey",
+                                                                        "name": "edtRearAxleCount",
                                                                         "type": "TEdit",
                                                                         "props": {
                                                                             "Left": "144",
@@ -30369,7 +30373,7 @@ const forms = {
                                                                         "legacyName": "Edit293"
                                                                     },
                                                                     {
-                                                                        "name": "edtMassaZadneyOsiKg",
+                                                                        "name": "edtRearAxleMassKg",
                                                                         "type": "TEdit",
                                                                         "props": {
                                                                             "Left": "144",
@@ -30384,7 +30388,7 @@ const forms = {
                                                                         "legacyName": "Edit328"
                                                                     },
                                                                     {
-                                                                        "name": "edtVysotaTsentraMassHM",
+                                                                        "name": "edtCenterOfMassHeightM",
                                                                         "type": "TEdit",
                                                                         "props": {
                                                                             "Left": "144",
@@ -30414,7 +30418,7 @@ const forms = {
                                                                         "legacyName": "CheckBox293"
                                                                     },
                                                                     {
-                                                                        "name": "grpPodveskaZadneyOsi",
+                                                                        "name": "grpRearAxleSuspension",
                                                                         "type": "TGroupBox",
                                                                         "props": {
                                                                             "Left": "4",
@@ -30426,7 +30430,7 @@ const forms = {
                                                                         },
                                                                         "children": [
                                                                             {
-                                                                                "name": "lblTip",
+                                                                                "name": "lblType",
                                                                                 "type": "TLabel",
                                                                                 "props": {
                                                                                     "Left": "118",
@@ -30440,7 +30444,7 @@ const forms = {
                                                                                 "legacyName": "Label364"
                                                                             },
                                                                             {
-                                                                                "name": "chkPnevmoPodveska",
+                                                                                "name": "chkAirSuspension",
                                                                                 "type": "TCheckBox",
                                                                                 "props": {
                                                                                     "Left": "6",
@@ -30455,7 +30459,7 @@ const forms = {
                                                                                 "legacyName": "CheckBox131"
                                                                             },
                                                                             {
-                                                                                "name": "edtTip",
+                                                                                "name": "edtType",
                                                                                 "type": "TEdit",
                                                                                 "props": {
                                                                                     "Left": "141",
@@ -30477,7 +30481,7 @@ const forms = {
                                                                 "legacyName": "GroupBox54"
                                                             },
                                                             {
-                                                                "name": "grpPnevmatika2",
+                                                                "name": "grpPneumatics2",
                                                                 "type": "TGroupBox",
                                                                 "props": {
                                                                     "Left": "208",
@@ -30489,7 +30493,7 @@ const forms = {
                                                                 },
                                                                 "children": [
                                                                     {
-                                                                        "name": "grpZadnyayaOs2",
+                                                                        "name": "grpRearAxle2",
                                                                         "type": "TGroupBox",
                                                                         "props": {
                                                                             "Left": "6",
@@ -30501,7 +30505,7 @@ const forms = {
                                                                         },
                                                                         "children": [
                                                                             {
-                                                                                "name": "lblTip2",
+                                                                                "name": "lblType2",
                                                                                 "type": "TLabel",
                                                                                 "props": {
                                                                                     "Left": "105",
@@ -30514,7 +30518,7 @@ const forms = {
                                                                                 "legacyName": "Label477"
                                                                             },
                                                                             {
-                                                                                "name": "chkBaraban",
+                                                                                "name": "chkDrumBrake",
                                                                                 "type": "TCheckBox",
                                                                                 "props": {
                                                                                     "Left": "8",
@@ -30529,7 +30533,7 @@ const forms = {
                                                                                 "legacyName": "CheckBox233"
                                                                             },
                                                                             {
-                                                                                "name": "edtTip2",
+                                                                                "name": "edtType2",
                                                                                 "type": "TEdit",
                                                                                 "props": {
                                                                                     "Left": "126",
@@ -30546,7 +30550,7 @@ const forms = {
                                                                         "legacyName": "GroupBox207"
                                                                     },
                                                                     {
-                                                                        "name": "grpPerednyayaOs2",
+                                                                        "name": "grpFrontAxle2",
                                                                         "type": "TGroupBox",
                                                                         "props": {
                                                                             "Left": "6",
@@ -30558,7 +30562,7 @@ const forms = {
                                                                         },
                                                                         "children": [
                                                                             {
-                                                                                "name": "lblTip3",
+                                                                                "name": "lblType3",
                                                                                 "type": "TLabel",
                                                                                 "props": {
                                                                                     "Left": "105",
@@ -30584,7 +30588,7 @@ const forms = {
                                                                                 "legacyName": "Label452"
                                                                             },
                                                                             {
-                                                                                "name": "edtTip3",
+                                                                                "name": "edtType3",
                                                                                 "type": "TEdit",
                                                                                 "props": {
                                                                                     "Left": "126",
@@ -30598,7 +30602,7 @@ const forms = {
                                                                                 "legacyName": "Edit269"
                                                                             },
                                                                             {
-                                                                                "name": "chkBaraban2",
+                                                                                "name": "chkDrumBrake2",
                                                                                 "type": "TCheckBox",
                                                                                 "props": {
                                                                                     "Left": "8",
@@ -30631,7 +30635,7 @@ const forms = {
                                                                 },
                                                                 "children": [
                                                                     {
-                                                                        "name": "chkCANPritsepaUstanovlen",
+                                                                        "name": "chkTrailerCANInstalled",
                                                                         "type": "TCheckBox",
                                                                         "props": {
                                                                             "Left": "6",
@@ -30661,7 +30665,7 @@ const forms = {
                                                                         "legacyName": "CheckBox127"
                                                                     },
                                                                     {
-                                                                        "name": "rgKontrolDavleniyaPritsepa",
+                                                                        "name": "rgTrailerPressureMonitoring",
                                                                         "type": "TRadioGroup",
                                                                         "props": {
                                                                             "Left": "7",
@@ -30677,7 +30681,7 @@ const forms = {
                                                                         "legacyName": "RadioGroup9"
                                                                     },
                                                                     {
-                                                                        "name": "chkDatchikDavleniyaUstanovlen2",
+                                                                        "name": "chkPressureSensorInstalled2",
                                                                         "type": "TCheckBox",
                                                                         "props": {
                                                                             "Left": "6",
@@ -32405,7 +32409,7 @@ const forms = {
                                                                         "legacyName": "GroupBox87"
                                                                     },
                                                                     {
-                                                                        "name": "grpPritsep3",
+                                                                        "name": "grpTrailer3",
                                                                         "type": "TGroupBox",
                                                                         "props": {
                                                                             "Left": "8",
@@ -32475,7 +32479,7 @@ const forms = {
                                                                                 "legacyName": "CheckBox52"
                                                                             },
                                                                             {
-                                                                                "name": "chkTip2",
+                                                                                "name": "chkType2",
                                                                                 "type": "TCheckBox",
                                                                                 "props": {
                                                                                     "Left": "144",
@@ -34870,7 +34874,7 @@ const forms = {
                                                 },
                                                 "children": [
                                                     {
-                                                        "name": "lblSnaryazhennayaMassaKg2",
+                                                        "name": "lblCurbMassKg2",
                                                         "type": "TLabel",
                                                         "props": {
                                                             "Left": "21",
@@ -34896,7 +34900,7 @@ const forms = {
                                                         "legacyName": "Label463"
                                                     },
                                                     {
-                                                        "name": "edtSnaryazhennayaMassaKg2",
+                                                        "name": "edtCurbMassKg2",
                                                         "type": "TEdit",
                                                         "props": {
                                                             "Left": "160",
@@ -35829,7 +35833,7 @@ const forms = {
                                                                 "legacyName": "GroupBox55"
                                                             },
                                                             {
-                                                                "name": "grpParametryAvtomobilya2",
+                                                                "name": "grpVehicleParameters2",
                                                                 "type": "TGroupBox",
                                                                 "props": {
                                                                     "Left": "462",
@@ -35940,7 +35944,7 @@ const forms = {
                                                                         "legacyName": "Edit142"
                                                                     },
                                                                     {
-                                                                        "name": "rgTip",
+                                                                        "name": "rgType",
                                                                         "type": "TRadioGroup",
                                                                         "props": {
                                                                             "Left": "8",
@@ -35950,7 +35954,7 @@ const forms = {
                                                                             "Caption": "#1058#1080#1087' '",
                                                                             "Items.Strings": "(\n#1065#1055'8155 '#1042#1080#1090#1077#1073#1089#1082\n#1041#1057#1059' '#1053#1043#1050' '#1052#1080#1085#1089#1082\n#1055#1048'10  '#1055#1088#1086#1090#1086#1082)",
                                                                             "TabOrder": "1",
-                                                                            "OnClick": "rgTipClick"
+                                                                            "OnClick": "rgTypeClick"
                                                                         },
                                                                         "children": [],
                                                                         "legacyName": "rg5"
@@ -42065,7 +42069,7 @@ const forms = {
                                                                 },
                                                                 "children": [
                                                                     {
-                                                                        "name": "lblTip4",
+                                                                        "name": "lblType4",
                                                                         "type": "TLabel",
                                                                         "props": {
                                                                             "Left": "8",
@@ -42169,7 +42173,7 @@ const forms = {
                                                                         "legacyName": "Label661"
                                                                     },
                                                                     {
-                                                                        "name": "cmbTip",
+                                                                        "name": "cmbType",
                                                                         "type": "TComboBox",
                                                                         "props": {
                                                                             "Left": "32",
@@ -42180,7 +42184,7 @@ const forms = {
                                                                             "DropDownCount": "6",
                                                                             "ItemHeight": "13",
                                                                             "TabOrder": "0",
-                                                                            "OnChange": "cmbTipChange",
+                                                                            "OnChange": "cmbTypeChange",
                                                                             "Items.Strings": "(\n#1058#1080#1087' '#1085#1077#1086#1087#1088#1077#1076#1077#1083#1077#1085\n#1058#1080#1087' -1'\n#1058#1080#1087' -2'\n'')"
                                                                         },
                                                                         "children": [],
@@ -43105,7 +43109,7 @@ const forms = {
                                         "legacyName": "Button56"
                                     },
                                     {
-                                        "name": "chkNeZapisyvatConfig",
+                                        "name": "chkSkipConfigurationWrite",
                                         "type": "TCheckBox",
                                         "props": {
                                             "Left": "224",
@@ -43119,7 +43123,7 @@ const forms = {
                                         "legacyName": "CheckBox134"
                                     },
                                     {
-                                        "name": "chkZapisTolKoOblastiProgrammy",
+                                        "name": "chkProgramAreaOnly",
                                         "type": "TCheckBox",
                                         "props": {
                                             "Left": "8",
@@ -43128,7 +43132,7 @@ const forms = {
                                             "Height": "17",
                                             "Caption": "#1047#1072#1087#1080#1089#1100' '#1090#1086#1083#1100#1082#1086' '#1086#1073#1083#1072#1089#1090#1080' '#1087#1088#1086#1075#1088#1072#1084#1084#1099",
                                             "TabOrder": "2",
-                                            "OnClick": "chkZapisTolKoOblastiProgrammyClick"
+                                            "OnClick": "chkProgramAreaOnlyClick"
                                         },
                                         "children": [],
                                         "legacyName": "CheckBox135"
@@ -44006,7 +44010,7 @@ const forms = {
                 "legacyName": "Button1"
             },
             {
-                "name": "btnOtmena",
+                "name": "btnCancel",
                 "type": "TButton",
                 "props": {
                     "Left": "112",
@@ -44015,7 +44019,7 @@ const forms = {
                     "Height": "25",
                     "Caption": "#1054#1090#1084#1077#1085#1072",
                     "TabOrder": "2",
-                    "OnClick": "btnOtmenaClick"
+                    "OnClick": "btnCancelClick"
                 },
                 "children": [],
                 "legacyName": "Button2"

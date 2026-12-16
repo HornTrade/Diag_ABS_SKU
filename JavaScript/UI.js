@@ -29,7 +29,7 @@ const UI = (() => {
         setTimeout(() => URL.revokeObjectURL(strUrl), 1000);
     }
 
-    function renderGdump(elGrid) {
+    function renderMemoryDump(elGrid) {
         const elTable = document.createElement("table");
         const arrCells = objDumpEditor.ViewDump();
         arrCells.forEach((arrRow, nRow) => {
@@ -191,7 +191,7 @@ const UI = (() => {
                 e.append(o);
             }
         }
-        else if (t === "TChart" && n === forms.Form1.children.find(c => c.name === "pgcDiagnostics")?.children.find(c => c.name === "tabPolygon")?.children.find(c => c.name === "Chart1")) {
+        else if (t === "TChart" && n === forms.Form1.children.find(c => c.name === "pgcDiagnostics")?.children.find(c => c.name === "tabPolygon")?.children.find(c => c.name === "chtPolygon")) {
             e = make("div");
             const elCanvas = make("canvas");
             elCanvas.className = "polygon-canvas";
@@ -207,7 +207,7 @@ const UI = (() => {
                     tr.insertCell().textContent = "\u00A0";
             }
             e.append(table);
-            if (n.name === "Gdump" && objDumpEditor) renderGdump(e);
+            if (n.name === "grdMemoryDump" && objDumpEditor) renderMemoryDump(e);
         }
         else {
             e = make("div");
@@ -382,7 +382,7 @@ const UI = (() => {
             if (!elDialog?.open) return;
             const elCanvas = elDialog.querySelector(".polygon-canvas");
             if (elCanvas) drawModelChart(elCanvas, selectSeries($("modelGroup").value));
-            const elStatus = elDialog.querySelector('[data-component="StatusBar1"]');
+            const elStatus = elDialog.querySelector('[data-component="stbPolygonResults"]');
             if (elStatus && objLastModel) elStatus.textContent = PolySBRedraw(objLastModel).join(" | ");
         }
         fnConnectPolygon = elDialog => {
@@ -392,7 +392,7 @@ const UI = (() => {
             if (!elDialog.dataset.modelConnected) {
                 elDialog.dataset.modelConnected = "true";
                 fnFind("edtInitialSpeed").value ||= "36";
-                const elStart = fnFind("PolyBtn");
+                const elStart = fnFind("btnStartPolygon");
                 elStart.textContent = "Офлайн";
                 elStart.onclick = () => {
                     try {
@@ -422,12 +422,12 @@ const UI = (() => {
                 elLabel.textContent = objSeries.name + "=" + objSeries.field + "  ";
                 return elLabel;
             }));
-            drawModelChart($("Chart1"), arrSelected);
+            drawModelChart($("chtOfflineModel"), arrSelected);
             redrawPolygon();
         }
         $("modelGroup").onchange = redrawModelChart;
         $("modelPanel").ontoggle = redrawModelChart;
-        new ResizeObserver(redrawModelChart).observe($("Chart1"));
+        new ResizeObserver(redrawModelChart).observe($("chtOfflineModel"));
         function runOfflineModel(objOptions) {
             try {
                 if (!objCarIni) throw Error("Сначала загрузите .car");
@@ -557,7 +557,7 @@ const UI = (() => {
                         $("saveDump").disabled = false;
                         $("forms").value = "DumpForm";
                         show();
-                        result = "Дамп: " + b.length + " байт. Редактирование в Gdump.";
+                        result = "Дамп: " + b.length + " байт. Редактирование в таблице дампа.";
                     }
                     else
                         result = [...decodeCanFile(b, +$("osc").value)].map(([k, v]) => `${k}: ${v.length} кадров`).join("\n");

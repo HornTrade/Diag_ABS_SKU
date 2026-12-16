@@ -130,3 +130,13 @@
 - Renamed 54 tab containers and 183 event handlers; retained Delphi aliases in EventRegistry and CSV maps.
 - Updated active-page references, overlay routing and CSS.
 - Ambiguous transliterated names remain for manual review.
+
+## 0.1.24
+- Semantic English names for 130 components (4 newly tracked legacy names).
+- Updated polygon and dump selectors, event aliases and CSV mappings.
+- Ambiguous context-only names retained.
+
+## 0.1.25
+- Refined 42 component names in Form1; eight based on Pascal assignments, remaining based on explicit captions.
+- Added NAMING_REVIEW.csv; retained legacy identifiers and event aliases.
+- No calculation or ECU communication changes.

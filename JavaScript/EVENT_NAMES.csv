@@ -1,7 +1,7 @@
 ﻿Form;DelphiHandler;FriendlyHandler
-AuthorizedForm;Button1Click;btnVnestiVSpisokClick
+AuthorizedForm;Button1Click;btnAddToListClick
 MakeCFG;ButtonXBR1Click;btnCloseExcelClick
-MakeCFG;ButtonXBR3Click;btnVyborExcelSheetClick
+MakeCFG;ButtonXBR3Click;btnSelectExcelSheetClick
 MakeCFG;ButtonXBR2Click;btnMakeCFGFileClick
 MakeCFG;Button1Click;btnLoadClick
 MakeCFG;Button2Click;btnSaveClick
@@ -44,7 +44,7 @@ FormELM;Wr3Click;btnATZClick
 FormELM;WrDM2Click;btnFormELM22Click
 FormELM;WrDM_1Click;btnFormELM1Click
 ChoicePort;Button1Click;btnOkClick
-ChoicePort;Button2Click;btnOtmenaClick
+ChoicePort;Button2Click;btnCancelClick
 Form1;PageControl1Change;pgcDiagnosticsChange
 Form1;Label34DblClick;lblNetInformatsiiDblClick
 Form1;Label156DblClick;lblNetInformatsii6DblClick
@@ -98,7 +98,7 @@ Form1;Button57Click;btnProtectedClick
 Form1;Button58Click;btnUnProtectedClick
 Form1;Label69DblClick;lblFaylNastroekATMELDblClick
 Form1;Button13Click;btnDUMP2Click
-Form1;Button12Click;btnZapisatEEPROMClick
+Form1;Button12Click;btnWriteEEPROMClick
 Form1;TabSheet8Enter;tabSettingsEnter
 Form1;TabSheet8Exit;tabSettingsExit
 Form1;TabSheet8Show;tabSettingsShow
@@ -116,7 +116,7 @@ Form1;rg1Click;rgTyreClick
 Form1;PageControl4Change;pgcESPSettingsChange
 Form1;CheckBox140Click;chkZnakPopravkiClick
 Form1;PageControl5Change;pgcExpertChange
-Form1;rg5Click;rgTipClick
+Form1;rg5Click;rgTypeClick
 Form1;Button61Click;btnCmd36Click
 Form1;Button62Click;btnCmd37Click
 Form1;Button65Click;btnCmd38Click
@@ -157,7 +157,7 @@ Form1;CheckBox338Click;chkDA1OffSetDigClick
 Form1;Edit447Change;edtConfig1447Change
 Form1;CheckBox345Click;chkPartiyaSN2Click
 Form1;Button78Click;btnSaveClick
-Form1;ComboBox4Change;cmbTipChange
+Form1;ComboBox4Change;cmbTypeChange
 Form1;Button1Click;btnUstanovitClick
 Form1;SpeedButton1Click;btnStart4Click
 Form1;Button54Click;btnLoadFile2Click
@@ -167,7 +167,7 @@ Form1;Button35Click;btnLoadFile4Click
 Form1;Button17Click;btnMonitorClick
 Form1;SpeedButton3Click;btnStart6Click
 Form1;Button56Click;btnLoadFile5Click
-Form1;CheckBox135Click;chkZapisTolKoOblastiProgrammyClick
+Form1;CheckBox135Click;chkProgramAreaOnlyClick
 Form1;CheckBox45Click;chkPokazyvatMemoClick
 Form1;btn4Click;btnSTMClick
 Form1;btn5Click;btnDZClick
@@ -181,4 +181,4 @@ Form1;CheckBox354Click;chkNovyy354Click
 Form1;CheckBox355Click;chkNovyy355Click
 Form1;rg4Click;rgProgrammator2Click
 paswrdForm;Button1Click;btnOkClick
-paswrdForm;Button2Click;btnOtmenaClick
+paswrdForm;Button2Click;btnCancelClick

@@ -279,7 +279,7 @@ for (const objForm of Object.values(objForms)) {
     }
     visit(objForm);
 }
-assert.equal(nRenamed, 2778);
+assert.equal(nRenamed, 2782);
 const objPolygon = objForms.Form1.children.find(c => c.name === 'pgcDiagnostics').children.find(c => c.name === 'tabPolygon');
 const arrPolygonNames = ['edtInitialSpeed', 'edtReceiverPressure', 'edtAdditionalMass', 'edtRoadGrade', 'edtEngineTorqueWheelCorrection', 'cmbLeftRoadSurface', 'cmbRightRoadSurface', 'cmbVehicleFile', 'chkPressureControl'];
 function findComponent(objComponent, strName) {
@@ -307,3 +307,11 @@ for (const strRow of arrEventRows) {
     assert(vm.runInContext(`EventRegistry.dispatch(${JSON.stringify(strForm)}, ${JSON.stringify(strNew)})`, objEventContext));
 }
 console.log('0.1.23 tab references and event aliases passed');
+
+for (const strName of ['btnStartPolygon', 'chtPolygon', 'stbPolygonResults']) assert(findComponent(objPolygon, strName), strName);
+assert(Object.values(objForms).some(f => findComponent(f, 'grdMemoryDump')));
+console.log('0.1.24 semantic names passed');
+
+// Functional names reviewed in 0.1.25.
+for (const strName of ["grpSensors", "grpModulators", "grpActiveFaults", "lblFrontRightModulator", "lblFrontLeftWheelSensor", "lblFrontRightWheelSensor", "lblRearRightWheelSensor", "lblRearLeftWheelSensor", "lblFrontLeftModulator", "lblRearRightModulator", "lblRearLeftModulator", "lblThirdAxleLeftWheelSensor", "lblThirdAxleRightWheelSensor", "lblThirdAxleLeftModulator", "lblThirdAxleRightModulator", "lblSteeringAngleSensorSAS", "lblAccelerationSensorAGS", "lblPressureSensors", "lblTrailerModulator", "grpFaultLegend", "grpSpeed", "chkCircuit2Fault", "chkCircuit1Fault", "chkCriticalEDCFault", "chkNonCriticalEDCFault", "grpSteeringAngleSensor", "edtSteeringAngleDeg", "grpAccelerationSensorAndGyroscope", "grpAcceleration", "edtAccelerationX", "edtAccelerationY", "edtAccelerationZ", "edtTCORearSpeedFactor", "edtTCOFrontSpeedFactor", "btnWriteEEPROM", "grpEngineBrake", "grpCANChannel", "edtCANASRGainPercent", "edtCANEngineBrakeGain", "rgModulatorConfiguration", "chkSkipConfigurationWrite", "chkProgramAreaOnly"]) assert(findComponent(objForms.Form1, strName), strName);
+console.log("0.1.25 functional names passed");
