@@ -1,0 +1,271 @@
+// Построение форм, overlay, масштабирование и обработчики интерфейса.
+"use strict";
+
+const UI = (() => {
+    const $ = id => document.getElementById(id);
+
+    const status = s => $("status").textContent = s;
+
+    const pageOverlays = new Map();
+
+    const stages = new Map();
+
+    function updateScale(host) {
+        const stage = stages.get(host);
+        if (!stage)
+            return;
+        const form = stage.firstElementChild, w = parseFloat(form.style.width), h = parseFloat(form.style.height);
+        const mode = $("zoom").value, available = host.clientWidth - parseFloat(getComputedStyle(host).paddingLeft) - parseFloat(getComputedStyle(host).paddingRight);
+        const scale = mode === "auto" ? Math.max(0.25, Math.min(2, available / w)) : Number(mode);
+        if (!Number.isFinite(scale) || available <= 0)
+            return;
+        form.style.transform = `scale(${scale})`;
+        stage.style.width = Math.ceil(w * scale) + "px";
+        stage.style.height = Math.ceil(h * scale) + "px";
+    }
+
+    const resizeObserver = new ResizeObserver(entries => entries.forEach(({ target }) => updateScale(target)));
+
+    function mountForm(host, form) {
+        const stage = document.createElement("div");
+        stage.className = "scale-stage";
+        stage.append(form);
+        host.replaceChildren(stage);
+        stages.set(host, stage);
+        resizeObserver.observe(host);
+        updateScale(host);
+    }
+
+    function openPage(n, parent) {
+        let dialog = pageOverlays.get(n.name);
+        if (!dialog) {
+            const width = +(parent.props.Width || 666), height = +(parent.props.Height || 514);
+            dialog = document.createElement("dialog");
+            dialog.className = "page-overlay";
+            dialog.dataset.page = n.name;
+            const title = document.createElement("h2");
+            title.id = "overlay-title-" + n.name;
+            title.textContent = text(n.props.Caption || n.name);
+            dialog.setAttribute("aria-labelledby", title.id);
+            const bar = document.createElement("div");
+            bar.className = "overlay-bar";
+            const close = document.createElement("button");
+            close.type = "button";
+            close.textContent = "Закрыть \u00D7";
+            close.onclick = () => dialog.close();
+            const zoom = document.createElement("select");
+            zoom.setAttribute("aria-label", "Масштаб окна");
+            zoom.innerHTML = $("zoom").innerHTML;
+            zoom.value = $("zoom").value;
+            zoom.className = "overlay-zoom";
+            zoom.onchange = () => {
+                $("zoom").value = zoom.value;
+                $("zoom").onchange();
+            };
+            bar.append(title, zoom, close);
+            const body = document.createElement("div");
+            body.className = "overlay-body";
+            mountForm(body, render({ ...n, props: { ...n.props, ClientWidth: String(width), ClientHeight: String(height) } }, true));
+            const message = document.createElement("p");
+            message.className = "overlay-status";
+            message.setAttribute("role", "status");
+            dialog.append(bar, body, message);
+            document.body.append(dialog);
+            pageOverlays.set(n.name, dialog);
+        }
+        if (!dialog.open)
+            dialog.showModal();
+        dialog.querySelector(".overlay-zoom").value = $("zoom").value;
+        updateScale(dialog.querySelector(".overlay-body"));
+    }
+
+    function render(n, root = false, doc = document) {
+        const p = n.props, t = n.type;
+        let e;
+        const make = tag => doc.createElement(tag);
+        if (/^(TButton|TBitBtn|TSpeedButton|TToolButton)$/.test(t)) {
+            e = make("button");
+            e.textContent = text(p.Caption) || n.name;
+            e.onclick = () => {
+                const msg = `${n.name}: ${p.OnClick || "нет обработчика"} — не перенесён`;
+                status(msg);
+                const local = e.closest("dialog")?.querySelector(".overlay-status");
+                if (local)
+                    local.textContent = msg;
+            };
+        }
+        else if (/^(TEdit|TMaskEdit|TSpinEdit)$/.test(t)) {
+            e = make("input");
+            e.value = text(p.Text || "");
+            if (n.name === "ePSW")
+                e.type = "password";
+        }
+        else if (/^(TCheckBox|TRadioButton)$/.test(t)) {
+            e = make("label");
+            const i = make("input");
+            i.type = t === "TCheckBox" ? "checkbox" : "radio";
+            i.checked = p.Checked === "True";
+            const caption = make("span");
+            caption.className = "control-caption";
+            caption.textContent = text(p.Caption || "");
+            e.append(i, caption);
+        }
+        else if (t === "TLabel") {
+            e = make("span");
+            e.textContent = text(p.Caption);
+        }
+        else if (t === "TMemo") {
+            e = make("textarea");
+            e.value = text(p["Lines.Strings"] || "");
+        }
+        else if (t === "TProgressBar") {
+            e = make("progress");
+            e.max = +(p.Max || 100);
+            e.value = +(p.Position || 0);
+        }
+        else if (t === "TComboBox" || t === "TListBox") {
+            e = make("select");
+            for (const l of (p["Items.Strings"] || "").split("\n")) {
+                if (!l.includes("'") && !l.includes("#"))
+                    continue;
+                const o = make("option");
+                o.textContent = text(l);
+                e.append(o);
+            }
+        }
+        else if (t === "TStringGrid") {
+            e = make("div");
+            e.className = "grid";
+            const table = make("table");
+            for (let r = 0; r < Math.min(+(p.RowCount || 5), 30); r++) {
+                const tr = table.insertRow();
+                for (let c = 0; c < Math.min(+(p.ColCount || 5), 40); c++)
+                    tr.insertCell().textContent = "\u00A0";
+            }
+            e.append(table);
+        }
+        else {
+            e = make("div");
+            if (/GroupBox|TabSheet|Panel/.test(t)) {
+                e.className = "panel";
+                e.setAttribute("data-caption", text(p.Caption || ""));
+            }
+            else if (!n.children.length) {
+                e.className = "placeholder";
+                e.textContent = text(p.Caption || "") || t;
+            }
+        }
+        e.dataset.component = n.name;
+        if (p["Font.Height"]) {
+            const size = Math.abs(Number(p["Font.Height"]));
+            if (size > 0)
+                e.style.fontSize = size + "px";
+        }
+        e.title = n.name + " : " + t;
+        e.style.position = root ? "relative" : "absolute";
+        if (!root) {
+            e.style.left = (+p.Left || 0) + "px";
+            e.style.top = (+p.Top || 0) + "px";
+        }
+        e.style.width = (+(p.ClientWidth || p.Width) || 100) + "px";
+        e.style.height = (+(p.ClientHeight || p.Height) || 22) + "px";
+        if (p.Visible === "False")
+            e.hidden = true;
+        if (p.Enabled === "False") {
+            e.inert = true;
+            e.style.opacity = ".55";
+        }
+        if (root)
+            e.className = "form";
+        if (t === "TPageControl") {
+            const tabs = make("nav");
+            tabs.className = "tabs";
+            if (n === forms.Form1.children.find(c => c.name === "PageControl1") && doc === document) {
+                tabs.style.flexWrap = "wrap";
+                for (const c of n.children) {
+                    if (c.props.TabVisible === "False" || c.props.Visible === "False")
+                        continue;
+                    const button = make("button");
+                    button.textContent = text(c.props.Caption || c.name);
+                    button.dataset.page = c.name;
+                    button.onclick = () => openPage(c, n);
+                    tabs.append(button);
+                }
+                e.append(tabs);
+            }
+            else {
+                const children = n.children.map(c => render(c, false, doc));
+                const visible = n.children.map((c, i) => c.props.TabVisible !== "False" && c.props.Visible !== "False" ? i : -1).filter(i => i >= 0);
+                let active = visible.find(i => n.children[i].name === p.ActivePage) ?? visible[0];
+                children.forEach((c, i) => {
+                    c.style.top = "28px";
+                    c.style.left = "0";
+                    c.style.width = (+(n.children[i].props.Width || p.Width) || 100) + "px";
+                    c.style.height = Math.max(0, (+(n.children[i].props.Height || p.Height) || 22) - 28) + "px";
+                    c.hidden = i !== active;
+                    if (!visible.includes(i))
+                        return;
+                    const button = make("button");
+                    button.textContent = text(n.children[i].props.Caption || n.children[i].name);
+                    button.onclick = () => children.forEach((x, j) => x.hidden = j !== i);
+                    tabs.append(button);
+                });
+                e.append(tabs, ...children);
+            }
+        }
+        else
+            for (const c of n.children)
+                e.append(render(c, false, doc));
+        return e;
+    }
+
+    function initialize() {
+        $("zoom").onchange = () => {
+            document.querySelectorAll(".overlay-zoom").forEach(z => z.value = $("zoom").value);
+            stages.forEach((_, host) => updateScale(host));
+        };
+
+        for (const [name, n] of Object.entries(forms)) {
+            const o = document.createElement("option");
+            o.value = name;
+            o.textContent = name + " \u2014 " + text(n.props.Caption || "");
+            $("forms").append(o);
+        }
+
+        $("forms").value = "Form1";
+
+        function show() {
+            mountForm($("view"), render(forms[$("forms").value], true));
+        }
+
+        $("forms").onchange = show;
+
+        show();
+
+        for (const id of ["ini", "dump", "can"])
+            $(id).onchange = async () => {
+                try {
+                    const f = $(id).files[0];
+                    if (!f)
+                        return;
+                    const b = new Uint8Array(await f.arrayBuffer());
+                    let result;
+                    if (id === "ini") {
+                        const ini = decodeIni(b);
+                        result = [...ini.sections.keys()].join("\n");
+                    }
+                    else if (id === "dump")
+                        result = dumpRows(b.slice(0, 4096)).map(r => r.address.toString(16).padStart(8, "0") + "  " + r.bytes.map(ByteToHexStr).join(" ")).join("\n");
+                    else
+                        result = [...decodeCanFile(b, +$("osc").value)].map(([k, v]) => `${k}: ${v.length} кадров`).join("\n");
+                    $("output").textContent = result;
+                    status("Файл обработан локально");
+                }
+                catch (e) {
+                    status(e.message);
+                }
+            };
+    }
+
+    return { initialize };
+})();
