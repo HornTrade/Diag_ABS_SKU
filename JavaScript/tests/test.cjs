@@ -286,3 +286,13 @@ vm.runInContext(`
     if(selectChartView(objView22,{x:0,y:0},{x:0,y:0})!==objView22) throw Error('empty selection');
 `,ctx);
 console.log('0.2.2 chart navigation geometry passed');
+
+vm.runInContext(`
+    const arr23 = [{x:0,y:2},{x:1,y:4},{x:2,y:null},{x:3,y:8}];
+    if(chartValueAt(arr23,0.5)!==3 || chartValueAt(arr23,1)!==4) throw Error('interpolation');
+    if(chartValueAt(arr23,1.5)!==null || chartValueAt(arr23,-1)!==null || chartValueAt(arr23,4)!==null) throw Error('missing data');
+    const obj23 = chartMeasurements([{name:'Series0',field:'V',points:arr23}],{cursor:0,A:0,B:1})[0];
+    if(obj23.cursor!==2 || obj23.delta!==2) throw Error('markers');
+    if(chartMeasurements([{points:arr23}],{A:0,B:2})[0].delta!==null) throw Error('missing delta');
+`,ctx);
+console.log('0.2.3 chart measurements passed');

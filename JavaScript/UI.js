@@ -373,17 +373,40 @@ const UI = (() => {
         const setHiddenSeries = new Set();
         const mapChartViews = new Map();
         const mapChartBounds = new Map();
+        const objMeasure = {};
+        const mapSelections = new Map();
+        function renderMeasurements() {
+            const fnFormat = f => Number.isFinite(f) ? f.toFixed(4) : "—";
+            const arrRows = chartMeasurements(selectSeries($("modelGroup").value), objMeasure);
+            const strHeader = `t: ${fnFormat(objMeasure.cursor)} | A: ${fnFormat(objMeasure.A)} | B: ${fnFormat(objMeasure.B)} | Δt: ${fnFormat(objMeasure.B - objMeasure.A)} с`;
+            for (const elHost of document.querySelectorAll(".chart-measurements")) {
+                elHost.textContent = [strHeader, "Серия | Курсор | A | B | ΔY", ...arrRows.map(r =>
+                    [r.name + " " + r.field, r.cursor, r.A, r.B, r.delta].map((v, i) => i === 0 ? v : fnFormat(v)).join(" | "))].join("\n");
+            }
+        }
+        function resetMeasurements() {
+            for (const strKey of ["cursor", "A", "B"]) delete objMeasure[strKey];
+            mapSelections.clear();
+        }
         function connectNavigation(elCanvas) {
             connectChartNavigation(elCanvas, () => mapChartBounds.get($("modelGroup").value), objView => {
                 const strGroup = $("modelGroup").value;
                 if (objView) mapChartViews.set(strGroup, objView);
                 else mapChartViews.delete(strGroup);
                 redrawModelChart();
+            }, (strKey, fTime) => {
+                if (fTime === null) delete objMeasure[strKey];
+                else objMeasure[strKey] = fTime;
+                redrawModelChart();
+            }, objSelection => {
+                if (objSelection) mapSelections.set(elCanvas, objSelection);
+                else mapSelections.delete(elCanvas);
+                redrawModelChart();
             });
         }
         function drawNavigationChart(elCanvas, arrSeries) {
             const strGroup = $("modelGroup").value;
-            const objBounds = drawModelChart(elCanvas, arrSeries, mapChartViews.get(strGroup));
+            const objBounds = drawModelChart(elCanvas, arrSeries, mapChartViews.get(strGroup), objMeasure, mapSelections.get(elCanvas));
             if (objBounds) mapChartBounds.set(strGroup, objBounds);
         }
         function selectSeries(strGroup) {
@@ -439,6 +462,14 @@ const UI = (() => {
                     };
                     elTools.append(elButton);
                 }
+                const elMeasure = document.createElement("pre");
+                elMeasure.className = "chart-measurements";
+                const elClear = document.createElement("button");
+                elClear.textContent = "Сброс маркеров";
+                elClear.onclick = () => { resetMeasurements(); redrawModelChart(); };
+                const elHelp = document.createElement("p");
+                elHelp.textContent = "Ctrl + щелчок: A; Ctrl + Alt + щелчок: B.";
+                elTools.append(elHelp, elClear, elMeasure);
                 elDialog.querySelector(".overlay-bar").after(elTools);
                 renderSeriesChoices();
                 connectNavigation(elDialog.querySelector(".polygon-canvas"));
@@ -487,7 +518,9 @@ const UI = (() => {
             }));
             drawNavigationChart($("Chart1"), arrSelected);
             redrawPolygon();
+            renderMeasurements();
         }
+        $("clearMarkers").onclick = () => { resetMeasurements(); redrawModelChart(); };
         $("modelMode").onchange = () => {
             const elMode = pageOverlays.get("pol")?.querySelector('[data-component="Button33"]');
             if (elMode) elMode.textContent = $("modelMode").value;
@@ -517,6 +550,7 @@ const UI = (() => {
                 }
                 objState.It = objState.i;
                 objLastModel = objState;
+                resetMeasurements();
                 mapChartViews.clear();
                 mapChartBounds.clear();
                 arrModelSeries = ChartRedraw(objState);
@@ -525,6 +559,7 @@ const UI = (() => {
                     "; i=" + objState.i + "; Vi=" + (objState.Vi * 3.6).toFixed(2) + " км/ч. Фиксированные команды, без ECU.";
                 redrawModelChart();
             } catch (objError) {
+                resetMeasurements();
                 mapChartViews.clear();
                 mapChartBounds.clear();
                 arrModelSeries = [];
@@ -561,7 +596,8 @@ const UI = (() => {
             objCarIni = null;
             strCarName = "";
             objLastModel = null;
-            mapChartViews.clear();
+            resetMeasurements();
+                mapChartViews.clear();
             mapChartBounds.clear();
             arrModelSeries = [];
             renderSeriesChoices();

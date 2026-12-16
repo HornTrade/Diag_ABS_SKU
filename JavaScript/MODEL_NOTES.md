@@ -36,3 +36,6 @@ PolySBRedraw formats five status values. Offline completion uses i as It; undefi
 
 ### 0.2.2 Navigation
 Wheel zooms around pointer; Shift restricts X, Alt restricts Y. Drag selects a rectangle (applied on release); Shift-drag pans X. Double-click restores automatic bounds. Both charts share a viewport per series group; new calculations clear it. No model changes. Browser interaction remains unverified.
+
+### 0.2.3 measurement
+Move pointer for cursor; Ctrl-click sets A, Ctrl-Alt-click sets B (Meta also supported). Clear markers with button. Values interpolate adjacent finite samples only, with no extrapolation. Markers share time coordinates across both charts and groups. ΔY = B − A. Live pan and selection preview use pointer events. Browser interaction remains unverified.

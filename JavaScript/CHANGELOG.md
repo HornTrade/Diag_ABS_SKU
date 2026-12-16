@@ -137,3 +137,8 @@
 - Canvas wheel zoom XY, Shift X, Alt Y; drag selection, Shift drag horizontal pan, double-click reset.
 - Shared per-group viewport; reset on new model or car; plot clipping.
 - Geometry tests; browser interaction not verified. Selection applies on release without preview.
+
+## 0.2.3
+- Shared measurement cursor and A/B markers, interpolated values and signed differences.
+- Live horizontal pan and selection rectangle; clear markers on new calculation or car load.
+- Browser interaction not verified; original model and Delphi component names unchanged.

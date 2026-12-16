@@ -498,3 +498,4 @@ main {
 
 #Chart1, .polygon-canvas { touch-action: none; cursor: crosshair; }
 .chart-navigation-help { font-size: 12px; }
+.chart-measurements { font: 12px monospace; white-space: pre; overflow: auto; max-height: 180px; }

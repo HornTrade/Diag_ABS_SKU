@@ -15,7 +15,7 @@ function selectModelSeries(arrSeries, setHidden, strGroup) {
 }
 
 // Собственный Canvas-рендерер, без внешних библиотек.
-function drawModelChart(elCanvas, arrSeries, objView = null) {
+function drawModelChart(elCanvas, arrSeries, objView = null, objMeasure = {}, objSelection = null) {
     const objRect = elCanvas.getBoundingClientRect();
     const nWidth = Math.max(1, Math.round(objRect.width));
     const nHeight = Math.max(1, Math.round(objRect.height));
@@ -63,6 +63,30 @@ function drawModelChart(elCanvas, arrSeries, objView = null) {
         }
         objCtx.stroke();
     });
+    for (const [strKey, strColor] of [["cursor", "#64748b"], ["A", "#1565c0"], ["B", "#c62828"]]) {
+        const fTime = objMeasure[strKey];
+        if (!Number.isFinite(fTime) || fTime < fXmin || fTime > fXmax) continue;
+        const fPixel = fnX(fTime);
+        objCtx.strokeStyle = strColor;
+        objCtx.fillStyle = strColor;
+        objCtx.lineWidth = 1;
+        objCtx.beginPath();
+        objCtx.moveTo(fPixel, nTop);
+        objCtx.lineTo(fPixel, nTop + nPlotH);
+        objCtx.stroke();
+        if (strKey !== "cursor") objCtx.fillText(strKey, fPixel + 3, nTop + 12);
+    }
+    if (objSelection) {
+        const {point: objA, end: objB} = objSelection;
+        objCtx.fillStyle = "rgba(21,101,192,0.15)";
+        objCtx.strokeStyle = "#1565c0";
+        const x = nLeft + Math.min(objA.x, objB.x) * nPlotW;
+        const y = nTop + (1 - Math.max(objA.y, objB.y)) * nPlotH;
+        const w = Math.abs(objA.x - objB.x) * nPlotW;
+        const h = Math.abs(objA.y - objB.y) * nPlotH;
+        objCtx.fillRect(x, y, w, h);
+        objCtx.strokeRect(x, y, w, h);
+    }
     objCtx.restore();
     return {xMin: fXmin, xMax: fXmax, yMin: fYmin, yMax: fYmax};
 }
@@ -98,7 +122,33 @@ function selectChartView(objView, objA, objB) {
         yMax: objView.yMin + fY * Math.max(objA.y, objB.y)};
 }
 
-function connectChartNavigation(elCanvas, fnView, fnSetView) {
+// Линейная интерполяция между соседними отсчётами; пропуски не соединяются.
+function chartValueAt(arrPoints, fTime) {
+    if (!Number.isFinite(fTime)) return null;
+    for (let n = 0; n < arrPoints.length; n++) {
+        const objB = arrPoints[n];
+        if (objB.x === fTime) return Number.isFinite(objB.y) ? objB.y : null;
+        if (n === 0) continue;
+        const objA = arrPoints[n - 1];
+        if (objA.x < fTime && fTime < objB.x) {
+            if (!Number.isFinite(objA.y) || !Number.isFinite(objB.y)) return null;
+            return objA.y + (objB.y - objA.y) * (fTime - objA.x) / (objB.x - objA.x);
+        }
+    }
+    return null;
+}
+
+function chartMeasurements(arrSeries, objMeasure) {
+    return arrSeries.map(objSeries => {
+        const cursor = chartValueAt(objSeries.points, objMeasure.cursor);
+        const A = chartValueAt(objSeries.points, objMeasure.A);
+        const B = chartValueAt(objSeries.points, objMeasure.B);
+        return {name: objSeries.name, field: objSeries.field, cursor, A, B,
+            delta: A === null || B === null ? null : B - A};
+    });
+}
+
+function connectChartNavigation(elCanvas, fnView, fnSetView, fnMeasure = () => {}, fnPreview = () => {}) {
     let objStart = null;
     const fnPoint = objEvent => {
         const objRect = elCanvas.getBoundingClientRect();
@@ -119,16 +169,34 @@ function connectChartNavigation(elCanvas, fnView, fnSetView) {
         if (objEvent.button !== 0 || !fnView()) return;
         const objPoint = fnPoint(objEvent);
         if (!objPoint) return;
+        if (objEvent.ctrlKey || objEvent.metaKey) {
+            fnMeasure(objEvent.altKey ? "B" : "A", fnView().xMin + objPoint.x * (fnView().xMax - fnView().xMin));
+            return;
+        }
         objStart = {point: objPoint, view: fnView(), pan: objEvent.shiftKey, id: objEvent.pointerId};
         elCanvas.setPointerCapture(objEvent.pointerId);
     });
+    elCanvas.addEventListener("pointermove", objEvent => {
+        const objPoint = fnPoint(objEvent), objView = fnView();
+        if (!objPoint || !objView) return;
+        if (objStart && objStart.id === objEvent.pointerId) {
+            if (objStart.pan) fnSetView(panChartView(objStart.view, objStart.point.x - objPoint.x));
+            else fnPreview({point: objStart.point, end: objPoint});
+        } else if (!objStart) {
+            fnMeasure("cursor", objView.xMin + objPoint.x * (objView.xMax - objView.xMin));
+        }
+    });
+    elCanvas.addEventListener("pointerleave", () => { if (!objStart) fnMeasure("cursor", null); });
     elCanvas.addEventListener("pointerup", objEvent => {
         if (!objStart || objStart.id !== objEvent.pointerId) return;
         const objPoint = fnPoint(objEvent);
         if (objPoint) fnSetView(objStart.pan ? panChartView(objStart.view, objStart.point.x - objPoint.x) :
             selectChartView(objStart.view, objStart.point, objPoint));
         objStart = null;
+        fnPreview(null);
     });
-    elCanvas.addEventListener("pointercancel", () => { objStart = null; });
+    const fnCancel = () => { objStart = null; fnPreview(null); };
+    elCanvas.addEventListener("pointercancel", fnCancel);
+    elCanvas.addEventListener("lostpointercapture", fnCancel);
     elCanvas.addEventListener("dblclick", () => fnSetView(null));
 }
