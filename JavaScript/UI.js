@@ -372,9 +372,15 @@ const UI = (() => {
         let strCarName = "";
         const setHiddenSeries = new Set();
         function selectSeries(strGroup) {
-            return arrModelSeries.filter(objSeries => !setHiddenSeries.has(objSeries.name) &&
-                (strGroup === "time" ? objSeries.field === "J" :
-                    objSeries.field.startsWith(strGroup) && objSeries.field !== "J"));
+            return selectModelSeries(arrModelSeries, setHiddenSeries, strGroup);
+        }
+        function syncSeriesControls() {
+            const elDialog = pageOverlays.get("pol");
+            const elGroup = elDialog?.querySelector(".polygon-series-group");
+            if (elGroup) elGroup.value = $("modelGroup").value;
+            for (const elCheck of document.querySelectorAll("[data-model-series]")) {
+                elCheck.checked = !setHiddenSeries.has(elCheck.dataset.modelSeries);
+            }
         }
         function redrawPolygon() {
             const elDialog = pageOverlays.get("pol");
@@ -390,6 +396,37 @@ const UI = (() => {
             if (elCar) elCar.replaceChildren(new Option(strCarName || "Загрузите .car"));
             if (!elDialog.dataset.modelConnected) {
                 elDialog.dataset.modelConnected = "true";
+                const elTools = document.createElement("details");
+                elTools.className = "polygon-series-tools";
+                const elSummary = document.createElement("summary");
+                elSummary.textContent = "Chart1 — серии";
+                const elGroup = $("modelGroup").cloneNode(true);
+                elGroup.removeAttribute("id");
+                elGroup.className = "polygon-series-group";
+                elGroup.setAttribute("aria-label", "Группа графиков Chart1");
+                elGroup.onchange = () => {
+                    $("modelGroup").value = elGroup.value;
+                    redrawModelChart();
+                };
+                const elChoices = document.createElement("div");
+                elChoices.className = "polygon-series-choices";
+                elTools.append(elSummary, elGroup, elChoices);
+                for (const bVisible of [true, false]) {
+                    const elButton = document.createElement("button");
+                    elButton.type = "button";
+                    elButton.textContent = bVisible ? "Показать все" : "Скрыть все";
+                    elButton.onclick = () => {
+                        for (const objSeries of arrModelSeries) {
+                            if (bVisible) setHiddenSeries.delete(objSeries.name);
+                            else setHiddenSeries.add(objSeries.name);
+                        }
+                        redrawModelChart();
+                    };
+                    elTools.append(elButton);
+                }
+                elDialog.querySelector(".overlay-bar").after(elTools);
+                renderSeriesChoices();
+                new ResizeObserver(redrawPolygon).observe(elDialog.querySelector(".polygon-canvas"));
                 fnFind("Edit32").value ||= "36";
                 const elMode = fnFind("Button33");
                 if (elMode) {
@@ -418,14 +455,16 @@ const UI = (() => {
                     } catch (objError) { elDialog.querySelector(".overlay-status").textContent = objError.message; }
                 };
             }
+            syncSeriesControls();
             redrawPolygon();
         };
         function redrawModelChart() {
+            syncSeriesControls();
             const strGroup = $("modelGroup").value;
             const arrSelected = selectSeries(strGroup);
             $("modelLegend").replaceChildren(...arrSelected.map((objSeries, nIndex) => {
                 const elLabel = document.createElement("span");
-                elLabel.style.color = modelChartColors[nIndex % modelChartColors.length];
+                elLabel.style.color = modelSeriesColor(objSeries.name);
                 elLabel.textContent = objSeries.name + "=" + objSeries.field + "  ";
                 return elLabel;
             }));
@@ -475,17 +514,20 @@ const UI = (() => {
         }
         function renderSeriesChoices() {
             $("exportModelCSV").disabled = !objLastModel;
-            $("modelSeries").replaceChildren(...arrModelSeries.map(objSeries => {
+            const arrHosts = [$("modelSeries"), pageOverlays.get("pol")?.querySelector(".polygon-series-choices")];
+            for (const elHost of arrHosts.filter(Boolean)) elHost.replaceChildren(...arrModelSeries.map(objSeries => {
                 const elLabel = document.createElement("label");
                 const elCheck = document.createElement("input");
                 elCheck.type = "checkbox";
+                elCheck.dataset.modelSeries = objSeries.name;
                 elCheck.checked = !setHiddenSeries.has(objSeries.name);
                 elCheck.onchange = () => {
                     if (elCheck.checked) setHiddenSeries.delete(objSeries.name);
                     else setHiddenSeries.add(objSeries.name);
                     redrawModelChart();
                 };
-                elLabel.append(elCheck, objSeries.name);
+                elLabel.append(elCheck, objSeries.name + " — " + objSeries.field);
+                elLabel.style.color = modelSeriesColor(objSeries.name);
                 return elLabel;
             }));
         }

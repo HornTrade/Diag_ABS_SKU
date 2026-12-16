@@ -264,3 +264,13 @@ vm.runInContext(`
     if(arrCSV20.length!==3 || arrCSV20[0].split(";").length!==25 || !arrCSV20[2].startsWith("0.01;35;")) throw Error("CSV export");
 `,ctx);
 console.log('0.2.0 mode and CSV passed');
+vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'Chart.js'), 'utf8'), ctx);
+vm.runInContext(`
+    const setHidden021 = new Set(['Series1']);
+    const arrVisible021 = selectModelSeries(arrChart20, setHidden021, 'V');
+    if(arrVisible021.length !== 4 || arrVisible021.some(s => s.name === 'Series1')) throw Error('visibility');
+    if(selectModelSeries(arrChart20, new Set(), 'time')[0].name !== 'Series21') throw Error('time group');
+    if(selectModelSeries(arrChart20, new Set(arrChart20.map(s=>s.name)), 'V').length) throw Error('hide all');
+    if(modelSeriesColor('Series2') !== modelChartColors[2]) throw Error('stable color');
+`,ctx);
+console.log('0.2.1 series selection passed');

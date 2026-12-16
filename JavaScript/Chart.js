@@ -2,6 +2,18 @@
 
 const modelChartColors = ["#17212b", "#1565c0", "#c62828", "#008577", "#8e44ad", "#b26a00"];
 
+// Цвет привязан к номеру серии, а не к порядку видимых линий.
+function modelSeriesColor(strName) {
+    const nSeries = Number(strName.replace(/^Series/, ""));
+    return modelChartColors[(Number.isInteger(nSeries) && nSeries >= 0 ? nSeries : 0) % modelChartColors.length];
+}
+
+function selectModelSeries(arrSeries, setHidden, strGroup) {
+    return arrSeries.filter(objSeries => !setHidden.has(objSeries.name) &&
+        (strGroup === "time" ? objSeries.field === "J" :
+            objSeries.field.startsWith(strGroup) && objSeries.field !== "J"));
+}
+
 // Собственный Canvas-рендерер, без внешних библиотек.
 function drawModelChart(elCanvas, arrSeries) {
     const objRect = elCanvas.getBoundingClientRect();
@@ -33,9 +45,8 @@ function drawModelChart(elCanvas, arrSeries) {
         objCtx.fillText((fXmax * n / 5).toFixed(2), nLeft + nPlotW * n / 5 - 10, nTop + nPlotH + 16);
     }
     objCtx.fillText("t, с", nWidth - 35, nHeight - 5);
-    const arrColors = modelChartColors;
-    arrSeries.forEach((objSeries, nIndex) => {
-        objCtx.strokeStyle = arrColors[nIndex % arrColors.length];
+    arrSeries.forEach(objSeries => {
+        objCtx.strokeStyle = modelSeriesColor(objSeries.name);
         objCtx.lineWidth = 1.5;
         objCtx.beginPath();
         let bStarted = false;

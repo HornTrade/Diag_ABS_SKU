@@ -31,3 +31,5 @@ ChartRedraw maps the 24 active Delphi series to independent XY arrays. Missing v
 
 ## 0.1.21
 PolySBRedraw formats five status values. Offline completion uses i as It; undefined averages are shown as a dash. The polygon overlay uses the original input names and a native canvas; mode and series selection remain in the separate offline panel. Edit47 is used for both Meng and wheel correction as in the original source. Browser layout and numerical parity remain unverified.
+
+0.2.1: Both chart views share visibility and group selection; 24 populated series only. Browser interaction not verified.

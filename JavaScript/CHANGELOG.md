@@ -127,3 +127,8 @@
 - Connect Button33 ABS/ASR toggle and synchronize offline selector.
 - Export all 24 model series to CSV; clear stale results on car selection.
 - Guard missing Canvas context.
+
+## 0.2.1
+- Chart1 overlay series controls, synchronized group and visibility with offline panel.
+- Stable series colors and overlay resize redraw.
+- No model or communication changes.
