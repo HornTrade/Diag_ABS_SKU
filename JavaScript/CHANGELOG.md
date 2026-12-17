@@ -258,3 +258,12 @@
 - TRadioGroup: HTML radio, ItemIndex, сохранение локального выбора; обработчик ParamChange подключён к реестру событий. Локальный режим не устанавливает Com_Connected_F и не разрешает Button1 (запись ECU). Не изменяет .car или снимок.
 - 39 групп тестов Node.js, проверка синтаксиса всех JS. Chromium headless не завершил запуск в пределах 12 секунд; браузерная приёмка открыта.
 - KeyTest, полная интеграция CalibrState/RAMMOTLoad с формами, полные каскады VCL и аппаратные режимы остаются за пределами релиза. Link_Unit.js без изменений.
+
+## 1.2.0
+- Offline KeyTest compatibility display (no security writes).
+- Simulator command 0x72 and acquisition of identification response.
+- Configuration read uses RAMMOTLoad and CalibrState when the snapshot covers the required range.
+- Existing VCL event wiring retained; further event parity remains pending.
+
+## 1.2.1
+- Initialize Polygon road selectors from [Poly] DorogaL/DorogaR (default 0), validate indices and retain the last successful chart on calculation errors.

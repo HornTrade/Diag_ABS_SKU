@@ -74,6 +74,7 @@ function acquireDiagnosticSnapshot(objISO, objConfig, objIni) {
             return arrBytes;
         }
         objISO.Fl_ATTime = false;
+        if (d.Moto_Ident !== undefined) d.Moto_Ident = await readResponse(0x72, d.Moto_Ident.length);
         const arrMain = await readResponse(0x6D, 26);
         const arrAdd = d.Tip_Block > 3 ? await readResponse(0x75, 15) : [];
         const arrDump = new Uint8Array(2048);
@@ -98,6 +99,7 @@ function createDiagnosticSimulator(objSnapshot) {
     return async (Command_Name, ArrayToSend, ArrayToReceive) => {
         let arrBytes;
         switch (Command_Name) {
+            case 0x72: if (!Array.isArray(objSnapshot.Moto_Ident)) return false; arrBytes = objSnapshot.Moto_Ident.slice(); break;
             case 0x6D: arrBytes = arrMain; break;
             case 0x75: arrBytes = arrAdd; break;
             case 0x6F: {

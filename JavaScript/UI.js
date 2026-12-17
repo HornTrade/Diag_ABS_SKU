@@ -498,7 +498,9 @@ const UI = (() => {
             $("readConfig").disabled = true;
             try {
                 const objISO = new TFormISO(createDiagnosticSimulator(objRawSnapshot));
-                const arrMOT = await objISO.DumpMOTLoad(0, objRawSnapshot.DumpMOT.length, objRawSnapshot.Tip_Block);
+                const nBase = objRawSnapshot.Tip_Block >= 8 ? 0x8000 : 0;
+                const arrMOT = Array.from(await objISO.RAMMOTLoad(nBase, nBase + objRawSnapshot.DumpMOT.length));
+                const objCalibr = arrMOT.length >= 230 ? await objISO.CalibrState(nBase, arrMOT) : null;
                 if (nGeneration !== nSnapshotGeneration) return;
                 const objNext = {...objRawSnapshot, DumpMOT: arrMOT};
                 objErrorForm.objData = loadDiagnosticSnapshot(objNext, objIni);
@@ -506,7 +508,7 @@ const UI = (() => {
                 objRawSnapshot = objNext;
                 refreshMainDiagnostic();
                 if (strCurrent === "FormError") lifecycle("OnShow");
-                status("Имитатор: конфигурация прочитана");
+                status("Имитатор: конфигурация прочитана" + (objCalibr ? `; AGS: ${objCalibr.Vehicle_StateAGS}; SAS: ${objCalibr.Vehicle_StateSAS}` : ""));
             } catch (e) { if (nGeneration === nSnapshotGeneration) status(e.message); }
             finally { if (nGeneration === nSnapshotGeneration) stopDiagnosticCycle(); }
         };
@@ -703,7 +705,17 @@ const UI = (() => {
             const elStatus = elDialog.querySelector('[data-component="StatusBar1"]');
             if (elStatus) elStatus.textContent = objLastModel ? PolySBRedraw(objLastModel).join(" | ") : "";
         }
+        function initializePolygonRoads(elDialog, bReload = false) {
+            for (const [strName, strKey] of [["ComboBox1", "DorogaL"], ["ComboBox2", "DorogaR"]]) {
+                const elRoad = elDialog.querySelector(`[data-component="${strName}"]`);
+                if (!elRoad || (!bReload && elRoad.selectedIndex >= 0)) continue;
+                const nIndex = objIni.ReadInteger("Poly", strKey, 0);
+                elRoad.selectedIndex = nIndex >= 0 && nIndex < elRoad.options.length ? nIndex : 0;
+                objComponentState.capture("Form1", strName, elRoad);
+            }
+        }
         fnConnectPolygon = elDialog => {
+            initializePolygonRoads(elDialog);
             const fnFind = strName => elDialog.querySelector(`[data-component="${strName}"]`);
             const elCar = fnFind("ComboBox3");
             if (elCar) elCar.replaceChildren(new Option(strCarName || "Загрузите .car"));
@@ -767,10 +779,15 @@ const UI = (() => {
                             if (!strValue || !Number.isFinite(Number(strValue))) throw Error(strName + ": неверное число");
                             return Number(strValue);
                         };
+                        const fnRoad = strName => {
+                            const nIndex = fnFind(strName).selectedIndex;
+                            if (nIndex < 0 || nIndex > 5) throw Error("Выберите дорожное покрытие: " + strName);
+                            return nIndex;
+                        };
                         runOfflineModel({ bABS: $("modelMode").value === "ABS",
                             V0: fnNumber("Edit32"), Weight: fnNumber("Edit45"),
                             Preciv0st: fnNumber("Edit44"), Meng: fnNumber("Edit47"),
-                            nRoadL: fnFind("ComboBox1").selectedIndex, nRoadR: fnFind("ComboBox2").selectedIndex,
+                            nRoadL: fnRoad("ComboBox1"), nRoadR: fnRoad("ComboBox2"),
                             fGrade: fnNumber("Edit46"), nWheelCorrection: fnNumber("Edit47"),
                             bCheckBox48: fnFind("CheckBox48").querySelector("input").checked });
                     } catch (objError) { elDialog.querySelector(".overlay-status").textContent = objError.message; }
@@ -832,14 +849,7 @@ const UI = (() => {
                 redrawModelChart();
             } catch (objError) {
                 if (nGeneration !== nModelGeneration) return;
-                resetMeasurements();
-                mapChartViews.clear();
-                mapChartBounds.clear();
-                arrModelSeries = [];
-                objLastModel = null;
-                renderSeriesChoices();
                 setModelResult(objError.message);
-                redrawModelChart();
             } finally { if (nGeneration === nModelGeneration) $("cancelModel").disabled = true; }
         }
         function renderSeriesChoices() {
@@ -960,6 +970,8 @@ const UI = (() => {
                     if (id === "ini") {
                         const ini = decodeIni(b);
                         objIni = ini;
+                        const elPolygon = pageOverlays.get("pol");
+                        if (elPolygon) initializePolygonRoads(elPolygon, true);
                         objPath = new TFormPath(objIni);
                         if (objErrorForm.objData.bOfflineSnapshot) {
                             objErrorForm.objData.DiagIni = objIni;

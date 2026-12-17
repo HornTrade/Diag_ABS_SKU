@@ -54,7 +54,9 @@ class TForm1 {
     ViewMoto_Ident() {
         const i = this.objData.objIdentification;
         if (!this.objData.bOfflineSnapshot || !i || ![i.KeyByte1, i.KeyByte2, i.KeyByte3].every(n => Number.isInteger(n) && n >= 0 && n <= 255)) return "";
-        return `Moto_Ident: ${[i.KeyByte1, i.KeyByte2, i.KeyByte3].map(ByteToHexStr).join(" ")}; Tip_Block: ${this.objData.Tip_Block}`;
+        const bMatch = KeyTest(this.objData.Tip_Block, i, this.objData.DiagIni);
+        return `Moto_Ident: ${[i.KeyByte1, i.KeyByte2, i.KeyByte3].map(ByteToHexStr).join(" ")}; Tip_Block: ${this.objData.Tip_Block}` +
+            (bMatch === null ? "" : bMatch ? "; KeyTest: совпадение" : "; KeyTest: несовпадение");
     }
 
     // Original glyph codes: 0 unavailable, 1 active, 2 clear, 3 passive.

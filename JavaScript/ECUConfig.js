@@ -81,3 +81,13 @@ function decodeMoto_Ident(ComAdapter, arrResponse, DiagIni) {
     }
     return objResult;
 }
+
+// Read-only compatibility check from Set_Security; never grants write access.
+function KeyTest(Tip_Block, objIdentification, DiagIni) {
+    const i = objIdentification;
+    if (!i || !DiagIni || ![i.KeyByte1,i.KeyByte2,i.KeyByte3].every(n => Number.isInteger(n) && n >= 0 && n <= 255)) return null;
+    const match = strSection => [1,2,3].every(n => i[`KeyByte${n}`] === DiagIni.ReadInteger(strSection, `KeyByte${n}`, 1));
+    if (Tip_Block < 8) return match("Key") || match("nKey");
+    return (i.KeyByte1 === DiagIni.ReadInteger("Key", "KeyByte1", 1) && i.KeyByte2 === 70 && i.KeyByte3 === 24) ||
+        ["v8Key","v9Key","v10Key"].some(match);
+}

@@ -722,3 +722,35 @@ console.log('1.1.0 radio and local ParamChange passed');
     assert.match(strUI, /objComponentState\.capture\(strForm, elPeer\.dataset\.component, elPeer\)/);
     console.log('1.1.1 standalone radio wiring passed');
 }
+vm.runInContext(`(async()=>{
+ const ini=parseIni('[Key]\\nKeyByte1=85\\nKeyByte2=70\\nKeyByte3=24');
+ const d={...objDemo,ComAdapter:1,Moto_Ident:[0,0,85,70,24],DumpMOT:Array(368).fill(0)};
+ d.DumpMOT[222]=3; d.DumpMOT[223]=5;
+ const iso=new TFormISO(createDiagnosticSimulator(d));
+ const data=await acquireDiagnosticSnapshot(iso,d,ini);
+ if(KeyTest(8,data.objIdentification,ini)!==true || KeyTest(6,data.objIdentification,parseIni(''))!==false || KeyTest(8,{},ini)!==null) throw Error('KeyTest');
+ const ram=await iso.RAMMOTLoad(0x8000,0x8000+368);
+ const c=await iso.CalibrState(0x8000,ram);
+ if(c.Vehicle_StateAGS!==3 || c.Vehicle_StateSAS!==5 || ram[223]!==5) throw Error('RAM calibration');
+ const f=new TForm1(); f.objData=data; if(!f.ViewMoto_Ident().includes('KeyTest: совпадение')) throw Error('view');
+})()`,ctx).then(()=>console.log('1.2.0 identification and RAM integration passed')).catch(e=>{console.error(e);process.exitCode=1;});
+
+// Polygon road selectors: actual UI initializer with mock DOM controls.
+{
+    const strUI = fs.readFileSync(path.join(__dirname, '..', 'UI.js'), 'utf8');
+    const strInit = strUI.match(/function initializePolygonRoads\(elDialog, bReload = false\) \{[\s\S]*?\n        \}/)[0];
+    const arrRoads = [{selectedIndex:-1,options:Array(6)}, {selectedIndex:-1,options:Array(6)}];
+    const arrCaptured = [];
+    const objContext = vm.createContext({objIni:{ReadInteger:()=>0}, objComponentState:{capture:(...args)=>arrCaptured.push(args)}, elDialog:{querySelector:s=>arrRoads[s.includes('ComboBox1')?0:1]}});
+    vm.runInContext(strInit+';initializePolygonRoads(elDialog)',objContext);
+    assert.deepEqual(arrRoads.map(r=>r.selectedIndex),[0,0]);
+    arrRoads[0].selectedIndex=4;
+    vm.runInContext('initializePolygonRoads(elDialog)',objContext);
+    assert.equal(arrRoads[0].selectedIndex,4);
+    objContext.objIni.ReadInteger=(_s,k)=>k==='DorogaL'?2:99;
+    vm.runInContext('initializePolygonRoads(elDialog,true)',objContext);
+    assert.deepEqual(arrRoads.map(r=>r.selectedIndex),[2,0]);
+    assert.equal(arrCaptured.length,4);
+    assert.match(strUI,/fnConnectPolygon = elDialog => \{\s*initializePolygonRoads\(elDialog\)/);
+    console.log('1.2.1 polygon road initialization regression passed');
+}
