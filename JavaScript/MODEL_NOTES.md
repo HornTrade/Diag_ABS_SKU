@@ -65,3 +65,6 @@ ComThread uses a cooperative asynchronous cycle, 1000 ms after completion; Scree
 
 ## 0.4.6
 Partial main form port: PageControl1Change tracks the original nine page indices but does not dispatch unported communication modes. ViewInfo uses optional explicit objIdentification fields (not inferred from EEPROM). ViewError uses available snapshot configuration, not the full original Sens_Config/Mod_Config/DSC bit masks. No physical communication, browser validation or complete TForm1 equivalence. METHOD_INVENTORY.md is a lexical inventory, including commented declarations. Existing simulator remains page-independent. Error buttons open read-only details; CSS outlines substitute for Delphi glyphs.
+
+## 0.5.7
+Optional JSON fields: DumpMOT (59–2048 bytes, separate from DumpEPROM), Tip_CPU (byte). DSCConfigLoad applies legacy defaults for Tip_Block < 8; NumCh_Block inferred from Sens_Config. Explicit DumpMOT fields override supplied identification fields. Mask filtering is applied to ViewError glyphs; direct category detail retains prior configuration checks. Existing checkbox gates remain conservative. No new physical commands, no ECU identification request, no page-dependent scheduling. GroupBox6 caption is computed but not bound to DOM to avoid destroying child controls. Browser and hardware verification pending.

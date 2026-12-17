@@ -50,6 +50,7 @@ vm.runInContext(`
 `, ctx);
 console.log('Queue, Poly_Unit, RoadTest and dump tests passed');
 
+vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'ECUConfig.js'), 'utf8'), ctx);
 vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'mainABSdiag.js'), 'utf8'), ctx);
 vm.runInContext(`
     if (Copy('abc', 2, 2) !== 'bc' || Pos('b', 'abc') !== 2 || mod(-5, 3) !== -2) throw Error('Delphi helpers');
@@ -470,3 +471,21 @@ vm.runInContext(`{
     if (form.ViewInfo().Label26 !== 'Нет информации.') throw Error('reset');
 }`, ctx);
 console.log('Main form mode, error glyph and identification tests passed');
+
+vm.runInContext(`{
+    const mot = Array(362).fill(0);
+    mot[31]=255; mot[32]=255; mot[35]=255; mot[36]=255; mot[58]=255;
+    const old = DSCConfigLoad(mot, 4);
+    if(old.Sens_Config!==15 || old.Mod_Config!==15 || old.DSC_Config_3!==0) throw Error('legacy defaults');
+    mot[31]=1; mot[32]=2; mot[36]=240; mot[58]=2;
+    const masks=DSCConfigLoad(mot,8);
+    const arr=applyErrorMasks(new Uint8Array(27).fill(2),masks,8);
+    if(arr[0]!==2 || arr[1]!==0 || arr[6]!==0 || arr[7]!==2 || arr[24]!==2 || arr[26]!==2) throw Error('mask mapping');
+    masks.DSC_Config_3=0;
+    applyErrorMasks(arr,masks,8);
+    if(arr[22] || arr[23] || arr[24] || arr[26] || !arr[25]) throw Error('MC3 dependency');
+    const data=loadDiagnosticSnapshot({...objDemo,DumpMOT:mot},parseIni(''));
+    const form=new TForm1(); form.objData=data;
+    if(form.ViewError()[0]!==1 || form.ViewError()[1]!==0) throw Error('snapshot masks');
+}`,ctx);
+console.log('ECU configuration and mask tests passed');

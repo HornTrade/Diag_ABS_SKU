@@ -43,6 +43,10 @@ class TForm1 {
                     String(i.ADRE_NH * 256 + i.ADRE_NL).padStart(5, "0");
             }
         }
+        objLabels.Label27 = d.DiagIni?.ReadString("Производитель", "name", "") || "Нет информации.";
+        if (i.NumCh_Block === 4 || i.NumCh_Block === 6) objLabels.GroupBox6 = `Электронный блок ${i.NumCh_Block}S/${i.NumCh_Block}M`;
+        if (i.arrChangeDate?.length === 3 && i.arrChangeDate.every(byte) && i.arrChangeDate[0] > 0 && i.arrChangeDate[0] <= 31 && i.arrChangeDate[1] >= 1 && i.arrChangeDate[1] <= 12 && i.arrChangeDate[2] <= 99) objLabels.Label31 = pad(i.arrChangeDate[0]) + "." + pad(i.arrChangeDate[1]) + ".20" + pad(i.arrChangeDate[2]);
+        if (Number.isInteger(i.nChangeCode) && i.nChangeCode > 0 && i.nChangeCode <= 0xffffff) objLabels.Label30 = String(i.nChangeCode);
         return objLabels;
     }
 
@@ -62,7 +66,7 @@ class TForm1 {
                 (Tag === 21 && c.RadioGroup9 === 2)) continue;
             arr[Tag] = d.Active_Errors_Array[Tag] ? 1 : objError.PasErr(Tag) ? 3 : 2;
         }
-        return arr;
+        return applyErrorMasks(arr, d.objMasks, d.Tip_Block, d.Tip_CPU);
     }
 
     ByteToHexStr(Bt) {

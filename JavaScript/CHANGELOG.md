@@ -184,3 +184,9 @@
 - TForm1 page index, partial ViewInfo identification and ViewError glyph states.
 - Synchronize existing DataSheet and ErrorSheet overlays with offline snapshots.
 - Original method inventory and synthetic identification example.
+
+## 0.5.7 — ECU configuration (combined 0.5.x)
+- Decode explicitly supplied DumpMOT configuration and identification bytes.
+- Apply sensor, modulator and DSC error visibility masks from ViewError.
+- Extend identification captions with manufacturer and parameter change metadata.
+- Preserve legacy snapshots and transport stubs. Page-dependent transport scheduling and full ECU identification exchange remain pending.

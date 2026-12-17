@@ -36,6 +36,13 @@ function loadDiagnosticSnapshot(objSnapshot, objIni) {
         objConfig, DiagIni: objIni, objIdentification: d.objIdentification ? {...d.objIdentification} : undefined
     };
     if (Tip_Block <= 3) objData.NumBit_ErrByte = bytes(d.NumBit_ErrByte, 41, "NumBit_ErrByte");
+    if (d.DumpMOT !== undefined) {
+        if (!Array.isArray(d.DumpMOT) || d.DumpMOT.length < 59 || d.DumpMOT.length > 2048) throw new RangeError("DumpMOT");
+        const arrMOT = bytes(d.DumpMOT, d.DumpMOT.length, "DumpMOT");
+        objData.objMasks = DSCConfigLoad(arrMOT, Tip_Block);
+        objData.objIdentification = {...objData.objIdentification, ...objData.objMasks};
+    }
+    if (d.Tip_CPU !== undefined) objData.Tip_CPU = integer(d.Tip_CPU, 255, "Tip_CPU");
     // Validate all categories before exposing the snapshot to the UI.
     for (let Tag = 0; Tag < 27; Tag++) new TFormError({...objData, Tag}).FormShow();
     return objData;

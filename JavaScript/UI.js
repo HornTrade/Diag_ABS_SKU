@@ -371,7 +371,7 @@ const UI = (() => {
             const elInfo = pageOverlays.get("DataSheet");
             for (const [strName, strValue] of Object.entries(Form1.ViewInfo())) {
                 const el = elInfo?.querySelector(`[data-component="${strName}"]`);
-                if (el) el.textContent = strValue;
+                if (el && strName !== "GroupBox6") el.textContent = strValue;
             }
             const elErrors = pageOverlays.get("ErrorSheet");
             const arr = Form1.ViewError();
