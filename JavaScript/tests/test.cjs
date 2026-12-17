@@ -580,3 +580,44 @@ vm.runInContext(`
     if (ParamChange(null,state99,get99)) throw Error("connection guard");
 `, objBrowserContext);
 console.log('0.9.9 deferred component state and ParamChange passed');
+
+// Release regression: bundled road recording and restart/stop/end behavior.
+{
+    const bufDemo = fs.readFileSync(path.join(__dirname, '..', 'examples', 'road-demo-24.bin'));
+    ctx.bufDemo = new Uint8Array(bufDemo);
+    vm.runInContext(`(() => {
+        const arrFrames = decodeRoad(bufDemo, 24);
+        if (arrFrames.length !== 51) throw Error('Demo frame count');
+        let nNow = 0, nSeen = 0;
+        const objPlayback = new RoadPlayback(arrFrames, (f, n) => { nSeen = n; }, () => nNow);
+        objPlayback.Start(); objPlayback.Execute();
+        if (nSeen !== 1) throw Error('First frame');
+        objPlayback.Terminate(); nNow = 100000; objPlayback.Execute();
+        if (nSeen !== 1) throw Error('Stopped playback');
+        objPlayback.Start(); objPlayback.Execute();
+        if (nSeen !== 1) throw Error('Restart');
+        nNow += arrFrames.at(-1).TimerSynch - arrFrames[0].TimerSynch;
+        objPlayback.Execute();
+        if (nSeen !== 51 || objPlayback.RoadEmul_Flag) throw Error('Playback completion');
+    })()`, ctx);
+    console.log('1.0.0 road demo regression passed');
+}
+
+// Regression: shared model status updates both UI entry points.
+{
+    const strUI = fs.readFileSync(path.join(__dirname, '..', 'UI.js'), 'utf8');
+    const strSetter = strUI.match(/function setModelResult\(strResult\) \{[\s\S]*?\n        \}/)[0];
+    const elMain = {}, elPolygon = {};
+    const objContext = vm.createContext({$: () => elMain, pageOverlays: new Map()});
+    vm.runInContext(strSetter, objContext);
+    vm.runInContext('setModelResult("loaded")', objContext);
+    assert.equal(elMain.textContent, 'loaded');
+    objContext.pageOverlays.set('pol', {querySelector: () => elPolygon});
+    for (const strStatus of ['running', 'completed', 'error', 'cancelled']) {
+        vm.runInContext(`setModelResult(${JSON.stringify(strStatus)})`, objContext);
+        assert.equal(elMain.textContent, strStatus);
+        assert.equal(elPolygon.textContent, strStatus);
+    }
+    assert.doesNotMatch(strUI, /runOfflineModel\(\{ bABS:[\s\S]*?bCheckBox48: fnFind[^\n]*\n\s*elDialog\.querySelector\("\.overlay-status"\)/);
+    console.log('1.0.1 shared model status regression passed');
+}

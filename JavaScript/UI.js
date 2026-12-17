@@ -415,27 +415,39 @@ const UI = (() => {
         let objSession = null;
         let objRoadPlayback = null;
         let nRoadTimer = null;
+        let nRoadLoadGeneration = 0;
         let nModelGeneration = 0;
-        function stopRoadPlayback() {
+        function stopRoadPlayback(strMessage = "Воспроизведение остановлено") {
             objRoadPlayback?.Terminate();
             clearInterval(nRoadTimer);
             nRoadTimer = null;
             $("stopRoad").disabled = true;
+            $("roadState").textContent = strMessage;
         }
-        $("stopRoad").onclick = stopRoadPlayback;
+        $("stopRoad").onclick = () => stopRoadPlayback();
         $("playRoad").onclick = () => {
-            stopRoadPlayback();
+            stopRoadPlayback("Запуск…");
             try {
-                objRoadPlayback = new RoadPlayback(decodeRoad(objRoadFile.bufData, Number($("roadOsc").value)), (f, n, total) => {
+                if (!objRoadFile) throw new Error("Выберите дорожную запись");
+                objRoadPlayback = new RoadPlayback(objRoadFile.arrFrames, (f, n, total) => {
                     $("roadPlayback").textContent = `${n}/${total}; ${f.TimerSynch} ms\n${Array.from(f.Osc).join(" ")}`;
                 });
                 objRoadPlayback.Start();
+                $("roadState").textContent = "Воспроизведение…";
                 $("stopRoad").disabled = false;
-                nRoadTimer = setInterval(() => {
-                    objRoadPlayback.Execute();
-                    if (!objRoadPlayback.RoadEmul_Flag) stopRoadPlayback();
-                }, 20);
-            } catch (e) { status(e.message); }
+                function tick() {
+                    try {
+                        objRoadPlayback.Execute();
+                        if (!objRoadPlayback.RoadEmul_Flag) stopRoadPlayback("Воспроизведение завершено");
+                    } catch (e) {
+                        stopRoadPlayback("Ошибка: " + e.message);
+                    }
+                }
+                tick();
+                if (objRoadPlayback.RoadEmul_Flag) nRoadTimer = setInterval(tick, 20);
+            } catch (e) {
+                stopRoadPlayback("Ошибка: " + e.message);
+            }
         };
         $("readConfig").onclick = async () => {
             if (!objRawSnapshot?.DumpMOT || objSession) return;
@@ -719,11 +731,11 @@ const UI = (() => {
                             nRoadL: fnFind("ComboBox1").selectedIndex, nRoadR: fnFind("ComboBox2").selectedIndex,
                             fGrade: fnNumber("Edit46"), nWheelCorrection: fnNumber("Edit47"),
                             bCheckBox48: fnFind("CheckBox48").querySelector("input").checked });
-                        elDialog.querySelector(".overlay-status").textContent = $("modelResult").textContent;
                     } catch (objError) { elDialog.querySelector(".overlay-status").textContent = objError.message; }
                 };
             }
             syncSeriesControls();
+            elDialog.querySelector(".overlay-status").textContent = $("modelResult").textContent;
             redrawPolygon();
         };
         function redrawModelChart() {
@@ -753,10 +765,16 @@ const UI = (() => {
         $("modelPanel").ontoggle = redrawModelChart;
         connectNavigation($("Chart1"));
         new ResizeObserver(redrawModelChart).observe($("Chart1"));
-        $("cancelModel").onclick = () => { nModelGeneration++; $("cancelModel").disabled = true; $("modelResult").textContent = "Расчёт отменён"; };
+        function setModelResult(strResult) {
+            $("modelResult").textContent = strResult;
+            const elStatus = pageOverlays.get("pol")?.querySelector(".overlay-status");
+            if (elStatus) elStatus.textContent = strResult;
+        }
+        $("cancelModel").onclick = () => { nModelGeneration++; $("cancelModel").disabled = true; setModelResult("Расчёт отменён"); };
         async function runOfflineModel(objOptions) {
             const nGeneration = ++nModelGeneration;
             $("cancelModel").disabled = false;
+            setModelResult("Выполняется расчёт…");
             try {
                 if (!objCarIni) throw Error("Сначала загрузите .car");
                 const {objState, nResult} = await runPolygonOffline(objCarIni, objOptions, () => nGeneration === nModelGeneration);
@@ -767,8 +785,8 @@ const UI = (() => {
                 mapChartBounds.clear();
                 arrModelSeries = ChartRedraw(objState);
                 renderSeriesChoices();
-                $("modelResult").textContent = (objState.Poly_Abort_F ? "Прервано" : nResult === 0 ? "Расчёт завершён" : "Лимит циклов") +
-                    "; i=" + objState.i + "; Vi=" + (objState.Vi * 3.6).toFixed(2) + " км/ч. Фиксированные команды, без ECU.";
+                setModelResult((objState.Poly_Abort_F ? "Прервано" : nResult === 0 ? "Расчёт завершён" : "Лимит циклов") +
+                    "; i=" + objState.i + "; Vi=" + (objState.Vi * 3.6).toFixed(2) + " км/ч. Фиксированные команды, без ECU.");
                 redrawModelChart();
             } catch (objError) {
                 if (nGeneration !== nModelGeneration) return;
@@ -778,7 +796,7 @@ const UI = (() => {
                 arrModelSeries = [];
                 objLastModel = null;
                 renderSeriesChoices();
-                $("modelResult").textContent = objError.message;
+                setModelResult(objError.message);
                 redrawModelChart();
             } finally { if (nGeneration === nModelGeneration) $("cancelModel").disabled = true; }
         }
@@ -816,7 +834,7 @@ const UI = (() => {
             arrModelSeries = [];
             renderSeriesChoices();
             redrawModelChart();
-            $("modelResult").textContent = "Загрузите параметры автомобиля";
+            setModelResult("Загрузите параметры автомобиля");
             $("runModel").disabled = true;
             const objFile = $("car").files[0];
             if (!objFile) return;
@@ -827,6 +845,7 @@ const UI = (() => {
                 const objCar = readCarParameters(objCarIni);
                 strCarName = objFile.name;
                 $("runModel").disabled = false;
+                setModelResult("Параметры автомобиля прочитаны; модель не запущена");
                 $("output").textContent = Object.entries(objCar)
                     .map(([strName, fValue]) => `${strName}: ${fValue}`).join("\n");
                 status("Параметры автомобиля прочитаны; модель не запущена");
@@ -848,29 +867,42 @@ const UI = (() => {
             if (objRoadFile) downloadBinary(objRoadFile.strFileName, objRoadFile.bufData);
         };
         $("roadOsc").onchange = () => {
+            ++nRoadLoadGeneration;
             stopRoadPlayback();
             $("playRoad").disabled = true;
             objRoadFile = null;
             $("saveRoad").disabled = true;
             $("road").value = "";
+            $("roadState").textContent = "Выберите файл заново после изменения числа каналов";
+            $("roadPlayback").textContent = "";
         };
         $("road").onchange = async () => {
+            const nGeneration = ++nRoadLoadGeneration;
             stopRoadPlayback();
+            $("roadPlayback").textContent = "";
             $("playRoad").disabled = true;
             objRoadFile = null;
             $("saveRoad").disabled = true;
             try {
                 const objFile = $("road").files[0];
-                if (!objFile) return;
+                if (!objFile) {
+                    $("roadState").textContent = "Выберите дорожную запись";
+                    return;
+                }
+                $("roadState").textContent = "Загрузка…";
                 const nOsc = Number($("roadOsc").value);
                 const bufData = new Uint8Array(await objFile.arrayBuffer());
+                if (nGeneration !== nRoadLoadGeneration) return;
                 const arrFrames = decodeRoad(bufData, nOsc);
-                if ($("road").files[0] !== objFile || Number($("roadOsc").value) !== nOsc) return;
-                objRoadFile = { strFileName: objFile.name, bufData: encodeRoad(arrFrames, nOsc) };
+                objRoadFile = { strFileName: objFile.name, bufData, arrFrames };
                 $("saveRoad").disabled = false;
                 $("playRoad").disabled = !arrFrames.length;
+                $("roadState").textContent = "Загружено кадров: " + arrFrames.length;
+                $("roadPlayback").textContent = "";
                 status("Дорожная запись: " + arrFrames.length + " кадров");
             } catch (objError) {
+                if (nGeneration !== nRoadLoadGeneration) return;
+                $("roadState").textContent = "Ошибка загрузки: " + objError.message;
                 status(objError.message);
             }
         };
