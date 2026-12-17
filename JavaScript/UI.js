@@ -363,23 +363,89 @@ const UI = (() => {
         });
 
         const objErrorForm = new TFormError();
+        let objRawSnapshot = null;
+        let nSnapshotGeneration = 0;
+        let objSession = null;
+        function stopDiagnosticCycle() {
+            objSession?.Terminate();
+            objSession = null;
+            $("startDiagnosticCycle").disabled = !objRawSnapshot;
+            $("stopDiagnosticCycle").disabled = true;
+            $("simulateErrorSnapshot").disabled = !objRawSnapshot;
+        }
+        $("stopDiagnosticCycle").onclick = stopDiagnosticCycle;
+        $("startDiagnosticCycle").onclick = () => {
+            if (!objRawSnapshot || objSession) return;
+            const nGeneration = ++nSnapshotGeneration;
+            objSession = createDiagnosticSession(objRawSnapshot, () => objIni, objData => {
+                if (nGeneration !== nSnapshotGeneration) return;
+                objData.DiagIni = objIni;
+                objData.Tag = Number($("errorTag").value);
+                objErrorForm.objData = objData;
+                if (strCurrent === "FormError") lifecycle("OnShow");
+                status("Имитатор: цикл " + objSession.T1.ThreadCounter);
+            }, objError => {
+                stopDiagnosticCycle();
+                $("simulateErrorSnapshot").disabled = !objRawSnapshot;
+                status(objError.message);
+            });
+            objSession.Start();
+            $("startDiagnosticCycle").disabled = true;
+            $("stopDiagnosticCycle").disabled = false;
+            $("simulateErrorSnapshot").disabled = true;
+        };
         const arrErrorNames = ["SS_1L","SS_1R","SS_2L","SS_2R","CPU","Upit","MD_1L","MD_1R","MD_2L","MD_2R","PK","DIF","GND","CAN","B7","Lamp","DBR","SS_3L","SS_3R","MD_3L","MD_3R","MD_t","SAS","AGS","MC3","Press","CANT"];
         arrErrorNames.forEach((strName, Tag) => $("errorTag").add(new Option(`${Tag}: ${strName}`, Tag)));
         $("errorSnapshot").onchange = async () => {
             const f = $("errorSnapshot").files[0];
             if (!f) return;
+            stopDiagnosticCycle();
+            const nGeneration = ++nSnapshotGeneration;
             try {
                 if (f.size > 1000000) throw new RangeError("Снимок слишком большой");
                 const strJSON = await f.text();
-                if ($("errorSnapshot").files[0] !== f) return;
-                objErrorForm.objData = loadDiagnosticSnapshot(JSON.parse(strJSON), objIni);
+                if ($("errorSnapshot").files[0] !== f || nGeneration !== nSnapshotGeneration) return;
+                const objRaw = JSON.parse(strJSON);
+                objErrorForm.objData = loadDiagnosticSnapshot(objRaw, objIni);
+                objRawSnapshot = objRaw;
+                $("startDiagnosticCycle").disabled = false;
+                $("simulateErrorSnapshot").disabled = false;
                 $("errorTag").value = "0";
                 $("errorTag").disabled = false;
                 $("clearErrorSnapshot").disabled = false;
                 $("forms").value = "FormError";
                 show();
                 status("Офлайн-снимок: " + f.name);
-            } catch (e) { status(e.message); }
+            } catch (e) {
+                if (nGeneration === nSnapshotGeneration) {
+                    $("simulateErrorSnapshot").disabled = !objRawSnapshot;
+                    status(e.message);
+                }
+            }
+        };
+        $("simulateErrorSnapshot").onclick = async () => {
+            if (!objRawSnapshot || objSession) return;
+            $("startDiagnosticCycle").disabled = true;
+            const nGeneration = ++nSnapshotGeneration;
+            $("simulateErrorSnapshot").disabled = true;
+            try {
+                const objISO = new TFormISO(createDiagnosticSimulator(objRawSnapshot));
+                const objData = await acquireDiagnosticSnapshot(objISO, objRawSnapshot, objIni);
+                if (nGeneration !== nSnapshotGeneration) return;
+                objData.DiagIni = objIni;
+                objData.Tag = Number($("errorTag").value);
+                objErrorForm.objData = objData;
+                $("forms").value = "FormError";
+                show();
+                status("Имитатор: диагностическое чтение завершено");
+            } catch (objError) {
+                if (nGeneration === nSnapshotGeneration) status(objError.message);
+            } finally {
+                if (nGeneration === nSnapshotGeneration) {
+                    $("simulateErrorSnapshot").disabled = false;
+                    $("startDiagnosticCycle").disabled = false;
+                }
+            }
         };
         $("errorTag").onchange = () => {
             objErrorForm.objData.Tag = Number($("errorTag").value);
@@ -387,6 +453,10 @@ const UI = (() => {
             show();
         };
         $("clearErrorSnapshot").onclick = () => {
+            ++nSnapshotGeneration;
+            objRawSnapshot = null;
+            stopDiagnosticCycle();
+            $("simulateErrorSnapshot").disabled = true;
             objErrorForm.objData = {};
             $("errorSnapshot").value = "";
             $("errorTag").disabled = true;

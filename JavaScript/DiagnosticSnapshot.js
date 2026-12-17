@@ -40,3 +40,63 @@ function loadDiagnosticSnapshot(objSnapshot, objIni) {
     for (let Tag = 0; Tag < 27; Tag++) new TFormError({...objData, Tag}).FormShow();
     return objData;
 }
+
+// One queued read-only transaction. Full dump avoids presenting unread bytes as zero.
+function acquireDiagnosticSnapshot(objISO, objConfig, objIni) {
+    return objISO.enqueueCommand(async () => {
+        const d = {...objConfig, objConfig: {...objConfig.objConfig},
+            NumBit_ErrByte: objConfig.NumBit_ErrByte?.slice()};
+        if (!Number.isInteger(d.Tip_Block) || d.Tip_Block < 0 || d.Tip_Block > 255) {
+            throw new RangeError("Tip_Block");
+        }
+        async function readResponse(nCommand, nLength) {
+            const arrIn = new Array(257);
+            if (await objISO.executeTransport(nCommand, new Uint8Array(257), arrIn) !== true) {
+                throw new Error("Diagnostic transport failure: " + nCommand.toString(16));
+            }
+            const arrBytes = [];
+            for (let n = 1; n <= nLength; n++) {
+                if (!Number.isInteger(arrIn[n]) || arrIn[n] < 0 || arrIn[n] > 255) {
+                    throw new RangeError("Diagnostic response byte " + n);
+                }
+                arrBytes.push(arrIn[n]);
+            }
+            return arrBytes;
+        }
+        objISO.Fl_ATTime = false;
+        const arrMain = await readResponse(0x6D, 26);
+        const arrAdd = d.Tip_Block > 3 ? await readResponse(0x75, 15) : [];
+        const arrDump = new Uint8Array(2048);
+        for (let nAddress = 0; nAddress < arrDump.length; nAddress += 8) {
+            arrDump.set(await objISO.ReadATEPROM(nAddress), nAddress);
+        }
+        const objData = loadDiagnosticSnapshot({...d, version: 1,
+            ReadAllError: arrMain, ReadAddError: arrAdd, DumpEPROM: Array.from(arrDump)}, objIni);
+        objISO.Active_Errors_Array.set(objData.Active_Errors_Array);
+        objISO.DumpEPROM.set(arrDump);
+        objISO.Fl_ATTime = true;
+        return objData;
+    });
+}
+
+// Explicit simulator: never invokes Link_Unit or a physical device.
+function createDiagnosticSimulator(objSnapshot) {
+    const arrMain = objSnapshot.ReadAllError.slice();
+    const arrAdd = objSnapshot.ReadAddError?.slice() || [];
+    const arrDump = objSnapshot.DumpEPROM.slice();
+    return async (Command_Name, ArrayToSend, ArrayToReceive) => {
+        let arrBytes;
+        switch (Command_Name) {
+            case 0x6D: arrBytes = arrMain; break;
+            case 0x75: arrBytes = arrAdd; break;
+            case 0x6B: {
+                const nAddress = ArrayToSend[2] * 256 + ArrayToSend[3];
+                arrBytes = arrDump.slice(nAddress, nAddress + 8);
+                break;
+            }
+            default: return false;
+        }
+        arrBytes.forEach((nByte, nIndex) => { ArrayToReceive[nIndex + 1] = nByte; });
+        return true;
+    };
+}

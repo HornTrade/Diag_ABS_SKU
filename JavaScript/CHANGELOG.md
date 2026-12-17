@@ -1,3 +1,9 @@
+## 0.3.6 — Cooperative communication and screen cycles
+
+- Combined 0.3.0–0.3.6: ComThread, ScreenRefreshThread, simulator session and UI start/stop.
+- Read-only diagnostic path only; other original page branches remain unported.
+- 26 test groups passed in Node.js.
+
 # 0.1.5
 
 - HTML, CSS и JavaScript вынесены в отдельные файлы: index.html, styles.css, app.js.
@@ -167,3 +173,9 @@
 
 - Offline JSON snapshot import, response decoding and FormError category selection.
 - No physical transport or EEPROM writes. Corrected stale HTML version.
+
+# 0.2.9
+
+- Единая операция очереди acquireDiagnosticSnapshot: 0x6D, 0x75 (Tip_Block > 3), чтение 2048 байтов EEPROM через 0x6B.
+- Публикация данных только после полной проверки; имитатор и кнопка повторного чтения в FormError.
+- Link_Unit.js не изменён. Реальный транспорт и браузерная проверка отсутствуют.

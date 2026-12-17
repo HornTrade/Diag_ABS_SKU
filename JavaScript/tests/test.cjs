@@ -406,3 +406,52 @@ vm.runInContext(`{
     }
 }`,ctx);
 console.log('Diagnostic snapshot integration passed');
+
+vm.runInContext(`(async () => {
+    const calls = [];
+    const mock = createDiagnosticSimulator(objDemo);
+    let bFail = false;
+    const iso = new TFormISO(async (cmd, out, input) => {
+        calls.push(cmd);
+        if (bFail && cmd === 0x6B && out[3] === 8) return false;
+        return mock(cmd, out, input);
+    });
+    const ini = parseIni('[B0]\\nbit=15\\n0=Active\\n8=Passive');
+    const data = await acquireDiagnosticSnapshot(iso, objDemo, ini);
+    if (calls.length !== 258 || calls[0] !== 0x6D || calls[1] !== 0x75 || calls.slice(2).some(n=>n!==0x6B)) throw Error('command order');
+    if (!iso.Fl_ATTime || data.Com_Connected_F || new TFormError(data).FormShow()[2][2] !== '9') throw Error('transport integration');
+    const before = String(iso.DumpEPROM);
+    const beforeErrors = String(iso.Active_Errors_Array);
+    bFail = true;
+    let rejected = false;
+    try { await acquireDiagnosticSnapshot(iso, objDemo, ini); } catch (e) { rejected = true; }
+    if (!rejected || iso.Fl_ATTime || String(iso.DumpEPROM) !== before || String(iso.Active_Errors_Array) !== beforeErrors) throw Error('atomic failure');
+    bFail = false;
+    calls.length = 0;
+    await Promise.all([acquireDiagnosticSnapshot(iso, objDemo, ini), iso.enqueueCommand(()=>calls.push(999))]);
+    if (calls.length !== 259 || calls[258] !== 999) throw Error('transaction FIFO');
+})()`, ctx).then(()=>console.log('Diagnostic transport integration passed'), err=>{console.error(err);process.exitCode=1;});
+
+for (const strFile of ['Com_Thread.js', 'Screen_Thread.js']) {
+    vm.runInContext(fs.readFileSync(path.join(__dirname, '..', strFile), 'utf8'), ctx);
+}
+vm.runInContext(`(async () => {
+    const delay = n => new Promise(r => setTimeout(r,n));
+    let release, published=0, errors=0;
+    const t = new ComThread(() => new Promise(r => {release=r;}), ()=>published++, ()=>errors++, 5);
+    if (!t.Start() || t.Start()) throw Error('duplicate start');
+    await delay(1);
+    t.Terminate();
+    if(t.Start()) throw Error('restart while pending');
+    release(1);
+    await delay(10);
+    if(published || errors || t.objPending) throw Error('late result');
+    const seen=[];
+    const screen=new ScreenRefreshThread(d=>seen.push(d),5);
+    screen.Start(); screen.Publish(1); screen.Publish(2);
+    await delay(15); screen.Terminate();
+    if(String(seen)!=='2') throw Error('screen coalescing');
+    const session=createDiagnosticSession(objDemo,()=>parseIni('[B0]\\nbit=15'),d=>seen.push(d),e=>{errors++;});
+    session.Start(); await delay(150); session.Terminate();
+    if(errors || !session.FormISO.Fl_ATTime || session.T1.ThreadCounter!==1 || seen.length!==2) throw Error('session');
+})()`,ctx).then(()=>console.log('Communication and screen cycle tests passed'),e=>{console.error(e);process.exitCode=1;});

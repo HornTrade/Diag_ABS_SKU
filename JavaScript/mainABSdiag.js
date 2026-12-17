@@ -26,3 +26,26 @@ function DATAE(ConstName, ATMEL_EPROM, objState) {
     if (!flfound) objState.constnotfound = true;
     return nResult;
 }
+
+// Simulator-only session; T1 and T2 retain the original thread names.
+function createDiagnosticSession(objSnapshot, fnIni, fnView, fnError) {
+    const FormISO = new TFormISO(createDiagnosticSimulator(objSnapshot));
+    const T2 = new ScreenRefreshThread(fnView);
+    const T1 = new ComThread(
+        () => acquireDiagnosticSnapshot(FormISO, objSnapshot, fnIni()),
+        objData => T2.Publish(objData),
+        objError => { T2.Terminate(); fnError(objError); }
+    );
+    return {
+        T1, T2, FormISO,
+        Start() {
+            if (!T1.Start()) return false;
+            T2.Start();
+            return true;
+        },
+        Terminate() {
+            T1.Terminate();
+            T2.Terminate();
+        }
+    };
+}

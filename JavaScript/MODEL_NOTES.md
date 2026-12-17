@@ -55,3 +55,10 @@ Use `ErrorATLoad` or `enqueueCommand(fnProc)` for serialized transactions. `canc
 ## 0.2.8
 
 Snapshot format version 1: see examples/diagnostic-demo.json. ReadAllError and ReadAddError contain 26 and 15 raw bytes (without index zero); DumpEPROM contains 2048 bytes. Explicit configuration and address fields are required. For old blocks NumBit_ErrByte contains 41 entries. Load optional INI separately. Synthetic demo is not a real ECU capture. Live queue-to-form integration remains pending; offline import calls response decoders directly.
+
+## 0.2.9 — диагностическая транзакция
+
+`acquireDiagnosticSnapshot(objISO, objConfig, objIni)` использует один элемент очереди, возвращает проверенные данные TFormError. Команды 0x6D и 0x75 взяты из Link_Unit.pas. Вместо частичного чтения оригинала выполняется полный дамп 2048 байтов (256 запросов), чтобы не выдавать непрочитанные байты за нули. Это не универсальная геометрия EEPROM; применять только к поддерживаемому размеру. Снимок не является атомарным на стороне ЭБУ: значения могут меняться между запросами. Флаг Fl_ATTime означает успешную загрузку, а не наличие соединения. Возвращаемые данные помечены как офлайн-снимок даже при подстановке внешнего транспорта. UI использует только имитатор на основе загруженного JSON; физическое соединение не открывается. Не смешивать прямые вызовы транспорта с очередью. Тайм-аут сохраняет прежнюю блокировку до завершения транспорта.
+
+## 0.3.6
+ComThread uses a cooperative asynchronous cycle, 1000 ms after completion; ScreenRefreshThread coalesces completed snapshots every 100 ms. T1/T2 are session-local. Stop suppresses late publication but does not abort the current queued transaction. UI uses only simulator, no real transport. Original page-specific polling, road emulation, programming and real-time priorities are not ported. Browser interaction not verified.
