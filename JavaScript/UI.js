@@ -14,6 +14,7 @@ const UI = (() => {
     let strDumpName = "dump.bin";
     let objRoadFile = null;
     let fnConnectPolygon = () => {};
+    let fnMainPage = () => {};
 
     // Browser download is explicit and never writes to the ECU.
     function downloadBinary(strFileName, bufData) {
@@ -134,6 +135,7 @@ const UI = (() => {
         dialog.querySelector(".overlay-zoom").value = $("zoom").value;
         updateScale(dialog.querySelector(".overlay-body"));
         if (n.name === "pol") fnConnectPolygon(dialog);
+        fnMainPage(n.name);
     }
 
     function render(n, root = false, doc = document, strForm = root ? n.name : "Form1") {
@@ -363,6 +365,34 @@ const UI = (() => {
         });
 
         const objErrorForm = new TFormError();
+        const Form1 = new TForm1();
+        function refreshMainDiagnostic() {
+            Form1.objData = objErrorForm.objData;
+            const elInfo = pageOverlays.get("DataSheet");
+            for (const [strName, strValue] of Object.entries(Form1.ViewInfo())) {
+                const el = elInfo?.querySelector(`[data-component="${strName}"]`);
+                if (el) el.textContent = strValue;
+            }
+            const elErrors = pageOverlays.get("ErrorSheet");
+            const arr = Form1.ViewError();
+            const arrStatus = ["Нет данных / не в конфигурации", "Активная", "Нет неисправностей", "Пассивная"];
+            arr.forEach((n, Tag) => {
+                const el = elErrors?.querySelector(`[data-component="sb${Tag + 1}"]`);
+                if (!el) return;
+                el.dataset.errorState = String(n);
+                el.title = arrStatus[n];
+                el.onclick = () => {
+                    if (!objErrorForm.objData.bOfflineSnapshot || !n) return;
+                    elErrors.close();
+                    $("errorTag").value = String(Tag);
+                    $("errorTag").onchange();
+                };
+            });
+        }
+        fnMainPage = strPage => {
+            Form1.PageControl1Change(strPage);
+            refreshMainDiagnostic();
+        };
         let objRawSnapshot = null;
         let nSnapshotGeneration = 0;
         let objSession = null;
@@ -382,6 +412,7 @@ const UI = (() => {
                 objData.DiagIni = objIni;
                 objData.Tag = Number($("errorTag").value);
                 objErrorForm.objData = objData;
+                refreshMainDiagnostic();
                 if (strCurrent === "FormError") lifecycle("OnShow");
                 status("Имитатор: цикл " + objSession.T1.ThreadCounter);
             }, objError => {
@@ -408,6 +439,7 @@ const UI = (() => {
                 const objRaw = JSON.parse(strJSON);
                 objErrorForm.objData = loadDiagnosticSnapshot(objRaw, objIni);
                 objRawSnapshot = objRaw;
+                refreshMainDiagnostic();
                 $("startDiagnosticCycle").disabled = false;
                 $("simulateErrorSnapshot").disabled = false;
                 $("errorTag").value = "0";
@@ -435,6 +467,7 @@ const UI = (() => {
                 objData.DiagIni = objIni;
                 objData.Tag = Number($("errorTag").value);
                 objErrorForm.objData = objData;
+                refreshMainDiagnostic();
                 $("forms").value = "FormError";
                 show();
                 status("Имитатор: диагностическое чтение завершено");
@@ -458,6 +491,7 @@ const UI = (() => {
             stopDiagnosticCycle();
             $("simulateErrorSnapshot").disabled = true;
             objErrorForm.objData = {};
+            refreshMainDiagnostic();
             $("errorSnapshot").value = "";
             $("errorTag").disabled = true;
             $("clearErrorSnapshot").disabled = true;

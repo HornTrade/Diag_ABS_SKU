@@ -455,3 +455,18 @@ vm.runInContext(`(async () => {
     session.Start(); await delay(150); session.Terminate();
     if(errors || !session.FormISO.Fl_ATTime || session.T1.ThreadCounter!==1 || seen.length!==2) throw Error('session');
 })()`,ctx).then(()=>console.log('Communication and screen cycle tests passed'),e=>{console.error(e);process.exitCode=1;});
+
+vm.runInContext(`{
+    const form = new TForm1();
+    if (form.PageControl1Change('ErrorSheet') !== 1 || form.ViewError().some(Boolean)) throw Error('initial mode');
+    form.objData = loadDiagnosticSnapshot(objDemo, parseIni('[B0]\\nbit=15'));
+    if (form.ViewError()[0] !== 1) throw Error('active glyph');
+    form.objData.Active_Errors_Array[0] = 0;
+    if (form.ViewError()[0] !== 3) throw Error('passive glyph');
+    form.objData.objIdentification = {Def_Config_3:1, ADRE_M_M:3, ADRE_Y_M:24, ADRE_NH:0, ADRE_NL:42, ADRE_Lot_M:255};
+    const labels = form.ViewInfo();
+    if (labels.Label193 !== '12V' || labels.Label28 !== '03.2024' || labels.Label26 !== '03.24.00042') throw Error('identification');
+    form.objData = {};
+    if (form.ViewInfo().Label26 !== 'Нет информации.') throw Error('reset');
+}`, ctx);
+console.log('Main form mode, error glyph and identification tests passed');

@@ -2,7 +2,69 @@
 // Existing global helper remains available for compatibility.
 "use strict";
 
+const arrMainPages = ["DataSheet", "ErrorSheet", "pol", "RoadTestPage",
+    "TabSheet4", "OscPage", "TabSheet1", "TabSheet8", "TabSheet12"];
+
 class TForm1 {
+    constructor() {
+        this.PageControl1 = {ActivePage: {PageIndex: 0}};
+        this.Com_RealTime_F = false;
+        this.Pcb_Test_Disable = false;
+        this.objData = {};
+    }
+
+    PageControl1Change(strPage) {
+        const nIndex = arrMainPages.indexOf(strPage);
+        if (nIndex < 0) throw new RangeError("PageControl1");
+        this.PageControl1.ActivePage.PageIndex = nIndex;
+        this.Com_RealTime_F = false;
+        this.Pcb_Test_Disable = false;
+        return nIndex;
+    }
+
+    // Partial ViewInfo: only explicitly supplied identification fields.
+    ViewInfo() {
+        const d = this.objData;
+        const objLabels = {};
+        for (const n of [26,27,28,29,30,31,32,33,34,35,38,39,93,44,45,46,47,52,53,54,55,146,148,156,161,163,193,514,520]) {
+            objLabels[`Label${n}`] = "Нет информации.";
+        }
+        for (const n of [569,627,643]) objLabels[`Label${n}`] = "";
+        if (!d.bOfflineSnapshot && !d.Com_Connected_F) return objLabels;
+        const i = d.objIdentification || {};
+        const byte = n => Number.isInteger(n) && n >= 0 && n <= 255;
+        const pad = n => String(n).padStart(2, "0");
+        if (byte(i.Def_Config_3) && i.Def_Config_3 !== 255) objLabels.Label193 = i.Def_Config_3 & 1 ? "12V" : "24V";
+        if (byte(i.ADRE_M_M) && byte(i.ADRE_Y_M) && i.ADRE_M_M >= 1 && i.ADRE_M_M <= 12 && i.ADRE_Y_M > 0 && i.ADRE_Y_M <= 99) {
+            objLabels.Label28 = pad(i.ADRE_M_M) + ".20" + pad(i.ADRE_Y_M);
+            if (byte(i.ADRE_NH) && byte(i.ADRE_NL) && byte(i.ADRE_Lot_M)) {
+                objLabels.Label26 = pad(i.ADRE_M_M) + "." + pad(i.ADRE_Y_M) + "." +
+                    (i.ADRE_Lot_M < 255 ? pad(i.ADRE_Lot_M) + "." : "") +
+                    String(i.ADRE_NH * 256 + i.ADRE_NL).padStart(5, "0");
+            }
+        }
+        return objLabels;
+    }
+
+    // Original glyph codes: 0 unavailable, 1 active, 2 clear, 3 passive.
+    ViewError() {
+        const d = this.objData;
+        const arr = new Uint8Array(27);
+        if (!d.bOfflineSnapshot && !d.Com_Connected_F) return arr;
+        const objError = new TFormError(d);
+        const c = d.objConfig || {};
+        const mapChecks = {10:32,11:33,16:39,22:82,23:54,24:85,25:83,26:84};
+        for (let Tag = 0; Tag < 27; Tag++) {
+            if (Tag > d.Image_Err_Num || (Tag >= 17 && Tag <= 20 && d.Image_Err_Num === d.Const_Image_Err_Old) || (Tag >= 17 && d.Tip_Block <= 3) ||
+                (mapChecks[Tag] && !c[`CheckBox${mapChecks[Tag]}`]) ||
+                (Tag === 14 && !c.CheckBox38 && !c.CheckBox49) ||
+                (Tag === 13 && c.RadioGroup1 !== 2 && !c.CheckBox49) ||
+                (Tag === 21 && c.RadioGroup9 === 2)) continue;
+            arr[Tag] = d.Active_Errors_Array[Tag] ? 1 : objError.PasErr(Tag) ? 3 : 2;
+        }
+        return arr;
+    }
+
     ByteToHexStr(Bt) {
         return ByteToHexStr(Bt);
     }

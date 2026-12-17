@@ -33,7 +33,7 @@ function loadDiagnosticSnapshot(objSnapshot, objIni) {
         Adr_TimeErr_H: integer(d.Adr_TimeErr_H, 2047, "Adr_TimeErr_H"),
         Image_Err_Num: integer(d.Image_Err_Num, 65535, "Image_Err_Num"),
         Const_Image_Err_Old: integer(d.Const_Image_Err_Old, 65535, "Const_Image_Err_Old"),
-        objConfig, DiagIni: objIni
+        objConfig, DiagIni: objIni, objIdentification: d.objIdentification ? {...d.objIdentification} : undefined
     };
     if (Tip_Block <= 3) objData.NumBit_ErrByte = bytes(d.NumBit_ErrByte, 41, "NumBit_ErrByte");
     // Validate all categories before exposing the snapshot to the UI.

@@ -499,3 +499,9 @@ main {
 #Chart1, .polygon-canvas { touch-action: none; cursor: crosshair; }
 .chart-navigation-help { font-size: 12px; }
 .chart-measurements { font: 12px monospace; white-space: pre; overflow: auto; max-height: 180px; }
+
+/* Original error glyph states, rendered as button outlines. */
+[data-error-state="0"] { outline: 2px solid #777; }
+[data-error-state="1"] { outline: 2px solid #c62828; background: #ffd9d9; }
+[data-error-state="2"] { outline: 2px solid #26813c; background: #d9f4df; }
+[data-error-state="3"] { outline: 2px solid #b07800; background: #fff0b3; }

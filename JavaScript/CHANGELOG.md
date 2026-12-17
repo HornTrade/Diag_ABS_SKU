@@ -179,3 +179,8 @@
 - Единая операция очереди acquireDiagnosticSnapshot: 0x6D, 0x75 (Tip_Block > 3), чтение 2048 байтов EEPROM через 0x6B.
 - Публикация данных только после полной проверки; имитатор и кнопка повторного чтения в FormError.
 - Link_Unit.js не изменён. Реальный транспорт и браузерная проверка отсутствуют.
+
+## 0.4.6 — combined main form stages
+- TForm1 page index, partial ViewInfo identification and ViewError glyph states.
+- Synchronize existing DataSheet and ErrorSheet overlays with offline snapshots.
+- Original method inventory and synthetic identification example.
