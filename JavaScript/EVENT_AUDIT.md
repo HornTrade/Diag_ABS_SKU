@@ -1,4 +1,4 @@
-# 0.7.7 — DFM event inventory
+# 0.8.7 — DFM event inventory
 
 Static inventory; explicit registry matches only, direct DOM bindings not counted as registry matches.
 
@@ -166,11 +166,11 @@ Static inventory; explicit registry matches only, direct DOM bindings not counte
 | Form1 | PageControl1 | OnChange | PageControl1Change | not found |
 | Form1 | LProbeg | OnClick | LProbegClick | not found |
 | Form1 | Label34 | OnDblClick | Label34DblClick | not found |
-| Form1 | Label149 | OnDblClick | Label156DblClick | not found |
-| Form1 | Label156 | OnDblClick | Label156DblClick | not found |
-| Form1 | Label160 | OnDblClick | Label156DblClick | not found |
-| Form1 | Label162 | OnDblClick | Label156DblClick | not found |
-| Form1 | Label163 | OnDblClick | Label156DblClick | not found |
+| Form1 | Label149 | OnDblClick | Label156DblClick | ComponentBridge |
+| Form1 | Label156 | OnDblClick | Label156DblClick | ComponentBridge |
+| Form1 | Label160 | OnDblClick | Label156DblClick | ComponentBridge |
+| Form1 | Label162 | OnDblClick | Label156DblClick | ComponentBridge |
+| Form1 | Label163 | OnDblClick | Label156DblClick | ComponentBridge |
 | Form1 | Label20 | OnClick | Label20Click | not found |
 | Form1 | Label21 | OnClick | Label21Click | not found |
 | Form1 | Label513 | OnClick | Label513Click | not found |
@@ -181,9 +181,9 @@ Static inventory; explicit registry matches only, direct DOM bindings not counte
 | Form1 | Edit264 | OnChange | Edit264Enter | not found |
 | Form1 | Edit264 | OnClick | Edit264Enter | not found |
 | Form1 | Edit264 | OnEnter | Edit264Enter | not found |
-| Form1 | Button73 | OnClick | Button73Click | not found |
+| Form1 | Button73 | OnClick | Button73Click | ComponentBridge |
 | Form1 | Ok | OnClick | OkClick | not found |
-| Form1 | ButtonXBR2 | OnClick | ButtonXBR2Click | not found |
+| Form1 | ButtonXBR2 | OnClick | ButtonXBR2Click | ComponentBridge |
 | Form1 | sb1 | OnClick | PressButton | not found |
 | Form1 | sb2 | OnClick | PressButton | not found |
 | Form1 | sb3 | OnClick | PressButton | not found |
@@ -249,7 +249,7 @@ Static inventory; explicit registry matches only, direct DOM bindings not counte
 | Form1 | CheckBox350 | OnClick | CheckBox22Click | not found |
 | Form1 | Button9 | OnClick | Button9Click | not found |
 | Form1 | Button31 | OnClick | Button31Click | not found |
-| Form1 | CheckBox227 | OnClick | CheckBox227Click | not found |
+| Form1 | CheckBox227 | OnClick | CheckBox227Click | ComponentBridge |
 | Form1 | Label263 | OnClick | Label263Click | not found |
 | Form1 | PageControl3 | OnChange | PageControl3Change | not found |
 | Form1 | Button20 | OnClick | Button18Click | not found |
@@ -476,14 +476,14 @@ Static inventory; explicit registry matches only, direct DOM bindings not counte
 | Form1 | CheckBox37 | OnClick | CheckBox37Click | not found |
 | Form1 | Edit26 | OnChange | ParamChange | not found |
 | Form1 | Edit27 | OnChange | ParamChange | not found |
-| Form1 | Edit27 | OnClick | Edit27Click | not found |
+| Form1 | Edit27 | OnClick | Edit27Click | ComponentBridge |
 | Form1 | Edit21 | OnChange | ParamChange | not found |
 | Form1 | Edit22 | OnChange | ParamChange | not found |
-| Form1 | Edit22 | OnClick | Edit22Click | not found |
+| Form1 | Edit22 | OnClick | Edit22Click | ComponentBridge |
 | Form1 | CheckBox162 | OnClick | ParamChange | not found |
 | Form1 | Edit174 | OnChange | ParamChange | not found |
 | Form1 | Edit175 | OnChange | ParamChange | not found |
-| Form1 | Edit175 | OnClick | Edit175Click | not found |
+| Form1 | Edit175 | OnClick | Edit175Click | ComponentBridge |
 | Form1 | CheckBox163 | OnClick | ParamChange | not found |
 | Form1 | ComboBox6 | OnChange | ComboBox6Change | not found |
 | Form1 | Edit23 | OnChange | ParamChange | not found |
@@ -987,7 +987,7 @@ Static inventory; explicit registry matches only, direct DOM bindings not counte
 | Form1 | Button78 | OnClick | Button78Click | not found |
 | Form1 | CheckBox38 | OnClick | ParamChange | not found |
 | Form1 | Edit31 | OnChange | ParamChange | not found |
-| Form1 | ComboBox4 | OnChange | ComboBox4Change | not found |
+| Form1 | ComboBox4 | OnChange | ComboBox4Change | ComponentBridge |
 | Form1 | Edit34 | OnChange | ParamChange | not found |
 | Form1 | Edit33 | OnChange | ParamChange | not found |
 | Form1 | Edit36 | OnChange | ParamChange | not found |
@@ -1011,8 +1011,8 @@ Static inventory; explicit registry matches only, direct DOM bindings not counte
 | Form1 | Button17 | OnClick | Button17Click | not found |
 | Form1 | SpeedButton3 | OnClick | SpeedButton3Click | not found |
 | Form1 | Button56 | OnClick | Button56Click | not found |
-| Form1 | CheckBox135 | OnClick | CheckBox135Click | not found |
-| Form1 | CheckBox45 | OnClick | CheckBox45Click | not found |
+| Form1 | CheckBox135 | OnClick | CheckBox135Click | ComponentBridge |
+| Form1 | CheckBox45 | OnClick | CheckBox45Click | ComponentBridge |
 | Form1 | btn1 | OnClick | SpeedButton1Click | not found |
 | Form1 | ELM1 | OnClick | Button54Click | not found |
 | Form1 | btn4 | OnClick | btn4Click | not found |

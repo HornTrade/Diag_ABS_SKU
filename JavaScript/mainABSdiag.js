@@ -88,8 +88,8 @@ function DATAE(ConstName, ATMEL_EPROM, objState) {
 }
 
 // Simulator-only session; T1 and T2 retain the original thread names.
-function createDiagnosticSession(objSnapshot, fnIni, fnView, fnError, fnPage = () => 1) {
-    const FormISO = new TFormISO(createDiagnosticSimulator(objSnapshot));
+function createDiagnosticSession(objSnapshot, fnIni, fnView, fnError, fnPage = () => 1, fnCommand = createDiagnosticSimulator(objSnapshot)) {
+    const FormISO = new TFormISO(fnCommand);
     const T2 = new ScreenRefreshThread(fnView);
     const T1 = new ComThread(
         () => diagnosticPageMode(fnPage()) === "diagnostic"

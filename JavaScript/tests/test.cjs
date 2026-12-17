@@ -535,3 +535,25 @@ vm.runInContext(`(async () => {
     const arr=await iso.DumpMOTLoad(0,368,objDemo.Tip_Block);
     if(String(arr)!==String(mot)) throw Error('simulated config');
 })()`,ctx).then(()=>console.log('0.7.7 offline modes and configuration tests passed'),e=>{console.error(e);process.exitCode=1;});
+
+vm.runInContext(`
+    const map87 = new Map();
+    function mock87(strName, bChecked = false) {
+        const input = {value:"", checked:bChecked, selectedIndex:1, tagName:"SELECT"};
+        const el = {hidden:false, inert:false, style:{}, children:[], textContent:"", matches:()=>true, querySelector:()=>null, hasAttribute:()=>false, ...input};
+        map87.set(strName, el);
+        return el;
+    }
+    const check87 = mock87("CheckBox135", true);
+    const target87 = mock87("CheckBox134");
+    for (const n of ["ComboBox4","Edit33","Edit34","Edit36","Edit37"]) mock87(n);
+    registerMainLocalEvents((s,n)=>map87.get(n), ()=>parseIni("[TipPnevmo1]\\nKUI=42"));
+    EventRegistry.dispatch("Form1","CheckBox135Click",check87);
+    if (!target87.checked || !target87.hidden) throw Error("checkbox dependency");
+    check87.checked=false;
+    EventRegistry.dispatch("Form1","CheckBox135Click",check87);
+    if (target87.hidden || !target87.checked) throw Error("checkbox restore");
+    EventRegistry.dispatch("Form1","ComboBox4Change",map87.get("ComboBox4"));
+    if (map87.get("Edit33").value!=="42" || map87.get("Edit34").value!=="7941") throw Error("INI defaults");
+`, objBrowserContext);
+console.log('0.8.7 component bridge passed');

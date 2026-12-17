@@ -226,13 +226,21 @@ const UI = (() => {
             }
         }
         e.dataset.component = n.name;
+        if (t === "TComboBox" || t === "TListBox") {
+            e.selectedIndex = Number(p.ItemIndex ?? -1);
+        }
+        if (p.OnDblClick) {
+            e.addEventListener("dblclick", objEvent => {
+                EventRegistry.dispatch(strForm, p.OnDblClick, e, objEvent);
+            });
+        }
         if (p.OnChange) {
             e.addEventListener("change", objEvent => {
                 EventRegistry.dispatch(strForm, p.OnChange, e, objEvent);
             });
         }
         if (p.OnClick && e.tagName !== "BUTTON") {
-            e.addEventListener("click", objEvent => {
+            e.addEventListener(t === "TCheckBox" || t === "TRadioButton" ? "change" : "click", objEvent => {
                 EventRegistry.dispatch(strForm, p.OnClick, e, objEvent);
             });
         }
@@ -317,6 +325,16 @@ const UI = (() => {
 
         let objIni = parseIni("");
         let objPath = new TFormPath(objIni);
+        registerMainLocalEvents((Sender, strName) => {
+            const strSelector = `[data-component="${strName}"]`;
+            const elLocal = Sender.closest(".form")?.querySelector(strSelector);
+            if (elLocal) return elLocal;
+            for (const elDialog of pageOverlays.values()) {
+                const el = elDialog.querySelector(strSelector);
+                if (el) return el;
+            }
+            return $("forms").value === "Form1" ? elCurrent?.querySelector(strSelector) : null;
+        }, () => objIni);
         let elCurrent = null;
         let strCurrent = "";
         const setCreated = new Set();
@@ -374,7 +392,7 @@ const UI = (() => {
             const elInfo = pageOverlays.get("DataSheet");
             for (const [strName, strValue] of Object.entries(Form1.ViewInfo())) {
                 const el = elInfo?.querySelector(`[data-component="${strName}"]`);
-                if (el && strName !== "GroupBox6") el.textContent = strValue;
+                if (el) componentProperties(el).Caption = strValue;
             }
             const elErrors = pageOverlays.get("ErrorSheet");
             const arr = Form1.ViewError();

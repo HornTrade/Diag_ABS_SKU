@@ -199,3 +199,9 @@
 - Cooperative cancellable offline polygon calculation; timestamp-based road playback.
 - Explicit simulated DumpMOT read and configuration demo.
 - Mode and DFM event inventories; 30 test groups passed.
+
+## 0.8.7
+- Added ComponentBridge.js and ten local Form1 event handlers, including ComboBox4Change.
+- Routed double-click events and checkbox clicks after the checked state changes.
+- Added safe group caption updates and optional injected diagnostic command callback.
+- No physical transport or excluded modules implemented.

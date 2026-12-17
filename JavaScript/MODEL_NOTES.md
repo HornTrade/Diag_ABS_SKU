@@ -74,3 +74,6 @@ See DIAGNOSTIC_AUDIT.md for transport and mode contracts.
 
 ## 0.7.7
 Offline calculation yields every 20 steps; cancellation suppresses publication, preserving the last completed chart. Road playback displays the latest due frame every 20 ms and may skip intermediate display frames. Configuration read requires a snapshot containing a multiple-of-eight DumpMOT. T1/T2 dispatch remains diagnostic/idle; no physical commands or excluded modules added. Browser testing pending.
+
+### 0.8.7
+ComponentBridge maps Text, Checked, ItemIndex, Visible, Enabled and caption writes to mounted DOM controls. Programmatic writes do not synthesize OnChange. Only selected local handlers are ported; ParamChange and hardware-related events remain unimplemented. Cross-page targets must already be mounted. The optional sixth createDiagnosticSession argument is a command callback with the existing one-based buffer contract; the UI still uses the simulator. No Delphi runtime equivalence or browser interaction test has been established.
