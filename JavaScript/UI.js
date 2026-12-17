@@ -10,6 +10,7 @@ const UI = (() => {
     const objComponentState = new ComponentState(forms);
 
     const stages = new Map();
+    let nRadioGroupId = 0;
 
     let objDumpEditor = null;
     let strDumpName = "dump.bin";
@@ -142,7 +143,7 @@ const UI = (() => {
         fnMainPage(n.name);
     }
 
-    function render(n, root = false, doc = document, strForm = root ? n.name : "Form1") {
+    function render(n, root = false, doc = document, strForm = root ? n.name : "Form1", strParentRadio = "") {
         const p = n.props, t = n.type;
         let e;
         const make = tag => doc.createElement(tag);
@@ -168,11 +169,34 @@ const UI = (() => {
             e = make("label");
             const i = make("input");
             i.type = t === "TCheckBox" ? "checkbox" : "radio";
+            if (t === "TRadioButton") i.name = strParentRadio || "vcl-radio-" + (++nRadioGroupId);
             i.checked = p.Checked === "True";
             const caption = make("span");
             caption.className = "control-caption";
             caption.textContent = text(p.Caption || "");
             e.append(i, caption);
+        }
+        else if (t === "TRadioGroup") {
+            e = make("div");
+            e.className = "panel radio-group";
+            e.dataset.radioGroup = "true";
+            e.setAttribute("data-caption", text(p.Caption || ""));
+            e.setAttribute("role", "radiogroup");
+            e.setAttribute("aria-label", text(p.Caption || n.name));
+            const strGroup = "vcl-radio-" + (++nRadioGroupId);
+            const elItems = make("div");
+            elItems.className = "radio-items";
+            elItems.style.gridTemplateColumns = `repeat(${Math.max(1, Number(p.Columns) || 1)}, minmax(0, 1fr))`;
+            for (const strLine of (p["Items.Strings"] || "").split("\n")) {
+                if (!strLine.includes("'") && !strLine.includes("#")) continue;
+                const elLabel = make("label"), elRadio = make("input");
+                elRadio.type = "radio";
+                elRadio.name = strGroup;
+                elRadio.checked = elItems.children.length === Number(p.ItemIndex ?? -1);
+                elLabel.append(elRadio, doc.createTextNode(text(strLine)));
+                elItems.append(elLabel);
+            }
+            e.append(elItems);
         }
         else if (t === "TLabel") {
             e = make("span");
@@ -231,7 +255,7 @@ const UI = (() => {
             e.selectedIndex = Number(p.ItemIndex ?? -1);
         }
         e.addEventListener("change", objEvent => {
-            if (objEvent.target === e || objEvent.target.parentElement === e) objComponentState.capture(strForm, n.name, e);
+            if (objEvent.target === e || objEvent.target.parentElement === e || (t === "TRadioGroup" && objEvent.target.type === "radio")) objComponentState.capture(strForm, n.name, e);
         });
         if (p.OnDblClick) {
             e.addEventListener("dblclick", objEvent => {
@@ -244,7 +268,7 @@ const UI = (() => {
             });
         }
         if (p.OnClick && e.tagName !== "BUTTON") {
-            e.addEventListener(t === "TCheckBox" || t === "TRadioButton" ? "change" : "click", objEvent => {
+            e.addEventListener(t === "TCheckBox" || t === "TRadioButton" || t === "TRadioGroup" ? "change" : "click", objEvent => {
                 EventRegistry.dispatch(strForm, p.OnClick, e, objEvent);
             });
         }
@@ -305,10 +329,20 @@ const UI = (() => {
                 e.append(tabs, ...children);
             }
         }
-        else
+        else {
+            const strChildRadio = "vcl-radio-" + (++nRadioGroupId);
             for (const c of n.children)
                 if (!(t === "TChart" && e.querySelector("canvas") && /^Series\d+$/.test(c.name)))
-                    e.append(render(c, false, doc, strForm));
+                    e.append(render(c, false, doc, strForm, strChildRadio));
+        }
+        if (t === "TRadioButton") {
+            e.addEventListener("change", () => {
+                for (const elPeer of e.parentElement.children) {
+                    const elRadio = elPeer.querySelector(":scope > input[type=radio]");
+                    if (elRadio?.name === strParentRadio) objComponentState.capture(strForm, elPeer.dataset.component, elPeer);
+                }
+            });
+        }
         objComponentState.mount(strForm, n.name, e);
         return e;
     }
@@ -383,8 +417,15 @@ const UI = (() => {
 
         const objErrorForm = new TFormError();
         const Form1 = new TForm1();
+        const objLocalParams = {Com_Connected_F: false};
+        EventRegistry.register("Form1", "ParamChange", Sender => {
+            try {
+                ParamChange(Sender, objLocalParams, strName => objComponentState.properties("Form1", strName), true);
+            } catch (objError) { status("Локальные параметры: " + objError.message); }
+        });
         function refreshMainDiagnostic() {
             Form1.objData = objErrorForm.objData;
+            $("motoIdentStatus").textContent = Form1.ViewMoto_Ident();
             const elInfo = pageOverlays.get("DataSheet");
             for (const [strName, strValue] of Object.entries(Form1.ViewInfo())) {
                 const el = elInfo?.querySelector(`[data-component="${strName}"]`);
@@ -406,13 +447,14 @@ const UI = (() => {
                 };
             });
         }
+        let objSession = null;
         fnMainPage = strPage => {
             Form1.PageControl1Change(strPage);
+            objSession?.PageControl1Change();
             refreshMainDiagnostic();
         };
         let objRawSnapshot = null;
         let nSnapshotGeneration = 0;
-        let objSession = null;
         let objRoadPlayback = null;
         let nRoadTimer = null;
         let nRoadLoadGeneration = 0;

@@ -57,3 +57,27 @@ function errorAvailability(d) {
     }
     return applyErrorMasks(arr, d.objMasks, d.Tip_Block, d.Tip_CPU);
 }
+
+// Offline decoding of Moto_Ident ($72), without Delphi's unused buffer index 0.
+function decodeMoto_Ident(ComAdapter, arrResponse, DiagIni) {
+    if (![1, 2, 3].includes(ComAdapter)) throw new RangeError("Moto_Ident: ComAdapter");
+    if (!Array.isArray(arrResponse) || !arrResponse.every(n => Number.isInteger(n) && n >= 0 && n <= 255) || Array.from(arrResponse).includes(undefined)) throw new RangeError("Moto_Ident: bytes");
+    if (arrResponse.length !== 5 && !(ComAdapter === 1 && arrResponse.length === 6)) throw new RangeError("Moto_Ident: length");
+    const [KeyByte1, KeyByte2, KeyByte3] = arrResponse.slice(-3);
+    const objResult = {KeyByte1, KeyByte2, KeyByte3};
+    if (ComAdapter === 2) {
+        if (!DiagIni || typeof DiagIni.ReadInteger !== "function") throw new TypeError("Moto_Ident: DiagIni");
+        if (KeyByte1 === 169 && KeyByte2 === 123) throw new Error("Moto_Ident: Com_Baudrate_Fail");
+        objResult.Plata_SKU_DUE = false;
+        for (const Tip_Block of [8, 9, 10]) {
+            const strSection = `v${Tip_Block}Key`;
+            if (KeyByte2 === DiagIni.ReadInteger(strSection, "KeyByte2", 1) && KeyByte3 === DiagIni.ReadInteger(strSection, "KeyByte3", 1)) {
+                objResult.Tip_Block = Tip_Block;
+                return objResult;
+            }
+        }
+        objResult.Plata_SKU_DUE = KeyByte2 === 70 && KeyByte3 === 24;
+        objResult.Tip_Block = objResult.Plata_SKU_DUE ? 8 : 6;
+    }
+    return objResult;
+}

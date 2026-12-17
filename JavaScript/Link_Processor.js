@@ -82,6 +82,51 @@ class TFormISO {
         });
     }
 
+    // RAMMOTLoad: original address, no DumpMOTLoad bank offset.
+    RAMMOTLoad(Adr_Start, Adr_Stop) {
+        return this.enqueueCommand(async () => {
+            if (![Adr_Start, Adr_Stop].every(Number.isInteger) || Adr_Start < 0 ||
+                Adr_Stop <= Adr_Start || Adr_Stop > 65536 || (Adr_Stop - Adr_Start) % 8 !== 0) {
+                throw new RangeError("RAMMOTLoad: range");
+            }
+            const arrRAMMOT = new Uint8Array(Adr_Stop - Adr_Start);
+            for (let Bl_num = Adr_Start; Bl_num < Adr_Stop; Bl_num += 8) {
+                arrRAMMOT.set(await this.readRAMBlock(Bl_num), Bl_num - Adr_Start);
+            }
+            return arrRAMMOT;
+        });
+    }
+
+    async readRAMBlock(nAddress) {
+        if (!Number.isInteger(nAddress) || nAddress < 0 || nAddress > 65528) throw new RangeError("RAM address");
+        const arrOut = new Uint8Array(257);
+        const arrIn = new Array(257);
+        arrOut[2] = nAddress >>> 8;
+        arrOut[3] = nAddress & 255;
+        if (await this.executeTransport(0x6F, arrOut, arrIn) !== true) throw new Error("RAM: transport failure");
+        const arrBlock = new Uint8Array(8);
+        for (let i = 0; i < 8; i++) {
+            const nByte = arrIn[i + 1];
+            if (!Number.isInteger(nByte) || nByte < 0 || nByte > 255) throw new RangeError("RAM: byte");
+            arrBlock[i] = nByte;
+        }
+        return arrBlock;
+    }
+
+    CalibrState(DumpMOTStart, DumpMOT) {
+        return this.enqueueCommand(async () => {
+            if (!Number.isInteger(DumpMOTStart) || DumpMOTStart < 0 ||
+                !(Array.isArray(DumpMOT) || DumpMOT instanceof Uint8Array) || DumpMOT.length < 224) {
+                throw new RangeError("CalibrState: arguments");
+            }
+            const arrBlock = await this.readRAMBlock(DumpMOTStart + 222);
+            const Vehicle_StateAGS = arrBlock[0], Vehicle_StateSAS = arrBlock[1];
+            DumpMOT[222] = Vehicle_StateAGS;
+            DumpMOT[223] = Vehicle_StateSAS;
+            return {Vehicle_StateAGS, Vehicle_StateSAS};
+        });
+    }
+
     async ReadATEPROM(addr) {
         if (!Number.isInteger(addr) || addr < 0 || addr > 65535) {
             throw new RangeError("addr");

@@ -13,6 +13,8 @@ function loadDiagnosticSnapshot(objSnapshot, objIni) {
         return arr.map(n => integer(n, 255, strName));
     }
     const Tip_Block = integer(d.Tip_Block, 255, "Tip_Block");
+    const objIdent = d.Moto_Ident === undefined ? undefined : decodeMoto_Ident(d.ComAdapter, d.Moto_Ident, objIni);
+    if (objIdent?.Tip_Block !== undefined && objIdent.Tip_Block !== Tip_Block) throw new RangeError("Moto_Ident: Tip_Block mismatch");
     const objISO = new TFormISO();
     objISO.ReadAllError([0, ...bytes(d.ReadAllError, 26, "ReadAllError")]);
     if (Tip_Block > 3) objISO.ReadAddError([0, ...bytes(d.ReadAddError, 15, "ReadAddError")], Tip_Block);
@@ -35,6 +37,7 @@ function loadDiagnosticSnapshot(objSnapshot, objIni) {
         Const_Image_Err_Old: integer(d.Const_Image_Err_Old, 65535, "Const_Image_Err_Old"),
         objConfig, DiagIni: objIni, objIdentification: d.objIdentification ? {...d.objIdentification} : undefined
     };
+    if (objIdent) objData.objIdentification = {...objData.objIdentification, ...objIdent};
     if (Tip_Block <= 3) objData.NumBit_ErrByte = bytes(d.NumBit_ErrByte, 41, "NumBit_ErrByte");
     if (d.DumpMOT !== undefined) {
         if (!Array.isArray(d.DumpMOT) || d.DumpMOT.length < 59 || d.DumpMOT.length > 2048) throw new RangeError("DumpMOT");

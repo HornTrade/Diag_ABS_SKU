@@ -50,6 +50,13 @@ class TForm1 {
         return objLabels;
     }
 
+    // Separate offline identification display; do not invent Delphi label mappings.
+    ViewMoto_Ident() {
+        const i = this.objData.objIdentification;
+        if (!this.objData.bOfflineSnapshot || !i || ![i.KeyByte1, i.KeyByte2, i.KeyByte3].every(n => Number.isInteger(n) && n >= 0 && n <= 255)) return "";
+        return `Moto_Ident: ${[i.KeyByte1, i.KeyByte2, i.KeyByte3].map(ByteToHexStr).join(" ")}; Tip_Block: ${this.objData.Tip_Block}`;
+    }
+
     // Original glyph codes: 0 unavailable, 1 active, 2 clear, 3 passive.
     ViewError() {
         const d = this.objData;
@@ -90,7 +97,7 @@ function DATAE(ConstName, ATMEL_EPROM, objState) {
 // Simulator-only session; T1 and T2 retain the original thread names.
 function createDiagnosticSession(objSnapshot, fnIni, fnView, fnError, fnPage = () => 1, fnCommand = createDiagnosticSimulator(objSnapshot)) {
     const FormISO = new TFormISO(fnCommand);
-    const T2 = new ScreenRefreshThread(fnView);
+    const T2 = new ScreenRefreshThread(fnView, 100, objError => { T1.Terminate(); fnError(objError); });
     const T1 = new ComThread(
         () => diagnosticPageMode(fnPage()) === "diagnostic"
             ? acquireDiagnosticSnapshot(FormISO, objSnapshot, fnIni()) : null,
@@ -99,6 +106,10 @@ function createDiagnosticSession(objSnapshot, fnIni, fnView, fnError, fnPage = (
     );
     return {
         T1, T2, FormISO,
+        PageControl1Change() {
+            T1.Invalidate();
+            T2.Invalidate();
+        },
         Start() {
             if (!T1.Start()) return false;
             T2.Start();

@@ -1041,3 +1041,6 @@ Static inventory; explicit registry matches only, direct DOM bindings not counte
 | paswrdForm | paswrdForm | OnShow | FormShow | not found |
 | paswrdForm | Button1 | OnClick | Button1Click | not found |
 | paswrdForm | Button2 | OnClick | Button2Click | not found |
+
+## 1.1.0
+TRadioGroup отображается как группа HTML radio; ItemIndex поддерживается ComponentState. ParamChange зарегистрирован для локального редактирования, Button1 остаётся отключённой без ECU. Полные каскады VCL не реализованы. Предыдущий статический инвентарь событий не пересчитан.

@@ -4,6 +4,7 @@
 function componentProperties(el) {
     if (!el) throw new Error("Component not mounted");
     const elInput = el.matches("input,select,textarea") ? el : el.querySelector(":scope > input");
+    const arrRadio = el.dataset?.radioGroup === "true" ? Array.from(el.querySelectorAll("input[type=radio]")) : null;
     const elCaption = el.querySelector(":scope > .control-caption");
     return {
         get Text() { return elInput?.value ?? el.textContent; },
@@ -13,8 +14,8 @@ function componentProperties(el) {
         },
         get Checked() { return Boolean(elInput?.checked); },
         set Checked(bValue) { if (!elInput) throw new Error("Checked property unavailable"); elInput.checked = Boolean(bValue); },
-        get ItemIndex() { return elInput?.selectedIndex ?? -1; },
-        set ItemIndex(nValue) { if (!elInput || elInput.tagName !== "SELECT") throw new Error("ItemIndex unavailable"); elInput.selectedIndex = nValue; },
+        get ItemIndex() { return arrRadio ? arrRadio.findIndex(i => i.checked) : elInput?.selectedIndex ?? -1; },
+        set ItemIndex(nValue) { if (arrRadio) { if (!Number.isInteger(nValue) || nValue < -1 || nValue >= arrRadio.length) throw new RangeError("ItemIndex"); arrRadio.forEach((i,n) => i.checked = n === nValue); return; } if (!elInput || elInput.tagName !== "SELECT") throw new Error("ItemIndex unavailable"); elInput.selectedIndex = nValue; },
         get Visible() { return !el.hidden; },
         set Visible(bValue) { el.hidden = !bValue; },
         get Enabled() { return !el.inert && !el.disabled; },
@@ -109,7 +110,7 @@ class ComponentState {
         const objState = this.mapState.get(strKey);
         if (!objState) return;
         const objProps = componentProperties(el);
-        const arrProps = el.matches("select") ? ["ItemIndex"] : el.matches("input,textarea") ? ["Text"] : el.querySelector(":scope > input") ? ["Checked"] : [];
+        const arrProps = el.dataset?.radioGroup === "true" || el.matches("select") ? ["ItemIndex"] : el.matches("input,textarea") ? ["Text"] : el.querySelector(":scope > input") ? ["Checked"] : [];
         for (const strProp of arrProps) {
             objState[strProp] = objProps[strProp];
             if (!this.mapPatches.has(strKey)) this.mapPatches.set(strKey, {});
@@ -141,8 +142,8 @@ class ComponentState {
 }
 
 // Local calculation only. Enabling a VCL button does not implement an ECU write.
-function ParamChange(Sender, objState, fnGet) {
-    if (!objState.Com_Connected_F) return false;
+function ParamChange(Sender, objState, fnGet, bLocalEdit = false) {
+    if (!objState.Com_Connected_F && !bLocalEdit) return false;
     const read = strName => {
         const strValue = fnGet(strName).Text.trim();
         const nValue = Number(strValue);
@@ -167,6 +168,6 @@ function ParamChange(Sender, objState, fnGet) {
     objState.FrontAxis_EmptyLoad = nFront;
     objState.RearAxis_EmptyLoad = nRear;
     fnGet("Edit154").Text = String(nFront + nRear);
-    fnGet("Button1").Enabled = true;
+    fnGet("Button1").Enabled = Boolean(objState.Com_Connected_F);
     return true;
 }

@@ -12,6 +12,7 @@ class ComThread {
         this.ThreadCounter = 0;
         this.objPending = null;
         this.nTimer = null;
+        this.nGeneration = 0;
     }
 
     Start() {
@@ -23,14 +24,16 @@ class ComThread {
 
     Execute() {
         if (this.Terminated || this.objPending) return;
-        this.objPending = Promise.resolve().then(() => this.fnCycle());
+        const nGeneration = this.nGeneration;
+        this.objPending = Promise.resolve().then(() =>
+            this.Terminated || nGeneration !== this.nGeneration ? null : this.fnCycle());
         this.objPending.then(objData => {
-            if (!this.Terminated && objData !== null) {
+            if (!this.Terminated && nGeneration === this.nGeneration && objData !== null) {
                 this.ThreadCounter++;
                 this.fnPublish(objData);
             }
         }).catch(objError => {
-            if (!this.Terminated) {
+            if (!this.Terminated && nGeneration === this.nGeneration) {
                 this.Terminate();
                 this.fnError(objError);
             }
@@ -43,7 +46,12 @@ class ComThread {
         });
     }
 
+    Invalidate() {
+        this.nGeneration++;
+    }
+
     Terminate() {
+        this.Invalidate();
         this.Terminated = true;
         clearTimeout(this.nTimer);
         this.nTimer = null;

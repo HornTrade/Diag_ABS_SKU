@@ -621,3 +621,104 @@ console.log('0.9.9 deferred component state and ParamChange passed');
     assert.doesNotMatch(strUI, /runOfflineModel\(\{ bABS:[\s\S]*?bCheckBox48: fnFind[^\n]*\n\s*elDialog\.querySelector\("\.overlay-status"\)/);
     console.log('1.0.1 shared model status regression passed');
 }
+
+vm.runInContext(`{
+    const ini = parseIni('[v8Key]\\nKeyByte2=70\\nKeyByte3=25\\n[v9Key]\\nKeyByte2=71\\nKeyByte3=26\\n[v10Key]\\nKeyByte2=72\\nKeyByte3=27');
+    for (const [b,c,t,sku] of [[70,25,8,false],[71,26,9,false],[72,27,10,false],[70,24,8,true],[99,99,6,false]]) {
+        const r = decodeMoto_Ident(2,[0,0,85,b,c],ini);
+        if (r.Tip_Block !== t || r.Plata_SKU_DUE !== sku || r.KeyByte1 !== 85) throw Error('Moto_Ident type');
+    }
+    for (const [a,arr] of [[1,[0,0,0,85,70,24]],[1,[0,0,85,70,24]],[3,[0,0,85,70,24]]]) {
+        const r = decodeMoto_Ident(a,arr);
+        if (r.KeyByte1 !== 85 || r.KeyByte2 !== 70 || r.KeyByte3 !== 24 || r.Tip_Block !== undefined) throw Error('Moto_Ident adapter');
+    }
+    for (const [a,arr] of [[4,[0,0,85,70,24]],[2,[0,0,169,123,0]],[3,[0]],[1,[0,0,85,70,256]]]) {
+        let rejected=false; try { decodeMoto_Ident(a,arr,ini); } catch(e) { rejected=true; }
+        if (!rejected) throw Error('Moto_Ident validation');
+    }
+    const d = loadDiagnosticSnapshot({...objDemo,ComAdapter:1,Moto_Ident:[0,0,85,70,24]},ini);
+    if (d.objIdentification.KeyByte1 !== 85 || d.Com_Connected_F) throw Error('Moto_Ident snapshot');
+    let rejected=false; try { loadDiagnosticSnapshot({...objDemo,Tip_Block:9,ComAdapter:2,Moto_Ident:[0,0,85,70,24]},ini); } catch(e) { rejected=true; }
+    if (!rejected) throw Error('Moto_Ident mismatch');
+}`,ctx);
+console.log('Moto_Ident offline tests passed');
+
+vm.runInContext(`(async () => {
+    const arrAddresses = [];
+    let bFail = false;
+    const iso = new TFormISO((cmd, out, input) => {
+        if (cmd !== 0x6F) throw Error('RAM command');
+        arrAddresses.push(out[2]*256+out[3]);
+        for (let i=1;i<=8;i++) input[i]=i;
+        if (bFail) input[8]=undefined;
+        return true;
+    });
+    const arr = await iso.RAMMOTLoad(0x1234,0x1244);
+    if (arr.length !== 16 || arr[7] !== 8 || arr[8] !== 1 || arrAddresses.join(',') !== '4660,4668') throw Error('RAMMOTLoad');
+    const dump = new Uint8Array(224);
+    const r = await iso.CalibrState(0x1000,dump);
+    if (r.Vehicle_StateAGS !== 1 || r.Vehicle_StateSAS !== 2 || dump[222] !== 1 || dump[223] !== 2 || arrAddresses.at(-1) !== 4318) throw Error('CalibrState');
+    bFail=true; dump[222]=99;
+    let rejected=false; try { await iso.CalibrState(0x1000,dump); } catch(e) { rejected=true; }
+    if (!rejected || dump[222] !== 99 || dump[223] !== 2) throw Error('CalibrState atomicity');
+    rejected=false; try { await iso.RAMMOTLoad(0,7); } catch(e) { rejected=true; }
+    if (!rejected) throw Error('RAM range');
+})()`,ctx).then(()=>console.log('RAMMOTLoad and CalibrState tests passed')).catch(e=>{console.error(e);process.exitCode=1;});
+
+vm.runInContext(`(async () => {
+    let resolveCycle, rejectCycle, nPublished = 0, nErrors = 0;
+    const t = new ComThread(() => new Promise((resolve,reject) => {resolveCycle=resolve; rejectCycle=reject;}), () => nPublished++, () => nErrors++, 5);
+    const delay = n => new Promise(r => setTimeout(r,n));
+    t.Start(); await delay(1); t.Invalidate(); resolveCycle(1);
+    await delay(1);
+    if(nPublished || t.ThreadCounter) throw Error('stale page result');
+    await delay(10); t.Invalidate(); rejectCycle(Error('old page'));
+    await delay(1);
+    if(nErrors || t.Terminated) throw Error('stale page error');
+    await delay(10); resolveCycle(2); await delay(1); t.Terminate();
+    if(nPublished !== 1 || t.ThreadCounter !== 1) throw Error('new page result');
+    const session = createDiagnosticSession(objDemo,()=>parseIni(''),()=>{},()=>{});
+    session.T2.objLatest = {}; session.PageControl1Change();
+    if(session.T2.objLatest !== null || session.T1.nGeneration !== 1) throw Error('page invalidation');
+})()`,ctx).then(()=>console.log('ComThread page invalidation tests passed')).catch(e=>{console.error(e);process.exitCode=1;});
+
+vm.runInContext(`{
+    const seen = [];
+    const t = new ScreenRefreshThread(d => seen.push(d), 1000);
+    t.Start(); t.Publish(1); t.Invalidate(); t.Execute();
+    t.Publish(2); t.Execute(); t.Terminate();
+    if (String(seen) !== '2' || t.nTimer !== null) throw Error('screen invalidate');
+    let nErrors = 0;
+    const bad = new ScreenRefreshThread(() => {throw Error('view');}, 1000, () => nErrors++);
+    bad.Start(); bad.Publish(1); bad.Execute();
+    if (!bad.Terminated || nErrors !== 1 || bad.nTimer !== null) throw Error('screen failure');
+    const f = new TForm1();
+    f.objData = loadDiagnosticSnapshot({...objDemo, ComAdapter:1, Moto_Ident:[0,0,85,70,24]}, parseIni(''));
+    if (!f.ViewMoto_Ident().includes('55 46 18') || f.objData.Com_Connected_F) throw Error('ident display');
+    f.objData = {}; if (f.ViewMoto_Ident()) throw Error('ident reset');
+}`, ctx);
+console.log('1.1.0 screen and identification display passed');
+vm.runInContext(`{
+    const store = new ComponentState(forms), get = n => store.properties('Form1',n);
+    const state = {Com_Connected_F:false};
+    get('Edit169').Text='120'; get('Edit170').Text='230'; get('RadioGroup1').ItemIndex=2;
+    if (!ParamChange(null,state,get,true) || get('Edit154').Text !== '350' || get('Button1').Enabled || state.Com_Connected_F) throw Error('offline ParamChange');
+    const radios = [{checked:false},{checked:true},{checked:false}];
+    const el = {dataset:{radioGroup:'true'},matches:()=>false,querySelector:()=>null,querySelectorAll:()=>radios,isConnected:true};
+    const props = componentProperties(el);
+    if (props.ItemIndex !== 1) throw Error('radio read');
+    props.ItemIndex=2; if (props.ItemIndex !== 2 || radios[1].checked) throw Error('radio write');
+    store.mount('Form1','RadioGroup1',el); radios[0].checked=true; radios[2].checked=false;
+    store.capture('Form1','RadioGroup1',el); el.isConnected=false;
+    if (get('RadioGroup1').ItemIndex !== 0) throw Error('radio capture');
+}`, objBrowserContext);
+console.log('1.1.0 radio and local ParamChange passed');
+
+// Regression: standalone VCL radio buttons use parent-scoped native groups.
+{
+    const strUI = fs.readFileSync(path.join(__dirname, '..', 'UI.js'), 'utf8');
+    assert.match(strUI, /i\.name = strParentRadio/);
+    assert.match(strUI, /render\(c, false, doc, strForm, strChildRadio\)/);
+    assert.match(strUI, /objComponentState\.capture\(strForm, elPeer\.dataset\.component, elPeer\)/);
+    console.log('1.1.1 standalone radio wiring passed');
+}

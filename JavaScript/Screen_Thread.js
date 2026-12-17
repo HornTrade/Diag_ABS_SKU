@@ -2,8 +2,10 @@
 
 // Latest completed snapshot only; no transport calls from the screen cycle.
 class ScreenRefreshThread {
-    constructor(fnView, nIntervalMs = 100) {
+    constructor(fnView, nIntervalMs = 100, fnError = null) {
+        if (!Number.isInteger(nIntervalMs) || nIntervalMs < 1) throw new RangeError("Interval");
         this.fnView = fnView;
+        this.fnError = fnError;
         this.nIntervalMs = nIntervalMs;
         this.Terminated = true;
         this.objLatest = null;
@@ -12,6 +14,10 @@ class ScreenRefreshThread {
 
     Publish(objData) {
         if (!this.Terminated) this.objLatest = objData;
+    }
+
+    Invalidate() {
+        this.objLatest = null;
     }
 
     Start() {
@@ -23,12 +29,18 @@ class ScreenRefreshThread {
 
     Execute() {
         if (this.Terminated) return;
+        clearTimeout(this.nTimer);
+        this.nTimer = null;
         try {
             const objData = this.objLatest;
             this.objLatest = null;
             if (objData !== null) this.fnView(objData);
+        } catch (objError) {
+            this.Terminate();
+            if (this.fnError) this.fnError(objError);
+            else throw objError;
         } finally {
-            if (!this.Terminated) this.nTimer = setTimeout(() => this.Execute(), this.nIntervalMs);
+            if (!this.Terminated && this.nTimer === null) this.nTimer = setTimeout(() => this.Execute(), this.nIntervalMs);
         }
     }
 
