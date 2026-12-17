@@ -190,3 +190,7 @@
 - Apply sensor, modulator and DSC error visibility masks from ViewError.
 - Extend identification captions with manufacturer and parameter change metadata.
 - Preserve legacy snapshots and transport stubs. Page-dependent transport scheduling and full ECU identification exchange remain pending.
+
+## 0.6.7
+- Shared error availability, explicit queued RAM configuration reads, diagnostic/idle page routing and regression tests.
+- See DIAGNOSTIC_AUDIT.md for deferred identification and mode limitations.

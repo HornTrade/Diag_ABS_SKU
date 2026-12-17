@@ -56,17 +56,11 @@ class TForm1 {
         const arr = new Uint8Array(27);
         if (!d.bOfflineSnapshot && !d.Com_Connected_F) return arr;
         const objError = new TFormError(d);
-        const c = d.objConfig || {};
-        const mapChecks = {10:32,11:33,16:39,22:82,23:54,24:85,25:83,26:84};
+        const arrAvailable = errorAvailability(d);
         for (let Tag = 0; Tag < 27; Tag++) {
-            if (Tag > d.Image_Err_Num || (Tag >= 17 && Tag <= 20 && d.Image_Err_Num === d.Const_Image_Err_Old) || (Tag >= 17 && d.Tip_Block <= 3) ||
-                (mapChecks[Tag] && !c[`CheckBox${mapChecks[Tag]}`]) ||
-                (Tag === 14 && !c.CheckBox38 && !c.CheckBox49) ||
-                (Tag === 13 && c.RadioGroup1 !== 2 && !c.CheckBox49) ||
-                (Tag === 21 && c.RadioGroup9 === 2)) continue;
-            arr[Tag] = d.Active_Errors_Array[Tag] ? 1 : objError.PasErr(Tag) ? 3 : 2;
+            if (arrAvailable[Tag]) arr[Tag] = d.Active_Errors_Array[Tag] ? 1 : objError.PasErr(Tag) ? 3 : 2;
         }
-        return applyErrorMasks(arr, d.objMasks, d.Tip_Block, d.Tip_CPU);
+        return arr;
     }
 
     ByteToHexStr(Bt) {
@@ -94,12 +88,13 @@ function DATAE(ConstName, ATMEL_EPROM, objState) {
 }
 
 // Simulator-only session; T1 and T2 retain the original thread names.
-function createDiagnosticSession(objSnapshot, fnIni, fnView, fnError) {
+function createDiagnosticSession(objSnapshot, fnIni, fnView, fnError, fnPage = () => 1) {
     const FormISO = new TFormISO(createDiagnosticSimulator(objSnapshot));
     const T2 = new ScreenRefreshThread(fnView);
     const T1 = new ComThread(
-        () => acquireDiagnosticSnapshot(FormISO, objSnapshot, fnIni()),
-        objData => T2.Publish(objData),
+        () => diagnosticPageMode(fnPage()) === "diagnostic"
+            ? acquireDiagnosticSnapshot(FormISO, objSnapshot, fnIni()) : null,
+        objData => { if (objData !== null && diagnosticPageMode(fnPage()) === "diagnostic") T2.Publish(objData); },
         objError => { T2.Terminate(); fnError(objError); }
     );
     return {
@@ -114,4 +109,10 @@ function createDiagnosticSession(objSnapshot, fnIni, fnView, fnError) {
             T2.Terminate();
         }
     };
+}
+
+// Only implemented read-only modes are enabled. No hardware commands for other pages.
+function diagnosticPageMode(nPage) {
+    if (!Number.isInteger(nPage) || nPage < 0 || nPage > 8) throw new RangeError("PageIndex");
+    return nPage === 0 || nPage === 1 ? "diagnostic" : "idle";
 }

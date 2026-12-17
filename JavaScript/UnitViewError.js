@@ -56,12 +56,7 @@ class TFormError {
         if (!d.Com_Connected_F && !d.bOfflineSnapshot) return fnMessage("Данные отсутствуют. Необходимо установить связь.");
         if (!Number.isInteger(Tag) || !arrPassiveErrorOffsets[Tag]) throw new RangeError("Tag");
         const c = d.objConfig || {};
-        const mapChecks = {16:39,11:33,10:32,22:82,23:54,24:85,25:83,26:84};
-        if ((mapChecks[Tag] && !c[`CheckBox${mapChecks[Tag]}`]) ||
-            (Tag === 14 && !c.CheckBox38 && !c.CheckBox49) ||
-            (Tag === 13 && c.RadioGroup1 !== 2 && !c.CheckBox49) ||
-            (Tag >= 17 && Tag <= 20 && d.Image_Err_Num === d.Const_Image_Err_Old) ||
-            (Tag === 21 && c.RadioGroup9 === 2)) return fnMessage("Данные отсутствуют. Нет в конфигурации.");
+        if (!errorAvailability(d)[Tag]) return fnMessage("Данные отсутствуют. Нет в конфигурации.");
         const nActive = d.Active_Errors_Array?.[Tag];
         if (!Number.isInteger(nActive) || nActive < 0 || nActive > 0xffffffff) throw new RangeError("Active_Errors_Array");
         const nPassive = this.PasErr(Tag);

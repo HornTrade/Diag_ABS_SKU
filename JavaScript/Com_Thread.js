@@ -25,7 +25,7 @@ class ComThread {
         if (this.Terminated || this.objPending) return;
         this.objPending = Promise.resolve().then(() => this.fnCycle());
         this.objPending.then(objData => {
-            if (!this.Terminated) {
+            if (!this.Terminated && objData !== null) {
                 this.ThreadCounter++;
                 this.fnPublish(objData);
             }

@@ -68,3 +68,6 @@ Partial main form port: PageControl1Change tracks the original nine page indices
 
 ## 0.5.7
 Optional JSON fields: DumpMOT (59–2048 bytes, separate from DumpEPROM), Tip_CPU (byte). DSCConfigLoad applies legacy defaults for Tip_Block < 8; NumCh_Block inferred from Sens_Config. Explicit DumpMOT fields override supplied identification fields. Mask filtering is applied to ViewError glyphs; direct category detail retains prior configuration checks. Existing checkbox gates remain conservative. No new physical commands, no ECU identification request, no page-dependent scheduling. GroupBox6 caption is computed but not bound to DOM to avoid destroying child controls. Browser and hardware verification pending.
+
+## 0.6.7
+See DIAGNOSTIC_AUDIT.md for transport and mode contracts.

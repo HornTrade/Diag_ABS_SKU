@@ -99,6 +99,9 @@ const UI = (() => {
             const width = +(parent.props.Width || 666), height = +(parent.props.Height || 514);
             dialog = document.createElement("dialog");
             dialog.className = "page-overlay";
+            dialog.addEventListener("close", () => {
+                if (![...pageOverlays.values()].some(el => el.open)) fnMainPage("DataSheet");
+            });
             dialog.dataset.page = n.name;
             const title = document.createElement("h2");
             title.id = "overlay-title-" + n.name;
@@ -408,7 +411,7 @@ const UI = (() => {
             if (!objRawSnapshot || objSession) return;
             const nGeneration = ++nSnapshotGeneration;
             objSession = createDiagnosticSession(objRawSnapshot, () => objIni, objData => {
-                if (nGeneration !== nSnapshotGeneration) return;
+                if (nGeneration !== nSnapshotGeneration || diagnosticPageMode(Form1.PageControl1.ActivePage.PageIndex) !== "diagnostic") return;
                 objData.DiagIni = objIni;
                 objData.Tag = Number($("errorTag").value);
                 objErrorForm.objData = objData;
@@ -419,7 +422,7 @@ const UI = (() => {
                 stopDiagnosticCycle();
                 $("simulateErrorSnapshot").disabled = !objRawSnapshot;
                 status(objError.message);
-            });
+            }, () => Form1.PageControl1.ActivePage.PageIndex);
             objSession.Start();
             $("startDiagnosticCycle").disabled = true;
             $("stopDiagnosticCycle").disabled = false;

@@ -489,3 +489,30 @@ vm.runInContext(`{
     if(form.ViewError()[0]!==1 || form.ViewError()[1]!==0) throw Error('snapshot masks');
 }`,ctx);
 console.log('ECU configuration and mask tests passed');
+
+vm.runInContext(`(async () => {
+    const mot = Array(368).fill(0); mot[31]=1; mot[32]=1;
+    const data = loadDiagnosticSnapshot({...objDemo, DumpMOT:mot}, parseIni(''));
+    const form = new TForm1(); form.objData=data;
+    for(let Tag=0;Tag<27;Tag++) {
+        const rows=new TFormError({...data,Tag}).FormShow();
+        if ((form.ViewError()[Tag]===0) !== rows[1][0].includes('Нет в конфигурации')) throw Error('availability mismatch '+Tag);
+    }
+    const addresses=[];
+    const iso=new TFormISO((cmd,out,input)=>{
+        if(cmd!==0x6F) throw Error('RAM command');
+        addresses.push(out[2]*256+out[3]);
+        for(let i=1;i<=8;i++) input[i]=i;
+        return true;
+    });
+    const arr=await iso.DumpMOTLoad(16,32,8);
+    if(String(addresses)!=='32784,32792' || arr.length!==16 || arr[8]!==1) throw Error('RAM read');
+    if(diagnosticPageMode(0)!=='diagnostic'||diagnosticPageMode(1)!=='diagnostic'||diagnosticPageMode(2)!=='idle') throw Error('mode');
+    let page=2, count=0;
+    const session=createDiagnosticSession(objDemo,()=>parseIni(''),()=>count++,e=>{throw e;},()=>page);
+    session.T1.nIntervalMs=10;
+    session.Start(); await new Promise(r=>setTimeout(r,30));
+    if(session.T1.ThreadCounter!==0) throw Error('idle read');
+    page=1; await new Promise(r=>setTimeout(r,180)); session.Terminate();
+    if(!count || !session.T1.ThreadCounter) throw Error('resume');
+})()`,ctx).then(()=>console.log('0.6.7 availability, RAM and page mode tests passed'),e=>{console.error(e);process.exitCode=1;});

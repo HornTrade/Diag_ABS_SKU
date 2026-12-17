@@ -56,6 +56,32 @@ class TFormISO {
     }
 
     // Transport contract: boolean or Promise<boolean>; fill one-based response.
+    // Read-only RAM configuration region; explicit addresses supplied by caller.
+    DumpMOTLoad(Adr_Start, Adr_Stop, Tip_Block, CFG_OffSet_Dump = 0) {
+        return this.enqueueCommand(async () => {
+            if (![Adr_Start, Adr_Stop, Tip_Block, CFG_OffSet_Dump].every(Number.isInteger) ||
+                Adr_Start < 0 || Adr_Stop <= Adr_Start || Tip_Block < 0 || Tip_Block > 255 ||
+                CFG_OffSet_Dump < 0 || (Adr_Stop - Adr_Start) % 8 !== 0 ||
+                CFG_OffSet_Dump + Adr_Stop - Adr_Start > 2048 ||
+                Adr_Stop + (Tip_Block >= 8 ? 0x8000 : 0) > 65536) throw new RangeError("DumpMOTLoad");
+            const arrMOT = new Array(CFG_OffSet_Dump + Adr_Stop - Adr_Start).fill(null);
+            for (let n = Adr_Start; n < Adr_Stop; n += 8) {
+                const nAddress = n + (Tip_Block >= 8 ? 0x8000 : 0);
+                const arrOut = new Uint8Array(257);
+                const arrIn = new Array(257);
+                arrOut[2] = nAddress >>> 8;
+                arrOut[3] = nAddress & 255;
+                if (await this.executeTransport(0x6F, arrOut, arrIn) !== true) throw new Error("DumpMOTLoad: transport failure");
+                for (let i = 0; i < 8; i++) {
+                    const nByte = arrIn[i + 1];
+                    if (!Number.isInteger(nByte) || nByte < 0 || nByte > 255) throw new RangeError("DumpMOTLoad: byte");
+                    arrMOT[CFG_OffSet_Dump + n - Adr_Start + i] = nByte;
+                }
+            }
+            return arrMOT;
+        });
+    }
+
     async ReadATEPROM(addr) {
         if (!Number.isInteger(addr) || addr < 0 || addr > 65535) {
             throw new RangeError("addr");
