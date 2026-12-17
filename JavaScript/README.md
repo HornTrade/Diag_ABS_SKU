@@ -1,4 +1,4 @@
-# ABS Diag v26.29 — JavaScript Static 1.3.0
+# ABS Diag v26.29 — JavaScript Static 1.4.0
 
 Распакуйте архив полностью и откройте index.html в браузере через file://. Сервер, установка пакетов и сторонние библиотеки не нужны. Node.js требуется только для разработческих тестов: `node tests/test.cjs`.
 
@@ -19,3 +19,5 @@ Moto_Ident отображается отдельно при наличии в JS
 
 ### 1.2.0
 Load `examples/diagnostic-ident-demo.json`, then repeat simulator reading. KeyTest is informational only. Read configuration to display raw AGS/SAS bytes. Synthetic example; no ECU access.
+
+1.4.0: локальные зависимости CheckBox_140; ручная браузерная приёмка ожидается. Полная эквивалентность VCL не заявляется.

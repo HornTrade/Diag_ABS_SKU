@@ -273,3 +273,10 @@
 - Filter bubbled events to their owning component; map focus enter/exit for registered handlers.
 - Port local rg5Click and Edit343Click from mainABSdiag.pas. Invalid diameter input preserves previous value; decimal output uses a dot.
 - No hardware operations or excluded modules added. Remaining VCL handlers and tab lifecycle cascades are not implemented.
+
+## 1.4.0 — зависимости CheckBox_140
+
+- Перенесены надписи, доступность, видимость, взаимозависимые Checked и цвета из TForm1.CheckBox_140; зарегистрирован CheckBox140Click с последующим ParamChange.
+- Цвета clAqua и clBtnFace отображаются как aqua и стандартный фон соответственно.
+- Добавлен тест зависимостей и порядка вызова ParamChange; полный набор Node.js тестов и проверка синтаксиса пройдены.
+- Link_Unit.js идентичен 1.3.0. Универсальные каскады VCL, вызов при загрузке ECU и специализированные focus-обработчики остаются за пределами сборки. Браузерная приёмка ожидается.

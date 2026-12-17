@@ -545,8 +545,8 @@ Static inventory; explicit registry matches only, direct DOM bindings not counte
 | Form1 | Edit286 | OnChange | ParamChange | not found |
 | Form1 | Edit327 | OnChange | ParamChange | not found |
 | Form1 | CheckBox167 | OnClick | ParamChange | not found |
-| Form1 | CheckBox216 | OnClick | CheckBox140Click | not found |
-| Form1 | CheckBox225 | OnClick | CheckBox140Click | not found |
+| Form1 | CheckBox216 | OnClick | CheckBox140Click | registered (1.4.0) |
+| Form1 | CheckBox225 | OnClick | CheckBox140Click | registered (1.4.0) |
 | Form1 | CheckBox220 | OnClick | ParamChange | not found |
 | Form1 | CheckBox112 | OnClick | ParamChange | not found |
 | Form1 | Edit322 | OnChange | ParamChange | not found |
@@ -563,9 +563,9 @@ Static inventory; explicit registry matches only, direct DOM bindings not counte
 | Form1 | CheckBox66 | OnClick | ParamChange | not found |
 | Form1 | CheckBox33 | OnClick | ParamChange | not found |
 | Form1 | CheckBox54 | OnClick | ParamChange | not found |
-| Form1 | CheckBox299 | OnClick | CheckBox140Click | not found |
+| Form1 | CheckBox299 | OnClick | CheckBox140Click | registered (1.4.0) |
 | Form1 | CheckBox119 | OnClick | ParamChange | not found |
-| Form1 | CheckBox357 | OnClick | CheckBox140Click | not found |
+| Form1 | CheckBox357 | OnClick | CheckBox140Click | registered (1.4.0) |
 | Form1 | CheckBox82 | OnClick | ParamChange | not found |
 | Form1 | Edit48 | OnChange | ParamChange | not found |
 | Form1 | Edit49 | OnChange | ParamChange | not found |
@@ -580,13 +580,13 @@ Static inventory; explicit registry matches only, direct DOM bindings not counte
 | Form1 | Edit293 | OnChange | ParamChange | not found |
 | Form1 | Edit328 | OnChange | ParamChange | not found |
 | Form1 | Edit330 | OnChange | ParamChange | not found |
-| Form1 | CheckBox293 | OnClick | CheckBox140Click | not found |
-| Form1 | CheckBox131 | OnClick | CheckBox140Click | not found |
+| Form1 | CheckBox293 | OnClick | CheckBox140Click | registered (1.4.0) |
+| Form1 | CheckBox131 | OnClick | CheckBox140Click | registered (1.4.0) |
 | Form1 | Edit405 | OnChange | ParamChange | not found |
-| Form1 | CheckBox233 | OnClick | CheckBox140Click | not found |
+| Form1 | CheckBox233 | OnClick | CheckBox140Click | registered (1.4.0) |
 | Form1 | Edit270 | OnChange | ParamChange | not found |
 | Form1 | Edit269 | OnChange | ParamChange | not found |
-| Form1 | CheckBox232 | OnClick | CheckBox140Click | not found |
+| Form1 | CheckBox232 | OnClick | CheckBox140Click | registered (1.4.0) |
 | Form1 | CheckBox84 | OnClick | ParamChange | not found |
 | Form1 | CheckBox127 | OnClick | ParamChange | not found |
 | Form1 | RadioGroup9 | OnClick | ParamChange | not found |
@@ -608,7 +608,7 @@ Static inventory; explicit registry matches only, direct DOM bindings not counte
 | Form1 | Edit99 | OnChange | ParamChange | not found |
 | Form1 | Edit124 | OnChange | ParamChange | not found |
 | Form1 | CheckBox117 | OnClick | ParamChange | not found |
-| Form1 | CheckBox174 | OnClick | CheckBox140Click | not found |
+| Form1 | CheckBox174 | OnClick | CheckBox140Click | registered (1.4.0) |
 | Form1 | Edit119 | OnChange | ParamChange | not found |
 | Form1 | Edit117 | OnChange | ParamChange | not found |
 | Form1 | Edit118 | OnChange | ParamChange | not found |
@@ -629,7 +629,7 @@ Static inventory; explicit registry matches only, direct DOM bindings not counte
 | Form1 | Edit143 | OnChange | ParamChange | not found |
 | Form1 | Edit108 | OnChange | ParamChange | not found |
 | Form1 | Edit109 | OnChange | ParamChange | not found |
-| Form1 | CheckBox136 | OnClick | CheckBox140Click | not found |
+| Form1 | CheckBox136 | OnClick | CheckBox140Click | registered (1.4.0) |
 | Form1 | CheckBox70 | OnClick | ParamChange | not found |
 | Form1 | Edit141 | OnChange | ParamChange | not found |
 | Form1 | Edit144 | OnChange | ParamChange | not found |
@@ -639,11 +639,11 @@ Static inventory; explicit registry matches only, direct DOM bindings not counte
 | Form1 | Edit139 | OnChange | ParamChange | not found |
 | Form1 | Edit194 | OnChange | ParamChange | not found |
 | Form1 | CheckBox242 | OnClick | ParamChange | not found |
-| Form1 | CheckBox328 | OnClick | CheckBox140Click | not found |
+| Form1 | CheckBox328 | OnClick | CheckBox140Click | registered (1.4.0) |
 | Form1 | CheckBox120 | OnClick | ParamChange | not found |
 | Form1 | CheckBox118 | OnClick | ParamChange | not found |
 | Form1 | CheckBox116 | OnClick | ParamChange | not found |
-| Form1 | CheckBox218 | OnClick | CheckBox140Click | not found |
+| Form1 | CheckBox218 | OnClick | CheckBox140Click | registered (1.4.0) |
 | Form1 | Edit61 | OnChange | ParamChange | not found |
 | Form1 | Edit62 | OnChange | ParamChange | not found |
 | Form1 | Edit66 | OnChange | ParamChange | not found |
@@ -677,7 +677,7 @@ Static inventory; explicit registry matches only, direct DOM bindings not counte
 | Form1 | CheckBox155 | OnClick | ParamChange | not found |
 | Form1 | CheckBox156 | OnClick | ParamChange | not found |
 | Form1 | CheckBox157 | OnClick | ParamChange | not found |
-| Form1 | CheckBox158 | OnClick | CheckBox140Click | not found |
+| Form1 | CheckBox158 | OnClick | CheckBox140Click | registered (1.4.0) |
 | Form1 | Edit291 | OnChange | ParamChange | not found |
 | Form1 | Edit292 | OnChange | ParamChange | not found |
 | Form1 | Edit294 | OnChange | ParamChange | not found |
@@ -691,8 +691,8 @@ Static inventory; explicit registry matches only, direct DOM bindings not counte
 | Form1 | Edit351 | OnChange | ParamChange | not found |
 | Form1 | CheckBox258 | OnClick | ParamChange | not found |
 | Form1 | Edit352 | OnChange | ParamChange | not found |
-| Form1 | CheckBox269 | OnClick | CheckBox140Click | not found |
-| Form1 | CheckBox264 | OnClick | CheckBox140Click | not found |
+| Form1 | CheckBox269 | OnClick | CheckBox140Click | registered (1.4.0) |
+| Form1 | CheckBox264 | OnClick | CheckBox140Click | registered (1.4.0) |
 | Form1 | CheckBox259 | OnClick | ParamChange | not found |
 | Form1 | Edit353 | OnChange | ParamChange | not found |
 | Form1 | Edit356 | OnChange | ParamChange | not found |
@@ -702,7 +702,7 @@ Static inventory; explicit registry matches only, direct DOM bindings not counte
 | Form1 | Edit360 | OnChange | ParamChange | not found |
 | Form1 | Edit335 | OnChange | ParamChange | not found |
 | Form1 | Edit315 | OnChange | ParamChange | not found |
-| Form1 | CheckBox263 | OnClick | CheckBox140Click | not found |
+| Form1 | CheckBox263 | OnClick | CheckBox140Click | registered (1.4.0) |
 | Form1 | CheckBox176 | OnClick | ParamChange | not found |
 | Form1 | CheckBox177 | OnClick | ParamChange | not found |
 | Form1 | CheckBox171 | OnClick | ParamChange | not found |
@@ -710,7 +710,7 @@ Static inventory; explicit registry matches only, direct DOM bindings not counte
 | Form1 | Edit246 | OnChange | ParamChange | not found |
 | Form1 | CheckBox26 | OnClick | ParamChange | not found |
 | Form1 | CheckBox109 | OnClick | ParamChange | not found |
-| Form1 | CheckBox265 | OnClick | CheckBox140Click | not found |
+| Form1 | CheckBox265 | OnClick | CheckBox140Click | registered (1.4.0) |
 | Form1 | CheckBox266 | OnClick | ParamChange | not found |
 | Form1 | CheckBox236 | OnClick | ParamChange | not found |
 | Form1 | CheckBox133 | OnClick | ParamChange | not found |
@@ -735,12 +735,12 @@ Static inventory; explicit registry matches only, direct DOM bindings not counte
 | Form1 | Edit403 | OnChange | ParamChange | not found |
 | Form1 | CheckBox276 | OnClick | ParamChange | not found |
 | Form1 | CheckBox329 | OnClick | ParamChange | not found |
-| Form1 | CheckBox212 | OnClick | CheckBox140Click | not found |
+| Form1 | CheckBox212 | OnClick | CheckBox140Click | registered (1.4.0) |
 | Form1 | Edit163 | OnChange | ParamChange | not found |
 | Form1 | Edit164 | OnChange | ParamChange | not found |
 | Form1 | Edit97 | OnChange | ParamChange | not found |
 | Form1 | Edit171 | OnChange | ParamChange | not found |
-| Form1 | CheckBox140 | OnClick | CheckBox140Click | not found |
+| Form1 | CheckBox140 | OnClick | CheckBox140Click | registered (1.4.0) |
 | Form1 | Edit172 | OnChange | ParamChange | not found |
 | Form1 | Edit116 | OnChange | ParamChange | not found |
 | Form1 | CheckBox41 | OnClick | ParamChange | not found |
@@ -748,7 +748,7 @@ Static inventory; explicit registry matches only, direct DOM bindings not counte
 | Form1 | Edit211 | OnChange | ParamChange | not found |
 | Form1 | PageControl5 | OnChange | PageControl5Change | not found |
 | Form1 | PageControl5 | OnEnter | PageControl5Change | not found |
-| Form1 | CheckBox228 | OnClick | CheckBox140Click | not found |
+| Form1 | CheckBox228 | OnClick | CheckBox140Click | registered (1.4.0) |
 | Form1 | CheckBox243 | OnClick | ParamChange | not found |
 | Form1 | CheckBox260 | OnClick | ParamChange | not found |
 | Form1 | CheckBox56 | OnClick | ParamChange | not found |
@@ -767,8 +767,8 @@ Static inventory; explicit registry matches only, direct DOM bindings not counte
 | Form1 | CheckBox149 | OnClick | ParamChange | not found |
 | Form1 | Edit200 | OnChange | ParamChange | not found |
 | Form1 | Edit201 | OnChange | ParamChange | not found |
-| Form1 | CheckBox208 | OnClick | CheckBox140Click | not found |
-| Form1 | CheckBox209 | OnClick | CheckBox140Click | not found |
+| Form1 | CheckBox208 | OnClick | CheckBox140Click | registered (1.4.0) |
+| Form1 | CheckBox209 | OnClick | CheckBox140Click | registered (1.4.0) |
 | Form1 | Edit155 | OnChange | ParamChange | not found |
 | Form1 | Edit54 | OnChange | ParamChange | not found |
 | Form1 | Edit59 | OnChange | ParamChange | not found |
@@ -791,7 +791,7 @@ Static inventory; explicit registry matches only, direct DOM bindings not counte
 | Form1 | Edit128 | OnChange | ParamChange | not found |
 | Form1 | Edit142 | OnChange | ParamChange | not found |
 | Form1 | rg5 | OnClick | rg5Click | not found |
-| Form1 | CheckBox302 | OnClick | CheckBox140Click | not found |
+| Form1 | CheckBox302 | OnClick | CheckBox140Click | registered (1.4.0) |
 | Form1 | CheckBox268 | OnClick | ParamChange | not found |
 | Form1 | Edit195 | OnChange | ParamChange | not found |
 | Form1 | Edit221 | OnChange | ParamChange | not found |
@@ -810,8 +810,8 @@ Static inventory; explicit registry matches only, direct DOM bindings not counte
 | Form1 | Edit228 | OnChange | ParamChange | not found |
 | Form1 | Edit248 | OnChange | ParamChange | not found |
 | Form1 | Edit247 | OnChange | ParamChange | not found |
-| Form1 | CheckBox166 | OnClick | CheckBox140Click | not found |
-| Form1 | CheckBox241 | OnClick | CheckBox140Click | not found |
+| Form1 | CheckBox166 | OnClick | CheckBox140Click | registered (1.4.0) |
+| Form1 | CheckBox241 | OnClick | CheckBox140Click | registered (1.4.0) |
 | Form1 | Edit280 | OnChange | ParamChange | not found |
 | Form1 | Edit281 | OnChange | ParamChange | not found |
 | Form1 | Edit301 | OnChange | ParamChange | not found |
@@ -826,26 +826,26 @@ Static inventory; explicit registry matches only, direct DOM bindings not counte
 | Form1 | Edit72 | OnChange | ParamChange | not found |
 | Form1 | Edit198 | OnChange | ParamChange | not found |
 | Form1 | Edit199 | OnChange | ParamChange | not found |
-| Form1 | CheckBox267 | OnClick | CheckBox140Click | not found |
+| Form1 | CheckBox267 | OnClick | CheckBox140Click | registered (1.4.0) |
 | Form1 | CheckBox147 | OnClick | ParamChange | not found |
 | Form1 | Edit192 | OnChange | ParamChange | not found |
 | Form1 | Edit193 | OnChange | ParamChange | not found |
 | Form1 | Edit69 | OnChange | ParamChange | not found |
 | Form1 | Edit63 | OnChange | ParamChange | not found |
 | Form1 | Edit105 | OnChange | ParamChange | not found |
-| Form1 | CheckBox239 | OnClick | CheckBox140Click | not found |
+| Form1 | CheckBox239 | OnClick | CheckBox140Click | registered (1.4.0) |
 | Form1 | Edit223 | OnChange | ParamChange | not found |
 | Form1 | Edit224 | OnChange | ParamChange | not found |
 | Form1 | Edit366 | OnChange | ParamChange | not found |
 | Form1 | Edit367 | OnChange | ParamChange | not found |
-| Form1 | CheckBox288 | OnClick | CheckBox140Click | not found |
-| Form1 | CheckBox289 | OnClick | CheckBox140Click | not found |
+| Form1 | CheckBox288 | OnClick | CheckBox140Click | registered (1.4.0) |
+| Form1 | CheckBox289 | OnClick | CheckBox140Click | registered (1.4.0) |
 | Form1 | Edit131 | OnChange | ParamChange | not found |
 | Form1 | Edit132 | OnChange | ParamChange | not found |
 | Form1 | CheckBox240 | OnClick | ParamChange | not found |
-| Form1 | CheckBox294 | OnClick | CheckBox140Click | not found |
+| Form1 | CheckBox294 | OnClick | CheckBox140Click | registered (1.4.0) |
 | Form1 | Edit401 | OnChange | ParamChange | not found |
-| Form1 | CheckBox311 | OnClick | CheckBox140Click | not found |
+| Form1 | CheckBox311 | OnClick | CheckBox140Click | registered (1.4.0) |
 | Form1 | Edit402 | OnChange | ParamChange | not found |
 | Form1 | Edit339 | OnChange | ParamChange | not found |
 | Form1 | Edit340 | OnChange | ParamChange | not found |
@@ -865,7 +865,7 @@ Static inventory; explicit registry matches only, direct DOM bindings not counte
 | Form1 | CheckBox237 | OnClick | ParamChange | not found |
 | Form1 | Edit342 | OnChange | ParamChange | not found |
 | Form1 | CheckBox307 | OnClick | ParamChange | not found |
-| Form1 | CheckBox257 | OnClick | CheckBox140Click | not found |
+| Form1 | CheckBox257 | OnClick | CheckBox140Click | registered (1.4.0) |
 | Form1 | CheckBox256 | OnClick | ParamChange | not found |
 | Form1 | Edit336 | OnChange | ParamChange | not found |
 | Form1 | CheckBox261 | OnClick | ParamChange | not found |
@@ -880,7 +880,7 @@ Static inventory; explicit registry matches only, direct DOM bindings not counte
 | Form1 | CheckBox148 | OnClick | ParamChange | not found |
 | Form1 | CheckBox170 | OnClick | ParamChange | not found |
 | Form1 | CheckBox215 | OnClick | ParamChange | not found |
-| Form1 | CheckBox115 | OnClick | CheckBox140Click | not found |
+| Form1 | CheckBox115 | OnClick | CheckBox140Click | registered (1.4.0) |
 | Form1 | CheckBox235 | OnClick | ParamChange | not found |
 | Form1 | CheckBox110 | OnClick | ParamChange | not found |
 | Form1 | CheckBox67 | OnClick | ParamChange | not found |
@@ -889,7 +889,7 @@ Static inventory; explicit registry matches only, direct DOM bindings not counte
 | Form1 | CheckBox292 | OnClick | ParamChange | not found |
 | Form1 | Edit114 | OnChange | ParamChange | not found |
 | Form1 | Edit115 | OnChange | ParamChange | not found |
-| Form1 | CheckBox274 | OnClick | CheckBox140Click | not found |
+| Form1 | CheckBox274 | OnClick | CheckBox140Click | registered (1.4.0) |
 | Form1 | CheckBox64 | OnClick | ParamChange | not found |
 | Form1 | CheckBox65 | OnClick | ParamChange | not found |
 | Form1 | CheckBox79 | OnClick | ParamChange | not found |
@@ -1050,3 +1050,6 @@ TRadioGroup отображается как группа HTML radio; ItemIndex �
 - Text OnChange now dispatches on input. Focus OnEnter/OnExit wiring exists for registered handlers; no new focus-specific Delphi handlers implemented.
 - ParamChange receives text edits immediately; existing calculation and mode branches unchanged (mode 1 is commented out in Delphi).
 - Nested tab lifecycle and remaining hardware-dependent events remain unported. Historical inventory above is not a current registry count.
+
+## 1.4.0
+CheckBox140Click registered: CheckBox_140 followed by ParamChange. Explicit dependent state updates, no generic synthetic events. Edit264Enter is commented out in Delphi. ECU-load invocation and full VCL cascade parity remain pending.

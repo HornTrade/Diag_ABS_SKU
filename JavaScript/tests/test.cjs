@@ -769,3 +769,21 @@ vm.runInContext(`{
  if(get('Edit343').Text!=='1.08') throw Error('invalid diameter input');
 }`, objBrowserContext);
 console.log('1.3.0 local VCL handlers passed');
+
+vm.runInContext(`{
+ const store = new ComponentState(forms), get = n => store.properties('Form1',n);
+ registerMainLocalEvents((s,n)=>get(n), ()=>parseIni(''));
+ let nCalls=0;
+ EventRegistry.register('Form1','ParamChange',()=>{nCalls++; if(get('Edit192').Enabled!==get('CheckBox267').Checked) throw Error('cascade order');});
+ for(const b of [true,false]) {
+  for(const n of ['CheckBox136','CheckBox267','CheckBox269','CheckBox212','CheckBox263','CheckBox299','CheckBox357','CheckBox131']) get(n).Checked=b;
+  get('CheckBox208').Checked=false; get('CheckBox209').Checked=false;
+  EventRegistry.dispatch('Form1','CheckBox140Click',null);
+  for(const n of ['Edit192','Edit193','Edit69','Edit63','Edit105','Edit298','Edit97','Edit164','Edit335']) if(get(n).Enabled!==b) throw Error(n);
+  if(get('Edit190').Enabled===b || get('Edit191').Enabled===b || get('Edit405').Visible!==b || get('Label364').Visible!==b) throw Error('dependencies');
+  for(const n of ['CheckBox73','CheckBox81','CheckBox80']) if(get(n).Checked!==b) throw Error(n);
+  if(!get('CheckBox209').Checked || get('CheckBox299').Color!==(b?'clbtnface':'claqua')) throw Error('sensor/orientation');
+ }
+ if(nCalls!==2) throw Error('ParamChange count');
+}`, objBrowserContext);
+console.log('1.4.0 CheckBox_140 dependencies passed');

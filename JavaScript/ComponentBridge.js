@@ -20,6 +20,8 @@ function componentProperties(el) {
         set Visible(bValue) { el.hidden = !bValue; },
         get Enabled() { return !el.inert && !el.disabled; },
         set Enabled(bValue) { el.inert = !bValue; if ("disabled" in el) el.disabled = !bValue; el.style.opacity = bValue ? "" : ".55"; },
+        get Color() { return el.dataset.vclColor || "clbtnface"; },
+        set Color(strValue) { el.dataset.vclColor = strValue; el.style.backgroundColor = strValue === "claqua" ? "aqua" : ""; },
         get Caption() { return el.hasAttribute("data-caption") ? el.getAttribute("data-caption") : elCaption?.textContent ?? el.textContent; },
         set Caption(strValue) {
             if (el.hasAttribute("data-caption")) el.setAttribute("data-caption", String(strValue));
@@ -30,12 +32,128 @@ function componentProperties(el) {
     };
 }
 
+function CheckBox_140(fnGet) {
+    const get = fnGet;
+    if (get("CheckBox140").Checked) { get("CheckBox140").Caption = "Знак поправки +"; } else { get("CheckBox140").Caption = "Знак поправки --"; }
+    if (get("CheckBox228").Checked) { get("CheckBox228").Caption = "Deccel  50 - 15 km/h"; } else { get("CheckBox228").Caption = "Deccel  45 - 15 km/h"; }
+    if (get("CheckBox232").Checked) { get("CheckBox232").Caption = "Диск"; } else { get("CheckBox232").Caption = "Барабан"; }
+    if (get("CheckBox233").Checked) { get("CheckBox233").Caption = "Диск"; } else { get("CheckBox233").Caption = "Барабан"; }
+    if (get("CheckBox241").Checked) { get("CheckBox241").Caption = "Знак  +  Koef  dP(P)"; } else { get("CheckBox241").Caption = "Знак  --  Koef  dP(P)"; }
+    if (get("CheckBox257").Checked) { get("CheckBox257").Caption = "6 m/c2"; } else { get("CheckBox257").Caption = "4 m/c2"; }
+    if (get("CheckBox136").Checked) {
+    get("CheckBox136").Caption = "Press (Load_Fz)";
+    get("Edit190").Enabled = false;
+    get("Edit191").Enabled = false;
+    } else {
+    get("CheckBox136").Caption = "Press (Load_K1)";
+    get("Edit190").Enabled = true;
+    get("Edit191").Enabled = true;
+    }
+    if (get("CheckBox264").Checked) { get("CheckBox264").Caption = "Brake Tout Ограничение Plim"; } else { get("CheckBox264").Caption = "Brake Tout Выключение  Poff"; }
+    if (get("CheckBox158").Checked) { get("CheckBox158").Caption = "TSC контроль оборотов"; } else { get("CheckBox158").Caption = "TSC контроль момента"; }
+    if (get("CheckBox265").Checked) { get("CheckBox265").Caption = "TCO Stop Disable ASR"; } else { get("CheckBox265").Caption = "TCO Stop Enable ASR"; }
+    if (get("CheckBox267").Checked) {
+    get("CheckBox267").Caption = "PWM on";
+    get("Edit192").Enabled = true;
+    get("Edit193").Enabled = true;
+    get("Edit69").Enabled = true;
+    get("Edit63").Enabled = true;
+    get("Edit105").Enabled = true;
+    } else {
+    get("CheckBox267").Caption = "PWM off";
+    get("Edit192").Enabled = false;
+    get("Edit193").Enabled = false;
+    get("Edit69").Enabled = false;
+    get("Edit63").Enabled = false;
+    get("Edit105").Enabled = false;
+    }
+    if (get("CheckBox218").Checked) { get("CheckBox218").Caption = "OFF dAy " + get("Edit99").Text + "m/c2"; } else { get("CheckBox218").Caption = "OFF dAy 0.25m/c2"; }
+    if (get("CheckBox269").Checked) {
+    get("CheckBox269").Caption = "Давление от загрузки  К";
+    get("Edit298").Enabled = true;
+    } else {
+    get("CheckBox269").Caption = "Загрузка не учитывается";
+    get("Edit298").Enabled = false;
+    }
+    if (get("CheckBox212").Checked) {
+    get("CheckBox212").Caption = "Заданная подкачка";
+    get("Edit97").Enabled = true;
+    get("Edit164").Enabled = true;
+    } else {
+    get("CheckBox212").Caption = "Подкачка от загрузки";
+    get("Edit97").Enabled = false;
+    get("Edit164").Enabled = false;
+    }
+    if (get("CheckBox263").Checked) {
+    get("CheckBox263").Caption = "           Давления  K";
+    get("Edit335").Enabled = true;
+    } else {
+    get("CheckBox263").Caption = "Момент от давления";
+    get("Edit335").Enabled = false;
+    }
+    if (get("CheckBox166").Checked) { get("CheckBox166").Caption = "Model StatusPA"; } else { get("CheckBox166").Caption = "Model StatusKL"; }
+    if (get("CheckBox115").Checked) { get("CheckBox115").Caption = "Vx Фильтр 1Hz"; } else { get("CheckBox115").Caption = "Vx Фильтр 2Hz"; }
+    if (get("CheckBox216").Checked) { get("CheckBox216").Caption = "MIR always"; } else { get("CheckBox216").Caption = "MIR Low Mu"; }
+    if (get("CheckBox225").Checked) { get("CheckBox225").Caption = "ExhM Ph3 only"; } else { get("CheckBox225").Caption = "ExhM Clasic"; }
+    if (get("CheckBox274").Checked) { get("CheckBox274").Caption = "TP2  My_Main"; } else { get("CheckBox274").Caption = "TP2  My_Tick"; }
+    if (get("CheckBox174").Checked) { get("CheckBox174").Caption = "Kонтроль оборотов"; } else { get("CheckBox174").Caption = "Kонтроль момента"; }
+    if (get("CheckBox239").Checked) { get("CheckBox239").Caption = "Модель"; } else { get("CheckBox239").Caption = "Константа"; }
+    if (get("CheckBox288").Checked) { get("CheckBox288").Caption = "Always"; } else { get("CheckBox288").Caption = "Only Brake"; }
+    if (get("CheckBox293").Checked) { get("CheckBox293").Caption = "GearBox Automatic"; } else { get("CheckBox293").Caption = "GearBox Mechanical"; }
+    if (get("CheckBox294").Checked) { get("CheckBox294").Caption = "Задание TSC Torque"; } else { get("CheckBox294").Caption = "Ограничение TSC Torque"; }
+    if (get("CheckBox208").Checked) { get("CheckBox208").Caption = "Trailer Press Sens AUX2"; } else {
+    get("CheckBox208").Caption = "Trailer Press Sens Stop";
+    get("CheckBox209").Caption = "Break Press Sens CAN";
+    get("CheckBox209").Checked = true;
+    }
+    if (get("CheckBox209").Checked) { get("CheckBox209").Caption = "Break Press Sens CAN"; } else {
+    get("CheckBox209").Caption = "Break Press Sens Stop";
+    get("CheckBox208").Caption = "Trailer Press Sens AUX2";
+    get("CheckBox208").Checked = true;
+    }
+    if (get("CheckBox299").Checked) {
+    get("CheckBox299").Caption = "Разъем назад";
+    get("CheckBox299").Color = "clbtnface";
+    get("CheckBox73").Checked = true;
+    get("CheckBox81").Checked = true;
+    } else {
+    get("CheckBox299").Caption = "Разъем вперед";
+    get("CheckBox299").Color = "claqua";
+    get("CheckBox73").Checked = false;
+    get("CheckBox81").Checked = false;
+    }
+    if (get("CheckBox357").Checked) {
+    get("CheckBox357").Caption = "Разъем Вверх";
+    get("CheckBox357").Color = "clbtnface";
+    get("CheckBox80").Checked = true;
+    } else {
+    get("CheckBox357").Caption = "Разъем Вниз";
+    get("CheckBox357").Color = "claqua";
+    get("CheckBox80").Checked = false;
+    }
+    if (get("CheckBox302").Checked) { get("CheckBox302").Caption = "BPS на Ускорительном клапане"; } else { get("CheckBox302").Caption = "BPS на Тормозном кране"; }
+    if (get("CheckBox131").Checked) {
+    get("CheckBox131").Caption = "Пневмо подвеска";
+    get("Label364").Visible = true;
+    get("Edit405").Visible = true;
+    } else {
+    get("CheckBox131").Caption = "Рессорная";
+    get("Label364").Visible = false;
+    get("Edit405").Visible = false;
+    }
+    if (get("CheckBox328").Checked) { get("CheckBox328").Caption = "по датчику"; } else { get("CheckBox328").Caption = "по модели"; }
+}
+
 function registerMainLocalEvents(fnFind, fnIni) {
     const get = (Sender, strName) => {
         const objTarget = fnFind(Sender, strName);
         return objTarget?.matches ? componentProperties(objTarget) : objTarget;
     };
     const register = (strName, fnHandler) => EventRegistry.register("Form1", strName, fnHandler);
+    register("CheckBox140Click", Sender => {
+        CheckBox_140(strName => get(Sender, strName));
+        EventRegistry.dispatch("Form1", "ParamChange", null);
+    });
     register("CheckBox45Click", Sender => { get(Sender, "Memo3").Visible = get(Sender, "CheckBox45").Checked; });
     register("CheckBox135Click", Sender => {
         const bChecked = get(Sender, "CheckBox135").Checked;
@@ -85,6 +203,7 @@ class ComponentState {
         const visit = (strForm, objNode) => {
             const p = objNode.props;
             this.mapState.set(strForm + "." + objNode.name, {
+                Color: (p.Color || "clBtnFace").toLowerCase(),
                 Text: text(p.Text || p["Lines.Strings"] || ""),
                 Caption: text(p.Caption || ""),
                 Checked: p.Checked === "True",
