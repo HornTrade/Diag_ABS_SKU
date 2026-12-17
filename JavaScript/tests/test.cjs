@@ -754,3 +754,18 @@ vm.runInContext(`(async()=>{
     assert.match(strUI,/fnConnectPolygon = elDialog => \{\s*initializePolygonRoads\(elDialog\)/);
     console.log('1.2.1 polygon road initialization regression passed');
 }
+
+vm.runInContext(`{
+ const store = new ComponentState(forms), get = n => store.properties('Form1',n);
+ registerMainLocalEvents((s,n)=>get(n), ()=>parseIni(''));
+ for (const [i,v] of [[0,'33'],[1,'39'],[2,'33']]) {
+  get('rg5').ItemIndex=i; EventRegistry.dispatch('Form1','rg5Click',null);
+  if(get('Edit142').Text!==v) throw Error('rg5 mapping');
+ }
+ get('Edit344').Text='315'; get('Edit345').Text='80'; get('Edit346').Text='22,5';
+ EventRegistry.dispatch('Form1','Edit343Click',null);
+ if(get('Edit343').Text!=='1.08') throw Error('tyre diameter');
+ get('Edit344').Text=''; EventRegistry.dispatch('Form1','Edit343Click',null);
+ if(get('Edit343').Text!=='1.08') throw Error('invalid diameter input');
+}`, objBrowserContext);
+console.log('1.3.0 local VCL handlers passed');

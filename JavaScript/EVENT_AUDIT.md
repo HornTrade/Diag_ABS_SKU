@@ -1044,3 +1044,9 @@ Static inventory; explicit registry matches only, direct DOM bindings not counte
 
 ## 1.1.0
 TRadioGroup отображается как группа HTML radio; ItemIndex поддерживается ComponentState. ParamChange зарегистрирован для локального редактирования, Button1 остаётся отключённой без ECU. Полные каскады VCL не реализованы. Предыдущий статический инвентарь событий не пересчитан.
+
+## 1.3.0 update
+- Form1.rg5Click and Form1.Edit343Click registered; local component changes only.
+- Text OnChange now dispatches on input. Focus OnEnter/OnExit wiring exists for registered handlers; no new focus-specific Delphi handlers implemented.
+- ParamChange receives text edits immediately; existing calculation and mode branches unchanged (mode 1 is commented out in Delphi).
+- Nested tab lifecycle and remaining hardware-dependent events remain unported. Historical inventory above is not a current registry count.

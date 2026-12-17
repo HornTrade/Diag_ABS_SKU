@@ -254,22 +254,26 @@ const UI = (() => {
         if (t === "TComboBox" || t === "TListBox") {
             e.selectedIndex = Number(p.ItemIndex ?? -1);
         }
-        e.addEventListener("change", objEvent => {
-            if (objEvent.target === e || objEvent.target.parentElement === e || (t === "TRadioGroup" && objEvent.target.type === "radio")) objComponentState.capture(strForm, n.name, e);
+        const ownsEvent = objEvent => objEvent.target === e ||
+            (/^(TCheckBox|TRadioButton|TRadioGroup)$/.test(t) && objEvent.target.closest?.('[data-component]') === e);
+        const strChangeEvent = /^(TEdit|TMaskEdit|TSpinEdit|TMemo)$/.test(t) ? "input" : "change";
+        e.addEventListener(strChangeEvent, objEvent => {
+            if (!ownsEvent(objEvent)) return;
+            objComponentState.capture(strForm, n.name, e);
+            if (p.OnChange) EventRegistry.dispatch(strForm, p.OnChange, e, objEvent);
         });
-        if (p.OnDblClick) {
-            e.addEventListener("dblclick", objEvent => {
-                EventRegistry.dispatch(strForm, p.OnDblClick, e, objEvent);
-            });
-        }
-        if (p.OnChange) {
-            e.addEventListener("change", objEvent => {
-                EventRegistry.dispatch(strForm, p.OnChange, e, objEvent);
-            });
-        }
+        if (p.OnDblClick) e.addEventListener("dblclick", objEvent => {
+            if (ownsEvent(objEvent)) EventRegistry.dispatch(strForm, p.OnDblClick, e, objEvent);
+        });
         if (p.OnClick && e.tagName !== "BUTTON") {
-            e.addEventListener(t === "TCheckBox" || t === "TRadioButton" || t === "TRadioGroup" ? "change" : "click", objEvent => {
-                EventRegistry.dispatch(strForm, p.OnClick, e, objEvent);
+            e.addEventListener(/^(TCheckBox|TRadioButton|TRadioGroup)$/.test(t) ? "change" : "click", objEvent => {
+                if (ownsEvent(objEvent)) EventRegistry.dispatch(strForm, p.OnClick, e, objEvent);
+            });
+        }
+        for (const [strDom, strVcl] of [["focusin", "OnEnter"], ["focusout", "OnExit"]]) {
+            if (p[strVcl]) e.addEventListener(strDom, objEvent => {
+                if (ownsEvent(objEvent) && !e.contains(objEvent.relatedTarget))
+                    EventRegistry.dispatch(strForm, p[strVcl], e, objEvent);
             });
         }
         if (p["Font.Height"]) {

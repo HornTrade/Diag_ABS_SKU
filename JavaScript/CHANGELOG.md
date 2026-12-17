@@ -267,3 +267,9 @@
 
 ## 1.2.1
 - Initialize Polygon road selectors from [Poly] DorogaL/DorogaR (default 0), validate indices and retain the last successful chart on calculation errors.
+
+## 1.3.0
+- VCL text OnChange uses input rather than commit-only change; component state is captured before dispatch.
+- Filter bubbled events to their owning component; map focus enter/exit for registered handlers.
+- Port local rg5Click and Edit343Click from mainABSdiag.pas. Invalid diameter input preserves previous value; decimal output uses a dot.
+- No hardware operations or excluded modules added. Remaining VCL handlers and tab lifecycle cascades are not implemented.

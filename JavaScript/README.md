@@ -1,4 +1,4 @@
-# ABS Diag v26.29 — JavaScript Static 1.2.1
+# ABS Diag v26.29 — JavaScript Static 1.3.0
 
 Распакуйте архив полностью и откройте index.html в браузере через file://. Сервер, установка пакетов и сторонние библиотеки не нужны. Node.js требуется только для разработческих тестов: `node tests/test.cjs`.
 

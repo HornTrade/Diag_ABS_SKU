@@ -50,6 +50,19 @@ function registerMainLocalEvents(fnFind, fnIni) {
     for (const strName of ["Edit27", "Edit22", "Edit175"]) {
         register(strName + "Click", Sender => { get(Sender, strName).Text = get(Sender, "Edit343").Text; });
     }
+    register("rg5Click", Sender => {
+        const nIndex = get(Sender, "rg5").ItemIndex;
+        if (nIndex >= 0 && nIndex <= 2) get(Sender, "Edit142").Text = ["33", "39", "33"][nIndex];
+    });
+    register("Edit343Click", Sender => {
+        const read = strName => {
+            const strValue = get(Sender, strName).Text.trim().replace(",", ".");
+            return strValue === "" ? NaN : Number(strValue);
+        };
+        const nWidth = read("Edit344"), nRatio = read("Edit345"), nRim = read("Edit346");
+        if (!Number.isInteger(nWidth) || !Number.isInteger(nRatio) || !Number.isFinite(nRim)) return;
+        get(Sender, "Edit343").Text = ((nWidth * nRatio / 50 + nRim * 25.4) / 1000).toFixed(2);
+    });
     register("ComboBox4Change", Sender => {
         const nIndex = get(Sender, "ComboBox4").ItemIndex;
         if (nIndex !== 1 && nIndex !== 2) return;
