@@ -393,3 +393,16 @@ console.log('Link_Processor response decoding tests passed');
     })()`, ctx);
     console.log('Command queue tests passed');
 })().catch(err => { console.error(err); process.exitCode=1; });
+
+vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'DiagnosticSnapshot.js'), 'utf8'), ctx);
+ctx.objDemo = JSON.parse(fs.readFileSync(path.join(__dirname, '../examples/diagnostic-demo.json'), 'utf8'));
+vm.runInContext(`{
+    const d = loadDiagnosticSnapshot(objDemo, parseIni('[B0]\\nbit=15\\n0=Active\\n8=Passive'));
+    const rows = new TFormError(d).FormShow();
+    if (rows.length !== 3 || rows[1][1] !== '3' || rows[2][2] !== '9' || d.Com_Connected_F) throw Error('snapshot integration');
+    for (const bad of [{...objDemo,version:2},{...objDemo,DumpEPROM:[0]},{...objDemo,ReadAllError:[256,...objDemo.ReadAllError.slice(1)]}]) {
+        let rejected=false; try { loadDiagnosticSnapshot(bad,parseIni('')); } catch(e) { rejected=true; }
+        if(!rejected) throw Error('snapshot validation');
+    }
+}`,ctx);
+console.log('Diagnostic snapshot integration passed');

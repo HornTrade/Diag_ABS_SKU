@@ -162,3 +162,8 @@
 - TFormISO: FIFO command queue using TQueue; ErrorATLoad queues complete transactions.
 - Configurable transport timeout (5000 ms default), lock retained until transport settles.
 - Cancel waiting commands, reject queue overflow, guard concurrent dump loads.
+
+# 0.2.8
+
+- Offline JSON snapshot import, response decoding and FormError category selection.
+- No physical transport or EEPROM writes. Corrected stale HTML version.

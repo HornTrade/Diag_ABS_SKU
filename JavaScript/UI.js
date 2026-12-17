@@ -363,11 +363,45 @@ const UI = (() => {
         });
 
         const objErrorForm = new TFormError();
+        const arrErrorNames = ["SS_1L","SS_1R","SS_2L","SS_2R","CPU","Upit","MD_1L","MD_1R","MD_2L","MD_2R","PK","DIF","GND","CAN","B7","Lamp","DBR","SS_3L","SS_3R","MD_3L","MD_3R","MD_t","SAS","AGS","MC3","Press","CANT"];
+        arrErrorNames.forEach((strName, Tag) => $("errorTag").add(new Option(`${Tag}: ${strName}`, Tag)));
+        $("errorSnapshot").onchange = async () => {
+            const f = $("errorSnapshot").files[0];
+            if (!f) return;
+            try {
+                if (f.size > 1000000) throw new RangeError("Снимок слишком большой");
+                const strJSON = await f.text();
+                if ($("errorSnapshot").files[0] !== f) return;
+                objErrorForm.objData = loadDiagnosticSnapshot(JSON.parse(strJSON), objIni);
+                $("errorTag").value = "0";
+                $("errorTag").disabled = false;
+                $("clearErrorSnapshot").disabled = false;
+                $("forms").value = "FormError";
+                show();
+                status("Офлайн-снимок: " + f.name);
+            } catch (e) { status(e.message); }
+        };
+        $("errorTag").onchange = () => {
+            objErrorForm.objData.Tag = Number($("errorTag").value);
+            $("forms").value = "FormError";
+            show();
+        };
+        $("clearErrorSnapshot").onclick = () => {
+            objErrorForm.objData = {};
+            $("errorSnapshot").value = "";
+            $("errorTag").disabled = true;
+            $("clearErrorSnapshot").disabled = true;
+            if (strCurrent === "FormError") lifecycle("OnShow");
+            status("Снимок закрыт");
+        };
         EventRegistry.register("FormError", "FormShow", Sender => {
             const elGrid = Sender.querySelector('[data-component="sgError"]');
             const elTable = elGrid.querySelector("table");
             elTable.replaceChildren();
-            for (const [nRow, arrCells] of objErrorForm.FormShow().entries()) {
+            let arrRows;
+            try { arrRows = objErrorForm.FormShow(); }
+            catch (e) { arrRows = [["Тип неисправности", "Повтор", "Время"], [e.message, "", ""]]; }
+            for (const [nRow, arrCells] of arrRows.entries()) {
                 const elRow = elTable.insertRow();
                 for (const strCell of arrCells) elRow.insertCell().textContent = strCell;
                 elRow.onclick = () => objErrorForm.sgErrorSelectCell(elGrid, 0, nRow);
@@ -686,6 +720,10 @@ const UI = (() => {
                         const ini = decodeIni(b);
                         objIni = ini;
                         objPath = new TFormPath(objIni);
+                        if (objErrorForm.objData.bOfflineSnapshot) {
+                            objErrorForm.objData.DiagIni = objIni;
+                            if (strCurrent === "FormError") lifecycle("OnShow");
+                        }
                         if (strCurrent === "FormPath") lifecycle("OnShow");
                         result = [...ini.sections.keys()].join("\n");
                     }
