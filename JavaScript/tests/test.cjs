@@ -516,3 +516,22 @@ vm.runInContext(`(async () => {
     page=1; await new Promise(r=>setTimeout(r,180)); session.Terminate();
     if(!count || !session.T1.ThreadCounter) throw Error('resume');
 })()`,ctx).then(()=>console.log('0.6.7 availability, RAM and page mode tests passed'),e=>{console.error(e);process.exitCode=1;});
+
+vm.runInContext(fs.readFileSync(path.join(__dirname,'..','OfflineModes.js'),'utf8'),ctx);
+vm.runInContext(`(async () => {
+    let now=0; const seen=[];
+    const road=new RoadPlayback([{TimerSynch:10,Osc:[1]},{TimerSynch:30,Osc:[2]}],f=>seen.push(f.Osc[0]),()=>now);
+    road.Start(); road.Execute(); now=19; road.Execute(); now=20; road.Execute();
+    if(String(seen)!=='1,2'||road.RoadEmul_Flag) throw Error('road playback');
+    const options={bABS:true,V0:36,Weight:0,Preciv0st:5,Meng:0,nRoadL:0,nRoadR:0,fGrade:0,nWheelCorrection:0,bCheckBox48:true};
+    let yields=0;
+    const result=await runPolygonOffline(objCar14,options,()=>true,async()=>{yields++;},()=>0);
+    if(!yields||result.objState.PolyProgress||!Number.isFinite(result.objState.Vi)) throw Error('polygon');
+    let cancelled=false;
+    try {await runPolygonOffline(objCar14,options,()=>false,async()=>{},()=>0);} catch(e){cancelled=true;}
+    if(!cancelled) throw Error('cancel');
+    const mot=Array(368).fill(0); mot[31]=15; mot[32]=15;
+    const iso=new TFormISO(createDiagnosticSimulator({...objDemo,DumpMOT:mot}));
+    const arr=await iso.DumpMOTLoad(0,368,objDemo.Tip_Block);
+    if(String(arr)!==String(mot)) throw Error('simulated config');
+})()`,ctx).then(()=>console.log('0.7.7 offline modes and configuration tests passed'),e=>{console.error(e);process.exitCode=1;});

@@ -91,11 +91,18 @@ function createDiagnosticSimulator(objSnapshot) {
     const arrMain = objSnapshot.ReadAllError.slice();
     const arrAdd = objSnapshot.ReadAddError?.slice() || [];
     const arrDump = objSnapshot.DumpEPROM.slice();
+    const arrMOT = objSnapshot.DumpMOT?.slice();
     return async (Command_Name, ArrayToSend, ArrayToReceive) => {
         let arrBytes;
         switch (Command_Name) {
             case 0x6D: arrBytes = arrMain; break;
             case 0x75: arrBytes = arrAdd; break;
+            case 0x6F: {
+                const nAddress = ArrayToSend[2] * 256 + ArrayToSend[3] - (objSnapshot.Tip_Block >= 8 ? 0x8000 : 0);
+                if (!arrMOT || nAddress < 0 || nAddress + 8 > arrMOT.length) return false;
+                arrBytes = arrMOT.slice(nAddress, nAddress + 8);
+                break;
+            }
             case 0x6B: {
                 const nAddress = ArrayToSend[2] * 256 + ArrayToSend[3];
                 arrBytes = arrDump.slice(nAddress, nAddress + 8);

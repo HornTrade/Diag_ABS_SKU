@@ -399,11 +399,55 @@ const UI = (() => {
         let objRawSnapshot = null;
         let nSnapshotGeneration = 0;
         let objSession = null;
+        let objRoadPlayback = null;
+        let nRoadTimer = null;
+        let nModelGeneration = 0;
+        function stopRoadPlayback() {
+            objRoadPlayback?.Terminate();
+            clearInterval(nRoadTimer);
+            nRoadTimer = null;
+            $("stopRoad").disabled = true;
+        }
+        $("stopRoad").onclick = stopRoadPlayback;
+        $("playRoad").onclick = () => {
+            stopRoadPlayback();
+            try {
+                objRoadPlayback = new RoadPlayback(decodeRoad(objRoadFile.bufData, Number($("roadOsc").value)), (f, n, total) => {
+                    $("roadPlayback").textContent = `${n}/${total}; ${f.TimerSynch} ms\n${Array.from(f.Osc).join(" ")}`;
+                });
+                objRoadPlayback.Start();
+                $("stopRoad").disabled = false;
+                nRoadTimer = setInterval(() => {
+                    objRoadPlayback.Execute();
+                    if (!objRoadPlayback.RoadEmul_Flag) stopRoadPlayback();
+                }, 20);
+            } catch (e) { status(e.message); }
+        };
+        $("readConfig").onclick = async () => {
+            if (!objRawSnapshot?.DumpMOT || objSession) return;
+            const nGeneration = ++nSnapshotGeneration;
+            $("readConfig").disabled = $("startDiagnosticCycle").disabled = $("simulateErrorSnapshot").disabled = true;
+            $("readConfig").disabled = true;
+            try {
+                const objISO = new TFormISO(createDiagnosticSimulator(objRawSnapshot));
+                const arrMOT = await objISO.DumpMOTLoad(0, objRawSnapshot.DumpMOT.length, objRawSnapshot.Tip_Block);
+                if (nGeneration !== nSnapshotGeneration) return;
+                const objNext = {...objRawSnapshot, DumpMOT: arrMOT};
+                objErrorForm.objData = loadDiagnosticSnapshot(objNext, objIni);
+                objErrorForm.objData.Tag = Number($("errorTag").value);
+                objRawSnapshot = objNext;
+                refreshMainDiagnostic();
+                if (strCurrent === "FormError") lifecycle("OnShow");
+                status("Имитатор: конфигурация прочитана");
+            } catch (e) { if (nGeneration === nSnapshotGeneration) status(e.message); }
+            finally { if (nGeneration === nSnapshotGeneration) stopDiagnosticCycle(); }
+        };
         function stopDiagnosticCycle() {
             objSession?.Terminate();
             objSession = null;
             $("startDiagnosticCycle").disabled = !objRawSnapshot;
             $("stopDiagnosticCycle").disabled = true;
+            $("readConfig").disabled = !objRawSnapshot?.DumpMOT || objRawSnapshot.DumpMOT.length % 8 !== 0;
             $("simulateErrorSnapshot").disabled = !objRawSnapshot;
         }
         $("stopDiagnosticCycle").onclick = stopDiagnosticCycle;
@@ -424,6 +468,7 @@ const UI = (() => {
                 status(objError.message);
             }, () => Form1.PageControl1.ActivePage.PageIndex);
             objSession.Start();
+            $("readConfig").disabled = true;
             $("startDiagnosticCycle").disabled = true;
             $("stopDiagnosticCycle").disabled = false;
             $("simulateErrorSnapshot").disabled = true;
@@ -442,6 +487,7 @@ const UI = (() => {
                 const objRaw = JSON.parse(strJSON);
                 objErrorForm.objData = loadDiagnosticSnapshot(objRaw, objIni);
                 objRawSnapshot = objRaw;
+                $("readConfig").disabled = !objRaw.DumpMOT || objRaw.DumpMOT.length % 8 !== 0;
                 refreshMainDiagnostic();
                 $("startDiagnosticCycle").disabled = false;
                 $("simulateErrorSnapshot").disabled = false;
@@ -463,6 +509,7 @@ const UI = (() => {
             $("startDiagnosticCycle").disabled = true;
             const nGeneration = ++nSnapshotGeneration;
             $("simulateErrorSnapshot").disabled = true;
+            $("readConfig").disabled = true;
             try {
                 const objISO = new TFormISO(createDiagnosticSimulator(objRawSnapshot));
                 const objData = await acquireDiagnosticSnapshot(objISO, objRawSnapshot, objIni);
@@ -480,6 +527,7 @@ const UI = (() => {
                 if (nGeneration === nSnapshotGeneration) {
                     $("simulateErrorSnapshot").disabled = false;
                     $("startDiagnosticCycle").disabled = false;
+                    $("readConfig").disabled = !objRawSnapshot?.DumpMOT || objRawSnapshot.DumpMOT.length % 8 !== 0;
                 }
             }
         };
@@ -691,23 +739,14 @@ const UI = (() => {
         $("modelPanel").ontoggle = redrawModelChart;
         connectNavigation($("Chart1"));
         new ResizeObserver(redrawModelChart).observe($("Chart1"));
-        function runOfflineModel(objOptions) {
+        $("cancelModel").onclick = () => { nModelGeneration++; $("cancelModel").disabled = true; $("modelResult").textContent = "Расчёт отменён"; };
+        async function runOfflineModel(objOptions) {
+            const nGeneration = ++nModelGeneration;
+            $("cancelModel").disabled = false;
             try {
                 if (!objCarIni) throw Error("Сначала загрузите .car");
-                const { bABS, V0, Weight, Preciv0st, Meng, nRoadL, nRoadR,
-                    fGrade, nWheelCorrection, bCheckBox48 } = objOptions;
-                const objState = startPolygonPhases(initializePolygon(objCarIni,
-                    V0, Weight, Preciv0st, Meng, nRoadL, nRoadR), bABS);
-                for (let n = 0; n < 700 && objState.PolyPhase === 1; n++) PolygonAcceleration(objState, () => 0);
-                const objInputs = { MKL: 0, bCheckBox48, fGrade, nWheelCorrection,
-                    OSS1: 0, OSS2: 225, OSS3: 0, OSS4: 0, OSS5: 0, OSS6: 0 };
-                objState.StartF = performance.now();
-                let nResult = 1;
-                for (let n = 0; n < 6000 && nResult !== 0; n++) {
-                    nResult = Model(0, objState, objInputs, () => performance.now());
-                    if (!Number.isFinite(objState.Vi)) throw new Error("Некорректная скорость модели");
-                }
-                objState.It = objState.i;
+                const {objState, nResult} = await runPolygonOffline(objCarIni, objOptions, () => nGeneration === nModelGeneration);
+                if (nGeneration !== nModelGeneration) return;
                 objLastModel = objState;
                 resetMeasurements();
                 mapChartViews.clear();
@@ -718,6 +757,7 @@ const UI = (() => {
                     "; i=" + objState.i + "; Vi=" + (objState.Vi * 3.6).toFixed(2) + " км/ч. Фиксированные команды, без ECU.";
                 redrawModelChart();
             } catch (objError) {
+                if (nGeneration !== nModelGeneration) return;
                 resetMeasurements();
                 mapChartViews.clear();
                 mapChartBounds.clear();
@@ -726,7 +766,7 @@ const UI = (() => {
                 renderSeriesChoices();
                 $("modelResult").textContent = objError.message;
                 redrawModelChart();
-            }
+            } finally { if (nGeneration === nModelGeneration) $("cancelModel").disabled = true; }
         }
         function renderSeriesChoices() {
             $("exportModelCSV").disabled = !objLastModel;
@@ -752,6 +792,7 @@ const UI = (() => {
             Meng: Number($("modelMeng").value), nRoadL: 0, nRoadR: 0,
             fGrade: 0, nWheelCorrection: 0, bCheckBox48: true });
         $("car").onchange = async () => {
+            $("cancelModel").onclick();
             objCarIni = null;
             strCarName = "";
             objLastModel = null;
@@ -793,11 +834,15 @@ const UI = (() => {
             if (objRoadFile) downloadBinary(objRoadFile.strFileName, objRoadFile.bufData);
         };
         $("roadOsc").onchange = () => {
+            stopRoadPlayback();
+            $("playRoad").disabled = true;
             objRoadFile = null;
             $("saveRoad").disabled = true;
             $("road").value = "";
         };
         $("road").onchange = async () => {
+            stopRoadPlayback();
+            $("playRoad").disabled = true;
             objRoadFile = null;
             $("saveRoad").disabled = true;
             try {
@@ -809,6 +854,7 @@ const UI = (() => {
                 if ($("road").files[0] !== objFile || Number($("roadOsc").value) !== nOsc) return;
                 objRoadFile = { strFileName: objFile.name, bufData: encodeRoad(arrFrames, nOsc) };
                 $("saveRoad").disabled = false;
+                $("playRoad").disabled = !arrFrames.length;
                 status("Дорожная запись: " + arrFrames.length + " кадров");
             } catch (objError) {
                 status(objError.message);

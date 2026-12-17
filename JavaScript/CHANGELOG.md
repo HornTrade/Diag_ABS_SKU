@@ -194,3 +194,8 @@
 ## 0.6.7
 - Shared error availability, explicit queued RAM configuration reads, diagnostic/idle page routing and regression tests.
 - See DIAGNOSTIC_AUDIT.md for deferred identification and mode limitations.
+
+## 0.7.7
+- Cooperative cancellable offline polygon calculation; timestamp-based road playback.
+- Explicit simulated DumpMOT read and configuration demo.
+- Mode and DFM event inventories; 30 test groups passed.

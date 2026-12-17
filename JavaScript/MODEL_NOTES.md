@@ -71,3 +71,6 @@ Optional JSON fields: DumpMOT (59–2048 bytes, separate from DumpEPROM), Tip_CP
 
 ## 0.6.7
 See DIAGNOSTIC_AUDIT.md for transport and mode contracts.
+
+## 0.7.7
+Offline calculation yields every 20 steps; cancellation suppresses publication, preserving the last completed chart. Road playback displays the latest due frame every 20 ms and may skip intermediate display frames. Configuration read requires a snapshot containing a multiple-of-eight DumpMOT. T1/T2 dispatch remains diagnostic/idle; no physical commands or excluded modules added. Browser testing pending.
