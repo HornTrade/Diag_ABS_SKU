@@ -557,3 +557,26 @@ vm.runInContext(`
     if (map87.get("Edit33").value!=="42" || map87.get("Edit34").value!=="7941") throw Error("INI defaults");
 `, objBrowserContext);
 console.log('0.8.7 component bridge passed');
+
+vm.runInContext(`
+    const store99 = new ComponentState(forms);
+    const memo99 = store99.properties("Form1", "Memo3");
+    memo99.Visible = false;
+    const el99 = {hidden:false, isConnected:true, matches:()=>false, querySelector:()=>null};
+    store99.mount("Form1", "Memo3", el99);
+    if (!el99.hidden || memo99.Visible) throw Error("deferred state");
+    memo99.Visible = true;
+    if (el99.hidden) throw Error("mounted state");
+    const state99 = {Com_Connected_F:true};
+    const get99 = n => store99.properties("Form1", n);
+    get99("Edit169").Text = "120";
+    get99("Edit170").Text = "230";
+    get99("RadioGroup1").ItemIndex = 0;
+    if (!ParamChange(null,state99,get99) || get99("Edit154").Text !== "350" || get99("ComboBox5").Visible) throw Error("ParamChange mode 0");
+    get99("RadioGroup1").ItemIndex = 2;
+    ParamChange(null,state99,get99);
+    if (!get99("ComboBox5").Visible || get99("Label137").Enabled) throw Error("ParamChange mode 2");
+    state99.Com_Connected_F=false;
+    if (ParamChange(null,state99,get99)) throw Error("connection guard");
+`, objBrowserContext);
+console.log('0.9.9 deferred component state and ParamChange passed');

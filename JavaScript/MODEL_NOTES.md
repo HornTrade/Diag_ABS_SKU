@@ -77,3 +77,6 @@ Offline calculation yields every 20 steps; cancellation suppresses publication, 
 
 ### 0.8.7
 ComponentBridge maps Text, Checked, ItemIndex, Visible, Enabled and caption writes to mounted DOM controls. Programmatic writes do not synthesize OnChange. Only selected local handlers are ported; ParamChange and hardware-related events remain unimplemented. Cross-page targets must already be mounted. The optional sixth createDiagnosticSession argument is a command callback with the existing one-based buffer contract; the UI still uses the simulator. No Delphi runtime equivalence or browser interaction test has been established.
+
+## 0.9.9
+ComponentState is session-local, not a full VCL emulation. Explicit bridge writes and native change events persist; direct DOM writes are not generally captured. ParamChange retains the connection guard and is not registered in UI; no ECU write is enabled by this API. Global diagnostic state consolidation remains incomplete. See RELEASE_AUDIT.md.

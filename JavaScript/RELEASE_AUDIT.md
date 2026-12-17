@@ -1,0 +1,265 @@
+# TForm1 — lexical implementation audit
+
+Name occurrence in JS is not proof of implementation. Pascal comments removed lexically; conditional compilation not evaluated.
+
+| Method | JS name occurrence |
+|---|---|
+| _SelOss_GridSelectCell | not found |
+| _SelRoad_GridSelectCell | not found |
+| AGSOsc | not found |
+| ATMEL_EPROMEnter | not found |
+| ATMEL_EPROMSetEditText | not found |
+| btn2Click | not found |
+| btn3Click | not found |
+| btn4Click | not found |
+| btn5Click | not found |
+| btn6Click | not found |
+| btn_GD1Click | not found |
+| btn_GD2Click | not found |
+| btnDelAllClick | not found |
+| BtnOtchetClick | not found |
+| btnParametrClick | not found |
+| BtnQuitClick | not found |
+| BtnStartClick | not found |
+| BtnStopClick | not found |
+| btnWrCFGSASClick | not found |
+| Button10Click | not found |
+| Button11Click | not found |
+| Button12Click | not found |
+| Button13Click | not found |
+| Button14Click | not found |
+| Button15Click | not found |
+| Button17Click | not found |
+| Button18Click | not found |
+| Button1Click | not found |
+| Button26Click | not found |
+| Button27Click | not found |
+| Button28Click | not found |
+| Button29Click | not found |
+| Button2Click | not found |
+| Button30Click | not found |
+| Button31Click | not found |
+| Button32Click | not found |
+| Button33Click | present |
+| Button35Click | not found |
+| Button39Click | not found |
+| Button3Click | not found |
+| Button40Click | not found |
+| Button41Click | not found |
+| Button4Click | not found |
+| Button54Click | not found |
+| Button55Click | not found |
+| Button56Click | not found |
+| Button57Click | not found |
+| Button58Click | not found |
+| Button5Click | not found |
+| Button60Click | not found |
+| Button61Click | not found |
+| Button62Click | not found |
+| Button64Click | not found |
+| Button65Click | not found |
+| Button66Click | not found |
+| Button67Click | not found |
+| Button68Click | not found |
+| Button69Click | not found |
+| Button6Click | not found |
+| Button70Click | not found |
+| Button71Click | not found |
+| Button72Click | not found |
+| Button73Click | present |
+| Button76Click | not found |
+| Button77Click | not found |
+| Button78Click | not found |
+| Button7Click | not found |
+| Button80Click | not found |
+| Button81Click | not found |
+| Button8Click | not found |
+| Button9Click | not found |
+| ButtonConnected | not found |
+| ButtonXBR1Click | not found |
+| ButtonXBR2Click | present |
+| ByteToHexStr | present |
+| CalibrovkaAccel | not found |
+| CalibrovkaDSCsenClick | not found |
+| CAN_TCO_Osc | not found |
+| CANfindOsc | not found |
+| CANOsc | not found |
+| CANOsc_Read | not found |
+| CANUSB_Read | not found |
+| CANVAROsc | not found |
+| ChangeImage | not found |
+| Chart1ClickLegend | not found |
+| CheckBox135Click | present |
+| CheckBox140Click | not found |
+| CheckBox1Click | not found |
+| CheckBox227Click | present |
+| CheckBox22Click | not found |
+| CheckBox320Click | not found |
+| CheckBox327Click | not found |
+| CheckBox336Click | not found |
+| CheckBox338Click | not found |
+| CheckBox345Click | not found |
+| CheckBox354Click | not found |
+| CheckBox355Click | not found |
+| CheckBox37Click | not found |
+| CheckBox45Click | present |
+| CheckBox_140 | not found |
+| CheckSUM_DumpMOT | not found |
+| chk1Click | not found |
+| chk2Click | not found |
+| Close_Form2 | not found |
+| Clr_PasErrArray | not found |
+| ComboBox4Change | present |
+| ComboBox6Change | not found |
+| ConfigOsc | not found |
+| DefConfigLoad | not found |
+| DrawGrid | not found |
+| DrawRoadTest | not found |
+| DrawRoadTimer | not found |
+| DSC_TestEnd | not found |
+| DSCConfigLoad | present |
+| Dump_SKU_CFG | not found |
+| DumpMOT_to_DumpMOTcopy | not found |
+| DumpMOTcopy_to_DumpMOT | not found |
+| Edit14Click | not found |
+| Edit175Click | not found |
+| Edit1KeyPress | not found |
+| Edit229Change | not found |
+| Edit22Click | not found |
+| Edit264Enter | not found |
+| Edit27Click | not found |
+| Edit343Click | not found |
+| Edit374DblClick | not found |
+| Edit378DblClick | not found |
+| Edit379DblClick | not found |
+| Edit383DblClick | not found |
+| Edit384DblClick | not found |
+| Edit386DblClick | not found |
+| Edit397DblClick | not found |
+| Edit407Change | not found |
+| Edit430DblClick | not found |
+| Edit438DblClick | not found |
+| Edit440DblClick | not found |
+| Edit447Change | not found |
+| EditAdrOssClick | not found |
+| EditATOnClick | not found |
+| ELM2Click | not found |
+| ELMbutClick | not found |
+| FormClose | not found |
+| FormCreate | not found |
+| FormDisable | not found |
+| FormEnable | not found |
+| GetMotoRomCheckSum | not found |
+| GroupBox225DblClick | not found |
+| Highlight | not found |
+| hk | not found |
+| KeyButtonClick | not found |
+| Label126Click | not found |
+| Label156DblClick | present |
+| Label20Click | not found |
+| Label21Click | not found |
+| Label263Click | not found |
+| Label34DblClick | not found |
+| Label513Click | not found |
+| Label56Click | not found |
+| Label69DblClick | not found |
+| Label70Click | not found |
+| LampABSClick | not found |
+| LampASRClick | not found |
+| LampOsc | not found |
+| LampVDCClick | not found |
+| LoadATMELInc | not found |
+| LoadFileCar | not found |
+| LoadMotoEEPROM | not found |
+| LoadMotoRAM | not found |
+| LProbegClick | not found |
+| mOtchetClick | not found |
+| MotoGridOssClick | not found |
+| MotoGridOssKeyPress | not found |
+| mParametrClick | not found |
+| mQuitClick | not found |
+| N2Click | not found |
+| N3Click | not found |
+| N4Click | not found |
+| OkClick | not found |
+| Osc | present |
+| Osc_Deffinition | not found |
+| OscStartPos | not found |
+| PA_Write | not found |
+| PageControl1Change | present |
+| PageControl2Change | not found |
+| PageControl3Change | not found |
+| PageControl4Change | not found |
+| PageControl5Change | not found |
+| ParamChange | present |
+| PCB_Test | not found |
+| PGM_Osc | not found |
+| PolyBtnClick | not found |
+| PressButton | not found |
+| ProgPit | not found |
+| ProgStartClick | not found |
+| Prop1Click | not found |
+| PWMTestEmul | not found |
+| RdCFG_AGS | not found |
+| RdCFG_SAS | not found |
+| RdCFGClick | not found |
+| RdCFGSASClick | not found |
+| ReadCRC_AGS | not found |
+| ReadNumber | not found |
+| rg1Click | not found |
+| rg2Click | not found |
+| rg3Click | not found |
+| rg4Click | not found |
+| rg5Click | not found |
+| RoadAccelEmul | not found |
+| RoadTestBoxMouseDown | not found |
+| RoadTestBoxMouseMove | not found |
+| RoadTestEmul | not found |
+| SAS_FileClick | not found |
+| SaveVIN | not found |
+| ScrollBar1Change | not found |
+| Select | not found |
+| SensOsc | not found |
+| SensOsc_Check | not found |
+| SpeedButton1Click | not found |
+| SpeedButton2Click | not found |
+| SpeedButton3Click | not found |
+| SpeedButton4Click | not found |
+| SpeedButton5Click | not found |
+| StartRT_View | not found |
+| TabSheet6Show | not found |
+| TabSheet8Enter | not found |
+| TabSheet8Exit | not found |
+| TabSheet8Show | not found |
+| Test1Click | not found |
+| Test2Click | not found |
+| Test3Click | not found |
+| TestButtonClick | not found |
+| TestDIFClick | not found |
+| TestPulsClick | not found |
+| Timer1Timer | not found |
+| Timer2Timer | not found |
+| TrackBar1Change | not found |
+| TrailerOsc | not found |
+| UpGradeClick | not found |
+| USBopenClick | not found |
+| VDC_Test_Reset | not found |
+| VDCTestVAROsc | not found |
+| View_AGS_CFG | not found |
+| View_SAS_CFG | not found |
+| View_SKU_CFG | not found |
+| ViewAGS | not found |
+| ViewCNT | not found |
+| ViewError | present |
+| ViewInfo | present |
+| ViewSAS | not found |
+| ViewVIN | not found |
+| Wr1Click | not found |
+| WrCFGClick | not found |
+| WrNumClick | not found |
+
+## Transport
+Link_Unit.js unchanged. Default simulator; injected command must settle only when transport is safe to reuse. Timeout does not cancel physical I/O. Moto_Ident and ECU writes remain unimplemented.
+
+## Release gates
+Node tests and classic script syntax checked. Chromium file:// attempt timed out; browser behavior and hardware not verified. ParamChange is a standalone API, not wired to UI. State persistence covers bridge writes and change events, not all direct DOM mutations. RadioGroup rendering and automatic VCL event cascades remain incomplete.

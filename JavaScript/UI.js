@@ -7,6 +7,7 @@ const UI = (() => {
     const status = s => $("status").textContent = s;
 
     const pageOverlays = new Map();
+    const objComponentState = new ComponentState(forms);
 
     const stages = new Map();
 
@@ -229,6 +230,9 @@ const UI = (() => {
         if (t === "TComboBox" || t === "TListBox") {
             e.selectedIndex = Number(p.ItemIndex ?? -1);
         }
+        e.addEventListener("change", objEvent => {
+            if (objEvent.target === e || objEvent.target.parentElement === e) objComponentState.capture(strForm, n.name, e);
+        });
         if (p.OnDblClick) {
             e.addEventListener("dblclick", objEvent => {
                 EventRegistry.dispatch(strForm, p.OnDblClick, e, objEvent);
@@ -305,6 +309,7 @@ const UI = (() => {
             for (const c of n.children)
                 if (!(t === "TChart" && e.querySelector("canvas") && /^Series\d+$/.test(c.name)))
                     e.append(render(c, false, doc, strForm));
+        objComponentState.mount(strForm, n.name, e);
         return e;
     }
 
@@ -325,16 +330,7 @@ const UI = (() => {
 
         let objIni = parseIni("");
         let objPath = new TFormPath(objIni);
-        registerMainLocalEvents((Sender, strName) => {
-            const strSelector = `[data-component="${strName}"]`;
-            const elLocal = Sender.closest(".form")?.querySelector(strSelector);
-            if (elLocal) return elLocal;
-            for (const elDialog of pageOverlays.values()) {
-                const el = elDialog.querySelector(strSelector);
-                if (el) return el;
-            }
-            return $("forms").value === "Form1" ? elCurrent?.querySelector(strSelector) : null;
-        }, () => objIni);
+        registerMainLocalEvents((Sender, strName) => objComponentState.properties("Form1", strName), () => objIni);
         let elCurrent = null;
         let strCurrent = "";
         const setCreated = new Set();

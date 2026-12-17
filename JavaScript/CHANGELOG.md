@@ -1,3 +1,10 @@
+## 0.9.9 — Release Candidate (offline)
+
+- Deferred component state and change capture; local event handlers can access unmounted components.
+- Standalone ParamChange calculation and configuration branches.
+- Lexical method audit and regression tests.
+- Browser smoke test attempted but timed out; hardware not tested.
+
 ## 0.3.6 — Cooperative communication and screen cycles
 
 - Combined 0.3.0–0.3.6: ComThread, ScreenRefreshThread, simulator session and UI start/stop.
