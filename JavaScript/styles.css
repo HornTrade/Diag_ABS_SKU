@@ -509,3 +509,10 @@ main {
 .radio-group .radio-items { position: absolute; inset: 15px 3px 2px; display: grid; align-content: start; overflow: auto; gap: 2px; }
 .radio-group .radio-items label { display: flex; align-items: center; gap: 3px; min-width: 0; }
 .radio-group .radio-items input { position: static; flex: 0 0 auto; margin: 0; }
+
+
+/* TTabSheet.Highlighted, applied by the explicit Delphi tab handlers. */
+.tabs > button[data-vcl-highlighted="true"] {
+    color: #064c9d;
+    font-weight: bold;
+}

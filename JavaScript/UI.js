@@ -95,6 +95,17 @@ const UI = (() => {
         updateScale(host);
     }
 
+    // Explicit tab navigation, rather than focus events bubbling from child edits.
+    function dispatchPageTree(elPage) {
+        for (const elChild of elPage.children) {
+            if (elChild.dataset.pageControl !== "true") continue;
+            const strHandler = elChild.dataset.pageChange;
+            if (strHandler) EventRegistry.dispatch("Form1", strHandler, elChild);
+            const elActive = Array.from(elChild.children).find(el => el.dataset.component === elChild.dataset.activePage);
+            if (elActive) dispatchPageTree(elActive);
+        }
+    }
+
     function openPage(n, parent) {
         let dialog = pageOverlays.get(n.name);
         if (!dialog) {
@@ -102,6 +113,8 @@ const UI = (() => {
             dialog = document.createElement("dialog");
             dialog.className = "page-overlay";
             dialog.addEventListener("close", () => {
+                if (dialog.open) return;
+                if (n.props.OnExit) EventRegistry.dispatch("Form1", n.props.OnExit, dialog);
                 if (![...pageOverlays.values()].some(el => el.open)) fnMainPage("DataSheet");
             });
             dialog.dataset.page = n.name;
@@ -135,8 +148,12 @@ const UI = (() => {
             document.body.append(dialog);
             pageOverlays.set(n.name, dialog);
         }
-        if (!dialog.open)
+        if (!dialog.open) {
             dialog.showModal();
+            if (n.props.OnEnter) EventRegistry.dispatch("Form1", n.props.OnEnter, dialog);
+            const elPage = dialog.querySelector(".scale-stage > .form");
+            if (elPage) dispatchPageTree(elPage);
+        }
         dialog.querySelector(".overlay-zoom").value = $("zoom").value;
         updateScale(dialog.querySelector(".overlay-body"));
         if (n.name === "pol") fnConnectPolygon(dialog);
@@ -271,7 +288,7 @@ const UI = (() => {
             });
         }
         for (const [strDom, strVcl] of [["focusin", "OnEnter"], ["focusout", "OnExit"]]) {
-            if (p[strVcl]) e.addEventListener(strDom, objEvent => {
+            if (p[strVcl] && !/^(TTabSheet|TPageControl)$/.test(t)) e.addEventListener(strDom, objEvent => {
                 if (ownsEvent(objEvent) && !e.contains(objEvent.relatedTarget))
                     EventRegistry.dispatch(strForm, p[strVcl], e, objEvent);
             });
@@ -309,14 +326,18 @@ const UI = (() => {
                     button.textContent = text(c.props.Caption || c.name);
                     button.dataset.page = c.name;
                     button.onclick = () => openPage(c, n);
+                    objComponentState.mountTabButton(strForm, c.name, button);
                     tabs.append(button);
                 }
                 e.append(tabs);
             }
             else {
+                e.dataset.pageControl = "true";
+                if (p.OnChange) e.dataset.pageChange = p.OnChange;
                 const children = n.children.map(c => render(c, false, doc, strForm));
                 const visible = n.children.map((c, i) => c.props.TabVisible !== "False" && c.props.Visible !== "False" ? i : -1).filter(i => i >= 0);
                 let active = visible.find(i => n.children[i].name === p.ActivePage) ?? visible[0];
+                if (active !== undefined) e.dataset.activePage = n.children[active].name;
                 children.forEach((c, i) => {
                     c.style.top = "28px";
                     c.style.left = "0";
@@ -327,7 +348,16 @@ const UI = (() => {
                         return;
                     const button = make("button");
                     button.textContent = text(n.children[i].props.Caption || n.children[i].name);
-                    button.onclick = () => children.forEach((x, j) => x.hidden = j !== i);
+                    button.dataset.page = n.children[i].name;
+                    objComponentState.mountTabButton(strForm, n.children[i].name, button);
+                    button.onclick = () => {
+                        if (active === i || !objComponentState.properties(strForm, n.children[i].name).Enabled) return;
+                        active = i;
+                        e.dataset.activePage = n.children[i].name;
+                        children.forEach((x, j) => x.hidden = j !== i);
+                        if (p.OnChange) EventRegistry.dispatch(strForm, p.OnChange, e);
+                        if (strForm === "Form1") dispatchPageTree(children[i]);
+                    };
                     tabs.append(button);
                 });
                 e.append(tabs, ...children);
@@ -427,6 +457,13 @@ const UI = (() => {
                 ParamChange(Sender, objLocalParams, strName => objComponentState.properties("Form1", strName), true);
             } catch (objError) { status("Локальные параметры: " + objError.message); }
         });
+        function synchronizeConfiguration(objData) {
+            const objValues = objData.objFormConfig;
+            applyDiagnosticConfiguration(objValues, objLocalParams,
+                strName => objComponentState.properties("Form1", strName));
+            $("configStatus").textContent = "При загрузке применено компонентов: " + Object.keys(objValues).length +
+                ". Остальные значения локальные; правки формы не меняют снимок.";
+        }
         function refreshMainDiagnostic() {
             Form1.objData = objErrorForm.objData;
             $("motoIdentStatus").textContent = Form1.ViewMoto_Ident();
@@ -499,7 +536,6 @@ const UI = (() => {
             if (!objRawSnapshot?.DumpMOT || objSession) return;
             const nGeneration = ++nSnapshotGeneration;
             $("readConfig").disabled = $("startDiagnosticCycle").disabled = $("simulateErrorSnapshot").disabled = true;
-            $("readConfig").disabled = true;
             try {
                 const objISO = new TFormISO(createDiagnosticSimulator(objRawSnapshot));
                 const nBase = objRawSnapshot.Tip_Block >= 8 ? 0x8000 : 0;
@@ -507,7 +543,9 @@ const UI = (() => {
                 const objCalibr = arrMOT.length >= 230 ? await objISO.CalibrState(nBase, arrMOT) : null;
                 if (nGeneration !== nSnapshotGeneration) return;
                 const objNext = {...objRawSnapshot, DumpMOT: arrMOT};
-                objErrorForm.objData = loadDiagnosticSnapshot(objNext, objIni);
+                const objData = loadDiagnosticSnapshot(objNext, objIni);
+                synchronizeConfiguration(objData);
+                objErrorForm.objData = objData;
                 objErrorForm.objData.Tag = Number($("errorTag").value);
                 objRawSnapshot = objNext;
                 refreshMainDiagnostic();
@@ -559,7 +597,9 @@ const UI = (() => {
                 const strJSON = await f.text();
                 if ($("errorSnapshot").files[0] !== f || nGeneration !== nSnapshotGeneration) return;
                 const objRaw = JSON.parse(strJSON);
-                objErrorForm.objData = loadDiagnosticSnapshot(objRaw, objIni);
+                const objData = loadDiagnosticSnapshot(objRaw, objIni);
+                synchronizeConfiguration(objData);
+                objErrorForm.objData = objData;
                 objRawSnapshot = objRaw;
                 $("readConfig").disabled = !objRaw.DumpMOT || objRaw.DumpMOT.length % 8 !== 0;
                 refreshMainDiagnostic();
@@ -616,6 +656,7 @@ const UI = (() => {
             stopDiagnosticCycle();
             $("simulateErrorSnapshot").disabled = true;
             objErrorForm.objData = {};
+            $("configStatus").textContent = "Снимок закрыт. Локальные значения формы сохранены.";
             refreshMainDiagnostic();
             $("errorSnapshot").value = "";
             $("errorTag").disabled = true;

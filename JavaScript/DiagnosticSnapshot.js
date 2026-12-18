@@ -39,12 +39,14 @@ function loadDiagnosticSnapshot(objSnapshot, objIni) {
     };
     if (objIdent) objData.objIdentification = {...objData.objIdentification, ...objIdent};
     if (Tip_Block <= 3) objData.NumBit_ErrByte = bytes(d.NumBit_ErrByte, 41, "NumBit_ErrByte");
+    let arrMOT;
     if (d.DumpMOT !== undefined) {
         if (!Array.isArray(d.DumpMOT) || d.DumpMOT.length < 59 || d.DumpMOT.length > 2048) throw new RangeError("DumpMOT");
-        const arrMOT = bytes(d.DumpMOT, d.DumpMOT.length, "DumpMOT");
+        arrMOT = bytes(d.DumpMOT, d.DumpMOT.length, "DumpMOT");
         objData.objMasks = DSCConfigLoad(arrMOT, Tip_Block);
         objData.objIdentification = {...objData.objIdentification, ...objData.objMasks};
     }
+    objData.objFormConfig = View_SKU_CFG(arrMOT, Tip_Block, objConfig);
     if (d.Tip_CPU !== undefined) objData.Tip_CPU = integer(d.Tip_CPU, 255, "Tip_CPU");
     // Validate all categories before exposing the snapshot to the UI.
     for (let Tag = 0; Tag < 27; Tag++) new TFormError({...objData, Tag}).FormShow();

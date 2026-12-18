@@ -787,3 +787,162 @@ vm.runInContext(`{
  if(nCalls!==2) throw Error('ParamChange count');
 }`, objBrowserContext);
 console.log('1.4.0 CheckBox_140 dependencies passed');
+
+// 1.5.0: independently chosen fixture values from View_SKU_CFG (not generated
+// by the decoder). Validate decoded data before mounting the real component state.
+objBrowserContext.objDependencyDemo = JSON.parse(fs.readFileSync(path.join(__dirname, '../examples/diagnostic-dependencies-demo.json'), 'utf8'));
+vm.runInContext(`{
+    const d = loadDiagnosticSnapshot(objDependencyDemo, parseIni(''));
+    const v = d.objFormConfig;
+    const store = new ComponentState(forms), get = n => store.properties('Form1', n);
+    const state = {Com_Connected_F:false};
+    const before = JSON.stringify(objDependencyDemo);
+    applyDiagnosticConfiguration(v, state, get);
+    for (const n of ['CheckBox39','CheckBox33','CheckBox32','CheckBox82','CheckBox54','CheckBox85','CheckBox83','CheckBox84','CheckBox38','CheckBox49',
+        'CheckBox115','CheckBox131','CheckBox136','CheckBox140','CheckBox208','CheckBox212','CheckBox218','CheckBox232','CheckBox233','CheckBox263',
+        'CheckBox267','CheckBox274','CheckBox293','CheckBox299','CheckBox357','CheckBox73','CheckBox80','CheckBox81'])
+        if (!get(n).Checked) throw Error(n + ' true');
+    for (const n of ['CheckBox209','CheckBox269','CheckBox294','CheckBox302','CheckBox328'])
+        if (get(n).Checked) throw Error(n + ' false');
+    for (const [n,s] of Object.entries({Edit405:'3',Edit69:'20',Edit63:'12',Edit97:'0.40',Edit99:'0.5',Edit105:'15',
+        Edit164:'0.25',Edit169:'4200',Edit170:'1800',Edit154:'6000',Edit190:'30',Edit191:'40',Edit192:'25',Edit193:'2.00',Edit298:'35',Edit335:'60'}))
+        if (get(n).Text !== s) throw Error(n + ' text: ' + get(n).Text);
+    if (get('RadioGroup1').ItemIndex !== 2 || get('RadioGroup9').ItemIndex !== 0 || !get('ComboBox5').Visible ||
+        get('Button1').Enabled || state.Com_Connected_F || d.Com_Connected_F) throw Error('offline configuration mode');
+    if (!get('Edit405').Visible || !get('Label364').Visible || get('Edit190').Enabled || !get('Edit192').Enabled ||
+        get('Edit298').Enabled || !get('Edit335').Enabled || get('CheckBox218').Caption !== 'OFF dAy 0.5m/c2') throw Error('loaded dependencies');
+    // Deferred mounting uses the same component state and patch mechanism as UI.js.
+    const el = {value:'old',matches:()=>true,querySelector:()=>null,isConnected:true};
+    store.mount('Form1','Edit169',el);
+    if (el.value !== '4200') throw Error('deferred load');
+    get('Edit169').Text='4300';
+    if (el.value !== '4300' || d.objFormConfig.Edit169.Text !== '4200') throw Error('snapshot/local isolation');
+    if (JSON.stringify(objDependencyDemo) !== before) throw Error('raw snapshot mutated');
+}`, objBrowserContext);
+console.log('1.5.0 full configuration and dependencies passed');
+
+vm.runInContext(`{
+    const ini = parseIni('');
+    const raw = {...objDependencyDemo,DumpMOT:objDependencyDemo.DumpMOT.slice(0,59)};
+    const store = new ComponentState(forms), get = n => store.properties('Form1',n);
+    const state={Com_Connected_F:false};
+    get('CheckBox267').Checked=true; get('CheckBox267').Caption='local PWM';
+    get('CheckBox131').Checked=true; get('Edit405').Text='local';
+    get('Edit169').Text='456'; get('Edit170').Text='123'; get('Edit154').Text='579';
+    // Explicit objConfig is authoritative even when diagnostic memory bits disagree.
+    raw.DumpMOT[0]=0; raw.DumpMOT[11]=0; raw.DumpMOT[36]=0; raw.DumpMOT[58]=16;
+    const d=loadDiagnosticSnapshot(raw,ini);
+    applyDiagnosticConfiguration(d.objFormConfig,state,get);
+    if (!get('CheckBox39').Checked || get('RadioGroup1').ItemIndex!==2 || get('RadioGroup9').ItemIndex!==0) throw Error('explicit priority');
+    if (get('CheckBox267').Caption!=='local PWM' || get('Edit405').Text!=='local' || get('Edit154').Text!=='579') throw Error('absent values overwritten');
+    if (get('CheckBox299').Checked || get('CheckBox73').Checked || get('CheckBox81').Checked ||
+        !get('CheckBox357').Checked || get('CheckBox299').Color!=='claqua') throw Error('partial orientation');
+    const noDump = {...raw}; delete noDump.DumpMOT;
+    const legacy=loadDiagnosticSnapshot(noDump,ini);
+    if (Object.keys(legacy.objFormConfig).length!==12) throw Error('legacy form config');
+    applyDiagnosticConfiguration(legacy.objFormConfig,state,get);
+    if (get('Edit154').Text!=='579' || get('CheckBox267').Caption!=='local PWM') throw Error('legacy overwrite');
+    const invalidRadio=loadDiagnosticSnapshot({...noDump,objConfig:{...noDump.objConfig,RadioGroup9:255}},ini);
+    if (invalidRadio.objConfig.RadioGroup9!==255 || invalidRadio.objFormConfig.RadioGroup9.ItemIndex!==-1) throw Error('legacy radio');
+    const a=View_SKU_CFG(objDependencyDemo.DumpMOT.slice(0,176),8,raw.objConfig);
+    if (a.Edit169.Text!=='4200' || a.Edit170!==undefined) throw Error('truncated word');
+    applyDiagnosticConfiguration(a,state,get);
+    if (get('Edit170').Text!=='123' || get('Edit154').Text!=='') throw Error('mixed total');
+    const old=View_SKU_CFG(objDependencyDemo.DumpMOT,3,raw.objConfig);
+    for (const n of ['CheckBox299','CheckBox357','Edit69','Edit63','Edit97','Edit99'])
+        if (Object.hasOwn(old,n)) throw Error('Tip_Block 3 DSC guard: ' + n);
+}`, objBrowserContext);
+console.log('1.5.0 partial, legacy and old-block configuration passed');
+
+// Every bit in the selected View_SKU_CFG switch groups is checked individually.
+// Other bits must not accidentally enable the target component.
+vm.runInContext(`{
+    const arr = [
+        [151,2,115],[161,128,131],[179,1,136],[179,16,140],[242,8,158],[252,4,166],[266,4,174],
+        [275,32,208],[275,64,209],[288,2,212],[288,32,216],[288,128,218],[290,64,225],
+        [303,2,228],[303,16,232],[303,32,233],[309,8,239],[309,32,241],[317,64,257],
+        [323,8,263],[323,16,264],[323,32,265],[323,128,269],[329,1,267],[329,128,274],
+        [335,16,288],[339,4,293],[339,8,294],[340,16,302],[342,32,328]
+    ];
+    for (const [nOffset,nMask,nCheck] of arr) {
+        const b=new Uint8Array(368), strName='CheckBox'+nCheck;
+        b[nOffset]=255^nMask;
+        if (View_SKU_CFG(b,8,{})[strName].Checked) throw Error(strName + ' mask off');
+        b[nOffset]=nMask;
+        if (!View_SKU_CFG(b,8,{})[strName].Checked) throw Error(strName + ' mask on');
+        if (Object.hasOwn(View_SKU_CFG(b.slice(0,nOffset),8,{}),strName)) throw Error(strName + ' missing byte');
+    }
+}`, objBrowserContext);
+console.log('1.5.0 configuration address and bit-mask tests passed');
+
+vm.runInContext(`{
+    const store = new ComponentState(forms), get = n => store.properties('Form1',n);
+    registerMainLocalEvents((_,n)=>get(n),()=>parseIni(''));
+    const button = {dataset:{},matches:()=>true,querySelector:()=>null};
+    store.mountTabButton('Form1','TabSheet8',button);
+    const fire = (s,active) => EventRegistry.dispatch('Form1',s,null,{strActivePage:active});
+    fire('TabSheet8Enter');
+    if (!get('TabSheet8').Highlighted || button.dataset.vclHighlighted!=='true') throw Error('tab enter');
+    fire('PageControl2Change','TabSheet18'); fire('PageControl4Change','TabSheet20');
+    if (!get('TabSheet18').Highlighted || !get('TabSheet20').Highlighted || get('TabSheet19').Highlighted) throw Error('nested ESP');
+    fire('PageControl4Change','TabSheet19');
+    if (!get('TabSheet19').Highlighted || get('TabSheet20').Highlighted) throw Error('nested change');
+    fire('PageControl2Change','TabSheet22'); fire('PageControl5Change','TabSheet32');
+    if (get('TabSheet18').Highlighted || !get('TabSheet22').Highlighted || !get('TabSheet32').Highlighted) throw Error('nested Expert');
+    get('ts1').Enabled=false; fire('PageControl5Change','ts1');
+    if (get('ts1').Highlighted || get('TabSheet32').Highlighted) throw Error('disabled highlight');
+    fire('TabSheet8Exit');
+    for(const n of ['TabSheet8','TabSheet18','TabSheet19','TabSheet20','TabSheet22','TabSheet32','ts1'])
+        if(get(n).Highlighted) throw Error(n+' exit');
+    if (button.dataset.vclHighlighted!=='false') throw Error('tab button exit');
+    get('Button64').Enabled=false;
+    if (!fire('Edit264Enter') || get('Button64').Enabled) throw Error('commented focus handler');
+}`, objBrowserContext);
+console.log('1.5.0 tab lifecycle and local focus handlers passed');
+
+// A simulated read decodes and publishes the same configuration as JSON import.
+// Later error polling must never implicitly call the form application routine.
+objBrowserContext.setTimeout = setTimeout;
+objBrowserContext.clearTimeout = clearTimeout;
+vm.runInContext(`(async () => {
+    const d = objDependencyDemo, ini=parseIni('');
+    const iso = new TFormISO(createDiagnosticSimulator(d));
+    const ram = await iso.RAMMOTLoad(0x8000,0x8000+d.DumpMOT.length);
+    const r = loadDiagnosticSnapshot({...d,DumpMOT:Array.from(ram)},ini);
+    const initial = loadDiagnosticSnapshot(d,ini);
+    if (JSON.stringify(r.objFormConfig)!==JSON.stringify(initial.objFormConfig)) throw Error('read form configuration');
+    const store=new ComponentState(forms), get=n=>store.properties('Form1',n), state={Com_Connected_F:false};
+    applyDiagnosticConfiguration(initial.objFormConfig,state,get);
+    get('Edit169').Text='77';
+    const later=await acquireDiagnosticSnapshot(iso,d,ini);
+    if(get('Edit169').Text!=='77' || later.objFormConfig.Edit169.Text!=='4200') throw Error('poll isolation');
+    applyDiagnosticConfiguration(r.objFormConfig,state,get);
+    if(get('Edit169').Text!=='4200' || get('Edit154').Text!=='6000') throw Error('explicit reread');
+})()`, objBrowserContext).then(()=>console.log('1.5.0 simulated configuration reread and polling isolation passed')).catch(e=>{console.error(e);process.exitCode=1;});
+
+// Exercise the actual navigation dispatcher from UI.js on a minimal mounted tree
+// (the DOM rendering itself still requires browser acceptance).
+{
+    const strUI = fs.readFileSync(path.join(__dirname, '..', 'UI.js'), 'utf8');
+    const strTree = strUI.match(/    function dispatchPageTree\(elPage\) \{[\s\S]*?\n    \}/)[0];
+    const calls = [];
+    const c = vm.createContext({EventRegistry:{dispatch:(_f,n,s)=>calls.push([n,s.dataset.activePage])}});
+    vm.runInContext(strTree,c);
+    const page = (name,children=[])=>({dataset:{component:name},children});
+    const control = (n,a,children)=>({dataset:{pageControl:'true',pageChange:n,activePage:a},children});
+    const root=page('TabSheet8',[control('PageControl2Change','TabSheet18',[
+        page('TabSheet18',[control('PageControl4Change','TabSheet20',[page('TabSheet20')])]),
+        page('TabSheet22',[control('PageControl5Change','TabSheet27',[page('TabSheet27')])])
+    ])]);
+    c.root=root;
+    vm.runInContext('dispatchPageTree(root)',c);
+    assert.deepEqual(calls,[['PageControl2Change','TabSheet18'],['PageControl4Change','TabSheet20']]);
+    calls.length=0;
+    root.children[0].dataset.activePage='TabSheet22';
+    vm.runInContext('dispatchPageTree(root)',c);
+    assert.deepEqual(calls,[['PageControl2Change','TabSheet22'],['PageControl5Change','TabSheet27']]);
+    assert.equal((strUI.match(/synchronizeConfiguration\(objData\);/g)||[]).length,2);
+    assert.match(strUI,/if \(n\.props\.OnExit\) EventRegistry\.dispatch\("Form1", n\.props\.OnExit, dialog\)/);
+    assert.match(strUI,/if \(p\.OnChange\) EventRegistry\.dispatch\(strForm, p\.OnChange, e\);/);
+    console.log('1.5.0 UI configuration and navigation wiring passed');
+}

@@ -174,13 +174,13 @@ Static inventory; explicit registry matches only, direct DOM bindings not counte
 | Form1 | Label20 | OnClick | Label20Click | not found |
 | Form1 | Label21 | OnClick | Label21Click | not found |
 | Form1 | Label513 | OnClick | Label513Click | not found |
-| Form1 | Edit265 | OnChange | Edit264Enter | not found |
-| Form1 | Edit265 | OnClick | Edit264Enter | not found |
-| Form1 | Edit265 | OnEnter | Edit264Enter | not found |
+| Form1 | Edit265 | OnChange | Edit264Enter | registered no-op (1.5.0) |
+| Form1 | Edit265 | OnClick | Edit264Enter | registered no-op (1.5.0) |
+| Form1 | Edit265 | OnEnter | Edit264Enter | registered no-op (1.5.0) |
 | Form1 | Button64 | OnClick | Button64Click | not found |
-| Form1 | Edit264 | OnChange | Edit264Enter | not found |
-| Form1 | Edit264 | OnClick | Edit264Enter | not found |
-| Form1 | Edit264 | OnEnter | Edit264Enter | not found |
+| Form1 | Edit264 | OnChange | Edit264Enter | registered no-op (1.5.0) |
+| Form1 | Edit264 | OnClick | Edit264Enter | registered no-op (1.5.0) |
+| Form1 | Edit264 | OnEnter | Edit264Enter | registered no-op (1.5.0) |
 | Form1 | Button73 | OnClick | Button73Click | ComponentBridge |
 | Form1 | Ok | OnClick | OkClick | not found |
 | Form1 | ButtonXBR2 | OnClick | ButtonXBR2Click | ComponentBridge |
@@ -444,13 +444,13 @@ Static inventory; explicit registry matches only, direct DOM bindings not counte
 | Form1 | Button13 | OnClick | Button13Click | not found |
 | Form1 | Button12 | OnClick | Button12Click | not found |
 | Form1 | Button16 | OnClick | ATMEL_EPROMEnter | not found |
-| Form1 | TabSheet8 | OnEnter | TabSheet8Enter | not found |
-| Form1 | TabSheet8 | OnExit | TabSheet8Exit | not found |
+| Form1 | TabSheet8 | OnEnter | TabSheet8Enter | registered (1.5.0) |
+| Form1 | TabSheet8 | OnExit | TabSheet8Exit | registered (1.5.0) |
 | Form1 | TabSheet8 | OnShow | TabSheet8Show | not found |
 | Form1 | Button4 | OnClick | Button4Click | not found |
 | Form1 | Button39 | OnClick | Button39Click | not found |
 | Form1 | Button2 | OnClick | Button2Click | not found |
-| Form1 | PageControl2 | OnChange | PageControl2Change | not found |
+| Form1 | PageControl2 | OnChange | PageControl2Change | registered (1.5.0) |
 | Form1 | RadioGroup1 | OnClick | ParamChange | not found |
 | Form1 | CheckBox36 | OnClick | ParamChange | not found |
 | Form1 | CheckBox39 | OnClick | ParamChange | not found |
@@ -555,8 +555,8 @@ Static inventory; explicit registry matches only, direct DOM bindings not counte
 | Form1 | CheckBox230 | OnClick | ParamChange | not found |
 | Form1 | CheckBox122 | OnClick | ParamChange | not found |
 | Form1 | CheckBox111 | OnClick | ParamChange | not found |
-| Form1 | PageControl4 | OnChange | PageControl4Change | not found |
-| Form1 | PageControl4 | OnEnter | PageControl4Change | not found |
+| Form1 | PageControl4 | OnChange | PageControl4Change | registered (1.5.0) |
+| Form1 | PageControl4 | OnEnter | PageControl4Change | registered (1.5.0) |
 | Form1 | GroupBox53 | OnClick | ParamChange | not found |
 | Form1 | CheckBox83 | OnClick | ParamChange | not found |
 | Form1 | CheckBox85 | OnClick | ParamChange | not found |
@@ -746,8 +746,8 @@ Static inventory; explicit registry matches only, direct DOM bindings not counte
 | Form1 | CheckBox41 | OnClick | ParamChange | not found |
 | Form1 | Edit189 | OnChange | ParamChange | not found |
 | Form1 | Edit211 | OnChange | ParamChange | not found |
-| Form1 | PageControl5 | OnChange | PageControl5Change | not found |
-| Form1 | PageControl5 | OnEnter | PageControl5Change | not found |
+| Form1 | PageControl5 | OnChange | PageControl5Change | registered (1.5.0) |
+| Form1 | PageControl5 | OnEnter | PageControl5Change | registered (1.5.0) |
 | Form1 | CheckBox228 | OnClick | CheckBox140Click | registered (1.4.0) |
 | Form1 | CheckBox243 | OnClick | ParamChange | not found |
 | Form1 | CheckBox260 | OnClick | ParamChange | not found |
@@ -1053,3 +1053,17 @@ TRadioGroup отображается как группа HTML radio; ItemIndex �
 
 ## 1.4.0
 CheckBox140Click registered: CheckBox_140 followed by ParamChange. Explicit dependent state updates, no generic synthetic events. Edit264Enter is commented out in Delphi. ECU-load invocation and full VCL cascade parity remain pending.
+
+## 1.5.0 — явная навигация и загрузка конфигурации
+
+| DFM handler | Реализация |
+|---|---|
+| TabSheet8Enter / TabSheet8Exit | При открытии / закрытии overlay, включая Escape и кнопку закрытия; Highlighted на вкладках |
+| PageControl2Change | Из фактической активной вкладки «Настройка», при первом показе и переключении |
+| PageControl4Change | ESP, OnChange и эквивалент OnEnter при навигации в ESP |
+| PageControl5Change | EXPERT, OnChange и эквивалент OnEnter при навигации в EXPERT |
+| Edit264Enter | Пустой обработчик для Edit264/265: весь код Delphi закомментирован |
+| CheckBox140Click | Сохраняет последовательность CheckBox_140 → ParamChange при ручном переключении |
+| View_SKU_CFG → CheckBox_140 | При явной загрузке снимка/чтении конфигурации только подтверждённые поля и зависимости |
+
+В отличие от VCL, переход между окнами не является физическим подключением к ECU. TabSheet8Show (связь/CheckBox318/полная загрузка CFG) не переносится целиком: входные данные применяются один раз при явной загрузке, до показа формы. Визуальная подсветка реализована цветом и насыщенностью текста вкладки. При закрытии «Настройка» дополнительно снимается подсветка SAS и LIM, отсутствующих в списке исходного TabSheet8Exit, чтобы не оставлять старое выделение. Не зарегистрированы глобальные каскады, не имитируются аппаратные OnShow/OnChange и не запускаются фиктивные DOM-события.

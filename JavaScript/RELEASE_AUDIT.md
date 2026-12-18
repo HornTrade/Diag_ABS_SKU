@@ -90,7 +90,7 @@ Name occurrence in JS is not proof of implementation. Pascal comments removed le
 | ChangeImage | not found |
 | Chart1ClickLegend | not found |
 | CheckBox135Click | present |
-| CheckBox140Click | not found |
+| CheckBox140Click | present (1.5.0; see scope below) |
 | CheckBox1Click | not found |
 | CheckBox227Click | present |
 | CheckBox22Click | not found |
@@ -103,7 +103,7 @@ Name occurrence in JS is not proof of implementation. Pascal comments removed le
 | CheckBox355Click | not found |
 | CheckBox37Click | not found |
 | CheckBox45Click | present |
-| CheckBox_140 | not found |
+| CheckBox_140 | present (1.5.0; see scope below) |
 | CheckSUM_DumpMOT | not found |
 | chk1Click | not found |
 | chk2Click | not found |
@@ -126,7 +126,7 @@ Name occurrence in JS is not proof of implementation. Pascal comments removed le
 | Edit1KeyPress | not found |
 | Edit229Change | not found |
 | Edit22Click | not found |
-| Edit264Enter | not found |
+| Edit264Enter | present (1.5.0; see scope below) |
 | Edit27Click | not found |
 | Edit343Click | not found |
 | Edit374DblClick | not found |
@@ -187,10 +187,10 @@ Name occurrence in JS is not proof of implementation. Pascal comments removed le
 | OscStartPos | not found |
 | PA_Write | not found |
 | PageControl1Change | present |
-| PageControl2Change | not found |
+| PageControl2Change | present (1.5.0; see scope below) |
 | PageControl3Change | not found |
-| PageControl4Change | not found |
-| PageControl5Change | not found |
+| PageControl4Change | present (1.5.0; see scope below) |
+| PageControl5Change | present (1.5.0; see scope below) |
 | ParamChange | present |
 | PCB_Test | not found |
 | PGM_Osc | not found |
@@ -228,8 +228,8 @@ Name occurrence in JS is not proof of implementation. Pascal comments removed le
 | SpeedButton5Click | not found |
 | StartRT_View | not found |
 | TabSheet6Show | not found |
-| TabSheet8Enter | not found |
-| TabSheet8Exit | not found |
+| TabSheet8Enter | present (1.5.0; see scope below) |
+| TabSheet8Exit | present (1.5.0; see scope below) |
 | TabSheet8Show | not found |
 | Test1Click | not found |
 | Test2Click | not found |
@@ -247,7 +247,7 @@ Name occurrence in JS is not proof of implementation. Pascal comments removed le
 | VDCTestVAROsc | not found |
 | View_AGS_CFG | not found |
 | View_SAS_CFG | not found |
-| View_SKU_CFG | not found |
+| View_SKU_CFG | present (1.5.0; see scope below) |
 | ViewAGS | not found |
 | ViewCNT | not found |
 | ViewError | present |
@@ -263,3 +263,14 @@ Link_Unit.js unchanged. Default simulator; injected command must settle only whe
 
 ## Release gates
 Node tests and classic script syntax checked. Chromium file:// attempt timed out; browser behavior and hardware not verified. ParamChange is a standalone API, not wired to UI. State persistence covers bridge writes and change events, not all direct DOM mutations. RadioGroup rendering and automatic VCL event cascades remain incomplete.
+
+
+## 1.5.0 — release gates (текущая версия)
+
+Предыдущая таблица — исторический лексический инвентарь; обновлены строки текущего этапа. View_SKU_CFG частичная, Edit264Enter пустой по Delphi, остальные указанные обработчики локальные. ParamChange подключён для ручных изменений и его режимные зависимости используются при загрузке. Moto_Ident и RAM чтение поддерживаются только офлайн/в имитаторе (см. DIAGNOSTIC_AUDIT.md). Реальный ECU и полная эквивалентность Delphi не заявляются.
+
+- 50 успешных групп тестов Node.js, включая прежние 44; новый тест карты 30 битов, частичного/старого снимка, состояния формы, навигации, повторного чтения и проводки интерфейса. UI-проводка проверяется на минимальной модели DOM, не в полноценном браузере.
+- Прямые битовые соответствия сверены с Pascal; остальные соответствия рассмотрены по View_SKU_CFG.
+- Проверены синтаксис всех JS, целостность ZIP, локальные ссылки скриптов/стилей.
+- Link_Unit.js сохранён побайтно относительно 1.4.0; набор модулей такой же. Библиотеки, сетевые зависимости, физический транспорт и промежуточные архивы не добавлены.
+- Автоматический тест браузера не выполнен: Chromium установлен как оболочка, но бинарный файл отсутствует. Необходима ручная приемка file:// (README.md). Сборка 1.5.0 — кандидат до её завершения.
