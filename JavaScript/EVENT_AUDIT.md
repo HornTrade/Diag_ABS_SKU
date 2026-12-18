@@ -932,7 +932,7 @@ Static inventory; explicit registry matches only, direct DOM bindings not counte
 | Form1 | Wr3 | OnClick | Button69Click | not found |
 | Form1 | Wr4 | OnClick | Button69Click | not found |
 | Form1 | Button60 | OnClick | Button60Click | not found |
-| Form1 | Edit229 | OnChange | Edit229Change | not found |
+| Form1 | Edit229 | OnChange | Edit229Change | registered (2.2.0: local ConfigOsc only) |
 | Form1 | CheckBox327 | OnClick | CheckBox327Click | not found |
 | Form1 | CheckBox35 | OnClick | ParamChange | not found |
 | Form1 | Edit463 | OnChange | ParamChange | not found |
@@ -1094,3 +1094,7 @@ RdCFGClick и RdCFGSASClick зарегистрированы исключите�
 ## 2.1.0 — CAN/Body Controller
 
 CANfindOsc, CANVAROsc, CAN_TCO_Osc — расчёт представления из локальных данных. 23 измерительных Edit readonly, CheckBox185–207 — отключённые индикаторы, новое свойство Indeterminate отображает неизвестные биты. Обновление состояния не генерирует событий Delphi и не изменяет objFormConfig. Логика data-tab-active / Highlighted 2.0.1 сохранена. Физические тесты, запись и управление не добавлены.
+
+## 2.2.0 — VDC/ConfigOsc
+
+Edit229Change зарегистрирован: вызов отображения ConfigOsc с текущим локальным адресом, без аппаратной отправки. Edit272/368/369 и 48 полей VDCTestVAROsc readonly, CheckBox313–317 — недоступные индикаторы (indeterminate при отсутствии записи). Button60/61/62/65/69/72 защищены от выполнения; исходные физические обработчики не регистрируются. GroupBox187/Edit241/Edit242 обновляются в главной Form1, CheckBox227Click остаётся прежним локальным переключателем видимости. Повторный монтаж Form1 обновляет текущее представление; подсветка вкладок 2.0.1 сохранена.

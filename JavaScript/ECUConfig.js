@@ -387,10 +387,18 @@ function decodeMeasurements(objRaw, Tip_Block) {
     const c=arr("VDCTestVAR2"),d=arr("VDCTestVAR3"),e=arr("Test_VAR8"),f=arr("AdrStop");
     if (c) ["Trailer_Press_1L","Trailer_Press_1R","Trailer_Press_2L","Trailer_Press_2R",
         "Trailer_Press_3L","Trailer_Press_3R","EBS25_Status5","EBS25_Cnt"].forEach((k,n)=>obj[k]=c[n]);
-    if (d) {obj.Trailer_Speed=word(d,4);obj.CANT_Mode=d[6];obj.Trailer_Press=d[7];}
-    if (e) {obj.EBS21_Status1=e[6];obj.EBS21_Status2=e[7];}
+    if (d) {
+        obj.TrainMass=word(d,0);obj.FrontInPress=d[2];obj.RearInPress=d[3];
+        obj.Trailer_Speed=word(d,4);obj.CANT_Mode=d[6];obj.Trailer_Press=d[7];
+    }
+    if (e) {
+        obj.SelfTun_Engine_Loss_K1=e[0];obj.SelfTun_Engine_Loss_K2=e[1];
+        if (Tip_Block>=8) obj.SelfTun_Engine_PTxx=e[2];
+        obj.TCO_KoefRear=word(e,3);obj.Pcb_Test_BrPS_Val=e[5];
+        obj.EBS21_Status1=e[6];obj.EBS21_Status2=e[7];
+    }
     // LampOscRead, AdrStop response. TrailerPress and Trailer_Press are distinct.
-    if (f) obj.TrailerPress=f[3];
+    if (f) {obj.StopPress=f[0];obj.BrakeDemand=f[2];obj.TrailerPress=f[3];}
 
     // ReadCANVAR, ReadCAN_TCO and independent ReadCANVAR2 RAM responses.
     const aCAN=arr("ReadCANVAR"), aTCO=arr("ReadCAN_TCO"), aHDRH=arr("ReadCANVAR2_0");
@@ -421,6 +429,49 @@ function decodeMeasurements(objRaw, Tip_Block) {
         ["PGN_FF20_Status1","PGN_FF20_Status2","PGN_FF21_Status1","PGN_FF22_AIR1",
             "PGN_FF22_AIR2","PGN_FF22_Temp"].forEach((k,n)=>obj[k]=aVar5[n]);
         obj.PGN_FF22_Taxo=word(aVar5,6);
+    }
+    // ReadVDCTestVAR blocks 1, 4, 5, 6, 7 and the remaining ReadCANVAR2 replies.
+    const aVDC1=arr("VDCTestVAR1"),aVDC4=arr("VDCTestVAR4"),aVDC5=arr("Test_VAR5"),
+        aVDC6=arr("Test_VAR6"),aVDC7=arr("Test_VAR7"),aHDRH1=arr("ReadCANVAR2_1"),aVar6=arr("CAN_VAR6");
+    if (aVDC1) {
+        obj.TCO_Koef=word(aVDC1,0);obj.CAN_CCVS_Status=aVDC1[2];obj.Config_Cnt=word(aVDC1,3);
+        obj.RearAxle_Load=word(aVDC1,5);obj.Gear_Num=aVDC1[7];
+    }
+    if (aVDC4) {
+        obj.Mass_Break_Est=word(aVDC4,0);obj.EBL_REG_Koef=aVDC4[2];obj.Hitch_Fz=word(aVDC4,3);
+        obj.Mass_Engine_Est=word(aVDC4,5);obj.Load_Koef=aVDC4[7];
+    }
+    if (aVDC5) {
+        obj.SelfTun_PeakTorque=word(aVDC5,0);obj.SelfTun_Break_KP=aVDC5[2];obj.Brake_Time1=aVDC5[3];
+        if (Tip_Block<8) {obj.Brake_Deccel1=aVDC5[4];obj.SelfTun_Engine_PTxx=aVDC5[5];}
+        else obj.Brake_Deccel1=word(aVDC5,4);
+        obj.Engine_TorqueLoss=word(aVDC5,6);
+    }
+    if (aVDC6) {
+        const n=word(aVDC6,0);
+        obj.Below_SensPress=n<32768?n:0;
+        obj.DSC_Flags4s=aVDC6[2];obj.Engine_PercentLoss=aVDC6[3];
+        obj.SAS_Zero_Angle=signed(aVDC6,4);obj.EC1_PeakTorque=word(aVDC6,6);
+    }
+    if (aVDC7) {
+        obj.TCO_KoefFront=word(aVDC7,0);obj.PS_CAN_SA=aVDC7[2];
+        obj.DSC_Flags1s=aVDC7[3];obj.ECAS_PS_Offset=aVDC7[4];
+    }
+    if (aHDRH1) {
+        obj.BellowPress=word(aHDRH1,0);obj.EC1_TaxoPoint1=word(aHDRH1,2);
+        obj.EC1_TorquePoint1=aHDRH1[4];obj.EC1_TorquePoint5=aHDRH1[5];obj.EC1_TaxoPoint2=word(aHDRH1,6);
+    }
+    if (aVar6) {
+        obj.CAN_Gear_State=aVar6[0];obj.CAN_Gear_Num=aVar6[1];obj.CAN_Gear_OutTaxo=word(aVar6,2);
+        obj.Door_Status=aVar6[4];obj.CAN_DC1_Adr=aVar6[5];
+        obj.Load_Brake_Num=aVar6[6];obj.Load_Engine_Num=aVar6[7];
+    }
+    // Delphi writes TCO_Koef in ReadVDCTestVAR but reads a different word
+    // TCO_Gear_Koef in VDCTestVAROsc. Do not invent an alias with an unknown source.
+    if (objRaw.TCO_Gear_Koef!==undefined) {
+        const n=objRaw.TCO_Gear_Koef;
+        if (!Number.isInteger(n)||n<0||n>65535) throw new RangeError("objMeasurements.TCO_Gear_Koef");
+        obj.TCO_Gear_Koef=n;
     }
     return obj;
 }
@@ -546,6 +597,113 @@ function CAN_TCO_OscFields(objMeasurements) {
         objFields["CheckBox"+n]={Checked:bKnown&&Boolean(m[k]&(1<<nBit)),Indeterminate:!bKnown};
     }
     return objFields;
+}
+
+const arrVDCTestEdits=[146,404,147,153,329,161,162,206,207,204,217,208,331,209,210,212,213,225,
+    459,460,236,240,244,421,271,243,237,419,238,420,230,231,232,234,233,235,239,268,242,241,
+    249,250,251,252,287,398,371,372];
+const arrVDCTestChecks=[313,314,315,316,317];
+const arrConfigOscEdits=[272,368,369];
+
+function VDCTestVAROscFields(objMeasurements,Tip_Block,objFormConfig) {
+    const m=objMeasurements||{}, c=objFormConfig||{},objFields={};
+    const has=k=>Number.isInteger(m[k]);
+    const edit=(n,k,fn=String)=>{if(has(k)) objFields["Edit"+n].Text=fn(m[k]);};
+    const label=(n,str,color="clbtnface")=>{objFields["Label"+n]={Caption:str,Color:color};};
+    for(const n of arrVDCTestEdits) objFields["Edit"+n]={Text:""};
+    for(const n of [378,374,376,401,404,511,501,502,503,504,507,606,128,605]) label(n,"Нет информации");
+    for(const [n,nMask] of [[313,16],[314,8],[315,4],[316,32],[317,64]])
+        objFields["CheckBox"+n]={Checked:has("DSC_Flags1s")&&Boolean(m.DSC_Flags1s&nMask),Indeterminate:!has("DSC_Flags1s")};
+    const fixed=(nDiv,nDigits)=>n=>(n/nDiv).toFixed(nDigits);
+    const arr=[
+        [146,"TCO_KoefRear",fixed(32767,2)],[404,"TCO_KoefFront",fixed(32767,2)],
+        [147,"BrakeDemand",fixed(20,1)],
+        [153,"BellowPress",n=>n<0xfe00?(n/1000).toFixed(2):"недоступно"],
+        [329,"Below_SensPress",n=>n>0?(n/1000).toFixed(2):"----"],
+        [206,"FrontInPress",fixed(20,1)],[207,"RearInPress",fixed(20,1)],
+        [209,"EBL_REG_Koef",fixed(256,2)],[213,"Load_Koef",fixed(32,2)],
+        [459,"Load_Brake_Num"],[460,"Load_Engine_Num"],[240,"SelfTun_PeakTorque"],
+        [244,"Engine_TorqueLoss",n=>String(Round(n/25))],[421,"Engine_PercentLoss"],
+        [243,"SelfTun_Engine_PTxx"],[419,"SelfTun_Engine_Loss_K1"],[420,"SelfTun_Engine_Loss_K2"],
+        [231,"SelfTun_Break_KP"],[232,"EC1_RefTorque"],[233,"EC1_PeakTorque"],
+        [234,"EC1_TorquePoint5",n=>n>=125&&n<=250?String(n-125):"----"],
+        [235,"EC1_TorquePoint1",n=>n>=125&&n<=250?String(n-125):"----"],
+        [239,"EC1_TaxoPoint1",n=>String(Round(n/8))],[268,"EC1_TaxoPoint2",n=>String(Round(n/8))],
+        [241,"Brake_Time1",fixed(20,2)],[242,"Brake_Deccel1",fixed(Tip_Block<8?20:51200,2)],
+        [398,"CAN_DC1_Adr"],[371,"CAN_Gear_State"],[372,"CAN_Gear_Num"]];
+    for(const [n,k,fn] of arr) edit(n,k,fn);
+    for(const [n,k] of [[204,"RearAxle_Load"],[217,"FrontAxle_Load"],[208,"Mass_Engine_Est"],
+        [331,"Truck_Mass_ECAS"],[210,"Hitch_Fz"],[212,"Mass_Break_Est"],[225,"TrainMass"]])
+        edit(n,k,n=>String(n*10));
+
+    // Configuration references: display the loaded configuration, not the uncommitted UI edits.
+    for(const [n,nSrc] of [[236,125],[271,245],[237,215],[238,216],[230,219]])
+        objFields["Edit"+n].Text=c["Edit"+nSrc]?.Text??"";
+
+    if(has("CAN_CCVS_Status")){
+        for(const [n,nShift,arrText] of [
+            [378,2,["OFF","ON","Error","недоступно"]],[374,4,["OFF","ON","Error","недоступно"]],
+            [376,6,["ON","OFF","Error","недоступно"]]]){
+            const v=(m.CAN_CCVS_Status>>>nShift)&3;
+            label(n,arrText[v],v===1?"clred":"clbtnface");
+        }
+    }
+    if(has("Gear_Num")){
+        const v=m.Gear_Num;
+        if(v&128){
+            objFields.Edit161.Text=objFields.Edit162.Text="недоступно";
+            label(401,"нет информации");label(404,"нет информации");
+        } else {
+            edit(161,"TCO_Gear_Koef",fixed(256,2));
+            objFields.Edit162.Text=v===126?"Parking":(v&31)===0?"Нейтраль":String(v&31);
+            label(401,v&32?"Включена":"Выключена",v&32?"clbtnface":"clyellow");
+            label(404,v&64?"включен":"Нет",v&64?"claqua":"clbtnface");
+        }
+    }
+    // CAN_Flags7 gates EBC1 and DC1; no record is different from a known not-found bit.
+    if(has("CAN_Flags7")){
+        if(m.CAN_Flags7&4){
+            label(511,"EBC1 Find");
+            for(const [n,k] of [[249,"CAN_EBC1_Adr"],[250,"CAN_EBC1_B3"],[251,"CAN_EBC1_B6"],[252,"CAN_EBC1_B7"]])
+                edit(n,k);
+            for(const [n,k,nShift] of [[501,"CAN_EBC1_B3",0],[502,"CAN_EBC1_B3",2],[503,"CAN_EBC1_B6",6],
+                [504,"CAN_EBC1_B6",4],[507,"CAN_EBC1_B7",6]])
+                if(has(k)) label(n,["Off","On","Error","недоступно"][(m[k]>>>nShift)&3]);
+        }else label(511,"EBC1 not Find");
+        if(m.CAN_Flags7&16){
+            edit(287,"Door_Status");
+            if(has("Door_Status")){
+                const v=m.Door_Status, b=v&15;
+                label(606,v===255?"Нет информации":b===1||b===2?"Двери закрыты":b===0?"Двери открыты":"недоступно");
+            }
+        }else label(606,"Нет сообщений DC1");
+    }
+    if(has("CAN_Gear_State")){
+        const v=m.CAN_Gear_State;
+        label(128,v===255?"Нет информации":(v&48)===16?"Передача переключается":(v&48)===0?"Передача включена":"недоступно");
+    }
+    if(has("CAN_Gear_Num")){
+        const v=m.CAN_Gear_Num,bMode=c.CheckBox293?.Checked;
+        if(bMode===true) label(605,v===125?"нейтраль":v<125?"задняя передача":"передняя передача");
+        else if(bMode===false) label(605,({124:"задняя передача ",125:"нейтраль ",126:"передняя передача "})[v]??"Нет информации");
+        // Without the configuration bit we cannot claim which interpretation applies.
+    }
+    return objFields;
+}
+
+function ConfigOscFields(objMeasurements,strLocalAddress) {
+    const m=objMeasurements||{},has=k=>Number.isInteger(m[k]);
+    const PSName=n=>({208:"PSB",214:"PS1",215:"PS2",216:"PS3",217:"PS4"})[n]??"---";
+    const str=String(strLocalAddress??"").trim(),nSA=/^[+-]?\d+$/.test(str)?Number(str):NaN;
+    return {
+        Label380:{Caption:has("Config_Cnt")?String(m.Config_Cnt):""},
+        // Original code skips the SAS zero value. Clear rather than leave stale text offline.
+        Edit272:{Text:has("SAS_Zero_Angle")&&m.SAS_Zero_Angle!==0?(m.SAS_Zero_Angle/Math.PI*180/1024).toFixed(1):""},
+        Edit368:{Text:has("ECAS_PS_Offset")?(m.ECAS_PS_Offset*0.0027).toFixed(3):""},
+        Edit369:{Text:has("PS_CAN_SA")?String(m.PS_CAN_SA):""},
+        Label570:{Caption:has("PS_CAN_SA")?PSName(m.PS_CAN_SA):"---"},
+        Label583:{Caption:PSName(Number.isInteger(nSA)&&nSA>=0&&nSA<=255?nSA:NaN)}
+    };
 }
 
 // Read-only component decoder of TForm1.View_SKU_CFG (mainABSdiag.pas).

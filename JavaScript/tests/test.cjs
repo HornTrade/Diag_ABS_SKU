@@ -2110,3 +2110,260 @@ vm.runInContext(`{
     if(elMsg.textContent!==''||$('measurementStatus').textContent!=='')throw Error('UI closed');
 }`,objBrowserContext);
 console.log('2.1.0 actual UI refresh, read-only indicators, background and reset passed');
+
+// 2.2.0 — VDCTestVAROsc and ConfigOsc, with explicit old/new block differences.
+for(const [strVar,strFile] of [['objVDCDemo','diagnostic-vdc-demo.json'],['objVDCPartial','diagnostic-vdc-partial-demo.json'],
+    ['objVDCLegacy','diagnostic-vdc-legacy-demo.json']])
+    objBrowserContext[strVar]=JSON.parse(fs.readFileSync(path.join(__dirname,'../examples',strFile),'utf8'));
+
+vm.runInContext(`{
+    const d=loadDiagnosticSnapshot(objVDCDemo,parseIni('')),f=new TForm1();f.objData=d;
+    const a=f.VDCTestVAROsc(),m=d.objMeasurements,b=f.ConfigOsc('214');
+    const expected={146:'0.50',404:'0.75',147:'3.5',153:'4.20',329:'3.50',161:'1.50',162:'5',
+        206:'6.0',207:'5.0',204:'4400',217:'5000',208:'18000',331:'10000',209:'0.75',210:'2500',212:'16000',
+        213:'1.50',225:'21000',459:'7',460:'9',236:'2400',240:'1900',244:'80',421:'12',271:'15',
+        243:'36',237:'7',419:'17',238:'11',420:'19',230:'13',231:'24',232:'1500',234:'100',233:'2200',235:'50',
+        239:'1000',268:'2000',242:'0.50',241:'1.50',249:'11',250:'9',251:'80',252:'192',287:'2',398:'33',371:'16',372:'123'};
+    for(const [n,str] of Object.entries(expected))if(a['Edit'+n].Text!==str)throw Error('Edit'+n+' '+a['Edit'+n].Text);
+    const labels={378:['ON','clred'],374:['ON','clred'],376:['OFF','clred'],401:['Включена','clbtnface'],
+        404:['включен','claqua'],511:['EBC1 Find','clbtnface'],501:['On','clbtnface'],502:['Error','clbtnface'],
+        503:['On','clbtnface'],504:['On','clbtnface'],507:['недоступно','clbtnface'],606:['Двери закрыты','clbtnface'],
+        128:['Передача переключается','clbtnface'],605:['задняя передача','clbtnface']};
+    for(const [n,[str,color]] of Object.entries(labels))if(a['Label'+n].Caption!==str||a['Label'+n].Color!==color)throw Error('Label'+n);
+    for(const n of arrVDCTestChecks)if(a['CheckBox'+n].Checked!==(n!==314)||a['CheckBox'+n].Indeterminate)throw Error('CheckBox'+n);
+    if(b.Label380.Caption!=='291'||b.Edit272.Text!=='-57.3'||b.Edit368.Text!=='0.270'||b.Edit369.Text!=='215'||
+        b.Label570.Caption!=='PS2'||b.Label583.Caption!=='PS1')throw Error('ConfigOsc');
+    if(m.TCO_Koef!==512||m.TCO_Gear_Koef!==384||m.CAN_Gear_OutTaxo!==3200||m.DSC_Flags4s!==3||
+        Object.keys(d.objFormConfig).length!==497||Object.keys({...a,...b}).some(k=>Object.hasOwn(d.objFormConfig,k))||
+        f.AGSOsc().Edit35.Text!=='1.00'||f.TrailerOsc().Edit145.Text!=='4.5'||f.CANVAROsc().Edit149.Text!=='85'||
+        !f.ViewMeasurementStatus().includes('VDC: данные.')||d.Com_Connected_F)throw Error('prior/new integration');
+}`,objBrowserContext);
+console.log('2.2.0 full VDC/ConfigOsc fields, original component mappings and configuration isolation passed');
+
+vm.runInContext(`{
+    for(let i=0;i<4;i++)for(let j=0;j<4;j++)for(let k=0;k<4;k++){
+        const a=VDCTestVAROscFields({CAN_CCVS_Status:i*4+j*16+k*64},8,{});
+        for(const [n,v,arr] of [[378,i,['OFF','ON','Error','недоступно']],[374,j,['OFF','ON','Error','недоступно']],
+            [376,k,['ON','OFF','Error','недоступно']]]){
+            if(a['Label'+n].Caption!==arr[v]||a['Label'+n].Color!==(v===1?'clred':'clbtnface'))throw Error('CCVS masks');
+        }
+    }
+    for(let n=0;n<=255;n++){
+        const a=VDCTestVAROscFields({DSC_Flags1s:n,Gear_Num:n,TCO_Gear_Koef:384},8,{});
+        for(const [i,mask] of [[313,16],[314,8],[315,4],[316,32],[317,64]])
+            if(a['CheckBox'+i].Checked!==Boolean(n&mask)||a['CheckBox'+i].Indeterminate)throw Error('DSC_Flags1s');
+        if(n&128){
+            if(a.Edit161.Text!=='недоступно'||a.Edit162.Text!=='недоступно'||a.Label401.Caption!=='нет информации'||
+                a.Label401.Color!=='clbtnface'||a.Label404.Color!=='clbtnface')throw Error('unavailable gear');
+        }else {
+            if(a.Edit162.Text!==(n===126?'Parking':(n&31)===0?'Нейтраль':String(n&31))||a.Edit161.Text!=='1.50'||
+                a.Label401.Caption!==(n&32?'Включена':'Выключена')||a.Label401.Color!==(n&32?'clbtnface':'clyellow')||
+                a.Label404.Caption!==(n&64?'включен':'Нет')||a.Label404.Color!==(n&64?'claqua':'clbtnface'))throw Error('gear '+n);
+        }
+    }
+    const a=VDCTestVAROscFields({Gear_Num:1,TCO_Koef:512},8,{});
+    if(a.Edit161.Text!==''||a.Edit162.Text!=='1'||!a.CheckBox313.Indeterminate)throw Error('do not alias TCO_Koef');
+}`,objBrowserContext);
+console.log('2.2.0 exhaustive CCVS, DSC_Flags1s and Gear_Num masks, colors and separate TCO coefficient passed');
+
+vm.runInContext(`{
+    const arr=['Off','On','Error','недоступно'];
+    for(let i=0;i<4;i++)for(let j=0;j<4;j++)for(let k=0;k<4;k++){
+        const a=VDCTestVAROscFields({CAN_Flags7:4,CAN_EBC1_B3:i+j*4,CAN_EBC1_B6:j*16+k*64,CAN_EBC1_B7:i*64,CAN_EBC1_Adr:22},8,{});
+        for(const [n,v] of [[501,i],[502,j],[503,k],[504,j],[507,i]])
+            if(a['Label'+n].Caption!==arr[v])throw Error('EBC1 bit');
+        if(a.Label511.Caption!=='EBC1 Find'||a.Edit249.Text!=='22')throw Error('found');
+    }
+    for(let n=0;n<=255;n++){
+        const m={CAN_Flags7:16,Door_Status:n,CAN_Gear_State:n,CAN_Gear_Num:n,CAN_DC1_Adr:12},
+            a=VDCTestVAROscFields(m,8,{CheckBox293:{Checked:true}}),
+            b=VDCTestVAROscFields(m,8,{CheckBox293:{Checked:false}}),u=VDCTestVAROscFields(m,8,{});
+        const d=n===255?'Нет информации':(n&15)===0?'Двери открыты':(n&15)<=2?'Двери закрыты':'недоступно';
+        const g=n===255?'Нет информации':(n&48)===16?'Передача переключается':(n&48)===0?'Передача включена':'недоступно';
+        const strStrict=({124:'задняя передача ',125:'нейтраль ',126:'передняя передача '})[n]??'Нет информации';
+        if(a.Label606.Caption!==d||a.Edit287.Text!==String(n)||a.Label128.Caption!==g||
+            a.Label605.Caption!==(n<125?'задняя передача':n===125?'нейтраль':'передняя передача')||
+            b.Label605.Caption!==strStrict||u.Label605.Caption!=='Нет информации')
+            throw Error('DC1/gear '+n);
+    }
+    const a=VDCTestVAROscFields({CAN_Flags7:0,CAN_EBC1_Adr:20,CAN_EBC1_B3:255,Door_Status:2,CAN_DC1_Adr:33},8,{});
+    if(a.Label511.Caption!=='EBC1 not Find'||a.Edit249.Text!==''||a.Label501.Caption!=='Нет информации'||
+        a.Label606.Caption!=='Нет сообщений DC1'||a.Edit287.Text!==''||a.Edit398.Text!=='33')throw Error('not found');
+    const u=VDCTestVAROscFields({Door_Status:0},8,{});
+    if(u.Label511.Caption!=='Нет информации'||u.Label606.Caption!=='Нет информации'||u.Edit287.Text!=='')throw Error('no CAN_Flags7');
+}`,objBrowserContext);
+console.log('2.2.0 EBC1/DC1 gating, all door/gear values and both CheckBox293 interpretations passed');
+
+vm.runInContext(`{
+    const raw={Test_VAR5:[0,1,2,20,40,77,0,250],Test_VAR8:[1,2,99,32,0,3,4,5]};
+    for(const tip of [4,6,7,8,9]){
+        const m=decodeMeasurements(raw,tip),a=VDCTestVAROscFields(m,tip,{});
+        if(m.Brake_Deccel1!==(tip<8?40:10317)||m.SelfTun_Engine_PTxx!==(tip<8?77:99)||
+            a.Edit242.Text!==(tip<8?'2.00':'0.20')||a.Edit241.Text!=='1.00'||a.Edit243.Text!==(tip<8?'77':'99')||
+            a.Edit244.Text!=='10'||m.EBS21_Status1!==4||m.EBS21_Status2!==5)throw Error('block type '+tip);
+    }
+    const f=new TForm1();f.objData=loadDiagnosticSnapshot(objVDCLegacy,parseIni(''));
+    const a=f.VDCTestVAROsc();
+    if(a.Edit242.Text!=='2.00'||a.Edit241.Text!=='1.00'||a.Edit243.Text!=='77'||
+        a.Edit162.Text!=='Parking'||a.Edit161.Text!==''||a.Edit146.Text!=='0.25')throw Error('legacy example');
+    for(const n of [0,124,125,126,250,251,255]){
+        const a=VDCTestVAROscFields({EC1_TorquePoint1:n,EC1_TorquePoint5:n},8,{});
+        const str=n>=125&&n<=250?String(n-125):'----';
+        if(a.Edit234.Text!==str||a.Edit235.Text!==str)throw Error('torque point');
+    }
+    for(const n of [0,1,32767,32768,0xfdff,0xfe00,65535]){
+        const m=decodeMeasurements({Test_VAR6:[n>>>8,n&255,0,0,0,0,0,0],
+            ReadCANVAR2_1:[n>>>8,n&255,0,0,0,0,0,0]},8),a=VDCTestVAROscFields(m,8,{});
+        if(m.Below_SensPress!==(n<32768?n:0)||a.Edit329.Text!==(n>0&&n<32768?(n/1000).toFixed(2):'----')||
+            a.Edit153.Text!==(n<0xfe00?(n/1000).toFixed(2):'недоступно'))throw Error('pressure sentinel');
+    }
+}`,objBrowserContext);
+console.log('2.2.0 legacy/new deceleration formats, torque bounds and pressure sentinels passed');
+
+vm.runInContext(`{
+    const names={208:'PSB',214:'PS1',215:'PS2',216:'PS3',217:'PS4'};
+    for(let n=0;n<=255;n++){
+        const a=ConfigOscFields({PS_CAN_SA:n,ECAS_PS_Offset:n,Config_Cnt:n},String(n));
+        if(a.Label570.Caption!==(names[n]??'---')||a.Label583.Caption!==a.Label570.Caption||
+            a.Edit368.Text!==(n*0.0027).toFixed(3)||a.Edit369.Text!==String(n)||a.Label380.Caption!==String(n))throw Error('address '+n);
+    }
+    for(const str of ['',null,'---','214.5','0xD6','abc','256','-1','1e2'])
+        if(ConfigOscFields({},str).Label583.Caption!=='---')throw Error('invalid local address '+str);
+    for(const n of [-32768,-1024,-1,0,1,32767]){
+        const m=decodeMeasurements({Test_VAR6:[0,0,0,0,(n&65535)>>>8,n&255,0,0]},8);
+        const a=ConfigOscFields(m,' 214 ');
+        if(m.SAS_Zero_Angle!==n||a.Edit272.Text!==(n?(n/Math.PI*180/1024).toFixed(1):'')||a.Label583.Caption!=='PS1')
+            throw Error('signed SAS');
+    }
+    const a=ConfigOscFields({},'217');
+    if(a.Edit369.Text!==''||a.Label570.Caption!=='---'||a.Label583.Caption!=='PS4'||a.Label380.Caption!=='')
+        throw Error('local independent');
+}`,objBrowserContext);
+console.log('2.2.0 ConfigOsc all addresses, signed angles, offset, missing data and local input validation passed');
+
+vm.runInContext(`{
+    const f=new TForm1(),ini=parseIni('');
+    f.objData=loadDiagnosticSnapshot(objVDCPartial,ini);let a=f.VDCTestVAROsc(),b=f.ConfigOsc('215');
+    if(a.Edit161.Text!=='недоступно'||a.Edit162.Text!=='недоступно'||a.Edit153.Text!=='недоступно'||
+        a.Edit329.Text!=='----'||a.Edit146.Text!==''||a.Edit147.Text!==''||!a.CheckBox313.Indeterminate||
+        a.Label511.Caption!=='EBC1 not Find'||a.Label606.Caption!=='Нет сообщений DC1'||a.Edit287.Text!==''||
+        a.Edit398.Text!=='0'||a.Label605.Caption!=='Нет информации'||a.Edit204.Text!=='0'||
+        a.Edit236.Text!=='2400'||b.Label380.Caption!=='0'||b.Edit272.Text!==''||b.Edit368.Text!==''||
+        b.Edit369.Text!==''||b.Label570.Caption!=='---'||b.Label583.Caption!=='PS2')throw Error('partial reset');
+    f.objData=loadDiagnosticSnapshot(objCANDemo,ini);a=f.VDCTestVAROsc();b=f.ConfigOsc('214');
+    // Earlier packets have some additional source bytes; only unavailable records clear.
+    if(a.Edit161.Text!==''||a.Edit242.Text!==''||a.Edit146.Text!=='0.00'||a.Edit232.Text!=='1500'||
+        a.Edit217.Text!=='5000'||a.Edit331.Text!=='10000'||a.Edit240.Text!==''||!a.CheckBox313.Indeterminate||
+        b.Edit369.Text!==''||b.Label380.Caption!=='')throw Error('shared prior response vs missing record');
+    f.objData={};a=f.VDCTestVAROsc();
+    if(a.Edit236.Text!==''||a.Edit217.Text!==''||a.Label511.Caption!=='Нет информации'||
+        f.ConfigOsc('214').Label583.Caption!=='PS1'||f.ViewMeasurementStatus())throw Error('closed');
+}`,objBrowserContext);
+console.log('2.2.0 partial, old and closed snapshot reset with independent existing packet/config fields passed');
+
+vm.runInContext(`{
+    const keys=['VDCTestVAR1','VDCTestVAR4','Test_VAR5','Test_VAR6','Test_VAR7','ReadCANVAR2_1','CAN_VAR6'];
+    const fail=fn=>{let ok=false;try{fn();}catch(e){ok=e instanceof RangeError;}if(!ok)throw Error('expected RangeError');};
+    for(const k of keys)for(const a of [null,[],Array(7).fill(0),Array(9).fill(0),[0,0,0,0,0,0,0,-1],
+        [0,0,0,0,0,0,0,256],[0,0,0,0,0,0,0,1.5],Array(8)])
+        fail(()=>decodeMeasurements({[k]:a},8));
+    for(const n of [null,'0',65536,-1,1.1])fail(()=>decodeMeasurements({TCO_Gear_Koef:n},8));
+    fail(()=>decodeMeasurements({VDCTestVAR1:Array(8).fill(0)},3));
+    const a=decodeMeasurements({VDCTestVAR1:Array(8).fill(255),TCO_Gear_Koef:65535},4);
+    if(a.TCO_Koef!==65535||a.TCO_Gear_Koef!==65535||a.Config_Cnt!==65535||a.RearAxle_Load!==65535||
+        Object.hasOwn(a,'FrontAxle_Load'))throw Error('word boundary or isolation');
+    const raw=objVDCDemo,ini=parseIni(''),copy=loadDiagnosticSnapshot({...raw,objMeasurements:{Test_VAR7:[0,0,0,0,0,99,99,99]}},ini);
+    if(copy.objFirmware.ECU_PO_MC1!==12||copy.objMeasurements.PS_CAN_SA!==0||copy.DSC_Flags4s!==raw.DSC_Flags4s)throw Error('independent firmware/flags');
+}`,objBrowserContext);
+console.log('2.2.0 seven packet and explicit word validation, legacy scope and firmware separation passed');
+
+vm.runInContext(`(async()=>{
+    const raw=objVDCDemo,ini=parseIni(''),before=JSON.stringify(raw),a=loadDiagnosticSnapshot(raw,ini);
+    const iso=new TFormISO(createDiagnosticSimulator(raw)),b=await acquireDiagnosticSnapshot(iso,raw,ini);
+    if(b.Com_Connected_F||JSON.stringify(a.objMeasurements)!==JSON.stringify(b.objMeasurements))throw Error('reread');
+    b.objMeasurements.Brake_Deccel1=0;
+    const ram=await iso.RAMMOTLoad(0x8000,0x8000+raw.DumpMOT.length);
+    const c=loadDiagnosticSnapshot({...raw,DumpMOT:Array.from(ram)},ini);
+    if(c.objMeasurements.Brake_Deccel1!==25600||a.objMeasurements.Brake_Deccel1!==25600||
+        JSON.stringify(raw)!==before||JSON.stringify(c.objFormConfig)!==JSON.stringify(a.objFormConfig))throw Error('configuration/raw isolation');
+    let page=7;
+    const s=createDiagnosticSession(raw,()=>ini,()=>{},e=>{throw e;},()=>page);
+    const old=createDiagnosticSession(objCANDemo,()=>ini,()=>{},e=>{throw e;},()=>page);
+    if(diagnosticPageMode(7,true,true)!=='config-measurements'||diagnosticPageMode(7,true,false)!=='idle'||
+        (await s.T1.fnCycle()).objMeasurements.Config_Cnt!==291||await old.T1.fnCycle()!==null)throw Error('settings cycle');
+    for(let n of [2,3,5,6,8]){page=n;if(await s.T1.fnCycle()!==null)throw Error('unsupported page');}
+    page=4;if((await s.T1.fnCycle()).objMeasurements.Gear_Num!==101)throw Error('tests cycle');
+    s.Terminate();old.Terminate();
+})()`,objBrowserContext).then(()=>console.log('2.2.0 simulator, explicit configuration reread, settings cycle and prior idle modes passed')).catch(e=>{console.error(e);process.exitCode=1;});
+
+vm.runInContext(`{
+    const sets=Function(strSensorGuards+'; return {setVDCInputs,setVDCChecks,setConfigOscActions};')();
+    const f=new TForm1();f.objData=loadDiagnosticSnapshot(objVDCDemo,parseIni(''));
+    const a={...f.VDCTestVAROsc(),...f.ConfigOsc('214')},nodes=new Map();
+    function visit(n){nodes.set(n.name,n);n.children.forEach(visit);}
+    visit(forms.Form1);
+    for(const [k,p] of Object.entries(a)){
+        if(!nodes.has(k))throw Error('missing original component '+k);
+        if(Object.hasOwn(p,'Text')&&(!sets.setVDCInputs.has(k)||nodes.get(k).type!=='TEdit'))throw Error('editable telemetry '+k);
+        if(Object.hasOwn(p,'Checked')&&(!sets.setVDCChecks.has(k)||nodes.get(k).type!=='TCheckBox'))throw Error('editable flag '+k);
+    }
+    if(sets.setVDCInputs.size!==51||sets.setVDCChecks.size!==5||sets.setConfigOscActions.size!==6||
+        sets.setVDCInputs.has('Edit229')||sets.setVDCInputs.has('Edit125')||sets.setVDCChecks.has('CheckBox293'))throw Error('guard scope');
+    for(const n of sets.setConfigOscActions)if(EventRegistry.dispatch('Form1',n+'Click',null))throw Error('physical handler '+n);
+}`,objBrowserContext);
+{
+    const source=fs.readFileSync(path.join(__dirname,'../UI.js'),'utf8');
+    assert.match(source,/setVDCInputs\.has\(n.name\)\) e.readOnly=true/);
+    assert.match(source,/setVDCChecks\.has\(n.name\)\) e.querySelector\(":scope > input"\)\.disabled=true/);
+    assert.match(source,/setConfigOscActions\.has\(n.name\)\) componentProperties\(e\)\.Enabled=false/);
+    const s=source.match(/EventRegistry\.register\("Form1","Edit229Change",\(\)=>refreshMainDiagnostic\(\)\);/)[0];
+    objBrowserContext.strEdit229=s;
+    vm.runInContext(`{let n=0;Function('refreshMainDiagnostic',strEdit229)(()=>n++);
+        EventRegistry.dispatch('Form1','Edit229Change',null);
+        if(n!==1)throw Error('local address event');}`,objBrowserContext);
+}
+console.log('2.2.0 original field coverage, readonly guards, physical commands blocked and local address handler passed');
+
+vm.runInContext(`{
+    const Form1=new TForm1(),objErrorForm={objData:loadDiagnosticSnapshot(objVDCDemo,parseIni(''))};
+    const pageOverlays=new Map(),testFields=new Map(),configFields=new Map(),rootFields=new Map(),mapStatus=new Map();
+    function field(map,n){
+        if(!map.has(n)){
+            const input={checked:false,indeterminate:false,disabled:true};
+            map.set(n,{hidden:false,dataset:{},style:{},children:[],value:n==='Edit229'?'214':'',input,
+                matches:()=>n.startsWith('Edit'),querySelector:q=>n.startsWith('CheckBox')&&q.includes('input')?input:null,
+                hasAttribute:()=>false,textContent:''});
+        }
+        return map.get(n);
+    }
+    const overlay=(p,map)=>({dataset:{page:p},msg:{textContent:''},querySelector(s){return s==='.overlay-status'?this.msg:field(map,s.slice(17,-2));}});
+    const elRoot=overlay('Form1',rootFields);
+    const $=n=>{
+        if(n==='view')return {querySelector:s=>s==='[data-component="Form1"]'?elRoot:null};
+        if(!mapStatus.has(n))mapStatus.set(n,{textContent:''});
+        return mapStatus.get(n);
+    };
+    const fn=Function('Form1','objErrorForm','pageOverlays','$',strRefreshVIN+'; return refreshMainDiagnostic;')(Form1,objErrorForm,pageOverlays,$);
+    fn();
+    if(rootFields.get('Edit241').value!=='1.50'||rootFields.get('Edit242').value!=='0.50')throw Error('root group');
+    pageOverlays.set('TabSheet4',overlay('TabSheet4',testFields));
+    pageOverlays.set('TabSheet8',overlay('TabSheet8',configFields));
+    fn();
+    const a=n=>testFields.get(n),b=n=>configFields.get(n);
+    if(a('Edit217').value!=='5000'||a('Edit236').value!=='2400'||a('Label378').style.backgroundColor!=='red'||
+        a('Label404').style.backgroundColor!=='aqua'||!a('CheckBox313').input.checked||
+        a('CheckBox313').input.indeterminate||a('Label511').textContent!=='EBC1 Find'||testFields.has('Edit241')||
+        b('Edit272').value!=='-57.3'||b('Edit368').value!=='0.270'||b('Label570').textContent!=='PS2'||
+        b('Label583').textContent!=='PS1'||b('Label583').title!=='PS1'||b('Label380').textContent!=='291')throw Error('full display');
+    b('Edit229').value='217';fn();
+    if(b('Label583').textContent!=='PS4'||b('Label583').title!=='PS4'||b('Edit369').value!=='215'||b('Edit229').value!=='217')throw Error('local address preview');
+    b('Edit229').value='';fn();if(b('Label583').textContent!=='---'||b('Label583').title!=='---')throw Error('empty address');
+    objErrorForm.objData=loadDiagnosticSnapshot(objVDCPartial,parseIni(''));fn();
+    if(a('Edit153').value!=='недоступно'||a('Edit161').value!=='недоступно'||a('Label378').style.backgroundColor!==''||
+        !a('CheckBox313').input.indeterminate||a('Label511').textContent!=='EBC1 not Find'||
+        b('Edit272').value!==''||b('Edit369').value!==''||b('Label380').textContent!=='0'||
+        rootFields.get('Edit242').value!=='')throw Error('partial reset');
+    objErrorForm.objData={};fn();
+    if(a('Edit236').value!==''||b('Label380').textContent!==''||$('measurementStatus').textContent!=='')throw Error('close');
+}`,objBrowserContext);
+console.log('2.2.0 actual UI refresh of Test/UTIL/root panels, deferred mount, address preview and reset passed');

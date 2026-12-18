@@ -111,7 +111,7 @@ Name occurrence in JS is not proof of implementation. Pascal comments removed le
 | Clr_PasErrArray | not found |
 | ComboBox4Change | present |
 | ComboBox6Change | present (1.6.0) |
-| ConfigOsc | not found |
+| ConfigOsc | present (2.2.0, local snapshot and address preview only) |
 | DefConfigLoad | not found |
 | DrawGrid | not found |
 | DrawRoadTest | not found |
@@ -244,7 +244,7 @@ Name occurrence in JS is not proof of implementation. Pascal comments removed le
 | UpGradeClick | not found |
 | USBopenClick | not found |
 | VDC_Test_Reset | not found |
-| VDCTestVAROsc | not found |
+| VDCTestVAROsc | present (2.2.0, offline snapshot display only) |
 | View_AGS_CFG | present (1.9.0, offline information only) |
 | View_SAS_CFG | present (1.9.0, offline information only) |
 | View_SKU_CFG | present (1.7.0; 498/498 component names, partial procedure) |
@@ -329,3 +329,10 @@ Node tests and classic script syntax checked. Chromium file:// attempt timed out
 - 94/94 групп (86 прежних + 8 новых). Полный CAN/TCO/PGN снимок, 8 масок Find/Tout, 7 групп, все комбинации статусов TCO, 23 битовых индикатора, CAN_SAE, границы BE16/BE32, неизвестные/нулевые данные, старые снимки, повторное чтение и DOM-обновление. Тесты навигации и ранее принятых режимов прошли.
 - Синтаксис всех JS/CJS, локальные ссылки и архив проверены; прежние примеры, набор JS-модулей, CAN.js, Link_Unit.js (SHA-256 476edbd4a1f2bd217622f6ae036daa59d38d915ba0d15ec20ba0d53f27a76c8d), физические заглушки, модель и дорожная запись без изменения.
 - Только один итоговый ZIP 2.1.0. В реальном Chromium проверка не выполнена (бинарный файл отсутствует), визуальная приёмка обязательна. Важно: семантика исходных показаний не сертификат диагностики, группировка Find/Tout описывает сохранённые байты, не текущее состояние автомобиля.
+
+## 2.2.0 — ворота релиза
+
+- Стабильная база 2.1.0 принята пользователем по 13/13 ручных пунктам, 94/94 групп предыдущих тестов. SHA-256 базы deb60d01290d8da63f474cd0a6512472c89b548a3c66a73a3313ac13502e3c44.
+- 104/104 групп (94 прежних + 10 новых): полная карта полей, CCVS/DSC_Flags1s/Gear_Num, EBC1/DC1, обе интерпретации CheckBox293, все адреса PS, старые и новые форматы, sentinel/отсутствующие записи, целостность конфигурации, имитатор/цикл PageIndex=7, readonly и локальное событие, реальные функции UI refresh с DOM-двойниками.
+- Синтаксис всех JS/CJS, локальные ссылки, идентичность Link_Unit.js (SHA-256 476edbd4a1f2bd217622f6ae036daa59d38d915ba0d15ec20ba0d53f27a76c8d), набор JS-модулей, старые примеры и архив проверены. Модель, дорога и аппаратные заглушки неизменны. 
+- Единственный итоговый ZIP 2.2.0. Chromium недоступен, поэтому визуальная браузерная проверка остаётся обязательной. Снимки синтетические: не подтверждение реальной связи, измерений автомобиля, калибровки или исправности тормозной системы.

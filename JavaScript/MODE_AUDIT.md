@@ -27,3 +27,7 @@ ScreenRefreshThread.Invalidate очищает ожидающий снимок; �
 ## 2.1.0 — дополнение read-only PageIndex=4
 
 Цикл измерений 2.0.0 дополняется только отображением CANfindOsc/CANVAROsc/CAN_TCO_Osc из objMeasurements. «Тягач VDC» и «Body Controller» показывают один и тот же сохранённый снимок; аппаратный поиск PGN не имитируется как реальный, режимы и поколение T1/T2 не меняются. Остальные ветви original Screen_Thread.pas, включая VDCTestVAROsc, остаются частично не перенесёнными.
+
+## 2.2.0 — ConfigOsc в цикле
+
+PageIndex=4 расширен VDCTestVAROsc. PageIndex=7 при наличии явной VDCTestVAR1, Test_VAR6 или Test_VAR7 в objMeasurements читает тот же сохранённый снимок в режиме config-measurements. Без соответствующих ответов ветвь 7 остаётся idle. Повторный диагностический опрос не вызывает synchronizeConfiguration; локальные правки конфигурации сохраняются. Только явное чтение конфигурации восстанавливает исходные настройки. Режимы 2/3/5/6/8, поколения T1/T2, дорожная запись и модель не изменены. Физических CAN/RAM-транзакций нет.

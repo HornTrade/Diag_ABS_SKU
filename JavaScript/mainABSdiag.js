@@ -121,6 +121,11 @@ class TForm1 {
     CANfindOsc() { return CANfindOscFields(this.objData.objMeasurements); }
     CANVAROsc() { return CANVAROscFields(this.objData.objMeasurements); }
     CAN_TCO_Osc() { return CAN_TCO_OscFields(this.objData.objMeasurements); }
+    VDCTestVAROsc() {
+        const d=this.objData;
+        return VDCTestVAROscFields(d.objMeasurements,d.Tip_Block,d.objFormConfig);
+    }
+    ConfigOsc(strLocalAddress) { return ConfigOscFields(this.objData.objMeasurements,strLocalAddress); }
     ViewMeasurementStatus() {
         const d=this.objData,m=d.objMeasurements;
         if (!d.bOfflineSnapshot||!m) return "";
@@ -130,7 +135,10 @@ class TForm1 {
                 ["EBS25_Status5","Trailer_Speed","EBS21_Status1","TrailerPress"].some(k=>Object.hasOwn(m,k))?
                     "EBS: данные.":"EBS: нет данных.")+
             (["CAN_CCVS_Speed","CAN_TCO1_Status","CAN_PGN_Find","Engine_Torque_Nm","PGN_FF23_Ubat","PGN_FF20_Status1"]
-                .some(k=>Object.hasOwn(m,k))?" CAN: данные.":" CAN: нет данных.");
+                .some(k=>Object.hasOwn(m,k))?" CAN: данные.":" CAN: нет данных.")+
+            (["Gear_Num","TCO_KoefRear","TCO_KoefFront","BrakeDemand","FrontInPress","TrainMass","Brake_Deccel1",
+                "Mass_Break_Est","SAS_Zero_Angle","DSC_Flags1s","CAN_Gear_State","BellowPress","EC1_RefTorque","FrontAxle_Load","CAN_Flags7"]
+                .some(k=>Object.hasOwn(m,k))?" VDC: данные.":" VDC: нет данных.");
     }
 
     // ViewVIN: offline presentation of the Delphi identity/commissioning fields.
@@ -235,7 +243,7 @@ function DATAE(ConstName, ATMEL_EPROM, objState) {
 function createDiagnosticSession(objSnapshot, fnIni, fnView, fnError, fnPage = () => 1, fnCommand = createDiagnosticSimulator(objSnapshot)) {
     const FormISO = new TFormISO(fnCommand);
     const T2 = new ScreenRefreshThread(fnView, 100, objError => { T1.Terminate(); fnError(objError); });
-    const fnActive = () => diagnosticPageMode(fnPage(),Boolean(objSnapshot.objMeasurements)) !== "idle";
+    const fnActive = () => diagnosticPageMode(fnPage(),Boolean(objSnapshot.objMeasurements),hasConfigOscReply(objSnapshot.objMeasurements)) !== "idle";
     const T1 = new ComThread(
         () => fnActive()
             ? acquireDiagnosticSnapshot(FormISO, objSnapshot, fnIni()) : null,
@@ -261,7 +269,11 @@ function createDiagnosticSession(objSnapshot, fnIni, fnView, fnError, fnPage = (
 }
 
 // Only implemented read-only modes are enabled. No hardware commands for other pages.
-function diagnosticPageMode(nPage,bMeasurements=false) {
+function hasConfigOscReply(objRaw) {
+    return Boolean(objRaw&&["VDCTestVAR1","Test_VAR6","Test_VAR7"].some(k=>Object.hasOwn(objRaw,k)));
+}
+
+function diagnosticPageMode(nPage,bMeasurements=false,bConfigMeasurements=false) {
     if (!Number.isInteger(nPage) || nPage < 0 || nPage > 8) throw new RangeError("PageIndex");
-    return nPage === 0 || nPage === 1 ? "diagnostic" : nPage===4&&bMeasurements?"measurements":"idle";
+    return nPage === 0 || nPage === 1 ? "diagnostic" : nPage===4&&bMeasurements?"measurements":nPage===7&&bConfigMeasurements?"config-measurements":"idle";
 }

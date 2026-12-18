@@ -23,6 +23,9 @@ const UI = (() => {
     const setMeasurementInputs=new Set([...arrAGSOscEdits,...arrTrailerOscEdits].map(n=>"Edit"+n));
     const setCANInputs=new Set([...arrCANfindEdits,...arrCANVAREdits,...arrCANTCOEdits].map(n=>"Edit"+n));
     const setCANChecks=new Set(arrCANTCOChecks.map(n=>"CheckBox"+n));
+    const setVDCInputs=new Set([...arrVDCTestEdits,...arrConfigOscEdits].map(n=>"Edit"+n));
+    const setVDCChecks=new Set(arrVDCTestChecks.map(n=>"CheckBox"+n));
+    const setConfigOscActions=new Set(["Button60","Button61","Button62","Button65","Button69","Button72"]);
     // The original VDC test controls drive hardware. None is available in static mode.
     const setMeasurementActions=new Set();
     const visitMeasurementControls=(n,bVDC=false)=>{
@@ -421,6 +424,9 @@ const UI = (() => {
         if (strForm==="Form1" && setSensorInputs.has(n.name)) e.readOnly=true;
         if (strForm==="Form1" && setMeasurementInputs.has(n.name)) e.readOnly=true;
         if (strForm==="Form1" && setCANInputs.has(n.name)) e.readOnly=true;
+        if (strForm==="Form1" && setVDCInputs.has(n.name)) e.readOnly=true;
+        if (strForm==="Form1" && setVDCChecks.has(n.name)) e.querySelector(":scope > input").disabled=true;
+        if (strForm==="Form1" && setConfigOscActions.has(n.name)) componentProperties(e).Enabled=false;
         if (strForm==="Form1" && setCANChecks.has(n.name)) {
             // Status lamps, not user-configurable flags.
             e.querySelector(":scope > input").disabled=true;
@@ -472,6 +478,7 @@ const UI = (() => {
                 lifecycle("OnCreate");
             }
             lifecycle("OnShow");
+            if (strCurrent==="Form1") refreshMainDiagnostic();
         }
 
         function pathInput(Sender) {
@@ -588,11 +595,17 @@ const UI = (() => {
                 const elMessage=elSensor.querySelector(".overlay-status");
                 if (elMessage) elMessage.textContent=Form1.ViewSensorStatus();
             }
-            for (const [strName,objProps] of Object.entries({...Form1.ViewAGS(),...Form1.ViewSAS()})) {
+            const strLocalAddress=elSensor?.querySelector('[data-component="Edit229"]')?.value;
+            for (const [strName,objProps] of Object.entries({...Form1.ViewAGS(),...Form1.ViewSAS(),...Form1.ConfigOsc(strLocalAddress)})) {
                 const el=elSensor?.querySelector(`[data-component="${strName}"]`);
                 if (!el) continue;
                 const p=componentProperties(el);
                 for (const [k,v] of Object.entries(objProps)) p[k]=v;
+                if (strName === "Label583") {
+                    el.style.width = "35px";
+                    el.title = p.Caption;
+                    continue;
+                }
                 if (["Label640","Label686"].includes(strName)) el.style.width="145px";
                 if (["Label618","Label683"].includes(strName)) el.style.width="70px";
                 if (Object.hasOwn(objProps,"Text")||Object.hasOwn(objProps,"Caption"))
@@ -603,15 +616,20 @@ const UI = (() => {
                 const elMessage=elTests.querySelector(".overlay-status");
                 if (elMessage) elMessage.textContent=Form1.ViewMeasurementStatus();
             }
+            const elMain=$("view")?.querySelector?.('[data-component="Form1"]');
             for (const [strName,objProps] of Object.entries({...Form1.AGSOsc(),...Form1.TrailerOsc(),
-                ...Form1.CANfindOsc(),...Form1.CANVAROsc(),...Form1.CAN_TCO_Osc()})) {
-                const el=elTests?.querySelector(`[data-component="${strName}"]`);
+                ...Form1.CANfindOsc(),...Form1.CANVAROsc(),...Form1.CAN_TCO_Osc(),...Form1.VDCTestVAROsc()})) {
+                // Edit241/242 are children of the original root GroupBox187, not TabSheet4.
+                const el=(strName==="Edit241"||strName==="Edit242"?elMain:elTests)?.querySelector(`[data-component="${strName}"]`);
                 if (!el) continue;
                 const p=componentProperties(el);
                 for (const [k,v] of Object.entries(objProps)) p[k]=v;
                 if (strName==="Label354") el.style.width="214px";
                 if (strName==="Label442") el.style.width="224px";
                 if (strName==="Edit311") el.style.width="44px";
+                if (strName==="Label128"||strName==="Label605") el.style.width="120px";
+                if (strName==="Label606") el.style.width="124px";
+                if (strName==="Label511") el.style.width="116px";
                 if (Object.hasOwn(objProps,"Indeterminate"))
                     el.title=strName+": "+(objProps.Indeterminate?"нет данных":objProps.Checked?"1":"0");
                 if (Object.hasOwn(objProps,"Text")||Object.hasOwn(objProps,"Caption"))
@@ -634,6 +652,8 @@ const UI = (() => {
             });
         }
         let objSession = null;
+        // Edit229Change calls ConfigOsc in Delphi. Offline this is a local address preview only.
+        EventRegistry.register("Form1","Edit229Change",()=>refreshMainDiagnostic());
         for (const [strHandler,strSensor] of [["RdCFGClick","AGS"],["RdCFGSASClick","SAS"]]) {
             EventRegistry.register("Form1",strHandler,Sender=>{
                 refreshMainDiagnostic();
@@ -725,7 +745,8 @@ const UI = (() => {
             if (!objRawSnapshot || objSession) return;
             const nGeneration = ++nSnapshotGeneration;
             objSession = createDiagnosticSession(objRawSnapshot, () => objIni, objData => {
-                if (nGeneration !== nSnapshotGeneration || diagnosticPageMode(Form1.PageControl1.ActivePage.PageIndex,Boolean(objRawSnapshot?.objMeasurements)) === "idle") return;
+                if (nGeneration !== nSnapshotGeneration || diagnosticPageMode(Form1.PageControl1.ActivePage.PageIndex,Boolean(objRawSnapshot?.objMeasurements),
+                    hasConfigOscReply(objRawSnapshot?.objMeasurements)) === "idle") return;
                 objData.DiagIni = objIni;
                 objData.Tag = Number($("errorTag").value);
                 objErrorForm.objData = objData;

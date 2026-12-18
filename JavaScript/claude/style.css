@@ -1,0 +1,53 @@
+*{box-sizing:border-box}
+:root{--face:#f0f0f0;--line:#919b9c;--edge:#7a7a7a}
+body{margin:0;background:#bdbdbd;font:11px "Microsoft Sans Serif","MS Sans Serif",Tahoma,"Liberation Sans",Arial,Helvetica,sans-serif;color:#000}
+[hidden]{display:none!important}
+.menubar{background:var(--face);border-bottom:1px solid #a0a0a0;height:22px;position:relative;z-index:50}
+.menubar ul{list-style:none;margin:0;padding:0}
+.menubar>ul{display:flex}
+.menubar li{position:relative;white-space:nowrap}
+.menubar li>span{display:block;padding:4px 10px;cursor:default}
+.menubar li:hover>span{background:#316ac5;color:#fff}
+.menubar li.dis>span{color:#808080}.menubar li.dis:hover>span{background:none}
+.menubar li>ul{display:none;position:absolute;left:0;top:100%;min-width:170px;background:var(--face);border:1px solid #808080;box-shadow:2px 2px 3px #0004}
+.menubar li:hover>ul{display:block}
+.menubar li>ul li>ul{left:100%;top:0}
+.menubar li.sep{height:1px;margin:2px 4px;background:#a0a0a0}
+.TForm{position:relative;background:var(--face);margin:0;overflow:hidden}
+.c{position:absolute}
+.TLabel{line-height:13px;overflow:visible}
+input.c,select.c,textarea.c{font:inherit;padding:1px 3px;border:1px solid var(--edge);background:#fff;margin:0}
+input.c:disabled,select.c:disabled{background:var(--face);color:#808080}
+textarea.c{resize:none;font-family:"Courier New",monospace}
+button.c,.tb{font:inherit;border:1px solid #707070;border-radius:2px;background:linear-gradient(#f6f6f6,#dcdcdc);padding:0 4px;cursor:pointer;overflow:hidden;white-space:nowrap}
+button.c:active,.tb:active,button.c.down{background:#c9c9c9;box-shadow:inset 1px 1px 2px #0006}
+button.c:disabled{color:#808080;cursor:default}
+.TSpeedButton{border-color:#9a9a9a}
+.TToolBar{background:var(--face);border:1px solid #c0c0c0}
+.tb{position:absolute;font-size:10px;line-height:1.1;white-space:normal;word-break:break-word;border-color:transparent;background:none}
+.tb:hover{border-color:#808080;background:#e8e8e8}
+label.c{display:flex;align-items:center;gap:3px;white-space:nowrap}
+label.c.rev{flex-direction:row-reverse;justify-content:flex-end}
+label.c input{margin:0}
+.TGroupBox::before,.TRadioGroup::before{content:"";position:absolute;inset:7px 0 0 0;border:1px solid #b4b4b4;border-radius:2px;pointer-events:none}
+.cap{position:absolute;left:8px;top:0;padding:0 2px;background:var(--face);z-index:1;line-height:14px}
+.client{position:absolute;left:2px;top:14px;right:2px;bottom:2px}
+.client.grid{display:grid;align-content:space-around;padding:0 6px}
+.client.grid label{display:flex;align-items:center;gap:3px}
+.TPanel{background:var(--face)}.TPanel.bev{border:1px solid #a0a0a0}
+.TPageControl{display:flex;flex-direction:column}
+.tabbar{display:flex;flex-wrap:wrap;flex:none;position:relative;z-index:1}
+.tabbar button{font:inherit;border:1px solid var(--line);border-bottom:0;border-radius:3px 3px 0 0;background:#e4e4e4;padding:3px 8px;margin:0 1px -1px 0;cursor:pointer}
+.tabbar button.on{background:#fafafa;font-weight:600;padding-bottom:5px;position:relative}
+.pages{position:relative;flex:1;border:1px solid var(--line);background:#fafafa;min-height:0}
+.TTabSheet{position:absolute;inset:0;display:none;overflow:hidden}.TTabSheet.on{display:block}
+.TTabSheet .TGroupBox .cap,.TTabSheet .TRadioGroup .cap{background:#fafafa}
+.grid-wrap{overflow:auto;border:1px solid var(--edge);background:#fff}
+.grid-wrap table{border-collapse:collapse}
+.grid-wrap td{border:1px solid #d0d0d0;padding:0 2px;overflow:hidden;white-space:nowrap}
+.grid-wrap td.fx{background:var(--face);border-color:#a0a0a0}
+.TChart,canvas.c{background:#fff;border:1px solid #c8c8c8}
+.TChart canvas{display:block}
+.TStatusBar{display:flex;background:var(--face);border-top:1px solid #a0a0a0;align-items:center}
+.TStatusBar span{border-right:1px solid #c0c0c0;padding:0 4px;height:100%;line-height:22px;overflow:hidden}
+progress.c{appearance:none}
