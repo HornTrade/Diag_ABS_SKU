@@ -557,3 +557,12 @@ button[data-lamp-state="on"] { background: #ffcc54; color: #17120a; border: 1px 
 [data-can-channels] output { min-width: 25px; font-weight: bold; font-variant-numeric: tabular-nums; border-bottom: 2px solid transparent; }
 [data-can-progress] { margin-top: 7px; overflow-wrap: anywhere; }
 .can-local-note { margin-top: 5px; color: #555; }
+
+/* RoadTestPage: original component locations; no live or hardware commands. */
+.road-review-canvas { cursor: crosshair; touch-action: none; border: 0; outline: 1px solid #888; }
+.road-review-channel .control-caption { border-bottom: 2px solid transparent; min-width: 19px; }
+[data-road-ruler] { cursor: pointer; border: 1px solid transparent; }
+[data-road-ruler][aria-pressed="true"] { color: #064c9d; font-weight: bold; }
+[data-road-ruler]:focus-visible { outline: 1px solid #064c9d; }
+.road-format-control { position: absolute; top: 463px; left: 8px; display: flex; gap: 4px; align-items: center; }
+.road-review-note { position: absolute; top: 487px; left: 8px; font-size: 11px; color: #555; }

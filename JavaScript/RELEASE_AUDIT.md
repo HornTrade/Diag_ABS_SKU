@@ -70,10 +70,10 @@ Name occurrence in JS is not proof of implementation. Pascal comments removed le
 | Button76Click | not found |
 | Button77Click | not found |
 | Button78Click | not found |
-| Button7Click | not found |
+| Button7Click | present (2.6.0, original road file download) |
 | Button80Click | not found |
 | Button81Click | not found |
-| Button8Click | not found |
+| Button8Click | present (2.6.0, local file picker, marker-aware road load) |
 | Button9Click | not found |
 | ButtonConnected | not found |
 | ButtonXBR1Click | not found |
@@ -93,7 +93,7 @@ Name occurrence in JS is not proof of implementation. Pascal comments removed le
 | CheckBox140Click | present (1.5.0; see scope below) |
 | CheckBox1Click | present (2.4.0, local sensor/oscilloscope selection) |
 | CheckBox227Click | present |
-| CheckBox22Click | not found |
+| CheckBox22Click | present (2.6.0, local road channel visibility) |
 | CheckBox320Click | not found |
 | CheckBox327Click | not found |
 | CheckBox336Click | not found |
@@ -114,8 +114,8 @@ Name occurrence in JS is not proof of implementation. Pascal comments removed le
 | ConfigOsc | present (2.2.0, local snapshot and address preview only) |
 | DefConfigLoad | not found |
 | DrawGrid | not found |
-| DrawRoadTest | not found |
-| DrawRoadTimer | not found |
+| DrawRoadTest | present (2.6.0, local static RoadTestBox window) |
+| DrawRoadTimer | present (2.6.0, recorded duration only) |
 | DSC_TestEnd | not found |
 | DSCConfigLoad | present |
 | Dump_SKU_CFG | not found |
@@ -154,16 +154,16 @@ Name occurrence in JS is not proof of implementation. Pascal comments removed le
 | Highlight | not found |
 | hk | not found |
 | KeyButtonClick | not found |
-| Label126Click | not found |
+| Label126Click | present (2.6.0, conditional geometric slope ruler mode) |
 | Label156DblClick | present |
 | Label20Click | not found |
 | Label21Click | registered (1.7.0, local view only) |
-| Label263Click | not found |
+| Label263Click | present (2.6.0, local road format display) |
 | Label34DblClick | not found |
 | Label513Click | registered (1.7.0, local view only) |
 | Label56Click | not found |
 | Label69DblClick | not found |
-| Label70Click | not found |
+| Label70Click | present (2.6.0, local delta-time ruler mode) |
 | LampABSClick | not found |
 | LampASRClick | not found |
 | LampOsc | present (2.3.0, offline snapshot indicators) |
@@ -212,12 +212,12 @@ Name occurrence in JS is not proof of implementation. Pascal comments removed le
 | rg4Click | not found |
 | rg5Click | not found |
 | RoadAccelEmul | not found |
-| RoadTestBoxMouseDown | not found |
-| RoadTestBoxMouseMove | not found |
+| RoadTestBoxMouseDown | present (2.6.0, local ruler anchor) |
+| RoadTestBoxMouseMove | present (2.6.0, local cursor) |
 | RoadTestEmul | not found |
 | SAS_FileClick | not found |
 | SaveVIN | not found |
-| ScrollBar1Change | not found |
+| ScrollBar1Change | present (2.6.0, local sample offset) |
 | Select | not found |
 | SensOsc | present (2.3.0, captured samples and captions) |
 | SensOsc_Check | present (2.3.0, local threshold comparison) |
@@ -226,7 +226,7 @@ Name occurrence in JS is not proof of implementation. Pascal comments removed le
 | SpeedButton3Click | not found |
 | SpeedButton4Click | not found |
 | SpeedButton5Click | not found |
-| StartRT_View | not found |
+| StartRT_View | present (2.6.0, local review reset) |
 | TabSheet6Show | not found |
 | TabSheet8Enter | present (1.5.0; see scope below) |
 | TabSheet8Exit | present (1.5.0; see scope below) |
@@ -358,3 +358,21 @@ Node tests and classic script syntax checked. Chromium file:// attempt timed out
 - 126/126 групп (119 прежних + 7 новых): 28-байтовые форматы 24 и 20, сохранение первого кадра, формулы D0–D7 и ID, маркер Delphi, интервалы и пакетная обработка, фильтрация/режим/каналы, 595 отсчётов, очистка/перемотка, неверные записи, DOM/canvas и фактические обработчики UI с DOM-двойниками (включая паузу вкладок, асинхронный сброс и оригинальный файл).
 - Набор JS-модулей, предыдущие примеры, модель и ранее принятые вычисления сохранены; Link_Unit.js SHA-256 476edbd4a1f2bd217622f6ae036daa59d38d915ba0d15ec20ba0d53f27a76c8d. Проверены синтаксис, локальные ссылки и итоговый ZIP. Не добавлены исключённые модули.
 - Только итоговый ZIP. Реальная браузерная проверка file:// не выполнена: бинарный файл Chromium отсутствует. Синтетические CAN-записи не подтверждают диагностику или исправность реального автомобиля; CANUSB и запись ECU недоступны.
+
+## 2.6.0 — ревизия оставшегося объёма
+
+Из таблицы TForm1 выбрана автономная группа RoadTestPage (Button7/8, StartRT_View, DrawRoadTest, DrawRoadTimer, ScrollBar1Change, RoadTestBoxMouseDown/Move, CheckBox22Click, Label70/126/263Click). Сверены активные ветви Delphi, ширина DFM, NumberOsc_* и форматы. Это функциональная ревизия выбранного блока, а не доказательство переноса всех процедур.
+
+Дальнейшая классификация по области исходного кода и UI:
+
+- Офлайн-кандидаты: локальные представления/обработчики компонентов, форматирование и проверка локальных файлов, отчёты из сохранённых данных, просмотр справочников. Кандидаты требуют отдельной сверки процедуры с исходником и проверки возможных побочных эффектов.
+- Смешанные процедуры и частичные реализации: View_SKU_CFG, PGM_Osc, DefConfigLoad, LoadMotoRAM/LoadMotoEEPROM, различные обработчики выбора файла. Их безопасные ветви могут быть выделены лишь при наличии данных; не считать всю процедуру перенесённой из-за одного совпадения имени.
+- Зависимые от оборудования: CANUSB_Read, USBopenClick, RoadTestEmul, RoadAccelEmul, PWMTestEmul, PCB_Test, VDC_Test_Reset, Lamp*Click, Wr* и программирование/калибровка ECU. Оставлены неперенесёнными; физическую работоспособность не имитировать и не заявлять.
+- ViewCNT — вычисление в комментариях оригинала; нет активной процедуры подсчёта для самостоятельного восстановления.
+
+## 2.6.0 — ворота релиза
+
+- База 2.5.0 принята пользователем 13/13; 126/126 исходных групп. SHA-256 базы c67af024b6f4d53847fc21ca13841a196908f1eb1c78369e4f6619ae6007af2f.
+- 132/132 (126 прежних + 6 новых): все 4 формата и 3 служебные метки, побайтовый исходник, фактическая карта DFM, окно 600 и край записей, временные метки, курсор/deltaX/условная линейка A, валидация, независимость просмотра и OscPlayback, реальные обработчики UI с DOM-двойниками, масштаб 200%, ошибки и гонки загрузки.
+- Синтаксис JS/CJS, локальные ресурсы HTML, неизменный набор JS-модулей, предыдущие примеры, Link_Unit.js SHA-256 476edbd4a1f2bd217622f6ae036daa59d38d915ba0d15ec20ba0d53f27a76c8d и целостность архива проверены; CAN.js/OfflineModes.js неизменны.
+- Один итоговый ZIP 2.6.0. В реальном Chromium не проверено: исполняемый файл отсутствует. Необходима ручная браузерная проверка file://. Демонстрационные файлы синтетические; линейка A не является проверкой тормозной системы или датчика.

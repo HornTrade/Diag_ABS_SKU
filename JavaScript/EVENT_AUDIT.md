@@ -43,9 +43,9 @@ Static inventory; explicit registry matches only, direct DOM bindings not counte
 | Form10 | ClientSocket1 | OnDisconnect | ClientSocket1Disconnect | not found |
 | Form10 | ClientSocket1 | OnRead | ClientSocket1Read | not found |
 | Form10 | ClientSocket1 | OnWrite | ClientSocket1Write | not found |
-| Form4 | Button7 | OnClick | Button7Click | not found |
+| Form4 | Button7 | OnClick | Button7Click | present (2.6.0, original road file download) |
 | Form4 | Button9 | OnClick | Button9Click | not found |
-| Form4 | Button8 | OnClick | Button8Click | not found |
+| Form4 | Button8 | OnClick | Button8Click | present (2.6.0, local file picker, marker-aware road load) |
 | Form4 | Button11 | OnClick | Button11Click | not found |
 | Form4 | Button13 | OnClick | Button13Click | not found |
 | Form4 | Button10 | OnClick | Button10Click | not found |
@@ -215,42 +215,42 @@ Static inventory; explicit registry matches only, direct DOM bindings not counte
 | Form1 | PolyBtn | OnClick | PolyBtnClick | not found |
 | Form1 | Chart1 | OnClickLegend | Chart1ClickLegend | not found |
 | Form1 | Button33 | OnClick | Button33Click | not found |
-| Form1 | RoadTestBox | OnMouseDown | RoadTestBoxMouseDown | not found |
-| Form1 | RoadTestBox | OnMouseMove | RoadTestBoxMouseMove | not found |
-| Form1 | Button8 | OnClick | Button8Click | not found |
-| Form1 | Button7 | OnClick | Button7Click | not found |
+| Form1 | RoadTestBox | OnMouseDown | RoadTestBoxMouseDown | present (2.6.0, local ruler anchor) |
+| Form1 | RoadTestBox | OnMouseMove | RoadTestBoxMouseMove | present (2.6.0, local cursor) |
+| Form1 | Button8 | OnClick | Button8Click | present (2.6.0, local file picker, marker-aware road load) |
+| Form1 | Button7 | OnClick | Button7Click | present (2.6.0, original road file download) |
 | Form1 | Button6 | OnClick | Button6Click | not found |
-| Form1 | Label70 | OnClick | Label70Click | not found |
-| Form1 | Label126 | OnClick | Label126Click | not found |
-| Form1 | ScrollBar1 | OnChange | ScrollBar1Change | not found |
-| Form1 | CheckBox13 | OnClick | CheckBox22Click | not found |
-| Form1 | CheckBox14 | OnClick | CheckBox22Click | not found |
-| Form1 | CheckBox15 | OnClick | CheckBox22Click | not found |
-| Form1 | CheckBox16 | OnClick | CheckBox22Click | not found |
-| Form1 | CheckBox17 | OnClick | CheckBox22Click | not found |
-| Form1 | CheckBox18 | OnClick | CheckBox22Click | not found |
-| Form1 | CheckBox19 | OnClick | CheckBox22Click | not found |
-| Form1 | CheckBox20 | OnClick | CheckBox22Click | not found |
-| Form1 | CheckBox21 | OnClick | CheckBox22Click | not found |
-| Form1 | CheckBox22 | OnClick | CheckBox22Click | not found |
-| Form1 | CheckBox23 | OnClick | CheckBox22Click | not found |
-| Form1 | CheckBox24 | OnClick | CheckBox22Click | not found |
-| Form1 | CheckBox90 | OnClick | CheckBox22Click | not found |
-| Form1 | CheckBox91 | OnClick | CheckBox22Click | not found |
-| Form1 | CheckBox92 | OnClick | CheckBox22Click | not found |
-| Form1 | CheckBox93 | OnClick | CheckBox22Click | not found |
-| Form1 | CheckBox96 | OnClick | CheckBox22Click | not found |
-| Form1 | CheckBox97 | OnClick | CheckBox22Click | not found |
-| Form1 | CheckBox98 | OnClick | CheckBox22Click | not found |
-| Form1 | CheckBox99 | OnClick | CheckBox22Click | not found |
-| Form1 | CheckBox347 | OnClick | CheckBox22Click | not found |
-| Form1 | CheckBox348 | OnClick | CheckBox22Click | not found |
-| Form1 | CheckBox349 | OnClick | CheckBox22Click | not found |
-| Form1 | CheckBox350 | OnClick | CheckBox22Click | not found |
+| Form1 | Label70 | OnClick | Label70Click | present (2.6.0, local delta-time ruler mode) |
+| Form1 | Label126 | OnClick | Label126Click | present (2.6.0, conditional geometric slope ruler mode) |
+| Form1 | ScrollBar1 | OnChange | ScrollBar1Change | present (2.6.0, local sample offset) |
+| Form1 | CheckBox13 | OnClick | CheckBox22Click | present (2.6.0, local road channel visibility) |
+| Form1 | CheckBox14 | OnClick | CheckBox22Click | present (2.6.0, local road channel visibility) |
+| Form1 | CheckBox15 | OnClick | CheckBox22Click | present (2.6.0, local road channel visibility) |
+| Form1 | CheckBox16 | OnClick | CheckBox22Click | present (2.6.0, local road channel visibility) |
+| Form1 | CheckBox17 | OnClick | CheckBox22Click | present (2.6.0, local road channel visibility) |
+| Form1 | CheckBox18 | OnClick | CheckBox22Click | present (2.6.0, local road channel visibility) |
+| Form1 | CheckBox19 | OnClick | CheckBox22Click | present (2.6.0, local road channel visibility) |
+| Form1 | CheckBox20 | OnClick | CheckBox22Click | present (2.6.0, local road channel visibility) |
+| Form1 | CheckBox21 | OnClick | CheckBox22Click | present (2.6.0, local road channel visibility) |
+| Form1 | CheckBox22 | OnClick | CheckBox22Click | present (2.6.0, local road channel visibility) |
+| Form1 | CheckBox23 | OnClick | CheckBox22Click | present (2.6.0, local road channel visibility) |
+| Form1 | CheckBox24 | OnClick | CheckBox22Click | present (2.6.0, local road channel visibility) |
+| Form1 | CheckBox90 | OnClick | CheckBox22Click | present (2.6.0, local road channel visibility) |
+| Form1 | CheckBox91 | OnClick | CheckBox22Click | present (2.6.0, local road channel visibility) |
+| Form1 | CheckBox92 | OnClick | CheckBox22Click | present (2.6.0, local road channel visibility) |
+| Form1 | CheckBox93 | OnClick | CheckBox22Click | present (2.6.0, local road channel visibility) |
+| Form1 | CheckBox96 | OnClick | CheckBox22Click | present (2.6.0, local road channel visibility) |
+| Form1 | CheckBox97 | OnClick | CheckBox22Click | present (2.6.0, local road channel visibility) |
+| Form1 | CheckBox98 | OnClick | CheckBox22Click | present (2.6.0, local road channel visibility) |
+| Form1 | CheckBox99 | OnClick | CheckBox22Click | present (2.6.0, local road channel visibility) |
+| Form1 | CheckBox347 | OnClick | CheckBox22Click | present (2.6.0, local road channel visibility) |
+| Form1 | CheckBox348 | OnClick | CheckBox22Click | present (2.6.0, local road channel visibility) |
+| Form1 | CheckBox349 | OnClick | CheckBox22Click | present (2.6.0, local road channel visibility) |
+| Form1 | CheckBox350 | OnClick | CheckBox22Click | present (2.6.0, local road channel visibility) |
 | Form1 | Button9 | OnClick | Button9Click | not found |
 | Form1 | Button31 | OnClick | Button31Click | not found |
 | Form1 | CheckBox227 | OnClick | CheckBox227Click | ComponentBridge |
-| Form1 | Label263 | OnClick | Label263Click | not found |
+| Form1 | Label263 | OnClick | Label263Click | present (2.6.0, local road format display) |
 | Form1 | PageControl3 | OnChange | PageControl3Change | not found |
 | Form1 | Button20 | OnClick | Button18Click | not found |
 | Form1 | Button21 | OnClick | Button18Click | not found |

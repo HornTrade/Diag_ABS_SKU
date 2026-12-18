@@ -13,6 +13,7 @@ class TForm1 {
         this.objData = {};
         this.objOscPlayback = new OscPlayback();
         this.objCANPlayback = new CANPlayback();
+        this.objRoadReview = new RoadReview();
     }
 
     PageControl1Change(strPage) {
@@ -119,6 +120,14 @@ class TForm1 {
     OscStartPos() { this.objOscPlayback.OscStartPos(); }
     Osc() { return this.objOscPlayback.Osc(); }
     Button10Click() { return this.objOscPlayback.Button10Click(); }
+
+    // Offline review of the loaded recording, separate from timed playback.
+    StartRT_View() { this.objRoadReview.StartRT_View(); }
+    DrawRoadTest() { return this.objRoadReview.DrawRoadTest(); }
+    DrawRoadTimer() { return this.objRoadReview.DrawRoadTimer(); }
+    ScrollBar1Change(nOffset) { this.objRoadReview.ScrollBar1Change(nOffset); }
+    RoadTestBoxMouseMove(x,y) { return this.objRoadReview.RoadTestBoxMouseMove(x,y); }
+    RoadTestBoxMouseDown(x,y) { return this.objRoadReview.RoadTestBoxMouseDown(x,y); }
 
     CANOsc_Read() { return this.objCANPlayback.CANOsc_Read(); }
     CANOsc() { return this.objCANPlayback.CANOsc(); }

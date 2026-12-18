@@ -201,3 +201,148 @@ class OscPlayback {
         };
     }
 }
+
+// RoadTestPage: the three Delphi writers store a format marker in the first
+// TimerSynch, not an actual timestamp. The unmarked file format is explicit.
+// decodeRoad remains the exact low-level decoder (also used by CAN.js).
+const mapRoadMarkers=new Map([[2147483007,24],[2147483504,20],[2147483647,16]]);
+function decodeRoadRecording(bufData,nFallback=24) {
+    if (![12,16,20,24].includes(nFallback)) throw new RangeError("NumberOsc");
+    const nMarker=bufData.byteLength>=4?new DataView(bufData.buffer,bufData.byteOffset,bufData.byteLength).getInt32(0,true):undefined;
+    const nMarked=mapRoadMarkers.get(nMarker),NumberOsc=nMarked??nFallback;
+    const arrFrames=decodeRoad(bufData,NumberOsc);
+    if (!arrFrames.length) throw new RangeError("Пустая дорожная запись");
+    // As in the 24-channel Delphi reader, use the next available timestamp
+    // for the overwritten first one. No original bytes are modified.
+    if (nMarked) arrFrames[0].TimerSynch=arrFrames[1]?.TimerSynch??0;
+    let nPrevious=-Infinity;
+    for (const f of arrFrames) {
+        if (f.TimerSynch<nPrevious) throw new RangeError("Road: нарушен порядок TimerSynch");
+        nPrevious=f.TimerSynch;
+    }
+    return {arrFrames,NumberOsc,nMarker:nMarked?nMarker:undefined};
+}
+
+const arrRoadChecks=[13,14,15,18,17,16,21,20,19,24,23,22,90,91,92,93,96,97,98,99,347,348,349,350];
+const arrRoadFormatNames={12:"Old road File",16:"Old16 road File",20:"New road File",24:"New24 road File"};
+
+// Static inspection, independent of the accepted playback timers.
+// DFM RoadTestBox width is 600, not the 660 entries of Delphi's work array.
+class RoadReview {
+    constructor() {
+        this.nWindow=600;
+        this.nPlotBottom=260;
+        this.nTimeStep=500;
+        this.arrSelected=Array(24).fill(true);
+        this.Load([],0);
+    }
+
+    Load(arrFrames,NumberOsc,strFileName="",nMarker=undefined) {
+        this.arrFrames=[];
+        this.NumberOsc=0;
+        this.strFileName="";
+        this.nMarker=undefined;
+        this.StartRT_View();
+        if (!Array.isArray(arrFrames)||(![12,16,20,24].includes(NumberOsc)&&!(NumberOsc===0&&!arrFrames.length)))
+            throw new RangeError("Road NumberOsc");
+        let nPrevious=-Infinity;
+        for (const f of arrFrames) {
+            if (!Number.isInteger(f?.TimerSynch)||f.TimerSynch<nPrevious||f.Osc?.length!==NumberOsc||
+                !(Array.isArray(f.Osc)||ArrayBuffer.isView(f.Osc))||
+                !Array.from(f.Osc).every(n=>Number.isInteger(n)&&n>=0&&n<=255)) throw new RangeError("Road frame");
+            nPrevious=f.TimerSynch;
+        }
+        this.arrFrames=arrFrames;
+        this.NumberOsc=NumberOsc;
+        this.strFileName=strFileName;
+        this.nMarker=nMarker;
+        this.StartRT_View();
+    }
+
+    StartRT_View() {
+        this.nOffset=0;
+        this.strMode="time";
+        this.ClearCursor();
+    }
+
+    ClearCursor() {
+        this.objAnchor=null;
+        this.objCursor=null;
+    }
+
+    ScrollBar1Change(nOffset) {
+        if (!Number.isFinite(nOffset)) throw new RangeError("Road offset");
+        this.nOffset=Math.min(this.nMaxOffset,Math.max(0,Math.trunc(nOffset)));
+        this.ClearCursor();
+    }
+
+    get nMaxOffset() {return Math.max(0,this.arrFrames.length-this.nWindow);}
+
+    SetChannel(nChannel,bEnabled) {
+        if (!Number.isInteger(nChannel)||nChannel<0||nChannel>=24) throw new RangeError("Road channel");
+        this.arrSelected[nChannel]=!!bEnabled;
+    }
+
+    SetTimeStep(nTimeStep) {
+        if (!Number.isInteger(nTimeStep)||nTimeStep<1||nTimeStep>2147483647) throw new RangeError("Интервал меток: целое число от 1 до 2147483647 мс");
+        this.nTimeStep=nTimeStep;
+    }
+
+    SetMode(strMode) {
+        if (!["time","slope"].includes(strMode)) throw new RangeError("Road mode");
+        this.strMode=strMode;
+        this.ClearCursor();
+    }
+
+    RoadTestBoxMouseMove(x,y) {
+        if (!Number.isFinite(x)||!Number.isFinite(y)) return false;
+        const nX=Math.floor(x);
+        if (nX<0||nX>=this.nWindow||!this.arrFrames[this.nOffset+nX]) {
+            this.objCursor=null;
+            return false;
+        }
+        this.objCursor={nX,nY:Math.max(this.nPlotBottom-255,Math.min(this.nPlotBottom,Math.floor(y)))};
+        return true;
+    }
+
+    RoadTestBoxMouseDown(x,y) {
+        if (!this.RoadTestBoxMouseMove(x,y)) return false;
+        if (this.strMode==="slope"&&this.objAnchor) this.objAnchor=null;
+        else this.objAnchor={...this.objCursor};
+        return true;
+    }
+
+    DrawRoadTimer() {
+        return this.arrFrames.length?this.arrFrames.at(-1).TimerSynch-this.arrFrames[0].TimerSynch:undefined;
+    }
+
+    DrawRoadTest() {
+        const arrSweep=this.arrFrames.slice(this.nOffset,this.nOffset+this.nWindow);
+        const f=this.objCursor?arrSweep[this.objCursor.nX]:undefined;
+        const fAnchor=this.objAnchor?arrSweep[this.objAnchor.nX]:undefined;
+        const arrMarkers=[];
+        // Bucket crossings at actual captured samples; no invented intermediate frames.
+        for (let i=1;i<arrSweep.length;i++) {
+            if (Math.trunc(arrSweep[i].TimerSynch/this.nTimeStep)!==Math.trunc(arrSweep[i-1].TimerSynch/this.nTimeStep))
+                arrMarkers.push({nX:i,nTime:arrSweep[i].TimerSynch});
+        }
+        const nDelta=f&&fAnchor?f.TimerSynch-fAnchor.TimerSynch:undefined;
+        // Delphi ruler: only a geometric estimate assuming four byte units per km/h.
+        // Undefined for zero time or absent marker. It never asserts real acceleration.
+        const fSlope=this.strMode==="slope"&&nDelta?
+            (this.objAnchor.nY-this.objCursor.nY)/4/nDelta*1000/3.6:undefined;
+        return {
+            NumberOsc:this.NumberOsc,strFileName:this.strFileName,nMarker:this.nMarker,
+            strFormat:arrRoadFormatNames[this.NumberOsc]??"",nTotal:this.arrFrames.length,
+            nOffset:this.nOffset,nMaxOffset:this.nMaxOffset,nTimeStep:this.nTimeStep,
+            nDuration:this.DrawRoadTimer(),arrSweep,arrMarkers,nPlotBottom:this.nPlotBottom,
+            strMode:this.strMode,objCursor:this.objCursor,objAnchor:this.objAnchor,
+            nTimestamp:f?.TimerSynch,bFirstEstimated:!!(f&&this.nMarker&&this.nOffset+this.objCursor.nX===0),nDelta,fSlope,fG:fSlope===undefined?undefined:Math.abs(fSlope/9.81),
+            arrChannels:arrRoadChecks.map((n,i)=>({
+                CheckBox:"CheckBox"+n,Caption:"R"+(i+1),Color:arrOscColors[i],
+                Available:i<this.NumberOsc,Enabled:i<this.NumberOsc&&this.arrSelected[i],
+                Value:f&&i<this.NumberOsc?String(f.Osc[i]):""
+            }))
+        };
+    }
+}

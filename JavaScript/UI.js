@@ -40,6 +40,7 @@ const UI = (() => {
     let fnRefreshSensOsc=()=>{};
     let fnRefreshOsc=()=>{},fnPauseOsc=()=>{},fnClearOsc=()=>{},fnRewindOsc=()=>{};
     let fnRefreshCan=()=>{},fnPauseCan=()=>{},fnCanSelect=()=>{},fnCanChannel=()=>{},fnCanClear=()=>{},fnCanRewind=()=>{};
+    let fnRefreshRoadReview=()=>{},fnLoadRoadFile=()=>{},fnRoadFormat=()=>{},fnRoadTimeStep=()=>{},fnRoadLeave=()=>{};
     const setOscAddressFields=new Set([...arrOscAddressEdits,100,418,427].map(n=>"Edit"+n));
     const setOscHardwareControls=new Set(["Panel8","Button3","GroupBox1111","GroupBox1107","rg3"]);
     let nRadioGroupId = 0;
@@ -293,6 +294,96 @@ const UI = (() => {
         elCanvas.title="CANOssBox: X — отсчёты (595), Y — байты (0–255)";
     }
 
+    // Static RoadTestBox: the original component identities and raw byte coordinates.
+    function renderRoadReview(elDialog,objView,nFallback,strLoadState="") {
+        if (!elDialog) return;
+        const get=n=>elDialog.querySelector(`[data-component="${n}"]`);
+        const bReady=objView.nTotal>0;
+        const set=(n,str,strTitle=str)=>{
+            const el=get(n);
+            if (el) {el.textContent=str;el.title=strTitle;}
+        };
+        objView.arrChannels.forEach(c=>{
+            const el=get(c.CheckBox),input=el?.querySelector(":scope > input"),label=el?.querySelector(".control-caption");
+            if (!el||!input||!label) return;
+            input.disabled=!c.Available;
+            input.checked=c.Enabled;
+            label.textContent=c.Value||c.Caption;
+            label.style.borderBottomColor=c.Color;
+            el.title=c.Caption+": "+(c.Available?(c.Value||"нет отсчёта"):"нет в формате");
+        });
+        const elScroll=get("ScrollBar1");
+        elScroll.min="0";elScroll.max=String(objView.nMaxOffset);
+        elScroll.value=String(objView.nOffset);
+        elScroll.disabled=!bReady||!objView.nMaxOffset;
+        elScroll.title="ScrollBar1: смещение "+objView.nOffset+" / "+objView.nMaxOffset;
+        const elStep=get("Edit38");
+        if (elStep.value!==String(objView.nTimeStep)&&elStep!==elStep.ownerDocument?.activeElement)
+            elStep.value=String(objView.nTimeStep);
+        get("Button7").disabled=!bReady;
+        const elFormat=elDialog.querySelector("[data-road-format]");
+        if (elFormat) elFormat.value=String(nFallback);
+        set("Label81",bReady?String(objView.nDuration):"—","Длительность записи (мс)");
+        set("Label85",objView.strFileName||"—",objView.strFileName||"Нет записи");
+        set("Label263",bReady?objView.NumberOsc+" кан.":"—",objView.strFormat+(objView.nMarker?" · маркер Delphi":""));
+        const c=objView.objCursor;
+        set("Label99",c?"Y: "+(objView.nPlotBottom-c.nY):"Y: —");
+        set("Label100",c?"X: "+objView.nTimestamp+" ms"+(objView.bFirstEstimated?"*":""):"X: —",c?"TimerSynch: "+objView.nTimestamp+" мс"+(objView.bFirstEstimated?" (первое время заменено маркером Delphi)":""):"TimerSynch: нет отсчёта");
+        set("Label70","deltaX: "+(objView.nDelta===undefined?"—":objView.nDelta+" ms"),"Режим временного интервала: щёлкните график, затем переместите указатель");
+        set("Label126",objView.fSlope===undefined?"A: —":"A: "+objView.fSlope.toFixed(2)+" m/s² · "+objView.fG.toFixed(2)+" g",
+            "Условная линейка Delphi (4 единицы байта = 1 км/ч), не измерение ускорения");
+        get("Label70").setAttribute("aria-pressed",String(objView.strMode==="time"));
+        get("Label126").setAttribute("aria-pressed",String(objView.strMode==="slope"));
+        const elStatus=elDialog.querySelector(".overlay-status");
+        const strStatus=bReady?("Кадры "+(objView.nOffset+1)+"–"+(objView.nOffset+objView.arrSweep.length)+
+            " / "+objView.nTotal+" · "+objView.NumberOsc+" кан. · "+(objView.strMode==="time"?"Интервал времени":"Условная линейка A")+
+            (objView.nMarker?" · маркер Delphi (* первое время условное)":"")):(strLoadState||"Загрузите дорожную запись");
+        if (elStatus&&elStatus.textContent!==strStatus) elStatus.textContent=strStatus;
+        const elCanvas=get("RoadTestBox"),ctx=elCanvas?.getContext?.("2d");
+        if (!ctx) return;
+        const w=elCanvas.width,h=elCanvas.height,y0=objView.nPlotBottom;
+        ctx.fillStyle="#fff";ctx.fillRect(0,0,w,h);
+        ctx.strokeStyle="#ccc";ctx.lineWidth=1;ctx.setLineDash?.([1,2]);ctx.beginPath();
+        for (let y=y0;y>=0;y-=20) {ctx.moveTo(0,y+0.5);ctx.lineTo(w,y+0.5);}
+        ctx.stroke();ctx.setLineDash?.([]);
+        ctx.strokeStyle="#bbb";ctx.beginPath();ctx.moveTo(0,132.5);ctx.lineTo(w,132.5);ctx.stroke();
+        ctx.strokeStyle="#aaa";ctx.setLineDash?.([3,3]);ctx.beginPath();
+        for (const m of objView.arrMarkers) {ctx.moveTo(m.nX+0.5,0);ctx.lineTo(m.nX+0.5,y0);}
+        ctx.stroke();ctx.setLineDash?.([]);
+        ctx.fillStyle="#555";ctx.font="10px Arial";
+        let nLast=-100;
+        for (const m of objView.arrMarkers) {
+            const nX=Math.max(0,Math.min(w-62,m.nX));
+            if (nX-nLast>=64) {ctx.fillText(String(m.nTime),nX,h-4);nLast=nX;}
+        }
+        objView.arrChannels.forEach((ch,i)=>{
+            if (!ch.Enabled||!objView.arrSweep.length) return;
+            ctx.strokeStyle=ch.Color;ctx.beginPath();
+            objView.arrSweep.forEach((f,j)=>{
+                const y=y0-f.Osc[i];
+                if(j===0){ctx.moveTo(j,y);ctx.lineTo(j+0.5,y);}else ctx.lineTo(j,y);
+            });
+            ctx.stroke();
+        });
+        const a=objView.objAnchor;
+        if (a||c) {
+            ctx.strokeStyle="#1260a4";ctx.lineWidth=1;ctx.setLineDash?.([4,3]);ctx.beginPath();
+            if (objView.strMode==="time") {
+                for (const p of [a,c]) if (p){ctx.moveTo(p.nX+0.5,0);ctx.lineTo(p.nX+0.5,y0);}
+            } else if (a) {
+                ctx.moveTo(a.nX-5,a.nY);ctx.lineTo(a.nX+5,a.nY);
+                ctx.moveTo(a.nX,a.nY-5);ctx.lineTo(a.nX,a.nY+5);
+                if (c) {ctx.moveTo(a.nX,a.nY);ctx.lineTo(c.nX,c.nY);}
+            }
+            ctx.stroke();ctx.setLineDash?.([]);
+        }
+        if (!bReady) {
+            ctx.font="12px Arial";ctx.fillStyle="#555";
+            ctx.fillText("Нет загруженной дорожной записи",12,18);
+        }
+        elCanvas.title="RoadTestBox: X — кадры, Y — байты 0–255; щелчок ставит метку";
+    }
+
     function openPage(n, parent) {
         let dialog = pageOverlays.get(n.name);
         if (!dialog) {
@@ -348,6 +439,7 @@ const UI = (() => {
         if (n.name === "pol") fnConnectPolygon(dialog);
         fnMainPage(n.name);
         if (n.name==="OscPage") fnRefreshOsc();
+        if (n.name==="RoadTestPage") fnRefreshRoadReview();
         if (n.name==="TabSheet4") fnRefreshCan();
     }
 
@@ -428,6 +520,21 @@ const UI = (() => {
                 o.textContent = text(l);
                 e.append(o);
             }
+        }
+        else if (t==="TScrollBar" && n.name==="ScrollBar1" && strForm==="Form1") {
+            e=make("input");
+            e.type="range";e.min="0";e.max="0";e.step="1";e.value="0";
+            e.setAttribute("aria-label","Смещение дорожной записи");
+            e.oninput=()=>EventRegistry.dispatch(strForm,"ScrollBar1Change",e);
+        }
+        else if (t==="TPaintBox" && n.name==="RoadTestBox" && strForm==="Form1") {
+            e=make("canvas");
+            e.width=Number(p.Width)||600;e.height=Number(p.Height)||278;
+            e.className="road-osc-canvas road-review-canvas";
+            e.setAttribute("aria-label","Дорожная запись; щелчок ставит метку времени");
+            e.onpointermove=objEvent=>EventRegistry.dispatch(strForm,"RoadTestBoxMouseMove",e,objEvent);
+            e.onpointerdown=objEvent=>{if(objEvent.button===0)EventRegistry.dispatch(strForm,"RoadTestBoxMouseDown",e,objEvent);};
+            e.onpointerleave=()=>fnRoadLeave();
         }
         else if (t==="TPaintBox" && n.name==="OscBox" && strForm==="Form1") {
             e=make("canvas");
@@ -625,6 +732,58 @@ const UI = (() => {
                 elButton.onclick=fnAction;
                 elButton.disabled=true;
                 e.append(elButton);
+            }
+        }
+        if (strForm==="Form1" && n.name==="RoadTestPage") {
+            const get=n=>e.querySelector(`[data-component="${n}"]`);
+            for (const strName of ["Button6","Button9","Button31"]) {
+                const el=get(strName);
+                componentProperties(el).Enabled=false;
+                el.title=strName+": физический тест недоступен офлайн";
+            }
+            const elFile=make("input");
+            elFile.type="file";elFile.hidden=true;elFile.dataset.roadFile="";
+            elFile.onchange=()=>{
+                const f=elFile.files[0];
+                if (f) {$("road").value="";fnLoadRoadFile(f);}
+                elFile.value="";
+            };
+            const elFormatLabel=make("label");
+            elFormatLabel.className="road-format-control";elFormatLabel.textContent="Каналов в файле ";
+            const elFormat=make("select");
+            elFormat.dataset.roadFormat="";
+            for (const n of [12,16,20,24]) {
+                const el=make("option");el.value=String(n);el.textContent=String(n);elFormat.append(el);
+            }
+            elFormat.onchange=()=>fnRoadFormat(elFormat.value);
+            elFormatLabel.append(elFormat);
+            const elHint=make("span");
+            elHint.className="road-review-note";
+            elHint.textContent="Метка Delphi определяет формат автоматически";
+            e.append(elFile,elFormatLabel,elHint);
+            for (const strName of ["Label99","Label100","Label70","Label126"]) {
+                const el=get(strName);
+                el.style.width="94px";el.style.fontSize="10px";
+                if (["Label70","Label126"].includes(strName)) {
+                    el.tabIndex=0;el.setAttribute("role","button");
+                    el.dataset.roadRuler="";
+                    el.onkeydown=objEvent=>{
+                        if (objEvent.key==="Enter"||objEvent.key===" ") {objEvent.preventDefault();el.click();}
+                    };
+                }
+            }
+            get("Label126").style.height="31px";
+            get("Label126").style.whiteSpace="normal";
+            get("Label81").style.left="99px";
+            get("Label81").style.width="76px";
+            get("Label85").style.width="183px";
+            get("Label263").style.width="80px";
+            const elStep=get("Edit38");
+            elStep.inputMode="numeric";
+            elStep.onchange=()=>fnRoadTimeStep(elStep);
+            for (const n of arrRoadChecks) {
+                const el=get("CheckBox"+n);
+                el.classList.add("road-review-channel");
             }
         }
         if (strForm==="Form1" && n.name==="TabSheet11") {
@@ -1542,47 +1701,103 @@ const UI = (() => {
         $("saveRoad").onclick = () => {
             if (objRoadFile) downloadBinary(objRoadFile.strFileName, objRoadFile.bufData);
         };
+        const objRoadReview=Form1.objRoadReview;
+        fnRefreshRoadReview=()=>renderRoadReview(pageOverlays.get("RoadTestPage"),Form1.DrawRoadTest(),
+            Number($("roadOsc").value),$("roadState").textContent);
+        function resetRoadRecording() {
+            loadOscRecording();
+            objRoadReview.Load([],0);
+            stopRoadPlayback();
+            $("roadPlayback").textContent="";
+            $("playRoad").disabled=true;
+            objRoadFile=null;
+            $("saveRoad").disabled=true;
+        }
         $("roadOsc").onchange = () => {
-            loadOscRecording();
             ++nRoadLoadGeneration;
-            stopRoadPlayback();
-            $("playRoad").disabled = true;
-            objRoadFile = null;
-            $("saveRoad").disabled = true;
-            $("road").value = "";
-            $("roadState").textContent = "Выберите файл заново после изменения числа каналов";
-            $("roadPlayback").textContent = "";
+            resetRoadRecording();
+            $("road").value="";
+            $("roadState").textContent="Выберите файл заново после изменения числа каналов";
+            fnRefreshRoadReview();
         };
-        $("road").onchange = async () => {
-            loadOscRecording();
-            const nGeneration = ++nRoadLoadGeneration;
-            stopRoadPlayback();
-            $("roadPlayback").textContent = "";
-            $("playRoad").disabled = true;
-            objRoadFile = null;
-            $("saveRoad").disabled = true;
+        fnRoadFormat=strValue=>{
+            if ($("roadOsc").value!==strValue) {
+                $("roadOsc").value=strValue;
+                $("roadOsc").onchange();
+            }
+        };
+        fnLoadRoadFile=async objFile=>{
+            const nGeneration=++nRoadLoadGeneration;
+            resetRoadRecording();
             try {
-                const objFile = $("road").files[0];
                 if (!objFile) {
-                    $("roadState").textContent = "Выберите дорожную запись";
-                    return;
+                    $("roadState").textContent="Выберите дорожную запись";fnRefreshRoadReview();return;
                 }
-                $("roadState").textContent = "Загрузка…";
-                const nOsc = Number($("roadOsc").value);
-                const bufData = new Uint8Array(await objFile.arrayBuffer());
-                if (nGeneration !== nRoadLoadGeneration) return;
-                const arrFrames = decodeRoad(bufData, nOsc);
-                loadOscRecording(arrFrames,nOsc);
-                objRoadFile = { strFileName: objFile.name, bufData, arrFrames };
-                $("saveRoad").disabled = false;
-                $("playRoad").disabled = !arrFrames.length;
-                $("roadState").textContent = "Загружено кадров: " + arrFrames.length;
-                $("roadPlayback").textContent = "";
-                status("Дорожная запись: " + arrFrames.length + " кадров");
+                $("roadState").textContent="Загрузка…";fnRefreshRoadReview();
+                const nFallback=Number($("roadOsc").value);
+                const bufData=new Uint8Array(await objFile.arrayBuffer());
+                if (nGeneration!==nRoadLoadGeneration) return;
+                const {arrFrames,NumberOsc,nMarker}=decodeRoadRecording(bufData,nFallback);
+                // One immutable recording is shared; each view has independent state.
+                loadOscRecording(arrFrames,NumberOsc);
+                objRoadReview.Load(arrFrames,NumberOsc,objFile.name,nMarker);
+                objRoadFile={strFileName:objFile.name,bufData,arrFrames};
+                $("roadOsc").value=String(NumberOsc);
+                $("saveRoad").disabled=false;
+                $("playRoad").disabled=false;
+                $("roadState").textContent="Загружено кадров: "+arrFrames.length+" · "+NumberOsc+" кан."+(nMarker?" · маркер Delphi":"");
+                status("Дорожная запись: "+arrFrames.length+" кадров");
+                fnRefreshRoadReview();
             } catch (objError) {
-                if (nGeneration !== nRoadLoadGeneration) return;
-                $("roadState").textContent = "Ошибка загрузки: " + objError.message;
+                if (nGeneration!==nRoadLoadGeneration) return;
+                resetRoadRecording();
+                $("roadState").textContent="Ошибка загрузки: "+objError.message;
                 status(objError.message);
+                fnRefreshRoadReview();
+            }
+        };
+        $("road").onchange=()=>fnLoadRoadFile($("road").files[0]);
+        EventRegistry.register("Form1","Button8Click",Sender=>{
+            Sender?.closest("dialog")?.querySelector("[data-road-file]")?.click();
+        });
+        EventRegistry.register("Form1","Button7Click",()=>$("saveRoad").onclick());
+        EventRegistry.register("Form1","ScrollBar1Change",Sender=>{
+            Form1.ScrollBar1Change(Number(Sender.value));fnRefreshRoadReview();
+        });
+        EventRegistry.register("Form1","CheckBox22Click",Sender=>{
+            const n=arrRoadChecks.indexOf(Number(Sender.dataset.component.slice(8)));
+            if (n<0) return;
+            objRoadReview.SetChannel(n,Sender.querySelector(":scope > input").checked);
+            fnRefreshRoadReview();
+        });
+        EventRegistry.register("Form1","Label263Click",()=>fnRefreshRoadReview());
+        EventRegistry.register("Form1","Label70Click",()=>{objRoadReview.SetMode("time");fnRefreshRoadReview();});
+        EventRegistry.register("Form1","Label126Click",()=>{objRoadReview.SetMode("slope");fnRefreshRoadReview();});
+        // DOM client coordinates must be converted back from the chosen overlay zoom.
+        function roadPointer(Sender,objEvent) {
+            const r=Sender.getBoundingClientRect();
+            if (!r.width||!r.height) return null;
+            return [(objEvent.clientX-r.left)*Sender.width/r.width,(objEvent.clientY-r.top)*Sender.height/r.height];
+        }
+        EventRegistry.register("Form1","RoadTestBoxMouseMove",(Sender,objEvent)=>{
+            const a=roadPointer(Sender,objEvent);
+            if(a){Form1.RoadTestBoxMouseMove(...a);fnRefreshRoadReview();}
+        });
+        EventRegistry.register("Form1","RoadTestBoxMouseDown",(Sender,objEvent)=>{
+            const a=roadPointer(Sender,objEvent);
+            if(a){Form1.RoadTestBoxMouseDown(...a);fnRefreshRoadReview();}
+        });
+        fnRoadLeave=()=>{objRoadReview.objCursor=null;fnRefreshRoadReview();};
+        fnRoadTimeStep=el=>{
+            try {
+                if (!/^\d+$/.test(el.value.trim())) throw new RangeError("Интервал меток: положительное целое число");
+                objRoadReview.SetTimeStep(Number(el.value));
+                el.value=String(objRoadReview.nTimeStep);fnRefreshRoadReview();
+            } catch (err) {
+                el.value=String(objRoadReview.nTimeStep);
+                status(err.message);
+                const elStatus=pageOverlays.get("RoadTestPage")?.querySelector(".overlay-status");
+                if(elStatus) elStatus.textContent=err.message;
             }
         };
 

@@ -2764,9 +2764,10 @@ console.log('2.4.0 actual OscBox DOM/canvas path, labels, controls, selection an
     assert.match(source,/if \(n.name==="OscPage"\) fnRefreshOsc\(\)/);
     assert.match(source,/setOscAddressFields.has\(n.name\)\) \{\s*e.readOnly=true;\s*e.disabled=true;/);
     assert.match(source,/setOscHardwareControls.has\(n.name\)\) componentProperties\(e\).Enabled=false/);
-    assert.match(source,/\$\("roadOsc"\).onchange = \(\) => \{\s*loadOscRecording\(\)/);
-    assert.match(source,/\$\("road"\).onchange = async \(\) => \{\s*loadOscRecording\(\)/);
-    assert.match(source,/const arrFrames = decodeRoad\(bufData, nOsc\);\s*loadOscRecording\(arrFrames,nOsc\)/);
+    assert.match(source,/\$\("roadOsc"\).onchange = \(\) => \{\s*\+\+nRoadLoadGeneration;\s*resetRoadRecording\(\)/);
+    assert.match(source,/\$\("road"\).onchange=\(\)=>fnLoadRoadFile\(\$\("road"\).files\[0\]\)/);
+    assert.match(source,/function resetRoadRecording\(\) \{\s*loadOscRecording\(\)/);
+    assert.match(source,/decodeRoadRecording\(bufData,nFallback\);[\s\S]*?loadOscRecording\(arrFrames,NumberOsc\)/);
 }
 console.log('2.4.0 real UI event/timer integration, close pause, sensor selection and format reset passed');
 
@@ -2926,4 +2927,170 @@ console.log('2.5.0 actual CANOssBox DOM/canvas, original buttons, channel values
         $('can').files=[{name:'legacy.bin',arrayBuffer:async()=>new Uint8Array(arrCanDemo20).buffer}];await $('can').onchange();
         if(!Form1.objCANPlayback.bMarker||!$('canSummary').textContent.includes('18 F3 2A D5'))throw Error('20 loader');
     })()`,objBrowserContext).then(()=>console.log('2.5.0 actual CAN UI events, file summary, timer, exact save and asynchronous format reset passed')).catch(e=>{console.error(e);process.exitCode=1;});
+}
+
+// 2.6.0 — Delphi RoadTestPage static review and format markers.
+for(const n of [24,20,16])
+    objBrowserContext["arrRoadMarked"+n]=Array.from(fs.readFileSync(path.join(__dirname,`../examples/road-marked-${n}.road`)));
+objBrowserContext.arrRoadUnmarked12=Array.from(fs.readFileSync(path.join(__dirname,'../examples/osc-demo-12.bin')));
+vm.runInContext(`{
+    const check=(a,b)=>{if(JSON.stringify(a)!==JSON.stringify(b))throw Error(JSON.stringify(a)+' != '+JSON.stringify(b));};
+    const fixtures=[[24,2147483007,721,arrRoadMarked24],[20,2147483504,41,arrRoadMarked20],[16,2147483647,41,arrRoadMarked16]];
+    for (const [n,marker,count,a] of fixtures) {
+        const b=new Uint8Array(a),raw=decodeRoad(b,n),r=decodeRoadRecording(b,12);
+        check([r.NumberOsc,r.nMarker,r.arrFrames.length,r.arrFrames[0].TimerSynch,r.arrFrames.at(-1).TimerSynch],[n,marker,count,20,(count-1)*20]);
+        check([...r.arrFrames[0].Osc],Array.from({length:n},(_,j)=>j*7));
+        check(raw[0].TimerSynch,marker);
+        check([...b],a);
+        check([...encodeRoad(raw,n)],a);
+        const single=decodeRoadRecording(b.slice(0,n+4),12);
+        if(single.arrFrames.length!==1||single.arrFrames[0].TimerSynch!==0)throw Error('single marker');
+    }
+    const u=new Uint8Array(arrRoadUnmarked12),r=decodeRoadRecording(u,12);
+    check(r.NumberOsc,12);check(r.nMarker,undefined);
+    check([...encodeRoad(r.arrFrames,12)],arrRoadUnmarked12);
+    for (const n of [12,16,20,24]) {
+        const b=encodeRoad([{TimerSynch:100,Osc:Array(n).fill(3)},{TimerSynch:150,Osc:Array(n).fill(5)}],n);
+        const d=decodeRoadRecording(b,n);
+        if(d.NumberOsc!==n||d.arrFrames[0].TimerSynch!==100||d.arrFrames[1].Osc[n-1]!==5)throw Error('unmarked '+n);
+    }
+}`,objBrowserContext);
+console.log('2.6.0 all four unmarked formats, Delphi markers, single frame, immutable original bytes and raw decoder compatibility passed');
+
+vm.runInContext(`{
+    const f=new TForm1(),m=f.objRoadReview,d=decodeRoadRecording(new Uint8Array(arrRoadMarked24),24);
+    m.Load(d.arrFrames,d.NumberOsc,'marked.road',d.nMarker);let v=f.DrawRoadTest();
+    const a=[13,14,15,18,17,16,21,20,19,24,23,22,90,91,92,93,96,97,98,99,347,348,349,350];
+    const pc=forms.Form1.children.find(n=>n.name==='PageControl1'),p=pc.children.find(n=>n.name==='RoadTestPage');
+    const controls=p.children.find(n=>n.name==='GroupBox16').children;
+    if(v.arrChannels.map(c=>c.CheckBox).join()!==a.map(n=>'CheckBox'+n).join()||
+       v.arrChannels.some((c,i)=>controls.find(n=>n.name===c.CheckBox).props.Caption!=="'R"+(i+1)+"'"||c.Color!==arrOscColors[i]))throw Error('DFM mapping');
+    if(v.arrSweep.length!==600||v.nTotal!==721||v.nMaxOffset!==121||f.DrawRoadTimer()!==14380||v.nOffset)throw Error('window');
+    f.ScrollBar1Change(999);v=f.DrawRoadTest();if(v.nOffset!==121||v.arrSweep.length!==600||v.arrSweep[0].Osc[0]!==121||v.arrSweep[599].Osc[0]!==208)throw Error('last window');
+    f.RoadTestBoxMouseMove(599,100);v=f.DrawRoadTest();if(v.nTimestamp!==14400||v.arrChannels[23].Value!=='113')throw Error('last frame cursor');
+    f.ScrollBar1Change(-1);if(f.DrawRoadTest().objCursor||m.nOffset)throw Error('scroll clamp and cursor reset');
+    const short=decodeRoadRecording(new Uint8Array(arrRoadMarked16),24);
+    m.Load(short.arrFrames,short.NumberOsc);v=f.DrawRoadTest();
+    if(v.arrSweep.length!==41||v.nMaxOffset||v.arrChannels.filter(c=>c.Available).length!==16||v.arrChannels[16].Enabled)throw Error('short no padding');
+    if(f.RoadTestBoxMouseMove(41,100)||f.DrawRoadTest().nTimestamp!==undefined)throw Error('blank canvas not a frame');
+    m.Load([],0);if(f.DrawRoadTest().arrChannels.some(c=>c.Available)||f.DrawRoadTest().nTotal||f.DrawRoadTimer()!==undefined)throw Error('empty review');
+}`,objBrowserContext);
+console.log('2.6.0 source 24 Road CheckBox mappings, 600-frame window, last sample, short recording and empty view passed');
+
+vm.runInContext(`{
+    const m=new RoadReview(),d=decodeRoadRecording(new Uint8Array(arrRoadMarked24),24);
+    m.Load(d.arrFrames,d.NumberOsc,'demo',d.nMarker);
+    if(m.DrawRoadTest().arrMarkers[0].nX!==25||m.DrawRoadTest().arrMarkers[0].nTime!==500)throw Error('default time markers');
+    m.SetTimeStep(100);if(m.DrawRoadTest().arrMarkers[0].nX!==5)throw Error('interval update');
+    for(const bad of [0,-1,1.5,Infinity,2147483648]){let ok=false;try{m.SetTimeStep(bad);}catch(e){ok=true;}if(!ok||m.nTimeStep!==100)throw Error('bad interval');}
+    m.RoadTestBoxMouseMove(0,100);if(!m.DrawRoadTest().bFirstEstimated||m.DrawRoadTest().arrChannels[0].Value!=='0')throw Error('estimated first timestamp');
+    m.RoadTestBoxMouseDown(5,100);m.RoadTestBoxMouseMove(15,200);
+    let v=m.DrawRoadTest();if(v.nDelta!==200||v.nTimestamp!==300||v.arrChannels[1].Value!=='22'||v.fSlope!==undefined)throw Error('time delta');
+    m.RoadTestBoxMouseMove(1,999);v=m.DrawRoadTest();if(v.nDelta!==-80||v.objCursor.nY!==260)throw Error('negative delta/clamp');
+    m.SetChannel(1,false);v=m.DrawRoadTest();if(v.arrChannels[1].Enabled||v.arrChannels[1].Value!=='8'||!v.objAnchor)throw Error('toggle preserves cursor');
+    m.SetMode('slope');if(m.DrawRoadTest().objAnchor)throw Error('mode clear');
+    m.RoadTestBoxMouseDown(1,200);m.RoadTestBoxMouseMove(1,160);
+    if(m.DrawRoadTest().fSlope!==undefined)throw Error('zero delta');
+    m.RoadTestBoxMouseMove(6,160);v=m.DrawRoadTest();
+    if(Math.abs(v.fSlope-100/3.6)>1e-10||Math.abs(v.fG-(100/3.6/9.81))>1e-10)throw Error('Delphi slope formula');
+    m.RoadTestBoxMouseDown(6,160);if(m.DrawRoadTest().objAnchor||m.DrawRoadTest().fSlope!==undefined)throw Error('slope second click clear');
+    m.ScrollBar1Change(1);if(m.DrawRoadTest().objCursor)throw Error('scroll resets ruler');
+    m.StartRT_View();if(m.nOffset||m.strMode!=='time')throw Error('start review');
+}`,objBrowserContext);
+console.log('2.6.0 time bucket crossings, cursor values, signed delta, conditional slope ruler and channel isolation passed');
+
+vm.runInContext(`{
+    const m=new RoadReview(),d=decodeRoadRecording(new Uint8Array(arrRoadMarked20),20);
+    const reject=(b,n)=>{let ok=false;try{decodeRoadRecording(b,n);}catch(e){ok=true;}if(!ok)throw Error('invalid accepted');};
+    reject(new Uint8Array(0),24);reject(new Uint8Array(27),24);reject(new Uint8Array(arrRoadMarked24).slice(0,-1),24);
+    reject(new Uint8Array(arrRoadMarked24),10);
+    const b=new Uint8Array(arrRoadMarked24);new DataView(b.buffer).setInt32(56,10,true);
+    reject(b,24);
+    m.Load(d.arrFrames,20);
+    let bad=false;try{m.Load([{TimerSynch:1,Osc:[0]}],20);}catch(e){bad=true;}
+    if(!bad||m.DrawRoadTest().nTotal||m.NumberOsc)throw Error('review invalid replacement');
+    m.Load(d.arrFrames,20);const osc=new OscPlayback(()=>0);osc.Load(d.arrFrames,20);
+    osc.Start();m.RoadTestBoxMouseMove(10,20);m.SetChannel(0,false);
+    if(osc.View().nTotal!==41||osc.View().arrSweep.length!==2||!osc.View().arrChannels[0].Enabled)throw Error('independent osc and review');
+}`,objBrowserContext);
+console.log('2.6.0 invalid records and timestamp order, atomic reset, independent read-only review and OscPlayback passed');
+
+{
+    const source=fs.readFileSync(path.join(__dirname,'../UI.js'),'utf8');
+    objBrowserContext.strRoadDraw=source.slice(source.indexOf('    function renderRoadReview'),source.indexOf('    function openPage'));
+    vm.runInContext(`{
+        const lines=[],texts=[];
+        const context={fillRect(){},beginPath(){},moveTo(x,y){lines.push([x,y]);},lineTo(x,y){lines.push([x,y]);},stroke(){},setLineDash(){},fillText(s){texts.push(s);}};
+        const canvas={width:600,height:278,getContext:()=>context};
+        const map=new Map();
+        const dialog={querySelector(s){
+            if(s==='[data-component="RoadTestBox"]')return canvas;
+            if(!map.has(s)){
+                const label={style:{}},input={};
+                map.set(s,{label,input,attrs:{},value:'',textContent:'',querySelector:q=>q==='.control-caption'?label:input,setAttribute(k,v){this.attrs[k]=v;}});
+            }
+            return map.get(s);
+        }};
+        const get=n=>dialog.querySelector('[data-component="'+n+'"]');
+        const draw=Function(strRoadDraw+';return renderRoadReview')();
+        const m=new RoadReview();draw(dialog,m.DrawRoadTest(),24,'нет файла');
+        if(!get('Button7').disabled||!get('ScrollBar1').disabled||!get('CheckBox13').input.disabled||dialog.querySelector('.overlay-status').textContent!=='нет файла')throw Error('empty DOM');
+        const d=decodeRoadRecording(new Uint8Array(arrRoadMarked24),24);
+        m.Load(d.arrFrames,24,'demo.road',d.nMarker);m.RoadTestBoxMouseMove(0,100);draw(dialog,m.DrawRoadTest(),24);
+        if(get('Button7').disabled||get('ScrollBar1').max!=='121'||get('Label85').textContent!=='demo.road'||
+            get('Label100').textContent!=='X: 20 ms*'||get('CheckBox13').label.textContent!=='0'||!lines.some(([x,y])=>x===0&&y===260))throw Error('marker/trace DOM');
+        m.RoadTestBoxMouseDown(10,100);m.RoadTestBoxMouseMove(20,100);draw(dialog,m.DrawRoadTest(),24);
+        if(get('Label70').textContent!=='deltaX: 200 ms'||get('Label70').attrs['aria-pressed']!=='true')throw Error('cursor DOM');
+        m.SetChannel(1,false);draw(dialog,m.DrawRoadTest(),24);
+        if(get('CheckBox14').input.checked||!get('CheckBox14').label.textContent)throw Error('channel DOM');
+        m.ScrollBar1Change(121);draw(dialog,m.DrawRoadTest(),24);
+        if(get('ScrollBar1').value!=='121'||get('Label100').textContent!=='X: —')throw Error('scroll DOM');
+        m.Load([],0);draw(dialog,m.DrawRoadTest(),12,'ошибка');if(!get('Button7').disabled||get('CheckBox13').label.textContent!=='R1')throw Error('reset DOM');
+    }`,objBrowserContext);
+    assert.match(source,/n.name==="RoadTestBox" && strForm==="Form1"/);
+    assert.match(source,/n.name==="ScrollBar1" && strForm==="Form1"/);
+    assert.match(source,/if \(n.name==="RoadTestPage"\) fnRefreshRoadReview\(\)/);
+    assert.match(source,/\["Button6","Button9","Button31"\]/);
+}
+console.log('2.6.0 actual RoadTestBox DOM/canvas path, cursor captions, marker display, scrollbar and disabled hardware buttons passed');
+
+{
+    const source=fs.readFileSync(path.join(__dirname,'../UI.js'),'utf8');
+    objBrowserContext.strRoadEvents=source.slice(source.indexOf('        $("saveRoad").onclick ='),source.indexOf('        // Local CAN recording'));
+    vm.runInContext(`(async()=>{
+        const map=new Map();let draws=0,stops=0,saved=null,nPicker=0,resolveFile,rejectFile;
+        const $=id=>{if(!map.has(id))map.set(id,{files:[],value:'',textContent:''});return map.get(id);};
+        const Form1=new TForm1(),pageOverlays=new Map();
+        const f=Function('Form1','pageOverlays','renderRoadReview','$','downloadBinary','status','loadOscRecording','stopRoadPlayback',
+            'let fnRefreshRoadReview,fnLoadRoadFile,fnRoadFormat,fnRoadTimeStep,fnRoadLeave,nRoadLoadGeneration=0,objRoadFile=null;'+
+            strRoadEvents+';return {fnLoadRoadFile,fnRoadFormat,fnRoadTimeStep,fnRoadLeave};')
+            (Form1,pageOverlays,()=>draws++,$,(n,b)=>saved={n,b},()=>{},
+             (a=[],n=0)=>Form1.objOscPlayback.Load(a,n),()=>stops++);
+        $('roadOsc').value='12';$('road').files=[{name:'marked.road',arrayBuffer:async()=>new Uint8Array(arrRoadMarked24).buffer}];
+        await $('road').onchange();
+        if($('roadOsc').value!=='24'||$('saveRoad').disabled||$('playRoad').disabled||Form1.objRoadReview.NumberOsc!==24||Form1.objOscPlayback.NumberOsc!==24)throw Error('load marker');
+        EventRegistry.dispatch('Form1','Button8Click',{closest:()=>({querySelector:()=>({click(){nPicker++;}})})});
+        if(nPicker!==1)throw Error('local picker');
+        EventRegistry.dispatch('Form1','Button7Click',null);
+        if(saved.n!=='marked.road'||saved.b.length!==arrRoadMarked24.length||saved.b.some((v,i)=>v!==arrRoadMarked24[i]))throw Error('byte-identical save');
+        EventRegistry.dispatch('Form1','ScrollBar1Change',{value:'121'});
+        const sender={width:600,height:278,getBoundingClientRect:()=>({left:100,top:200,width:1200,height:556})};
+        EventRegistry.dispatch('Form1','RoadTestBoxMouseDown',sender,{clientX:120,clientY:400});
+        EventRegistry.dispatch('Form1','RoadTestBoxMouseMove',sender,{clientX:140,clientY:440});
+        let v=Form1.DrawRoadTest();if(v.objAnchor.nX!==10||v.objCursor.nX!==20||v.objCursor.nY!==120||v.nDelta!==200)throw Error('scaled pointer');
+        EventRegistry.dispatch('Form1','CheckBox22Click',{dataset:{component:'CheckBox14'},querySelector:()=>({checked:false})});
+        if(Form1.DrawRoadTest().arrChannels[1].Enabled||!Form1.objOscPlayback.View().arrChannels[1].Enabled)throw Error('review checkbox');
+        f.fnRoadLeave();if(Form1.DrawRoadTest().objCursor)throw Error('leave');
+        const step={value:'0'};f.fnRoadTimeStep(step);if(step.value!=='500')throw Error('invalid step');step.value='100';f.fnRoadTimeStep(step);if(Form1.objRoadReview.nTimeStep!==100)throw Error('step handler');
+        const p=f.fnLoadRoadFile({name:'old.road',arrayBuffer:()=>new Promise((resolve,reject)=>{resolveFile=resolve;rejectFile=reject;})});
+        f.fnRoadFormat('20');resolveFile(new Uint8Array(arrRoadMarked24).buffer);await p;
+        if(Form1.DrawRoadTest().nTotal||Form1.objOscPlayback.View().nTotal||!$('saveRoad').disabled||!$('playRoad').disabled)throw Error('stale format read');
+        const p2=f.fnLoadRoadFile({name:'old2.road',arrayBuffer:()=>new Promise((_r,reject)=>{rejectFile=reject;})});
+        await f.fnLoadRoadFile({name:'new.road',arrayBuffer:async()=>new Uint8Array(arrRoadMarked20).buffer});
+        rejectFile(Error('stale'));await p2;
+        if(Form1.DrawRoadTest().NumberOsc!==20||$('saveRoad').disabled||!$('roadState').textContent.includes('41'))throw Error('stale rejection/new load');
+        await f.fnLoadRoadFile({name:'bad.road',arrayBuffer:async()=>new Uint8Array(27).buffer});
+        saved=null;EventRegistry.dispatch('Form1','Button7Click',null);
+        if(saved||Form1.DrawRoadTest().nTotal||Form1.objOscPlayback.View().nTotal||!$('roadState').textContent.includes('Ошибка')||draws<10||stops<4)throw Error('invalid replacement and save guard');
+    })()`,objBrowserContext).then(()=>console.log('2.6.0 real UI handlers, local picker and original save, 200% pointer mapping, format/file races, independent selection and reset passed')).catch(e=>{console.error(e);process.exitCode=1;});
 }
