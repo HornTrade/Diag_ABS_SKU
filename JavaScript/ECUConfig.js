@@ -391,6 +391,37 @@ function decodeMeasurements(objRaw, Tip_Block) {
     if (e) {obj.EBS21_Status1=e[6];obj.EBS21_Status2=e[7];}
     // LampOscRead, AdrStop response. TrailerPress and Trailer_Press are distinct.
     if (f) obj.TrailerPress=f[3];
+
+    // ReadCANVAR, ReadCAN_TCO and independent ReadCANVAR2 RAM responses.
+    const aCAN=arr("ReadCANVAR"), aTCO=arr("ReadCAN_TCO"), aHDRH=arr("ReadCANVAR2_0");
+    const aTorque=arr("ReadCANVAR2_2"), aVar4=arr("CAN_VAR4"), aVar5=arr("CAN_VAR5");
+    if (aCAN) ["CAN_AirPress_1","CAN_AirPress_2","CAN_Driver","CAN_Torque","CAN_Taxo",
+        "CAN_Accelerator","CAN_CruCon_Status","CAN_CCVS_Speed"].forEach((k,n)=>obj[k]=aCAN[n]);
+    if (aTCO) {
+        obj.CAN_TCO1_Taxo=word(aTCO,0);obj.CAN_TCO1_Speed=word(aTCO,2);
+        obj.CAN_TCO1_Status=aTCO[4];obj.CAN_ASC1_Status=aTCO[5];obj.EC1_RefTorque=word(aTCO,6);
+    }
+    if (aHDRH) {
+        // DWORD unsigned: arithmetic, not signed JavaScript bitwise operations.
+        obj.CAN_HDRH_Distance=aHDRH[0]*16777216+aHDRH[1]*65536+word(aHDRH,2);
+        obj.CAN_AmbientAir=word(aHDRH,4);
+        obj.CAN_PGN_Find=aHDRH[6];obj.CAN_PGN_Tout=aHDRH[7];
+        ["ASC4","TCO1","CCVS","EEC2","EEC1","AMB","VDHR","AIR1"].forEach((k,n)=>{
+            obj["Find_"+k]=Boolean(aHDRH[6]&(1<<n));
+            obj["Tout_"+k]=Boolean(aHDRH[7]&(1<<n));
+        });
+    }
+    if (aTorque) {
+        obj.Validity_Flags=aTorque[1];obj.FrontAxle_Load=word(aTorque,2);
+        obj.Engine_Torque_Nm=word(aTorque,4);obj.Truck_Mass_ECAS=word(aTorque,6);
+    }
+    if (aVar4) ["CAN_EBC1_B3","CAN_EBC1_B6","CAN_EBC1_B7","CAN_EBC1_Adr","CAN_Flags7",
+        "PGN_FF23_Ubat","PGN_FF22_Fuel","DSC_Flags5"].forEach((k,n)=>obj[k]=aVar4[n]);
+    if (aVar5) {
+        ["PGN_FF20_Status1","PGN_FF20_Status2","PGN_FF21_Status1","PGN_FF22_AIR1",
+            "PGN_FF22_AIR2","PGN_FF22_Temp"].forEach((k,n)=>obj[k]=aVar5[n]);
+        obj.PGN_FF22_Taxo=word(aVar5,6);
+    }
     return obj;
 }
 
@@ -454,6 +485,66 @@ function TrailerOscFields(objMeasurements,bCAN) {
         edit(n,k,v=>(v/20).toFixed(1));
     if (has("CANT_Mode")) label(442,["ДВУХпроводный","ОДНОпроводный CAN_H","ОДНОпроводный CAN_L"][m.CANT_Mode]??strUnknown);
     // Label370 is a physical actuator command in Delphi, never synthesized offline.
+    return objFields;
+}
+
+// CANVAROsc uses the existing original CAN_SAE helper from CAN.js.
+const arrCANfindEdits=[166,167];
+const arrCANVAREdits=[148,149,150,151,156,157];
+const arrCANTCOEdits=[152,158,159,160,173,203,305,306,307,308,309,310,311,312,313];
+const arrCANTCOChecks=Array.from({length:23},(_,n)=>185+n);
+
+function CANfindOscFields(objMeasurements) {
+    const m=objMeasurements||{},objFields={};
+    const bKnown=Number.isInteger(m.CAN_PGN_Find)&&Number.isInteger(m.CAN_PGN_Tout);
+    objFields.Edit166={Text:bKnown?String(m.CAN_PGN_Find):""};
+    objFields.Edit167={Text:bKnown?String(m.CAN_PGN_Tout):""};
+    for (const [nGroup,nLabel,nMask] of [[105,411,4],[106,412,16],[71,413,128],
+        [118,414,1],[111,415,2],[112,416,64],[114,417,32]]) {
+        const bActive=bKnown&&Boolean(m.CAN_PGN_Find&nMask)&&!(m.CAN_PGN_Tout&nMask);
+        objFields["GroupBox"+nGroup]={Color:bActive?"cl3dlight":"clbtnface"};
+        // The source says Tout for both missing and timed out messages. No packet is different.
+        objFields["Label"+nLabel]={Visible:!bActive,Caption:bKnown?"Tout":"—"};
+    }
+    return objFields;
+}
+
+function CANVAROscFields(objMeasurements) {
+    const m=objMeasurements||{},objFields={};
+    const arr=[[148,"CAN_CCVS_Speed",String],[149,"CAN_Torque",n=>CAN_SAE(n-125)],
+        [150,"CAN_Driver",n=>CAN_SAE(n-125)],[151,"CAN_Taxo",n=>CAN_SAE(n*10)],
+        [156,"CAN_AirPress_1",n=>(n*8/100).toFixed(1)],[157,"CAN_AirPress_2",n=>(n*8/100).toFixed(1)]];
+    for (const [n,k,fn] of arr) objFields["Edit"+n]={Text:Number.isInteger(m[k])?fn(m[k]):""};
+    return objFields;
+}
+
+function CAN_TCO_OscFields(objMeasurements) {
+    const m=objMeasurements||{},objFields={};
+    const arr=[[152,"CAN_TCO1_Speed",n=>(n/256).toFixed(1)],
+        [158,"CAN_TCO1_Taxo",n=>n<0xfe00?(n*0.125).toFixed(1):"недоступно"],
+        [159,"CAN_HDRH_Distance",n=>(n/200).toFixed(2)],
+        [160,"CAN_AmbientAir",n=>((n-8736)*0.03125).toFixed(1)],
+        [173,"CAN_ASC1_Status",String],[203,"Engine_Torque_Nm",n=>String(Round(n/25))],
+        [305,"PGN_FF20_Status1",String],[306,"PGN_FF20_Status2",String],[307,"PGN_FF21_Status1",String],
+        [308,"PGN_FF22_AIR1",String],[309,"PGN_FF22_AIR2",String],[310,"PGN_FF22_Temp",String],
+        [311,"PGN_FF22_Taxo",String],[312,"PGN_FF23_Ubat",n=>(n/5).toFixed(1)],[313,"PGN_FF22_Fuel",String]];
+    for (const [n,k,fn] of arr) objFields["Edit"+n]={Text:Number.isInteger(m[k])?fn(m[k]):""};
+    const bKnown=Number.isInteger(m.CAN_TCO1_Status);
+    for (const [n,nShift,arrCaption,strColor] of [
+        [393,0,["Not","Yes","Error","недоступно"],"clred"],
+        [394,4,["Stands","Motion","Error","недоступно"],"claqua"],
+        [395,6,["Forward","Reverse","Error","недоступно"],"clred"]]) {
+        const nState=bKnown?(m.CAN_TCO1_Status>>>nShift)&3:-1;
+        objFields["Label"+n]={Caption:bKnown?arrCaption[nState]:"нет информации",
+            Color:nState===1?strColor:"clbtnface"};
+    }
+    for (const n of arrCANTCOChecks) {
+        // CheckBox197 really reads FF20_Status1 bit 4, not Status2.
+        const k=n<=192||n===197?"PGN_FF20_Status1":n<=199?"PGN_FF20_Status2":"PGN_FF21_Status1";
+        const nBit=n<=192?n-185:n<=199?n-193:n-200;
+        const bKnown=Number.isInteger(m[k]);
+        objFields["CheckBox"+n]={Checked:bKnown&&Boolean(m[k]&(1<<nBit)),Indeterminate:!bKnown};
+    }
     return objFields;
 }
 

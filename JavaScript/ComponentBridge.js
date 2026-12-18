@@ -14,6 +14,9 @@ function componentProperties(el) {
         },
         get Checked() { return Boolean(elInput?.checked); },
         set Checked(bValue) { if (!elInput) throw new Error("Checked property unavailable"); elInput.checked = Boolean(bValue); },
+        // Offline telemetry flags may be unknown, not merely false.
+        get Indeterminate() { return Boolean(elInput?.indeterminate); },
+        set Indeterminate(bValue) { if (!elInput) throw new Error("Indeterminate property unavailable"); elInput.indeterminate = Boolean(bValue); },
         get ItemIndex() { return arrRadio ? arrRadio.findIndex(i => i.checked) : elInput?.selectedIndex ?? -1; },
         set ItemIndex(nValue) { if (arrRadio) { if (!Number.isInteger(nValue) || nValue < -1 || nValue >= arrRadio.length) throw new RangeError("ItemIndex"); arrRadio.forEach((i,n) => i.checked = n === nValue); return; } if (!elInput || elInput.tagName !== "SELECT") throw new Error("ItemIndex unavailable"); elInput.selectedIndex = nValue; },
         get Highlighted() { return el.dataset.vclHighlighted === "true"; },
@@ -23,7 +26,7 @@ function componentProperties(el) {
         get Enabled() { return !el.inert && !el.disabled; },
         set Enabled(bValue) { el.inert = !bValue; if ("disabled" in el) el.disabled = !bValue; el.style.opacity = bValue ? "" : ".55"; },
         get Color() { return el.dataset.vclColor || "clbtnface"; },
-        set Color(strValue) { el.dataset.vclColor = strValue; el.style.backgroundColor = strValue === "claqua" ? "aqua" : strValue === "clred" ? "red" : strValue === "cllime" ? "lime" : strValue === "clwindow" ? "white" : strValue === "clyellow" ? "yellow" : ""; },
+        set Color(strValue) { el.dataset.vclColor = strValue; el.style.backgroundColor = strValue === "claqua" ? "aqua" : strValue === "clred" ? "red" : strValue === "cllime" ? "lime" : strValue === "clwindow" ? "white" : strValue === "clyellow" ? "yellow" : strValue === "cl3dlight" ? "#e3e3e3" : ""; },
         get Caption() { return el.hasAttribute("data-caption") ? el.getAttribute("data-caption") : elCaption?.textContent ?? el.textContent; },
         set Caption(strValue) {
             if (el.hasAttribute("data-caption")) el.setAttribute("data-caption", String(strValue));

@@ -1792,8 +1792,12 @@ vm.runInContext(`{
     pageOverlays.set('TabSheet4',{dataset:{page:'TabSheet4'},querySelector(s){
         if(s==='.overlay-status')return elMsg;
         const n=s.slice(17,-2);
-        if(!mapLabels.has(n))mapLabels.set(n,{hidden:true,dataset:{},style:{},children:[],value:'',
-            matches:()=>n.startsWith('Edit'),querySelector:()=>null,hasAttribute:()=>false,textContent:''});
+        if(!mapLabels.has(n)){
+            const input={checked:false,indeterminate:false};
+            mapLabels.set(n,{hidden:true,dataset:{},style:{},children:[],value:'',
+                matches:()=>n.startsWith('Edit'),querySelector:q=>n.startsWith('CheckBox')&&q.includes('input')?input:null,
+                hasAttribute:()=>false,textContent:'',input});
+        }
         return mapLabels.get(n);
     }});
     fn();
@@ -1912,3 +1916,197 @@ console.log('2.0.0 actual refresh deferred mount, labels, colors and reset passe
     }`,objBrowserContext);
     console.log('2.0.1 main tab selection, remount and close lifecycle passed');
 }
+
+// 2.1.0: the three read-only CAN presentation procedures on the recorded RAM replies.
+for(const [strVar,strFile] of [['objCANDemo','diagnostic-can-tco-demo.json'],['objCANPartial','diagnostic-can-tco-partial-demo.json']])
+    objBrowserContext[strVar]=JSON.parse(fs.readFileSync(path.join(__dirname,'../examples',strFile),'utf8'));
+vm.runInContext(`{
+    const d=loadDiagnosticSnapshot(objCANDemo,parseIni('')),f=new TForm1();f.objData=d;
+    const m=d.objMeasurements,a={...f.CANfindOsc(),...f.CANVAROsc(),...f.CAN_TCO_Osc()};
+    const expected={148:'72',149:'85',150:'75',151:'850',156:'8.0',157:'10.0',166:'255',167:'144',
+        152:'53.5',158:'1000.0',159:'12345.00',160:'25.0',173:'18',203:'800',
+        305:'149',306:'98',307:'165',308:'90',309:'110',310:'76',311:'1200',312:'25.2',313:'64'};
+    for(const [n,v] of Object.entries(expected))if(a['Edit'+n].Text!==v)throw Error('Edit'+n);
+    for(const [n,s,c] of [[393,'Yes','clred'],[394,'Motion','claqua'],[395,'Reverse','clred']])
+        if(a['Label'+n].Caption!==s||a['Label'+n].Color!==c)throw Error('Label'+n);
+    if(m.CAN_HDRH_Distance!==2469000||m.CAN_TCO1_Taxo!==8000||m.CAN_Accelerator!==12||m.CAN_CruCon_Status!==4||
+        m.EC1_RefTorque!==1500||m.Validity_Flags!==3||m.FrontAxle_Load!==500||m.Truck_Mass_ECAS!==1000)throw Error('decoded source offsets');
+    if(!m.Find_EEC2||m.Tout_EEC2||a.GroupBox106.Color!=='clbtnface'||!a.Label412.Visible||
+        a.GroupBox105.Color!=='cl3dlight'||a.Label411.Visible||a.GroupBox71.Color!=='clbtnface'||
+        !a.Label413.Visible||a.GroupBox114.Color!=='cl3dlight')throw Error('CAN groups');
+    if(!a.CheckBox197.Checked||a.CheckBox197.Indeterminate||a.CheckBox186.Checked||!a.CheckBox207.Checked||
+        Object.keys(d.objFormConfig).length!==497||Object.keys(a).some(k=>Object.hasOwn(d.objFormConfig,k))||
+        f.AGSOsc().Edit35.Text!=='1.00'||f.TrailerOsc().Edit187.Text!=='48.5'||d.Com_Connected_F||
+        !f.ViewMeasurementStatus().includes('CAN: данные.'))throw Error('integration and isolation');
+}`,objBrowserContext);
+console.log('2.1.0 complete CANfind, CANVAR and TCO snapshot values and prior configuration isolation passed');
+
+vm.runInContext(`{
+    for(const [n,s] of [[-125,'0'],[0,'0'],[101,'101'],[102,'Err'],[103,'103'],[129,'129'],[130,'Not'],[131,'131']])
+        if(CAN_SAE(n)!==s)throw Error('CAN_SAE '+n);
+    for(const n of [0,124,125,226,227,228,254,255]){
+        const s=n<125?'0':n===227?'Err':n===255?'Not':String(n-125);
+        const a=CANVAROscFields({CAN_Torque:n,CAN_Driver:n});
+        if(a.Edit149.Text!==s||a.Edit150.Text!==s)throw Error('torque '+n);
+    }
+    for(const n of [0,12,13,14,255]){
+        const a=CANVAROscFields({CAN_Taxo:n,CAN_AirPress_1:n,CAN_AirPress_2:n});
+        if(a.Edit151.Text!==(n===13?'Not':String(n*10))||
+            a.Edit156.Text!==(n*8/100).toFixed(1)||a.Edit157.Text!==a.Edit156.Text)throw Error('rpm or air');
+    }
+    for(const n of [0,1,0xfdff,0xfe00,0xffff]){
+        const a=CAN_TCO_OscFields({CAN_TCO1_Taxo:n,CAN_TCO1_Speed:n,Engine_Torque_Nm:n});
+        if(a.Edit158.Text!==(n<0xfe00?(n*0.125).toFixed(1):'недоступно')||
+            a.Edit152.Text!==(n/256).toFixed(1)||a.Edit203.Text!==String(Round(n/25)))throw Error('TCO boundary');
+    }
+    const a=CAN_TCO_OscFields({CAN_HDRH_Distance:4294967295,CAN_AmbientAir:0,PGN_FF23_Ubat:255});
+    if(a.Edit159.Text!=='21474836.48'||a.Edit160.Text!=='-273.0'||a.Edit312.Text!=='51.0')throw Error('unsigned distance or temperature');
+}`,objBrowserContext);
+console.log('2.1.0 CAN_SAE special values, source-specific sentinels, unsigned distance and scaling passed');
+
+vm.runInContext(`{
+    const arr=[[1,118,414,'ASC4'],[2,111,415,'TCO1'],[4,105,411,'CCVS'],[8,null,null,'EEC2'],
+        [16,106,412,'EEC1'],[32,114,417,'AMB'],[64,112,416,'VDHR'],[128,71,413,'AIR1']];
+    // Every mask in the source Find and Tout byte, all four combinations.
+    for(const [mask,group,label,k] of arr)for(let f=0;f<2;f++)for(let t=0;t<2;t++){
+        const m=decodeMeasurements({ReadCANVAR2_0:[0,0,0,0,0,0,f*mask,t*mask]},8),a=CANfindOscFields(m);
+        if(m['Find_'+k]!==Boolean(f)||m['Tout_'+k]!==Boolean(t))throw Error('raw PGN flag');
+        if(group!==null){
+            const active=f&&!t;
+            if(a['GroupBox'+group].Color!==(active?'cl3dlight':'clbtnface')||
+                a['Label'+label].Visible!==!active||a['Label'+label].Caption!=='Tout')throw Error('mask '+k);
+        }
+    }
+    const a=CANfindOscFields({});
+    if(a.Edit166.Text!==''||a.Edit167.Text!==''||a.Label411.Caption!=='—'||!a.Label411.Visible||
+        a.GroupBox105.Color!=='clbtnface')throw Error('missing vs explicit timeout');
+}`,objBrowserContext);
+console.log('2.1.0 all eight Find/Tout bit masks and seven indicator groups passed');
+
+vm.runInContext(`{
+    const sys=['Not','Yes','Error','недоступно'],motion=['Stands','Motion','Error','недоступно'],dir=['Forward','Reverse','Error','недоступно'];
+    for(let i=0;i<4;i++)for(let j=0;j<4;j++)for(let k=0;k<4;k++){
+        const a=CAN_TCO_OscFields({CAN_TCO1_Status:i+j*16+k*64});
+        for(const [n,v,caption,color] of [[393,i,sys[i],'clred'],[394,j,motion[j],'claqua'],[395,k,dir[k],'clred']])
+            if(a['Label'+n].Caption!==caption||a['Label'+n].Color!==(v===1?color:'clbtnface'))throw Error('TCO bit field');
+    }
+    const keys=['PGN_FF20_Status1','PGN_FF20_Status2','PGN_FF21_Status1'];
+    for(let p=0;p<3;p++)for(let bit=0;bit<8;bit++){
+        const raw=Object.fromEntries(keys.map((k,i)=>[k,i===p?1<<bit:0]));
+        const a=CAN_TCO_OscFields(raw);
+        for(let n=185;n<=207;n++){
+            const src=n<=192||n===197?0:n<=199?1:2;
+            const b=n<=192?n-185:n<=199?n-193:n-200;
+            if(a['CheckBox'+n].Checked!==(src===p&&b===bit)||a['CheckBox'+n].Indeterminate)throw Error('dashboard '+n+' '+p+' '+bit);
+        }
+    }
+    const a=CAN_TCO_OscFields({PGN_FF20_Status1:16});
+    if(!a.CheckBox197.Checked||a.CheckBox197.Indeterminate||!a.CheckBox193.Indeterminate||
+        a.CheckBox193.Checked||!a.CheckBox200.Indeterminate)throw Error('unknown flags');
+}`,objBrowserContext);
+console.log('2.1.0 exhaustive TCO states and dashboard masks including original CheckBox197 passed');
+
+vm.runInContext(`{
+    const f=new TForm1(),ini=parseIni('');
+    f.objData=loadDiagnosticSnapshot(objCANPartial,ini);
+    let a={...f.CANVAROsc(),...f.CAN_TCO_Osc(),...f.CANfindOsc()};
+    for(const [n,v] of [[148,'0'],[149,'Err'],[150,'Not'],[151,'Not'],[156,'0.0'],[157,'0.0'],
+        [152,'0.0'],[158,'недоступно'],[159,''],[160,''],[166,''],[167,''],[173,'255'],[203,''],
+        [305,''],[311,''],[312,'0.0'],[313,'0']])
+        if(a['Edit'+n].Text!==v)throw Error('partial '+n);
+    if(a.Label393.Caption!=='недоступно'||a.Label394.Color!=='clbtnface'||a.Label395.Color!=='clbtnface'||
+        a.GroupBox105.Color!=='clbtnface'||a.Label411.Caption!=='—'||!a.CheckBox197.Indeterminate)throw Error('partial indicators');
+    f.objData=loadDiagnosticSnapshot(objMeasurementsDemo,ini);
+    if(f.CANVAROsc().Edit148.Text!==''||f.CAN_TCO_Osc().Edit312.Text!==''||
+        !f.CAN_TCO_Osc().CheckBox185.Indeterminate||f.CAN_TCO_Osc().Label393.Caption!=='нет информации'||
+        !f.ViewMeasurementStatus().includes('CAN: нет данных.')||f.AGSOsc().Edit35.Text!=='1.00')throw Error('2.0.1 snapshot');
+    f.objData={};if(f.ViewMeasurementStatus()||f.CANfindOsc().Edit166.Text!==''||f.CAN_TCO_Osc().CheckBox207.Checked)throw Error('closed');
+}`,objBrowserContext);
+console.log('2.1.0 partial records, distinct zero vs missing, old snapshot and close reset passed');
+
+vm.runInContext(`{
+    const keys=['ReadCANVAR','ReadCAN_TCO','ReadCANVAR2_0','ReadCANVAR2_2','CAN_VAR4','CAN_VAR5'];
+    const fail=fn=>{let ok=false;try{fn();}catch(e){ok=e instanceof RangeError;}if(!ok)throw Error('expected RangeError');};
+    for(const k of keys)for(const a of [null,[],Array(7).fill(0),Array(9).fill(0),[0,0,0,0,0,0,0,-1],
+        [0,0,0,0,0,0,0,256],[0,0,0,0,0,0,0,'0'],Array(8)])
+        fail(()=>decodeMeasurements({[k]:a},8));
+    fail(()=>decodeMeasurements({ReadCANVAR:Array(8).fill(0)},3));
+    const a=decodeMeasurements({ReadCANVAR2_0:Array(8).fill(255)},4);
+    if(a.CAN_HDRH_Distance!==4294967295||a.CAN_AmbientAir!==65535||a.CAN_PGN_Find!==255||
+        Object.hasOwn(a,'CAN_TCO1_Taxo'))throw Error('DWORD boundary');
+    const b=decodeMeasurements({ReadCAN_TCO:[255,255,255,255,255,255,255,255]},7);
+    if(b.CAN_TCO1_Taxo!==65535||b.CAN_TCO1_Speed!==65535||b.EC1_RefTorque!==65535)throw Error('word boundary');
+}`,objBrowserContext);
+console.log('2.1.0 packet validation, independent records, legacy scope and unsigned boundaries passed');
+
+vm.runInContext(`(async()=>{
+    const raw=objCANDemo,ini=parseIni(''),before=JSON.stringify(raw),a=loadDiagnosticSnapshot(raw,ini);
+    const iso=new TFormISO(createDiagnosticSimulator(raw)),b=await acquireDiagnosticSnapshot(iso,raw,ini);
+    if(b.Com_Connected_F||JSON.stringify(a.objMeasurements)!==JSON.stringify(b.objMeasurements))throw Error('reread');
+    b.objMeasurements.CAN_Torque=0;
+    const ram=await iso.RAMMOTLoad(0x8000,0x8000+raw.DumpMOT.length);
+    const c=loadDiagnosticSnapshot({...raw,DumpMOT:Array.from(ram)},ini);
+    if(c.objMeasurements.CAN_Torque!==210||a.objMeasurements.CAN_Torque!==210||JSON.stringify(raw)!==before||
+        JSON.stringify(c.objFormConfig)!==JSON.stringify(a.objFormConfig))throw Error('mutable or overwritten config');
+    let page=4;
+    const ses=createDiagnosticSession(objCANPartial,()=>ini,()=>{},e=>{throw e;},()=>page);
+    if((await ses.T1.fnCycle()).objMeasurements.CAN_Torque!==227)throw Error('CAN-only measurement');
+    page=2;if(await ses.T1.fnCycle()!==null)throw Error('polygon idle');
+    ses.Terminate();
+})()`,objBrowserContext).then(()=>console.log('2.1.0 simulator reread, explicit config reread, CAN-only cycle and isolation passed')).catch(e=>{console.error(e);process.exitCode=1;});
+
+vm.runInContext(`{
+    const sets=Function(strSensorGuards+'; return {setCANInputs,setCANChecks};')();
+    const f=new TForm1();f.objData=loadDiagnosticSnapshot(objCANDemo,parseIni(''));
+    const fields={...f.CANfindOsc(),...f.CANVAROsc(),...f.CAN_TCO_Osc()};
+    if(sets.setCANInputs.size!==23||sets.setCANChecks.size!==23)throw Error('guard counts');
+    const mapNodes=new Map();
+    function walk(n){mapNodes.set(n.name,n);n.children.forEach(walk);}
+    walk(forms.Form1);
+    for(const [k,p] of Object.entries(fields)){
+        if(!mapNodes.has(k))throw Error('missing original component '+k);
+        if(Object.hasOwn(p,'Text')&&(!sets.setCANInputs.has(k)||mapNodes.get(k).type!=='TEdit'&&mapNodes.get(k).type!=='TMaskEdit'))throw Error('editable '+k);
+        if(Object.hasOwn(p,'Checked')&&(!sets.setCANChecks.has(k)||mapNodes.get(k).type!=='TCheckBox'))throw Error('indicator '+k);
+    }
+    if(sets.setCANInputs.has('Edit169')||sets.setCANChecks.has('CheckBox84'))throw Error('configuration guard');
+}`,objBrowserContext);
+{
+    const source=fs.readFileSync(path.join(__dirname,'../UI.js'),'utf8');
+    assert.match(source,/setCANInputs\.has\(n.name\)\) e.readOnly=true/);
+    assert.match(source,/setCANChecks\.has\(n.name\)\)[\s\S]{0,160}querySelector\(":scope > input"\)\.disabled=true/);
+}
+vm.runInContext(`{
+    const Form1=new TForm1(),objErrorForm={objData:loadDiagnosticSnapshot(objCANDemo,parseIni(''))};
+    const pageOverlays=new Map(),mapLabels=new Map(),mapStatus=new Map(),elMsg={textContent:''};
+    const $=n=>{if(!mapStatus.has(n))mapStatus.set(n,{textContent:''});return mapStatus.get(n);};
+    const fn=Function('Form1','objErrorForm','pageOverlays','$',strRefreshVIN+'; return refreshMainDiagnostic;')(Form1,objErrorForm,pageOverlays,$);
+    fn();
+    if(!$('measurementStatus').textContent.includes('CAN: данные.'))throw Error('deferred mount');
+    pageOverlays.set('TabSheet4',{dataset:{page:'TabSheet4'},querySelector(s){
+        if(s==='.overlay-status')return elMsg;
+        const n=s.slice(17,-2);
+        if(!mapLabels.has(n)){
+            const input={checked:false,indeterminate:false,disabled:true};
+            mapLabels.set(n,{hidden:false,dataset:{},style:{},children:[],value:'',input,
+                matches:()=>n.startsWith('Edit'),querySelector:q=>n.startsWith('CheckBox')&&q.includes('input')?input:null,
+                hasAttribute:()=>false,textContent:''});
+        }
+        return mapLabels.get(n);
+    }});
+    fn();const el=n=>mapLabels.get(n);
+    if(el('Edit149').value!=='85'||el('Edit312').value!=='25.2'||!el('Label411').hidden||
+        el('Label412').hidden||el('GroupBox105').style.backgroundColor!=='#e3e3e3'||
+        el('Label394').style.backgroundColor!=='aqua'||!el('CheckBox197').input.checked||
+        el('CheckBox197').input.indeterminate||!elMsg.textContent.includes('CAN: данные.'))throw Error('UI full');
+    objErrorForm.objData=loadDiagnosticSnapshot(objCANPartial,parseIni(''));fn();
+    if(el('Edit149').value!=='Err'||el('Edit159').value!==''||el('Label411').hidden||
+        el('Label411').textContent!=='—'||el('Label394').style.backgroundColor!==''||
+        el('CheckBox197').input.checked||!el('CheckBox197').input.indeterminate||
+        !el('CheckBox197').input.disabled||el('Edit312').value!=='0.0')throw Error('UI partial');
+    objErrorForm.objData=loadDiagnosticSnapshot(objMeasurementsDemo,parseIni(''));fn();
+    if(el('Edit149').value!==''||el('Edit312').value!==''||el('Edit35').value!=='1.00'||
+        el('Label393').textContent!=='нет информации'||!elMsg.textContent.includes('CAN: нет данных.'))throw Error('UI old snapshot');
+    objErrorForm.objData={};fn();
+    if(elMsg.textContent!==''||$('measurementStatus').textContent!=='')throw Error('UI closed');
+}`,objBrowserContext);
+console.log('2.1.0 actual UI refresh, read-only indicators, background and reset passed');

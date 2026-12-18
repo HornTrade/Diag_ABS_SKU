@@ -21,6 +21,8 @@ const UI = (() => {
     visitSensorControls(forms.Form1);
     setSensorActions.add("Button47"); setSensorActions.add("Button48");
     const setMeasurementInputs=new Set([...arrAGSOscEdits,...arrTrailerOscEdits].map(n=>"Edit"+n));
+    const setCANInputs=new Set([...arrCANfindEdits,...arrCANVAREdits,...arrCANTCOEdits].map(n=>"Edit"+n));
+    const setCANChecks=new Set(arrCANTCOChecks.map(n=>"CheckBox"+n));
     // The original VDC test controls drive hardware. None is available in static mode.
     const setMeasurementActions=new Set();
     const visitMeasurementControls=(n,bVDC=false)=>{
@@ -418,6 +420,11 @@ const UI = (() => {
         objComponentState.mount(strForm, n.name, e);
         if (strForm==="Form1" && setSensorInputs.has(n.name)) e.readOnly=true;
         if (strForm==="Form1" && setMeasurementInputs.has(n.name)) e.readOnly=true;
+        if (strForm==="Form1" && setCANInputs.has(n.name)) e.readOnly=true;
+        if (strForm==="Form1" && setCANChecks.has(n.name)) {
+            // Status lamps, not user-configurable flags.
+            e.querySelector(":scope > input").disabled=true;
+        }
         if (strForm==="Form1" && (setSensorActions.has(n.name)||setMeasurementActions.has(n.name))) {
             componentProperties(e).Enabled=false;
             const elInput=e.querySelector(":scope > input");
@@ -596,13 +603,17 @@ const UI = (() => {
                 const elMessage=elTests.querySelector(".overlay-status");
                 if (elMessage) elMessage.textContent=Form1.ViewMeasurementStatus();
             }
-            for (const [strName,objProps] of Object.entries({...Form1.AGSOsc(),...Form1.TrailerOsc()})) {
+            for (const [strName,objProps] of Object.entries({...Form1.AGSOsc(),...Form1.TrailerOsc(),
+                ...Form1.CANfindOsc(),...Form1.CANVAROsc(),...Form1.CAN_TCO_Osc()})) {
                 const el=elTests?.querySelector(`[data-component="${strName}"]`);
                 if (!el) continue;
                 const p=componentProperties(el);
                 for (const [k,v] of Object.entries(objProps)) p[k]=v;
                 if (strName==="Label354") el.style.width="214px";
                 if (strName==="Label442") el.style.width="224px";
+                if (strName==="Edit311") el.style.width="44px";
+                if (Object.hasOwn(objProps,"Indeterminate"))
+                    el.title=strName+": "+(objProps.Indeterminate?"нет данных":objProps.Checked?"1":"0");
                 if (Object.hasOwn(objProps,"Text")||Object.hasOwn(objProps,"Caption"))
                     el.title=strName+": "+(objProps.Text??objProps.Caption);
             }

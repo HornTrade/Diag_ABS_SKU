@@ -81,12 +81,12 @@ Name occurrence in JS is not proof of implementation. Pascal comments removed le
 | ByteToHexStr | present |
 | CalibrovkaAccel | not found |
 | CalibrovkaDSCsenClick | not found |
-| CAN_TCO_Osc | not found |
-| CANfindOsc | not found |
+| CAN_TCO_Osc | present (2.1.0, offline snapshot display only) |
+| CANfindOsc | present (2.1.0, offline snapshot display only) |
 | CANOsc | not found |
 | CANOsc_Read | not found |
 | CANUSB_Read | not found |
-| CANVAROsc | not found |
+| CANVAROsc | present (2.1.0, offline snapshot display only) |
 | ChangeImage | not found |
 | Chart1ClickLegend | not found |
 | CheckBox135Click | present |
@@ -322,3 +322,10 @@ Node tests and classic script syntax checked. Chromium file:// attempt timed out
 - 86/86 групп тестов. Три новые группы: независимый активный признак, actual render ветви PageControl, начальный выбор, переключение, отключённые вкладки, сохранение VCL Highlighted, основной PageControl, повторный монтаж и закрытие. Стиль подсветки проверен статически.
 - Синтаксис JS/CJS, локальные ссылки, неизменный набор модулей и прежние примеры проверены. Link_Unit.js побайтно совпадает с базой. Изменения в UI.js/styles.css/index.html, тестах и документации; остальные файлы неизменны.
 - Один итоговый архив 2.0.1. Визуальная проверка в реальном браузере остаётся необходимой (Chromium недоступен).
+
+## 2.1.0 — ворота релиза
+
+- База 2.0.1 подтверждена пользователем; 86/86 прежних групп, SHA-256 ZIP базы 880f5257853c77f91e19a8972e84d23dc0021aa5b0ddee4697cf761c568c558a.
+- 94/94 групп (86 прежних + 8 новых). Полный CAN/TCO/PGN снимок, 8 масок Find/Tout, 7 групп, все комбинации статусов TCO, 23 битовых индикатора, CAN_SAE, границы BE16/BE32, неизвестные/нулевые данные, старые снимки, повторное чтение и DOM-обновление. Тесты навигации и ранее принятых режимов прошли.
+- Синтаксис всех JS/CJS, локальные ссылки и архив проверены; прежние примеры, набор JS-модулей, CAN.js, Link_Unit.js (SHA-256 476edbd4a1f2bd217622f6ae036daa59d38d915ba0d15ec20ba0d53f27a76c8d), физические заглушки, модель и дорожная запись без изменения.
+- Только один итоговый ZIP 2.1.0. В реальном Chromium проверка не выполнена (бинарный файл отсутствует), визуальная приёмка обязательна. Важно: семантика исходных показаний не сертификат диагностики, группировка Find/Tout описывает сохранённые байты, не текущее состояние автомобиля.

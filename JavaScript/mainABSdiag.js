@@ -118,6 +118,9 @@ class TForm1 {
         return TrailerOscFields(this.objData.objMeasurements,
             this.objData.bOfflineSnapshot && this.objData.objConfig?.CheckBox84);
     }
+    CANfindOsc() { return CANfindOscFields(this.objData.objMeasurements); }
+    CANVAROsc() { return CANVAROscFields(this.objData.objMeasurements); }
+    CAN_TCO_Osc() { return CAN_TCO_OscFields(this.objData.objMeasurements); }
     ViewMeasurementStatus() {
         const d=this.objData,m=d.objMeasurements;
         if (!d.bOfflineSnapshot||!m) return "";
@@ -125,7 +128,9 @@ class TForm1 {
             (["Omega_X","Accel_Y"].some(k=>Object.hasOwn(m,k))?"AGS/SAS: данные; ":"AGS/SAS: нет данных; ")+
             (!d.objConfig?.CheckBox84?"CAN прицепа отключён в снимке.":Object.hasOwn(m,"Trailer_Num")||
                 ["EBS25_Status5","Trailer_Speed","EBS21_Status1","TrailerPress"].some(k=>Object.hasOwn(m,k))?
-                    "EBS: данные.":"EBS: нет данных.");
+                    "EBS: данные.":"EBS: нет данных.")+
+            (["CAN_CCVS_Speed","CAN_TCO1_Status","CAN_PGN_Find","Engine_Torque_Nm","PGN_FF23_Ubat","PGN_FF20_Status1"]
+                .some(k=>Object.hasOwn(m,k))?" CAN: данные.":" CAN: нет данных.");
     }
 
     // ViewVIN: offline presentation of the Delphi identity/commissioning fields.
