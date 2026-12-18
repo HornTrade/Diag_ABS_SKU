@@ -10,6 +10,16 @@ const UI = (() => {
     const objComponentState = new ComponentState(forms);
 
     const stages = new Map();
+    const setSensorInputs = new Set(), setSensorActions = new Set();
+    const visitSensorControls = (n,bSensor=false) => {
+        const b=bSensor||["TabSheet29","TabSheet32"].includes(n.name);
+        if (b && /^(TEdit|TMaskEdit|TSpinEdit|TMemo)$/.test(n.type)) setSensorInputs.add(n.name);
+        if (b && /^(TButton|TSpeedButton|TBitBtn|TCheckBox|TRadioButton)$/.test(n.type) &&
+            !["RdCFG","RdCFGSAS"].includes(n.name)) setSensorActions.add(n.name);
+        n.children.forEach(c=>visitSensorControls(c,b));
+    };
+    visitSensorControls(forms.Form1);
+    setSensorActions.add("Button47"); setSensorActions.add("Button48");
     let nRadioGroupId = 0;
 
     let objDumpEditor = null;
@@ -378,6 +388,12 @@ const UI = (() => {
             });
         }
         objComponentState.mount(strForm, n.name, e);
+        if (strForm==="Form1" && setSensorInputs.has(n.name)) e.readOnly=true;
+        if (strForm==="Form1" && setSensorActions.has(n.name)) {
+            componentProperties(e).Enabled=false;
+            const elInput=e.querySelector(":scope > input");
+            if (elInput) elInput.disabled=true;
+        }
         return e;
     }
 
@@ -468,16 +484,36 @@ const UI = (() => {
             Form1.objData = objErrorForm.objData;
             $("motoIdentStatus").textContent = Form1.ViewMoto_Ident();
             $("configCheckStatus").textContent = Form1.ViewConfig_Fail();
+            $("sensorStatus").textContent = Form1.ViewSensorStatus();
             const elInfo = pageOverlays.get("DataSheet");
-            const objLabels = Form1.ViewInfo();
+            const objSummary=Form1.ViewSensorSummary();
+            const objLabels={...Form1.ViewInfo(),...objSummary.objLabels};
+            const objVisible={...Form1.ViewInfoVisibility(),...objSummary.objVisibility};
+            const bExtend=Boolean(objVisible.GroupBox1117 && objVisible.GroupBox7);
+            // A serial-number panel and the source AGS/SAS panel share coordinates.
+            // Only when both are visible, extend the scrollable overlay below GroupBox5.
+            if (elInfo?.dataset?.page==="DataSheet") {
+                const elRoot=elInfo.querySelector('[data-component="DataSheet"]');
+                const elHost=elInfo.querySelector(".overlay-body");
+                const elStat=elInfo.querySelector('[data-component="stat1"]');
+                const elMessage=elInfo.querySelector(".overlay-status");
+                if (elMessage) elMessage.textContent=Form1.ViewSensorStatus();
+                if (elRoot && elHost && elStat) {
+                    elRoot.dataset.baseHeight ||= elRoot.style.height;
+                    elStat.dataset.baseTop ||= elStat.style.top;
+                    const strHeight=(parseFloat(elRoot.dataset.baseHeight)+(bExtend?100:0))+"px";
+                    elStat.style.top=(parseFloat(elStat.dataset.baseTop)+(bExtend?100:0))+"px";
+                    if (elRoot.style.height!==strHeight) {elRoot.style.height=strHeight;updateScale(elHost);}
+                }
+            }
             const {objColors} = Form1.ViewVIN();
             // The three normally hidden serial-number groups overlap in DFM.
             // Place them in otherwise unused areas of the offline DataSheet.
-            for (const [strName,bVisible] of Object.entries(Form1.ViewInfoVisibility())) {
+            for (const [strName,bVisible] of Object.entries(objVisible)) {
                 const el = elInfo?.querySelector(`[data-component="${strName}"]`);
                 if (!el) continue;
                 componentProperties(el).Visible = bVisible;
-                const objPositions = {GroupBox7:[8,140],GroupBox8:[432,304],GroupBox33:[432,397]};
+                const objPositions = {GroupBox7:[8,bExtend?470:140],GroupBox8:[432,304],GroupBox33:[432,397]};
                 if (Object.hasOwn(objPositions,strName)) {
                     const [nLeft,nTop] = objPositions[strName];
                     el.style.left = nLeft+"px";
@@ -500,7 +536,7 @@ const UI = (() => {
                         if (strName === "Label643") el.style.left = "249px";
                     }
                     const objInfoWidths = {Label26:108,Label27:108,Label28:108,Label29:108,
-                        Label569:188,Label627:221};
+                        Label569:188,Label627:221,Label692:200,Label693:200,Label694:200,Label695:200,Label696:200,Label697:200};
                     if (Object.hasOwn(objInfoWidths,strName) ||
                         ["Label34","Label93","Label44","Label45","Label46","Label47","Label52","Label53",
                          "Label54","Label55","Label146","Label148"].includes(strName)) {
@@ -509,6 +545,21 @@ const UI = (() => {
                         if (Object.hasOwn(objInfoWidths,strName)) el.style.width = objInfoWidths[strName]+"px";
                     }
                 }
+            }
+            const elSensor=pageOverlays.get("TabSheet8");
+            if (elSensor?.dataset?.page==="TabSheet8") {
+                const elMessage=elSensor.querySelector(".overlay-status");
+                if (elMessage) elMessage.textContent=Form1.ViewSensorStatus();
+            }
+            for (const [strName,objProps] of Object.entries({...Form1.ViewAGS(),...Form1.ViewSAS()})) {
+                const el=elSensor?.querySelector(`[data-component="${strName}"]`);
+                if (!el) continue;
+                const p=componentProperties(el);
+                for (const [k,v] of Object.entries(objProps)) p[k]=v;
+                if (["Label640","Label686"].includes(strName)) el.style.width="145px";
+                if (["Label618","Label683"].includes(strName)) el.style.width="70px";
+                if (Object.hasOwn(objProps,"Text")||Object.hasOwn(objProps,"Caption"))
+                    el.title=strName+": "+(objProps.Text??objProps.Caption);
             }
             const elErrors = pageOverlays.get("ErrorSheet");
             const arr = Form1.ViewError();
@@ -527,6 +578,17 @@ const UI = (() => {
             });
         }
         let objSession = null;
+        for (const [strHandler,strSensor] of [["RdCFGClick","AGS"],["RdCFGSASClick","SAS"]]) {
+            EventRegistry.register("Form1",strHandler,Sender=>{
+                refreshMainDiagnostic();
+                const s=Form1.objData.objSensors?.[strSensor];
+                const strMessage=s?.bConfig ? "Офлайн: CFG "+strSensor+" прочитана из снимка" :
+                    "Офлайн: нет данных CFG "+strSensor;
+                status(strMessage);
+                const elMessage=Sender?.closest?.("dialog")?.querySelector(".overlay-status");
+                if (elMessage) elMessage.textContent=strMessage+"; "+Form1.ViewSensorStatus();
+            });
+        }
         fnMainPage = strPage => {
             Form1.PageControl1Change(strPage);
             objSession?.PageControl1Change();

@@ -202,8 +202,8 @@ Name occurrence in JS is not proof of implementation. Pascal comments removed le
 | PWMTestEmul | not found |
 | RdCFG_AGS | not found |
 | RdCFG_SAS | not found |
-| RdCFGClick | not found |
-| RdCFGSASClick | not found |
+| RdCFGClick | registered (1.9.0: local snapshot READ only) |
+| RdCFGSASClick | registered (1.9.0: local snapshot READ only) |
 | ReadCRC_AGS | not found |
 | ReadNumber | present (1.8.0: offline EEPROM decode) |
 | rg1Click | not found |
@@ -245,14 +245,14 @@ Name occurrence in JS is not proof of implementation. Pascal comments removed le
 | USBopenClick | not found |
 | VDC_Test_Reset | not found |
 | VDCTestVAROsc | not found |
-| View_AGS_CFG | not found |
-| View_SAS_CFG | not found |
+| View_AGS_CFG | present (1.9.0, offline information only) |
+| View_SAS_CFG | present (1.9.0, offline information only) |
 | View_SKU_CFG | present (1.7.0; 498/498 component names, partial procedure) |
-| ViewAGS | not found |
+| ViewAGS | present (1.9.0, offline information only) |
 | ViewCNT | not ported (calculation commented out in Delphi) |
 | ViewError | present |
 | ViewInfo | present (1.8.0: active information fields) |
-| ViewSAS | not found |
+| ViewSAS | present (1.9.0, offline information only) |
 | ViewVIN | present (1.7.0, offline display only) |
 | Wr1Click | not found |
 | WrCFGClick | not found |
@@ -299,3 +299,12 @@ Node tests and classic script syntax checked. Chromium file:// attempt timed out
 - Синтаксис JS/CJS, внешние ссылки отсутствуют, ссылки HTML локальны; набор JS-модулей и Link_Unit.js сохранены (SHA-256 476edbd4a1f2bd217622f6ae036daa59d38d915ba0d15ec20ba0d53f27a76c8d). Прежние примеры не изменены.
 - Единственный новый итоговый архив 1.8.0; архивы этапов отсутствуют. Ручной браузерный тест необходим, Chromium недоступен; DOM-тесты не заменяют реальную визуальную проверку.
 - Информационные значения — из тестовых снимков, не заключение о состоянии реального ECU. Запись, авторизация и программирование отсутствуют.
+
+
+## 1.9.0 — ворота релиза
+
+- База 1.8.0 принята пользователем 13/13; 68/68 автоматических групп. SHA-256 базового ZIP dd23d326ce526da5173193fa9bd23a85faa27e291a9fb722989b55caf1cf729e.
+- 75/75 групп (68 предыдущих и 7 новых): AGS/SAS source offsets, полные и частичные CFG, границы знака, CRC/tail, конфигурационные биты, калибровочные флаги отдельно, связь/цвета, обработчики READ и отсутствие записи, состояние после опроса и при закрытии, UI и динамическое размещение DataSheet.
+- Синтаксис JS/CJS, локальные ссылки index.html, неизменный набор JS-модулей и побайтная неизменность Link_Unit.js проверены (SHA-256 476edbd4a1f2bd217622f6ae036daa59d38d915ba0d15ec20ba0d53f27a76c8d). Старые примеры неизменны.
+- Сборка 1.9.0 одним итоговым ZIP; ручная приёмка необходима, Chromium не установлен в рабочей среде. DOM-тесты не заменяют визуальную проверку.
+- Только офлайн-представление. Не подключается физический CAN, не выполняется запись/калибровка/programming. CRC и состояние в снимке не доказывают работоспособность настоящего датчика.

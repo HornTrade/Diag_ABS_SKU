@@ -947,7 +947,7 @@ Static inventory; explicit registry matches only, direct DOM bindings not counte
 | Form1 | Button81 | OnClick | Button81Click | not found |
 | Form1 | Edit386 | OnDblClick | Edit386DblClick | not found |
 | Form1 | WrCFG | OnClick | WrCFGClick | not found |
-| Form1 | RdCFG | OnClick | RdCFGClick | not found |
+| Form1 | RdCFG | OnClick | RdCFGClick | registered (1.9.0, snapshot READ only) |
 | Form1 | Edit397 | OnDblClick | Edit397DblClick | not found |
 | Form1 | GroupBox225 | OnDblClick | GroupBox225DblClick | not found |
 | Form1 | chk2 | OnClick | chk2Click | not found |
@@ -977,7 +977,7 @@ Static inventory; explicit registry matches only, direct DOM bindings not counte
 | Form1 | Button41 | OnClick | Button41Click | not found |
 | Form1 | Edit442 | OnDblClick | Edit386DblClick | not found |
 | Form1 | btnWrCFGSAS | OnClick | btnWrCFGSASClick | not found |
-| Form1 | RdCFGSAS | OnClick | RdCFGSASClick | not found |
+| Form1 | RdCFGSAS | OnClick | RdCFGSASClick | registered (1.9.0, snapshot READ only) |
 | Form1 | CheckBox338 | OnClick | CheckBox338Click | not found |
 | Form1 | CheckBox339 | OnClick | CheckBox338Click | not found |
 | Form1 | Edit447 | OnChange | Edit447Change | not found |
@@ -1077,3 +1077,8 @@ ComboBox6 и ComboBox7 используют исходный общий ComboBox
 ## 1.7.0 — ViewVIN
 
 Label21Click и Label513Click зарегистрированы только как локальный доступ к исходным GroupBox153/152. Button73Click закрывает группу. Авторизация, Button64Click / SaveVIN и программирование по-прежнему не реализованы; Button64 и Edit264 отключены. ViewVIN не вызывает Label513Click автоматически при неуспешном SetCod. Label514/520 red/btnface обновляются без генерации событий. 
+
+
+## 1.9.0 — AGS/SAS
+
+RdCFGClick и RdCFGSASClick зарегистрированы исключительно как повторное представление загруженного CFG снимка. На исходных вкладках TabSheet29/32 поля и флажки защищены от изменения; команды записи, программирования, серийного номера и дампа датчика отключены. Button47/48 физической калибровки отключены. Реальные обработчики Write/BridgeCAN/CalibrovkaDSCsenClick не регистрируются. ViewAGS/ViewSAS не запускают аппаратную связь.

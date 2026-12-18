@@ -44,6 +44,7 @@ function loadDiagnosticSnapshot(objSnapshot, objIni) {
         objData.objIdentification.arrChangeDate = objData.objIdentification.arrChangeDate.slice();
     // The records below are distinct from configuration RAM, not inferred from DumpMOT.
     objData.objFirmware = decodeFirmwareInfo(d.objFirmware,Tip_Block);
+    objData.objSensors = decodeSensors(d.objSensors,Tip_Block);
     objData.objNumbers = ReadNumber(objData.DumpEPROM,objIni);
     if (d.RunawayLoad !== undefined)
         Object.assign(objData,objISO.RunawayLoad([0,...bytes(d.RunawayLoad,8,"RunawayLoad")]));
@@ -58,6 +59,8 @@ function loadDiagnosticSnapshot(objSnapshot, objIni) {
         if (!Array.isArray(d.DumpMOT) || d.DumpMOT.length < 59 || d.DumpMOT.length > 2048) throw new RangeError("DumpMOT");
         arrMOT = bytes(d.DumpMOT, d.DumpMOT.length, "DumpMOT");
         objData.objMasks = DSCConfigLoad(arrMOT, Tip_Block);
+        if (arrMOT.length>222) objData.Vehicle_StateAGS=arrMOT[222];
+        if (arrMOT.length>223) objData.Vehicle_StateSAS=arrMOT[223];
         objData.objVehicle = decodeVehicleIdentification(arrMOT);
         objData.objConfigCheck = checkConfig_Fail(arrMOT);
         objData.objIdentification = {...objData.objIdentification, ...objData.objMasks};

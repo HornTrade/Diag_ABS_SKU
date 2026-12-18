@@ -240,6 +240,119 @@ function decodeFirmwareInfo(objFirmware, Tip_Block) {
     return obj;
 }
 
+// View_AGS_CFG / View_SAS_CFG: first 200 bytes plus the separate sector tail.
+// All fields refer to the sensor's memory, never to DumpMOT or DumpEPROM.
+const objSensorNames = {
+    AGS:{crc:386,waf:387,lot:392,rev:390,dev:388,flash:389,page:391,
+        adui:393,icm:417,writeCnt:618,ver:394,pgm:395,num:397,date:396,liveCRC:383,
+        config:424,checks:[320,321,322,323,324,325,326],offsets:[407,408,409,410,411,412]},
+    SAS:{crc:442,waf:435,lot:436,rev:434,dev:433,flash:443,page:444,
+        adui:432,writeCnt:683,ver:437,pgm:438,num:440,date:439,liveCRC:430,
+        config:454,checks:[338,339],offsets:[447,448]}
+};
+
+function decodeSensorConfig(strSensor, objRaw) {
+    const n = objSensorNames[strSensor];
+    const arrRecord = (strKey, arrLengths) => {
+        const a = objRaw[strSensor+"_"+strKey];
+        if (a === undefined) return undefined;
+        if (!Array.isArray(a) || !arrLengths.includes(a.length) ||
+            !Array.from(a).every(v=>Number.isInteger(v) && v>=0 && v<=255))
+            throw new RangeError(strSensor+"_"+strKey);
+        return a.slice();
+    };
+    const arrCFG = arrRecord("CFG_Buff",[200,1024]);
+    const arrTail = arrRecord("CFG_Tail",[8]);
+    const arrLive = arrRecord("PGM_CRC",[4]);
+    if (arrTail && (!arrCFG || arrCFG.length !== 200)) throw new RangeError(strSensor+"_CFG_Tail without 200-byte head");
+    const bConfig = Boolean(arrCFG && ![0,255].some(v=>arrCFG.slice(0,200).every(x=>x===v)));
+    const objFields = {};
+    const edit = (i,v) => {objFields["Edit"+i]={Text:String(v)};};
+    const hex = a => "0x"+a.map(ByteToHexStr).join("");
+    const obj = {bConfig, bPresent:Boolean(arrCFG||arrLive),objFields};
+    if (arrLive) edit(n.liveCRC,hex(arrLive));
+    if (!bConfig) return obj;
+    const word = a => arrCFG[a]+arrCFG[a+1]*256;
+    const signed = a => word(a)>=32768 ? word(a)-65536 : word(a);
+    const textAt = (a,len) => decodeDiagnosticText(arrCFG.slice(a,a+len));
+    const tail = arrCFG.length===1024 ? arrCFG.slice(1016,1024) : arrTail;
+    if (tail) {
+        edit(n.crc,hex(tail.slice(4)));
+        objFields["Label"+n.writeCnt]={Caption:String(tail[0]+tail[1]*256+tail[2]*65536+tail[3]*16777216)};
+    }
+    edit(n.waf,hex(arrCFG.slice(0x20,0x25)));
+    // Source skips bytes <32 in lot number, then renders printable CP1251.
+    edit(n.lot,decodeDiagnosticText(arrCFG.slice(0x25,0x2c).filter(v=>v>31)));
+    edit(n.rev,ByteToHexStr(arrCFG[0x41]>>>4)+"."+ByteToHexStr(arrCFG[0x40]>>>4));
+    edit(n.dev,"0x"+ByteToHexStr(arrCFG[0x43])+ByteToHexStr(arrCFG[0x42]));
+    edit(n.flash,word(0x44)); edit(n.page,word(0x46));
+    edit(n.adui,textAt(0x60,15));
+    if (n.icm) edit(n.icm,textAt(0x90,8));
+    const strYear = a => "20"+String(arrCFG[a+2]*10+arrCFG[a+3]);
+    edit(n.ver,arrCFG[0x14]+"."+arrCFG[0x10]+"."+strYear(0x10));
+    // In Delphi reading the live CRC overwrites the stored program CRC at 0x18.
+    edit(n.pgm,hex(arrLive || arrCFG.slice(0x18,0x1c)));
+    edit(n.num,arrCFG[7]+"."+(arrCFG[4]+arrCFG[5]*256+arrCFG[6]*65536));
+    edit(n.date,arrCFG[0]+"."+strYear(0));
+    const B = arrCFG[0x50];
+    edit(n.config,B);
+    n.checks.forEach((i,j)=>{objFields["CheckBox"+i]={Checked:Boolean(B&(1<<(strSensor==="AGS"?j:j+1)))};});
+    const arrOffset = strSensor==="AGS" ? [0x70,0x74,0x78,0x80,0x84,0x88] : [0x70,0x74];
+    arrOffset.forEach((a,j)=>edit(n.offsets[j],strSensor==="SAS" ? word(a) :
+        (j<3 ? signed(a)/Math.PI*180/8192 : signed(a)/2048).toFixed(2)));
+    return obj;
+}
+
+function View_AGS_CFG(objRaw) { return decodeSensorConfig("AGS",objRaw); }
+function View_SAS_CFG(objRaw) { return decodeSensorConfig("SAS",objRaw); }
+
+function decodeSensors(objRaw, Tip_Block) {
+    if (objRaw === undefined) return undefined;
+    if (!objRaw || typeof objRaw!=="object" || Array.isArray(objRaw)) throw new RangeError("objSensors");
+    if (![8,9].includes(Tip_Block)) throw new RangeError("objSensors: Tip_Block 8/9");
+    const obj = {AGS:View_AGS_CFG(objRaw),SAS:View_SAS_CFG(objRaw)};
+    if (objRaw.Test_VAR9 !== undefined) {
+        const a = objRaw.Test_VAR9;
+        if (!Array.isArray(a) || a.length!==8 || !Array.from(a).every(v=>Number.isInteger(v)&&v>=0&&v<=255))
+            throw new RangeError("Test_VAR9");
+        const [AGS_Err_Hi,AGS_Err_Lo,AGS_CFG1_B0,SAS_Err_Hi,SAS_Err_Lo,AGS_STM_TEMP,AGS_IAM_TEMP] = a;
+        obj.objRuntime = {AGS_Err_Hi,AGS_Err_Lo,AGS_CFG1_B0,SAS_Err_Hi,SAS_Err_Lo,AGS_STM_TEMP,AGS_IAM_TEMP};
+    }
+    if (objRaw.DSC_Flags6 !== undefined) {
+        const v=objRaw.DSC_Flags6;
+        if (!Number.isInteger(v)||v<0||v>255) throw new RangeError("DSC_Flags6");
+        obj.DSC_Flags6=v;
+    }
+    return obj;
+}
+
+// All displayed sensor values are snapshot values, not editable configuration.
+function sensorViewFields(strSensor,objSensors,arrErrors) {
+    const n=objSensorNames[strSensor], s=objSensors?.[strSensor], r=objSensors?.objRuntime;
+    const objFields={};
+    for (const k of ["crc","waf","lot","rev","dev","flash","page","adui","icm","ver","pgm","num","date","liveCRC","config"]) {
+        if (n[k]) objFields["Edit"+n[k]]={Text:""};
+    }
+    for (const i of n.offsets) objFields["Edit"+i]={Text:""};
+    for (const i of n.checks) objFields["CheckBox"+i]={Checked:false};
+    objFields["Label"+n.writeCnt]={Caption:"------"};
+    Object.assign(objFields,s?.objFields);
+    const arrRuntime = strSensor==="AGS" ? [[406,"AGS_Err_Lo"],[413,"AGS_Err_Hi"],[414,"AGS_CFG1_B0"],
+        [416,"AGS_STM_TEMP"],[415,"AGS_IAM_TEMP"]] : [[445,"SAS_Err_Lo"],[446,"SAS_Err_Hi"]];
+    for (const [i,k] of arrRuntime) {
+        objFields["Edit"+i]={Text:r ? String(r[k]) : ""};
+        if (k.includes("_Err_")) objFields["Edit"+i].Color=r && r[k] ? "clred" : "clwindow";
+    }
+    const bPresent=Boolean(s?.bPresent||r);
+    const nError=arrErrors?.[strSensor==="AGS"?23:22];
+    const bError=bPresent && Number.isInteger(nError) && Boolean(nError&1);
+    objFields[strSensor==="AGS"?"Label640":"Label686"]={
+        Caption:!bPresent||!Number.isInteger(nError)?"Нет данных":bError?"Снимок: ошибка связи":"Снимок: связь",
+        Color:!bPresent||!Number.isInteger(nError)?"clbtnface":bError?"clred":"cllime"
+    };
+    return objFields;
+}
+
 // Read-only component decoder of TForm1.View_SKU_CFG (mainABSdiag.pas).
 // The maps correspond to source-byte offsets and Delphi component names.
 // A missing byte/word never becomes a zero. V1 objConfig retains priority.

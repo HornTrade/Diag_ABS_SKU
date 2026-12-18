@@ -81,6 +81,36 @@ class TForm1 {
         };
     }
 
+    // ViewAGS/ViewSAS are presentation only. The physical Com_Connected_F remains false.
+    ViewAGS() { return sensorViewFields("AGS",this.objData.objSensors,this.objData.Active_Errors_Array); }
+    ViewSAS() { return sensorViewFields("SAS",this.objData.objSensors,this.objData.Active_Errors_Array); }
+
+    ViewSensorSummary() {
+        const s=this.objData.objSensors;
+        const objLabels={};
+        for (const [strSensor,arrLabel] of [["AGS",[692,693,694]],["SAS",[695,696,697]]]) {
+            const f=s?.[strSensor]?.objFields, n=objSensorNames[strSensor];
+            const value=k=>f?.["Edit"+n[k]]?.Text||"Нет информации";
+            const b=Boolean(s?.[strSensor]?.bConfig);
+            objLabels["Label"+arrLabel[0]]=b?"Децимальный номер "+value("adui"):"";
+            objLabels["Label"+arrLabel[1]]=b?"Серийный Номер "+value("date")+"."+value("num"):"";
+            objLabels["Label"+arrLabel[2]]=b?"Версия ПО "+value("ver")+"  CRC "+value("pgm"):"";
+        }
+        const bAGS=Boolean(s?.AGS.bConfig), bSAS=Boolean(s?.SAS.bConfig);
+        return {objLabels,objVisibility:{GroupBox1117:bAGS||bSAS,GroupBox1118:bAGS,GroupBox1119:bSAS}};
+    }
+
+    ViewSensorStatus() {
+        const d=this.objData,s=d.objSensors;
+        if (!d.bOfflineSnapshot||!s) return "";
+        const v=s.DSC_Flags6;
+        const state=n=>Number.isInteger(v)?(v&n?"выполнена":"не выполнена"):"нет данных";
+        const raw=n=>Number.isInteger(n)?String(n):"нет данных";
+        return "AGS: калибровка "+state(8)+"; SAS: калибровка "+state(4)+
+            ". Vehicle_StateAGS/SAS: "+raw(d.Vehicle_StateAGS)+"/"+raw(d.Vehicle_StateSAS)+
+            ". Данные снимка, не физическая связь.";
+    }
+
     // ViewVIN: offline presentation of the Delphi identity/commissioning fields.
     // Never sets Com_Connected_F, triggers authorization or calls SaveVIN.
     ViewVIN() {

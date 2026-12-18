@@ -1451,3 +1451,196 @@ vm.runInContext(`{
     if(el('GroupBox6').textContent!=='Электронный блок'||el('Label34').textContent!=='Нет информации.')throw Error('close');
 }`,objBrowserContext);
 console.log('1.8.0 actual ViewInfo UI visibility, positions and reset passed');
+
+// 1.9.0: original View_AGS_CFG/View_SAS_CFG offsets from independent synthetic records.
+objBrowserContext.objSensorsDemo=JSON.parse(fs.readFileSync(path.join(__dirname,'../examples/diagnostic-ags-sas-demo.json'),'utf8'));
+objBrowserContext.objSensorsPartial=JSON.parse(fs.readFileSync(path.join(__dirname,'../examples/diagnostic-sas-partial-demo.json'),'utf8'));
+vm.runInContext(`{
+    const d=loadDiagnosticSnapshot(objSensorsDemo,parseIni('')),f=new TForm1();f.objData=d;
+    const a=f.ViewAGS(),s=f.ViewSAS();
+    for(const [n,t] of Object.entries({
+        Edit386:'0xDEADBEEF',Edit387:'0x1680120004',Edit392:'W2F184',Edit390:'03.02',Edit388:'0x1234',
+        Edit389:'128',Edit391:'1024',Edit393:'AGS-TEST-000190',Edit417:'ICM-TEST',Edit394:'2.4.2026',
+        Edit395:'0x1234ABCD',Edit397:'3.12345',Edit396:'12.2026',Edit383:'0x1234ABCD',
+        Edit424:'85',Edit407:'1.00',Edit408:'-2.00',Edit409:'0.00',Edit410:'0.50',Edit411:'-1.00',Edit412:'1.50',
+        Edit406:'0',Edit413:'1',Edit414:'85',Edit416:'35',Edit415:'42'}))
+        if(a[n]?.Text!==t)throw Error('AGS '+n+' expected '+t+' got '+a[n]?.Text);
+    for(const [n,t] of Object.entries({
+        Edit442:'0x11223344',Edit435:'0x1680120004',Edit436:'W2F184',Edit434:'03.02',Edit433:'0x1234',
+        Edit443:'128',Edit444:'1024',Edit432:'SAS-TEST-000190',Edit437:'3.5.2026',Edit438:'0x89ABCDEF',
+        Edit440:'4.54321',Edit439:'11.2026',Edit430:'0x89ABCDEF',
+        Edit454:'6',Edit447:'65535',Edit448:'321',Edit445:'2',Edit446:'0'}))
+        if(s[n]?.Text!==t)throw Error('SAS '+n+' expected '+t+' got '+s[n]?.Text);
+    if(a.Label618.Caption!=='42'||s.Label683.Caption!=='9'||d.Com_Connected_F||Object.keys(d.objFormConfig).length!==497)
+        throw Error('counter or sign/old config');
+    for(let i=0;i<7;i++)if(a['CheckBox'+(320+i)].Checked!==Boolean(85&(1<<i)))throw Error('AGS bit '+i);
+    if(!s.CheckBox338.Checked||!s.CheckBox339.Checked)throw Error('SAS bits');
+    if(a.Edit413.Color!=='clred'||a.Edit406.Color!=='clwindow'||s.Edit445.Color!=='clred'||
+        a.Label640.Color!=='cllime'||s.Label686.Color!=='cllime')throw Error('error colors');
+    const q=f.ViewSensorSummary();
+    if(!Object.values(q.objVisibility).every(Boolean)||q.objLabels.Label692!=='Децимальный номер AGS-TEST-000190'||
+        q.objLabels.Label696!=='Серийный Номер 11.2026.4.54321'||q.objLabels.Label694!=='Версия ПО 2.4.2026  CRC 0x1234ABCD')throw Error('summary');
+    if(!f.ViewSensorStatus().includes('AGS: калибровка выполнена; SAS: калибровка не выполнена')||
+        !f.ViewSensorStatus().includes('17/34')||f.ViewInfo().Label29!=='3.12.7')throw Error('flags or previous info');
+}`,objBrowserContext);
+console.log('1.9.0 AGS/SAS source offsets, signed/unsigned words, CRC and summary passed');
+
+vm.runInContext(`{
+    const i=parseIni(''),f=new TForm1();
+    f.objData=loadDiagnosticSnapshot(objSensorsPartial,i);
+    const a=f.ViewAGS(),s=f.ViewSAS(),q=f.ViewSensorSummary();
+    if(q.objVisibility.GroupBox1118||!q.objVisibility.GroupBox1119||!q.objVisibility.GroupBox1117||
+        q.objLabels.Label692!==''||s.Edit438.Text!=='0xA1A2A3A4'||s.Edit442.Text!==''||
+        s.Edit430.Text!==''||s.Label683.Caption!=='------'||a.Edit386.Text!==''||a.Edit424.Text!=='')throw Error('partial record');
+    if(s.Label686.Color!=='clred'||s.Label686.Caption!=='Снимок: ошибка связи'||
+        !f.ViewSensorStatus().includes('AGS: калибровка нет данных; SAS: калибровка нет данных'))throw Error('missing runtime flags');
+    // Flags are independent of DSC_Flags4s and of raw Vehicle_StateAGS/SAS.
+    for(let v=0;v<16;v++){
+        f.objData=loadDiagnosticSnapshot({...objSensorsDemo,objSensors:{DSC_Flags6:v}},i);
+        const expect='AGS: калибровка '+(v&8?'выполнена':'не выполнена')+'; SAS: калибровка '+(v&4?'выполнена':'не выполнена');
+        if(!f.ViewSensorStatus().startsWith(expect)||f.ViewInfo().Label520!=='Выполнена')throw Error('flags '+v);
+    }
+    for(const n of [0,255]){
+        const s=decodeSensors({AGS_CFG_Buff:Array(200).fill(n)},8);
+        if(s.AGS.bConfig||Object.keys(s.AGS.objFields).length)throw Error('erased '+n);
+    }
+    for(const d of [{},loadDiagnosticSnapshot(objInfoDemo,i)]){
+        f.objData=d;
+        if(f.ViewSensorStatus()!==''||f.ViewSensorSummary().objVisibility.GroupBox1117||
+            f.ViewAGS().Edit407.Text!==''||f.ViewSAS().Edit447.Text!==''||
+            f.ViewAGS().CheckBox320.Checked||f.ViewSAS().Label686.Color!=='clbtnface')throw Error('stale values');
+    }
+}`,objBrowserContext);
+console.log('1.9.0 SAS-only, missing CRC/flags, CAN fault and old snapshot reset passed');
+
+vm.runInContext(`{
+    const raw=objSensorsDemo,ini=parseIni('');
+    const bad=[
+        null,[],{AGS_CFG_Buff:[0]},{AGS_CFG_Buff:Array(201).fill(0)},
+        {AGS_CFG_Buff:Array(200)},{SAS_CFG_Buff:Array(1024).fill(256)},
+        {AGS_CFG_Tail:Array(8).fill(0)},{SAS_CFG_Buff:Array(1024).fill(0),SAS_CFG_Tail:Array(8).fill(0)},
+        {AGS_CFG_Buff:Array(200).fill(0),AGS_CFG_Tail:Array(7).fill(0)},
+        {AGS_PGM_CRC:[1,2,3]},{SAS_PGM_CRC:[0,0,0,1.5]},
+        {Test_VAR9:Array(7).fill(0)},{Test_VAR9:Array(8).fill(-1)},{DSC_Flags6:'4'},{DSC_Flags6:256}
+    ];
+    for(const objSensors of bad){
+        let ok=false;try{loadDiagnosticSnapshot({...raw,objSensors},ini);}catch(e){ok=e instanceof RangeError;}
+        if(!ok)throw Error('unexpected optional record '+JSON.stringify(objSensors).slice(0,60));
+    }
+    let ok=false;try{loadDiagnosticSnapshot({...raw,Tip_Block:6},ini);}catch(e){ok=e.message.includes('Tip_Block 8/9');}
+    if(!ok)throw Error('unsupported block');
+    if(!loadDiagnosticSnapshot({...raw,Tip_Block:9},ini).objSensors.AGS.bConfig)throw Error('block 9');
+    const b=raw.objSensors.AGS_CFG_Buff.slice();
+    for(const [at,v] of [[0x70,32768],[0x74,32767],[0x78,65535],[0x80,32768],[0x84,32767],[0x88,65535]]){
+        b[at]=v&255;b[at+1]=v>>>8;
+    }
+    const a=View_AGS_CFG({AGS_CFG_Buff:b,AGS_CFG_Tail:[255,255,255,255,0,1,2,3]}).objFields;
+    for(const [n,v] of [[407,-32768],[408,32767],[409,-1]])if(a['Edit'+n].Text!==(v/Math.PI*180/8192).toFixed(2))throw Error('gyro limit');
+    for(const [n,v] of [[410,-32768],[411,32767],[412,-1]])if(a['Edit'+n].Text!==(v/2048).toFixed(2))throw Error('accel limit');
+    if(a.Label618.Caption!=='4294967295'||a.Edit386.Text!=='0x00010203'||a.Edit395.Text!=='0x01020304')throw Error('unsigned counter and stored CRC');
+}`,objBrowserContext);
+console.log('1.9.0 sensor record validation, boundaries, old/new block scope passed');
+
+vm.runInContext(`(async()=>{
+    const raw=objSensorsDemo,ini=parseIni(''),before=JSON.stringify(raw),a=loadDiagnosticSnapshot(raw,ini);
+    const iso=new TFormISO(createDiagnosticSimulator(raw));
+    const b=await acquireDiagnosticSnapshot(iso,raw,ini);
+    if(JSON.stringify(a.objSensors)!==JSON.stringify(b.objSensors)||b.Vehicle_StateAGS!==17||b.Vehicle_StateSAS!==34||b.Com_Connected_F)
+        throw Error('simulator reread');
+    const arr=await iso.RAMMOTLoad(0x8000,0x8000+raw.DumpMOT.length);
+    await iso.CalibrState(0x8000,arr);
+    const c=loadDiagnosticSnapshot({...raw,DumpMOT:Array.from(arr)},ini);
+    if(JSON.stringify(c.objSensors)!==JSON.stringify(a.objSensors)||JSON.stringify(raw)!==before)throw Error('read config isolation');
+    b.objSensors.AGS.objFields.Edit395.Text='changed';
+    if(JSON.stringify(raw)!==before||a.objSensors.AGS.objFields.Edit395.Text!=='0x1234ABCD')throw Error('mutation');
+})()`,objBrowserContext).then(()=>console.log('1.9.0 sensor simulator and config reread isolation passed')).catch(e=>{console.error(e);process.exitCode=1;});
+
+{
+ const source=fs.readFileSync(path.join(__dirname,'../UI.js'),'utf8');
+ const st=source.indexOf('const setSensorInputs'), en=source.indexOf('    let nRadioGroupId',st);
+ objBrowserContext.strSensorGuards=source.slice(st,en);
+ vm.runInContext(`{
+    const sets=Function(strSensorGuards+'; return {setSensorInputs,setSensorActions};')();
+    for(const n of ['Edit407','Edit454','Edit383','Edit399','Memo4','Edit456','Memo5'])
+        if(!sets.setSensorInputs.has(n))throw Error('editable sensor '+n);
+    for(const n of ['WrCFG','WrNum','Button78','btnWrCFGSAS','Button41','Button80','SpeedButton4','SpeedButton5','Button47','Button48','CheckBox320','CheckBox339'])
+        if(!sets.setSensorActions.has(n))throw Error('unsafe active control '+n);
+    for(const n of ['RdCFG','RdCFGSAS','Button1','CheckBox39'])if(sets.setSensorActions.has(n))throw Error('wrong guard '+n);
+ }`,objBrowserContext);
+ const start=source.indexOf('for (const [strHandler,strSensor] of [["RdCFGClick"'),end=source.indexOf('        fnMainPage = strPage',start);
+ objBrowserContext.strSensorHandlers=source.slice(start,end);
+ vm.runInContext(`{
+    const Form1=new TForm1();let msg='',count=0;
+    const status=s=>msg=s,refreshMainDiagnostic=()=>count++;
+    Function('Form1','status','refreshMainDiagnostic',strSensorHandlers)(Form1,status,refreshMainDiagnostic);
+    Form1.objData=loadDiagnosticSnapshot(objSensorsDemo,parseIni(''));
+    const elMessage={textContent:''};
+    const Sender={closest:()=>({querySelector:()=>elMessage})};
+    if(!EventRegistry.dispatch('Form1','RdCFGClick',Sender)||!msg.includes('AGS прочитана из снимка')||!elMessage.textContent.includes('AGS прочитана из снимка')||
+       !EventRegistry.dispatch('Form1','RdCFGSASClick',null)||!msg.includes('SAS прочитана из снимка')||count!==2)throw Error('READ handlers');
+    Form1.objData={};EventRegistry.dispatch('Form1','RdCFGClick',null);
+    if(!msg.includes('нет данных'))throw Error('READ without data');
+    for(const n of ['WrCFGClick','btnWrCFGSASClick','CalibrovkaDSCsenClick'])
+        if(EventRegistry.dispatch('Form1',n,null))throw Error('physical handler '+n);
+ }`,objBrowserContext);
+ if(!source.includes('setSensorInputs.has(n.name)) e.readOnly=true')||!source.includes('setSensorActions.has(n.name)')||
+    !fs.readFileSync(path.join(__dirname,'../index.html'),'utf8').includes('id="sensorStatus"'))throw Error('missing guard/status wiring');
+ console.log('1.9.0 READ local handlers and sensor write/calibration guards passed');
+}
+
+vm.runInContext(`{
+    const Form1=new TForm1(),objErrorForm={objData:loadDiagnosticSnapshot(objSensorsDemo,parseIni(''))};
+    const pageOverlays=new Map(),mapLabels=new Map(),mapStatus=new Map();
+    const $=n=>{if(!mapStatus.has(n))mapStatus.set(n,{textContent:''});return mapStatus.get(n);};
+    const fn=Function('Form1','objErrorForm','pageOverlays','$',strRefreshVIN+'; return refreshMainDiagnostic;')(Form1,objErrorForm,pageOverlays,$);
+    fn();
+    const dialog={querySelector(s){
+        const n=s.slice(17,-2);
+        if(!mapLabels.has(n)){
+            const input={value:'',checked:false};
+            mapLabels.set(n,{hidden:true,children:[],dataset:{},style:{},matches:()=>n.startsWith('Edit'),
+                querySelector:q=>n.startsWith('CheckBox')&&q.includes('input')?input:null,
+                hasAttribute:()=>false,textContent:'',value:'',input});
+        }
+        return mapLabels.get(n);
+    }};
+    pageOverlays.set('DataSheet',dialog);pageOverlays.set('TabSheet8',dialog);
+    fn();
+    const el=n=>mapLabels.get(n);
+    if(el('GroupBox1117').hidden||el('GroupBox7').style.top!=='470px'||el('Label692').textContent!=='Децимальный номер AGS-TEST-000190'||
+        el('Edit407').value!=='1.00'||!el('CheckBox320').input.checked||el('Edit448').value!=='321'||
+        el('Label640').style.backgroundColor!=='lime'||el('Edit413').style.backgroundColor!=='red')throw Error('mount data');
+    objErrorForm.objData=loadDiagnosticSnapshot(objSensorsPartial,parseIni(''));fn();
+    if(!el('GroupBox1118').hidden||el('GroupBox1119').hidden||el('Edit407').value!==''||
+        el('Label686').style.backgroundColor!=='red'||el('Edit442').value!=='')throw Error('partial reset');
+    objErrorForm.objData=loadDiagnosticSnapshot(objInfoDemo,parseIni(''));fn();
+    if(!el('GroupBox1117').hidden||el('GroupBox7').style.top!=='140px'||el('Edit448').value!==''||
+        el('Label640').style.backgroundColor!==''||$('sensorStatus').textContent!=='')throw Error('old snapshot reset');
+}`,objBrowserContext);
+console.log('1.9.0 actual sensor UI deferred mount, status colors and reset passed');
+
+vm.runInContext(`{
+    const Form1=new TForm1(),objErrorForm={objData:loadDiagnosticSnapshot(objSensorsDemo,parseIni(''))};
+    const pageOverlays=new Map(),mapLabels=new Map(),mapStatus=new Map();
+    const $=n=>{if(!mapStatus.has(n))mapStatus.set(n,{textContent:''});return mapStatus.get(n);};
+    let scaled=0;
+    const elRoot={dataset:{},style:{height:'514px'}},elStat={dataset:{},style:{top:'461px'}},elHost={},elMsg={textContent:''};
+    const updateScale=h=>{if(h!==elHost)throw Error('host');scaled++;};
+    pageOverlays.set('DataSheet',{dataset:{page:'DataSheet'},querySelector(s){
+        if(s==='.overlay-body')return elHost;if(s==='.overlay-status')return elMsg;
+        const n=s.slice(17,-2);
+        if(n==='DataSheet')return elRoot;if(n==='stat1')return elStat;
+        if(!mapLabels.has(n))mapLabels.set(n,{dataset:{},style:{},children:[],matches:()=>false,querySelector:()=>null,hasAttribute:()=>false,textContent:''});
+        return mapLabels.get(n);
+    }});
+    const fn=Function('Form1','objErrorForm','pageOverlays','$','updateScale',strRefreshVIN+'; return refreshMainDiagnostic;')(Form1,objErrorForm,pageOverlays,$,updateScale);
+    fn();
+    if(elRoot.style.height!=='614px'||elStat.style.top!=='561px'||scaled!==1||
+       !elMsg.textContent.includes('AGS: калибровка выполнена')||
+       mapLabels.get('GroupBox7').style.top!=='470px')throw Error('extend');
+    fn();if(scaled!==1)throw Error('repeated scaling');
+    objErrorForm.objData=loadDiagnosticSnapshot(objInfoDemo,parseIni(''));fn();
+    if(elRoot.style.height!=='514px'||elStat.style.top!=='461px'||scaled!==2||
+       mapLabels.get('GroupBox7').style.top!=='140px'||elMsg.textContent!=='')throw Error('restore');
+}`,objBrowserContext);
+console.log('1.9.0 DataSheet expanded layout and calibration message restoration passed');
