@@ -91,7 +91,7 @@ Name occurrence in JS is not proof of implementation. Pascal comments removed le
 | Chart1ClickLegend | not found |
 | CheckBox135Click | present |
 | CheckBox140Click | present (1.5.0; see scope below) |
-| CheckBox1Click | not found |
+| CheckBox1Click | partial (2.3.0, local sensor selection only) |
 | CheckBox227Click | present |
 | CheckBox22Click | not found |
 | CheckBox320Click | not found |
@@ -166,7 +166,7 @@ Name occurrence in JS is not proof of implementation. Pascal comments removed le
 | Label70Click | not found |
 | LampABSClick | not found |
 | LampASRClick | not found |
-| LampOsc | not found |
+| LampOsc | present (2.3.0, offline snapshot indicators) |
 | LampVDCClick | not found |
 | LoadATMELInc | not found |
 | LoadFileCar | not found |
@@ -219,8 +219,8 @@ Name occurrence in JS is not proof of implementation. Pascal comments removed le
 | SaveVIN | not found |
 | ScrollBar1Change | not found |
 | Select | not found |
-| SensOsc | not found |
-| SensOsc_Check | not found |
+| SensOsc | present (2.3.0, captured samples and captions) |
+| SensOsc_Check | present (2.3.0, local threshold comparison) |
 | SpeedButton1Click | not found |
 | SpeedButton2Click | not found |
 | SpeedButton3Click | not found |
@@ -336,3 +336,11 @@ Node tests and classic script syntax checked. Chromium file:// attempt timed out
 - 104/104 групп (94 прежних + 10 новых): полная карта полей, CCVS/DSC_Flags1s/Gear_Num, EBC1/DC1, обе интерпретации CheckBox293, все адреса PS, старые и новые форматы, sentinel/отсутствующие записи, целостность конфигурации, имитатор/цикл PageIndex=7, readonly и локальное событие, реальные функции UI refresh с DOM-двойниками.
 - Синтаксис всех JS/CJS, локальные ссылки, идентичность Link_Unit.js (SHA-256 476edbd4a1f2bd217622f6ae036daa59d38d915ba0d15ec20ba0d53f27a76c8d), набор JS-модулей, старые примеры и архив проверены. Модель, дорога и аппаратные заглушки неизменны. 
 - Единственный итоговый ZIP 2.2.0. Chromium недоступен, поэтому визуальная браузерная проверка остаётся обязательной. Снимки синтетические: не подтверждение реальной связи, измерений автомобиля, калибровки или исправности тормозной системы.
+
+
+## 2.3.0 — ворота релиза
+
+- База 2.2.2 принята пользователем; 104/104 исходных групп тестов. SHA-256 ZIP f9a2f7eea9cafce48622f48d07697c406f2e398bc3e52c53892fddaba97586ee.
+- 112/112 групп, 8 новых: валидация Word/Byte и null, размеры 4/6, 30 подписей, ветви типов 3/6/7/8, Round и строгие границы, полный перебор битов LampOsc, аналоговый/цифровой вход, отложенный и повторный показ/очистка, INI, локальный выбор, canvas с DOM-двойниками, повторное чтение и цикл имитатора только с сенсорными записями.
+- Синтаксис JS/CJS, локальные ссылки, неизменный набор JS-модулей, старые примеры, сохранность Link_Unit.js (476edbd4a1f2bd217622f6ae036daa59d38d915ba0d15ec20ba0d53f27a76c8d) и целостность итогового ZIP проверены.
+- Единственный итоговый архив. Реальный Chromium недоступен (отсутствует исполняемый файл); ручная визуальная проверка file:// необходима. Синтетические тестовые пороги не предназначены для проверки реального автомобиля.

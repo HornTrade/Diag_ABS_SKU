@@ -66,6 +66,10 @@ function loadDiagnosticSnapshot(objSnapshot, objIni) {
         objData.objConfigCheck = checkConfig_Fail(arrMOT);
         objData.objIdentification = {...objData.objIdentification, ...objData.objMasks};
     }
+    // Distinct captured sensor/indicator records. No implicit raw RAM addressing.
+    objData.objSensOsc = decodeSensOsc(d.objSensOsc,objData.objIdentification?.NumCh_Block);
+    objData.objLampOsc = decodeLampOsc(d.objLampOsc,Tip_Block);
+    objData.nStopConfig = arrMOT?.[7];
     // SpeedConst is optional identification-header data, not a configuration byte.
     const SpeedConst = d.SpeedConst === undefined ? 0 : integer(d.SpeedConst, 0xffffff, "SpeedConst");
     objData.objFormConfig = View_SKU_CFG(arrMOT, Tip_Block, objConfig, objIni, SpeedConst);

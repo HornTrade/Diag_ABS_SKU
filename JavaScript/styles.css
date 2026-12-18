@@ -532,3 +532,11 @@ main {
 [data-component="GroupBox3"] [data-component="Label513"] {
     cursor: pointer;
 }
+
+/* Snapshot-only sensor values and lamp states. */
+.sensor-osc-canvas { background: white; border: 1px solid #aaa; }
+[data-sen-value="true"] { white-space: nowrap; font-size: 10px !important; }
+button[data-lamp-state] { padding: 0; font-size: 9px; opacity: 1; font-weight: bold; }
+button[data-lamp-state="unknown"] { background: #d4d0c8; color: #5b5b5b; border: 1px dashed #888; }
+button[data-lamp-state="off"] { background: #e2e2e2; color: #222; border: 1px solid #888; }
+button[data-lamp-state="on"] { background: #ffcc54; color: #17120a; border: 1px solid #795000; }

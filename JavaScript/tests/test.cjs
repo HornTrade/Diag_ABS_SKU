@@ -2367,3 +2367,200 @@ vm.runInContext(`{
     if(a('Edit236').value!==''||b('Label380').textContent!==''||$('measurementStatus').textContent!=='')throw Error('close');
 }`,objBrowserContext);
 console.log('2.2.0 actual UI refresh of Test/UTIL/root panels, deferred mount, address preview and reset passed');
+
+// 2.3.0: sensor and lamp display (captured values, no ECU transport).
+for (const [k,n] of [["objSensLampDemo","diagnostic-sens-lamp-demo.json"],["objSensLampPartial","diagnostic-sens-lamp-partial-demo.json"]])
+    objBrowserContext[k]=JSON.parse(fs.readFileSync(path.join(__dirname,"../examples",n),"utf8"));
+objBrowserContext.strSensLampIni=fs.readFileSync(path.join(__dirname,"../examples/diagnostic-sens-lamp-demo.ini"),"utf8");
+vm.runInContext(`{
+    const a=objSensLampDemo.objSensOsc,d=decodeSensOsc(a,6);
+    if(d.NumCh_Block!==6||d.arrHistory.length!==36||d.SenOscData[0]!==100||d.arrHistory[10][0]!==null)throw Error('decoded samples');
+    d.SenOscData[0]=0;d.arrHistory[0][0]=0;
+    if(a.SenOscData[0]!==100||a.arrHistory[0][0]===0)throw Error('aliased sensor data');
+    const bad=[null,{}, {SenOscData:Array(19).fill(1)}, {SenOscData:Array(20).fill(-1)},
+        {SenOscData:Array(20).fill('1')},{SenOscData:Array(20).fill(65536)},
+        {SenOscData:Array(20).fill(0),arrHistory:[[0]]},
+        {SenOscData:Array(20).fill(0),arrHistory:Array(2049).fill(Array(20).fill(0))}];
+    for(const q of bad){let ok=false;try{decodeSensOsc(q);}catch(e){ok=true;}if(!ok)throw Error('invalid sensor');}
+    let ok=false;try{decodeSensOsc(a,4);}catch(e){ok=true;}if(!ok)throw Error('mismatch');
+    const p=decodeSensOsc({SenOscData:Array(20).fill(null)},4);
+    if(p.SenOscData[0]!==null||decodeSensOsc(undefined,4)!==undefined)throw Error('unknown');
+    const l=decodeLampOsc(objSensLampDemo.objLampOsc,8);l.BufLampOsc[0]=0;
+    if(objSensLampDemo.objLampOsc.BufLampOsc[0]!==16||decodeLampOsc(objSensLampDemo.objLampOsc,3).BufLampOsc[7]!==null)throw Error('lamp copies/legacy');
+    for(const a of [[1],Array(8).fill(256),Array(8).fill(-1),Array(8).fill('0')]){
+        let ok=false;try{decodeLampOsc({BufLampOsc:a},8);}catch(e){ok=true;}if(!ok)throw Error('invalid lamp');
+    }
+}`,objBrowserContext);
+console.log('2.3.0 snapshot validation, null/zero, 4/6 channels and isolation passed');
+
+vm.runInContext(`{
+    const a=decodeSensOsc(objSensLampDemo.objSensOsc,6);
+    const f=SensOscFields(a,8,6,[true,true,true,true,true,true]),p=f.objFields;
+    const expected={Label71:'1.96',Label75:'2.94',Label76:'3.92',Label77:'4.90',Label78:'10',Label79:'10',
+        Label80:'11',Label102:'12',Label110:'1.94',Label111:'2.13',Label112:'2.33',Label170:'2.52',
+        Label183:'2.28',Label184:'1.64',Label185:'1.32',Label186:'1.16',Label175:'0.97',Label176:'1.16',
+        Label177:'1.36',Label178:'1.55',Label215:'12',Label216:'12',Label217:'5.88',Label218:'6.86',
+        Label219:'2.72',Label220:'2.91',Label221:'1.75',Label222:'1.94',Label223:'2.00',Label224:'3.00'};
+    for(const [k,v] of Object.entries(expected))if(p[k].Caption!==v)throw Error(k+': '+p[k].Caption);
+    if(p.GroupBox40.Caption!=='Тест биения'||p.Label179.Visible||f.nFrames!==37||f.arrSeries.length!==12||
+        f.arrSeries[0].arrValues[10]!==null||f.arrSeries[0].arrValues[36]!==100)throw Error('graph/units');
+    const off=SensOscFields(a,8,6,[false,true,true,true,true,false]);
+    if(off.objFields.Label71.Caption!==''||off.objFields.Label218.Caption!==''||off.objFields.Label101.Visible||
+        off.arrSeries.some(s=>[1,5,22,24].includes(s.nChannel)))throw Error('selection');
+    const four=SensOscFields(decodeSensOsc(objSensLampPartial.objSensOsc,4),6,4,[true,true,true,true,true,true]);
+    if(four.objFields.Label217.Visible||four.objFields.Label71.Caption!=='1.96'||four.objFields.Label75.Caption!==''||
+       four.objFields.Label79.Caption!==''||four.arrSeries.length!==8)throw Error('four');
+    if(SenOscValue(1,100,7)!==1.06||Math.abs(SenOscValue(9,100,7)-1.31)>1e-10||
+        SenOscValue(13,100,7)!==1||SenOscValue(13,128,8,true)!==2||SenOscValue(13,0,8)!==1||
+        SenOscValue(13,0,6)!==undefined||SenOscValue(9,100,3)!==100)throw Error('type formula');
+    const old=SensOscFields(a,3,6,Array(6).fill(true)).objFields;
+    if(old.GroupBox40.Caption!=='Act Test'||!old.Label179.Visible||old.Label183.Caption!=='2.00')throw Error('legacy label');
+}`,objBrowserContext);
+console.log('2.3.0 all 30 source captions, 3 type branches, plot history and channel selection passed');
+
+vm.runInContext(`{
+    const a=decodeSensOsc(objSensLampDemo.objSensOsc,6),ini=parseIni(strSensLampIni);
+    const ok=SensOsc_CheckFields(a,8,ini,true);
+    if(ok.objFields.Edit425.Text!=='Ok'||ok.objFields.Edit425.Color!=='clmoneygreen'||!ok.SenOscTest_Result.every(v=>v===1))throw Error('threshold complete');
+    if(SensOsc_CheckFields(a,8,ini,false).objFields.Edit425.Visible)throw Error('disabled check');
+    if(SensOsc_CheckFields(a,8,parseIni(''),true).objFields.Edit425.Text!=='Нет данных')throw Error('no thresholds');
+    if(SensOsc_CheckFields(decodeSensOsc(objSensLampPartial.objSensOsc,4),6,ini,true).objFields.Edit425.Text!=='Нет данных')throw Error('partial');
+    const raw={SenOscData:Array(20).fill(null)};raw.SenOscData[4]=3; raw.SenOscData[5]=5;
+    const b=decodeSensOsc(raw,4),r=SensOsc_CheckFields(b,3,parseIni('[PcbSS_Test_Result]\\n5=2\\n6=2'),true);
+    if(r.SenOscTest_Result[4]!==1||r.SenOscTest_Result[5]!==1)throw Error('Delphi Round half even');
+    for(const [n,word,thr] of [[9,80,100],[9,120,100],[13,0,1],[5,20,11],[1,1250,19.6]]){
+        const b={SenOscData:Array(20).fill(null)};b.SenOscData[n-1]=word;
+        const r=SensOsc_CheckFields(decodeSensOsc(b,4),3,parseIni('[PcbSS_Test_Result]\\n'+n+'='+thr),true);
+        if(r.SenOscTest_Result[n-1]!== (n===13?null:0))throw Error('strict boundary '+n);
+    }
+    const bad=SensOsc_CheckFields(a,8,parseIni('[PcbSS_Test_Result]\\n5=999'),true);
+    if(bad.objFields.Edit425.Text!=='False'||bad.objFields.Edit425.Color!=='clred')throw Error('known fail');
+}`,objBrowserContext);
+console.log('2.3.0 SS_Check strict tolerances, Delphi rounding, runout difference and missing thresholds passed');
+
+vm.runInContext(`{
+    const a=decodeLampOsc(objSensLampDemo.objLampOsc,8),fields=LampOscFields(a,8,12,{BrakeDemand:70},parseIni(''));
+    if(fields.Label97.Caption!=='включен'||fields.Label125.Caption!=='включен'||fields.Label124.Caption!=='включен'||
+        fields.Label191.Caption!=='включен'||fields.Label125.FontColor!=='aqua'||fields.LampABS.LampState!=='on'||
+        fields.LampASR.LampState!=='off'||fields.LampVDC.LampState!=='on'||fields.Edit13.Text!=='3.50'||
+        fields.Label143.Caption!=='Нет информации')throw Error('new lamp');
+    const p=LampOscFields(decodeLampOsc(objSensLampPartial.objLampOsc,6),6,4,{},parseIni(''));
+    if(p.Label143.Caption!=='включен'||p.Label125.Caption!=='Нет информации'||p.Label191.Caption!=='Нет информации'||
+       p.LampABS.LampState!=='off'||p.LampVDC.LampState!=='unknown'||p.Edit13.Text!=='')throw Error('partial lamps');
+    const z=decodeLampOsc({BufLampOsc:Array(8).fill(0)},8);
+    for (const k of ['Label97','Label125','Label124','Label191','Label143'])
+        if(LampOscFields(z,8,4,{},parseIni(''))[k].Caption!=='выключен')throw Error('zero '+k);
+    const old=decodeLampOsc({BufLampOsc:[20,0,8,16,0,0,0,8]},3);
+    if(LampOscFields(old,3,12,{},parseIni('[SenPress]\\nK_u=0.25')).Edit13.Text!=='5.00'||
+       LampOscFields(old,3,12,{},parseIni('')).Edit13.Text!=='2.00'||
+       LampOscFields(old,3,4,{},parseIni('')).LampVDC.LampState!=='unknown')throw Error('old pressure');
+    if(LampOscFields(a,8,0,{BrakeDemand:70}).Edit13.Text!==''||
+       LampOscFields(a,8,undefined,{BrakeDemand:70}).Label143.Caption!=='Нет информации'||
+       LampOscFields(a,8,12,{}).Edit13.Text!=='')throw Error('missing config/pressure');
+    if(LampOscFields(undefined,8,12,{BrakeDemand:0}).Edit13.Text!=='0.00')throw Error('known zero pressure');
+    for(const [n,mask,key] of [[3,16,'Label97'],[1,16,'Label125'],[3,4,'Label124'],[6,8,'Label191'],
+        [3,8,'Label143'],[4,8,'LampABS'],[4,16,'LampASR'],[8,8,'LampVDC']]){
+        for(let b=0;b<=255;b++){
+            const a=Array(8).fill(0);a[n-1]=b;
+            const f=LampOscFields(decodeLampOsc({BufLampOsc:a},8),8,4,{})[key];
+            if(key.startsWith('Lamp')?f.LampState!==((b&mask)?'on':'off'):f.Caption!==((b&mask)?'включен':'выключен'))
+                throw Error('lamp mask '+key+' '+b);
+        }
+    }
+}`,objBrowserContext);
+console.log('2.3.0 exhaustive LampOsc masks, analog/digital stop, legacy coefficient and partial state passed');
+
+vm.runInContext(`{
+    const Form1=new TForm1(),ini=parseIni(strSensLampIni);
+    const raw=objSensLampDemo,before=JSON.stringify(raw);
+    Form1.objData=loadDiagnosticSnapshot(raw,ini);
+    const c=Object.keys(Form1.objData.objFormConfig).length;
+    if(Form1.SensOsc_Check(true).objFields.Edit425.Text!=='Ok'||Form1.LampOsc().Edit13.Text!=='3.50'||
+        !Form1.ViewMeasurementStatus().includes('Датчики: 37')||Form1.objData.Com_Connected_F||
+        JSON.stringify(raw)!==before)throw Error('integration');
+    Form1.objData.DiagIni=parseIni('');
+    if(Form1.SensOsc_Check(true).objFields.Edit425.Text!=='Нет данных')throw Error('INI refresh');
+    Form1.objData=loadDiagnosticSnapshot(objSensLampPartial,ini);
+    if(Form1.SensOsc().nChannels!==4||Form1.SensOsc_Check(true).objFields.Edit425.Text!=='Нет данных'||
+        !Form1.ViewMeasurementStatus().includes('Датчики: 1'))throw Error('sensor only');
+    Form1.objData=loadDiagnosticSnapshot(objVDCDemo,ini);
+    if(Form1.SensOsc().nFrames!==0||Form1.LampOsc().LampABS.LampState!=='unknown')throw Error('older reset');
+    Form1.objData={};
+    if(Form1.SensOsc().objFields.Label71.Caption!==''||Form1.LampOsc().Edit13.Text!==''||
+        Form1.LampOsc().LampVDC.LampState!=='unknown'||Form1.ViewMeasurementStatus()!=='')throw Error('closed');
+}`,objBrowserContext);
+console.log('2.3.0 full, partial, prior and closed snapshot view integration passed');
+
+vm.runInContext(`{
+    const Form1=new TForm1(),objErrorForm={objData:loadDiagnosticSnapshot(objSensLampDemo,parseIni(strSensLampIni))};
+    const pageOverlays=new Map(),testFields=new Map(),sensorFields=new Map(),rootFields=new Map(),mapStatus=new Map();
+    const calls=[];
+    const ctx={fillRect(){},fillText(t){calls.push(t);},beginPath(){},moveTo(){},lineTo(){},stroke(){}};
+    function field(map,n){
+        if(!map.has(n)){
+            const input={checked:true,disabled:false};
+            map.set(n,{hidden:false,dataset:{component:n},style:{},children:[],value:'',input,
+                matches:()=>n.startsWith('Edit'),querySelector:q=>n.startsWith('CheckBox')&&q.includes('input')?input:null,
+                hasAttribute:()=>n==='GroupBox40',setAttribute(k,v){this[k]=v;},textContent:'',
+                ...(n==='PaintBox2'?{width:652,height:220,getContext:()=>ctx}:{})});
+        }
+        return map.get(n);
+    }
+    const sensor={dataset:{component:'TabSheet6'},querySelector:q=>field(sensorFields,q.slice(17,-2))};
+    const overlay=(p,map)=>({dataset:{page:p},msg:{textContent:''},querySelector(s){
+        if(s==='.overlay-status')return this.msg;
+        if(s==='[data-component="TabSheet6"]')return sensor;
+        return field(map,s.slice(17,-2));
+    }});
+    const elRoot=overlay('Form1',rootFields);
+    const $=n=>{if(n==='view')return {querySelector:()=>elRoot};
+        if(!mapStatus.has(n))mapStatus.set(n,{textContent:''});return mapStatus.get(n);};
+    const fn=Function('Form1','objErrorForm','pageOverlays','$',strRefreshVIN+'; return refreshMainDiagnostic;')(Form1,objErrorForm,pageOverlays,$);
+    fn();
+    if(rootFields.get('LampABS').dataset.lampState!=='on')throw Error('root lamp before open');
+    pageOverlays.set('TabSheet4',overlay('TabSheet4',testFields));
+    fn();
+    const q=n=>sensorFields.get(n),t=n=>testFields.get(n);
+    if(q('Edit425').value!=='Ok'||q('Edit425').style.backgroundColor!=='#c0dcc0'||q('Label71').textContent!=='1.96'||
+        t('Label97').textContent!=='включен'||t('Edit13').value!=='3.50'||!calls.some(t=>t.includes('37')))throw Error('full DOM');
+    q('CheckBox27').input.checked=false;fn();
+    if(q('Label71').textContent!==''||!q('Label101').hidden||q('Edit425').value!=='Ok')throw Error('local selection');
+    objErrorForm.objData=loadDiagnosticSnapshot(objSensLampPartial,parseIni(strSensLampIni));fn();
+    if(!q('CheckBox46').input.disabled||!q('Label217').hidden||q('Edit425').value!=='Нет данных'||
+        t('Label143').textContent!=='включен'||t('Edit13').value!==''||rootFields.get('LampVDC').dataset.lampState!=='unknown')throw Error('partial DOM');
+    q('CheckBox331').input.checked=false;fn();if(!q('Edit425').hidden)throw Error('SS_Check visibility');
+    objErrorForm.objData={};fn();
+    if(q('Label75').textContent!==''||t('Label143').textContent!=='Нет информации'||
+        rootFields.get('LampABS').dataset.lampState!=='unknown'||!calls.includes('Нет данных датчиков'))throw Error('DOM reset');
+}`,objBrowserContext);
+console.log('2.3.0 actual refreshMainDiagnostic: root lamps, SS_Check, canvas, selection and partial/closed resets passed');
+
+{
+    const source=fs.readFileSync(path.join(__dirname,'../UI.js'),'utf8');
+    assert.match(source,/setSensOscInputs\.has\(n.name\)\) e.readOnly=true/);
+    assert.match(source,/setLampOscActions\.has\(n.name\)\) \{\s*e.disabled=true;\s*e.onclick=null;/);
+    assert.match(source,/n.name==="CheckBox331"\) e.addEventListener\("change",\(\)=>fnRefreshSensOsc\(\)\)/);
+    const s=source.match(/EventRegistry.register\("Form1","CheckBox1Click",Sender=>\{[\s\S]*?\n        \}\);/)[0];
+    objBrowserContext.strSSClick=s;
+    vm.runInContext(`{let n=0;Function('fnRefreshSensOsc',strSSClick)(()=>n++);
+        for(const i of [27,28,29,30,46,47])EventRegistry.dispatch('Form1','CheckBox1Click',{dataset:{component:'CheckBox'+i}});
+        EventRegistry.dispatch('Form1','CheckBox1Click',{dataset:{component:'CheckBox1'}});
+        if(n!==6)throw Error('selection event scope');
+        for(const k of ['LampABSClick','LampASRClick','LampVDCClick'])if(EventRegistry.dispatch('Form1',k,null))throw Error('hardware handler');
+    }`,objBrowserContext);
+}
+console.log('2.3.0 local checkbox event scope and read-only/lamp guards passed');
+
+vm.runInContext(`(async()=>{
+    const raw=objSensLampPartial,ini=parseIni(strSensLampIni),before=JSON.stringify(raw);
+    const iso=new TFormISO(createDiagnosticSimulator(raw));
+    const d=await acquireDiagnosticSnapshot(iso,raw,ini);
+    if(d.objSensOsc.NumCh_Block!==4||d.objLampOsc.BufLampOsc[2]!==24||
+        d.objMeasurements!==undefined||JSON.stringify(raw)!==before||d.Com_Connected_F)throw Error('reread');
+    let nPage=4,nView=0,err;
+    const session=createDiagnosticSession(raw,()=>ini,()=>nView++,e=>{err=e;},()=>nPage);
+    session.Start();
+    await new Promise(r=>setTimeout(r,260));
+    session.Terminate();
+    if(err||!nView)throw Error('page 4 sensor-only cycle '+err);
+})()`,objBrowserContext).then(()=>console.log('2.3.0 sensor-only simulator reread and page 4 cycle passed')).catch(e=>{console.error(e);process.exitCode=1;});

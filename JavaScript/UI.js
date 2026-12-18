@@ -35,6 +35,9 @@ const UI = (() => {
         n.children.forEach(c=>visitMeasurementControls(c,b));
     };
     visitMeasurementControls(forms.Form1);
+    const setSensOscInputs=new Set(["Edit425","Edit13"]);
+    const setLampOscActions=new Set(["LampABS","LampASR","LampVDC"]);
+    let fnRefreshSensOsc=()=>{};
     let nRadioGroupId = 0;
 
     let objDumpEditor = null;
@@ -277,6 +280,13 @@ const UI = (() => {
                 e.append(o);
             }
         }
+        else if (t==="TPaintBox" && n.name==="PaintBox2" && strForm==="Form1") {
+            e=make("canvas");
+            e.width=Number(p.Width)||652;
+            e.height=Number(p.Height)||220;
+            e.className="sensor-osc-canvas";
+            e.setAttribute("aria-label","Осциллограмма датчиков по сохранённым отсчётам");
+        }
         else if (t === "TChart" && n === forms.Form1.children.find(c => c.name === "PageControl1")?.children.find(c => c.name === "pol")?.children.find(c => c.name === "Chart1")) {
             e = make("div");
             const elCanvas = make("canvas");
@@ -421,6 +431,14 @@ const UI = (() => {
             });
         }
         objComponentState.mount(strForm, n.name, e);
+        if (strForm==="Form1" && setSensOscInputs.has(n.name)) e.readOnly=true;
+        if (strForm==="Form1" && setLampOscActions.has(n.name)) {
+            e.disabled=true;
+            e.onclick=null;
+            e.textContent=n.name.slice(4);
+            e.dataset.lampState="unknown";
+        }
+        if (strForm==="Form1" && n.name==="CheckBox331") e.addEventListener("change",()=>fnRefreshSensOsc());
         if (strForm==="Form1" && setSensorInputs.has(n.name)) e.readOnly=true;
         if (strForm==="Form1" && setMeasurementInputs.has(n.name)) e.readOnly=true;
         if (strForm==="Form1" && setCANInputs.has(n.name)) e.readOnly=true;
@@ -635,6 +653,100 @@ const UI = (() => {
                 if (Object.hasOwn(objProps,"Text")||Object.hasOwn(objProps,"Caption"))
                     el.title=strName+": "+(objProps.Text??objProps.Caption);
             }
+            // Lamps are snapshot indicators. Never call hardware Lamp*Click handlers.
+            for (const [strName,objProps] of Object.entries(Form1.LampOsc())) {
+                const bLamp=Object.hasOwn(objProps,"LampState");
+                const el=(bLamp?elMain:elTests)?.querySelector(`[data-component="${strName}"]`);
+                if (!el) continue;
+                if (bLamp) {
+                    el.dataset.lampState=objProps.LampState;
+                    const strState={on:"включена",off:"выключена",unknown:"нет данных"}[objProps.LampState];
+                    el.title=strName.slice(4)+": "+strState;
+                    el.setAttribute?.("aria-label",el.title);
+                    continue;
+                }
+                const p=componentProperties(el);
+                for (const [k,v] of Object.entries(objProps)) {
+                    if (k==="FontColor") el.style.color=v; else p[k]=v;
+                }
+                if (Object.hasOwn(objProps,"Text")||Object.hasOwn(objProps,"Caption"))
+                    el.title=strName+": "+(objProps.Text??objProps.Caption);
+            }
+            const elSensOsc=elTests?.querySelector('[data-component="TabSheet6"]');
+            if (elSensOsc?.dataset?.component==="TabSheet6") {
+                const get=n=>elSensOsc.querySelector(`[data-component="${n}"]`);
+                const input=n=>get("CheckBox"+n)?.querySelector(":scope > input");
+                const arrSelected=arrSenOscChecks.map(n=>input(n)?.checked!==false);
+                const objOsc=Form1.SensOsc(arrSelected);
+                for (const n of [46,47]) {
+                    const elInput=input(n);
+                    if (elInput) {
+                        elInput.disabled=objOsc.nChannels===4;
+                        if (elInput.disabled) elInput.checked=false;
+                    }
+                }
+                const objCheck=Form1.SensOsc_Check(Boolean(input(331)?.checked));
+                for (const [strName,objProps] of Object.entries({...objOsc.objFields,...objCheck.objFields})) {
+                    const el=get(strName);
+                    if (!el) continue;
+                    const p=componentProperties(el);
+                    for (const [k,v] of Object.entries(objProps)) {
+                        if (k==="FontColor") el.style.color=v; else p[k]=v;
+                    }
+                    const nIndex=arrSenOscLabels.indexOf(Number(strName.slice(5)));
+                    if (strName.startsWith("Label")&&nIndex>=0) {
+                        el.dataset.senValue="true";
+                        const n=nIndex+1;
+                        const bSpeed=n>=5&&n<=8||n===21||n===22;
+                        const bRight=n>=17&&n<=20||n===27||n===28;
+                        el.style.left=bRight?"83px":"4px";
+                        el.style.width=bSpeed?"38px":"56px";
+                    }
+                    const nUnit=arrSenOscUnits.indexOf(Number(strName.slice(5)));
+                    if (strName.startsWith("Label")&&nUnit>=0) {
+                        const n=nUnit+1;
+                        el.style.left=n>=5&&n<=8||n===21||n===22?"43px":n>=17&&n<=20||n===27||n===28?"145px":"64px";
+                    }
+                    if (strName==="Edit425") el.style.width="90px";
+                    if (Object.hasOwn(objProps,"Caption")||Object.hasOwn(objProps,"Text"))
+                        el.title=strName+": "+(objProps.Caption??objProps.Text);
+                }
+                const elCanvas=get("PaintBox2"),ctx=elCanvas?.getContext?.("2d");
+                if (ctx) {
+                    const w=elCanvas.width,h=elCanvas.height,x0=36,y0=12,x1=w-12,y1=h-26;
+                    const nMax=Math.max(220,...objOsc.arrSeries.map(s=>s.arrValues.reduce((m,v)=>Number.isInteger(v)?Math.max(m,v):m,0)));
+                    ctx.fillStyle="#fff";ctx.fillRect(0,0,w,h);
+                    ctx.font="11px Arial";ctx.textAlign="right";
+                    for (let i=0;i<=4;i++) {
+                        const y=y1-(y1-y0)*i/4;
+                        ctx.strokeStyle="#d9d9d9";ctx.beginPath();ctx.moveTo(x0,y);ctx.lineTo(x1,y);ctx.stroke();
+                        ctx.fillStyle="#444";ctx.fillText(String(Math.round(nMax*i/4)),x0-3,y+3);
+                    }
+                    for (let i=0;i<=8;i++) {
+                        const x=x0+(x1-x0)*i/8;
+                        ctx.strokeStyle="#e5e5e5";ctx.beginPath();ctx.moveTo(x,y0);ctx.lineTo(x,y1);ctx.stroke();
+                    }
+                    let bAny=false;
+                    for (const s of objOsc.arrSeries) {
+                        let bConnected=false;
+                        ctx.strokeStyle=s.strColor;ctx.fillStyle=s.strColor;ctx.lineWidth=1.5;
+                        ctx.beginPath();
+                        s.arrValues.forEach((v,j)=>{
+                            if (!Number.isInteger(v)) {bConnected=false;return;}
+                            bAny=true;
+                            const x=objOsc.nFrames===1?x0:(x0+(x1-x0)*j/(objOsc.nFrames-1));
+                            const y=y1-(y1-y0)*v/nMax;
+                            if (bConnected) ctx.lineTo(x,y); else {ctx.moveTo(x,y);ctx.lineTo(x+1,y);}
+                            bConnected=true;
+                        });
+                        ctx.stroke();
+                    }
+                    ctx.lineWidth=1;ctx.textAlign="left";ctx.fillStyle="#444";
+                    ctx.fillText(objOsc.nFrames?"Отсчёты: "+objOsc.nFrames+" · исходные значения":"Нет данных датчиков",x0,h-7);
+                    if (!bAny) ctx.fillText("Нет отображаемых отсчётов",x0+12,h/2);
+                    elCanvas.title="PaintBox2: сохранённые отсчёты, не поток ECU";
+                }
+            }
             const elErrors = pageOverlays.get("ErrorSheet");
             const arr = Form1.ViewError();
             const arrStatus = ["Нет данных / не в конфигурации", "Активная", "Нет неисправностей", "Пассивная"];
@@ -652,6 +764,11 @@ const UI = (() => {
             });
         }
         let objSession = null;
+        fnRefreshSensOsc=()=>refreshMainDiagnostic();
+        // Osc_Deffinition: only local selection of the six captured sensor channels.
+        EventRegistry.register("Form1","CheckBox1Click",Sender=>{
+            if (arrSenOscChecks.some(n=>Sender?.dataset?.component==="CheckBox"+n)) fnRefreshSensOsc();
+        });
         // Edit229Change calls ConfigOsc in Delphi. Offline this is a local address preview only.
         EventRegistry.register("Form1","Edit229Change",()=>refreshMainDiagnostic());
         for (const [strHandler,strSensor] of [["RdCFGClick","AGS"],["RdCFGSASClick","SAS"]]) {
@@ -745,7 +862,7 @@ const UI = (() => {
             if (!objRawSnapshot || objSession) return;
             const nGeneration = ++nSnapshotGeneration;
             objSession = createDiagnosticSession(objRawSnapshot, () => objIni, objData => {
-                if (nGeneration !== nSnapshotGeneration || diagnosticPageMode(Form1.PageControl1.ActivePage.PageIndex,Boolean(objRawSnapshot?.objMeasurements),
+                if (nGeneration !== nSnapshotGeneration || diagnosticPageMode(Form1.PageControl1.ActivePage.PageIndex,Boolean(objRawSnapshot?.objMeasurements||objRawSnapshot?.objSensOsc||objRawSnapshot?.objLampOsc),
                     hasConfigOscReply(objRawSnapshot?.objMeasurements)) === "idle") return;
                 objData.DiagIni = objIni;
                 objData.Tag = Number($("errorTag").value);
@@ -1199,6 +1316,7 @@ const UI = (() => {
                         objPath = new TFormPath(objIni);
                         if (objErrorForm.objData.bOfflineSnapshot) {
                             objErrorForm.objData.DiagIni = objIni;
+                            refreshMainDiagnostic();
                             if (strCurrent === "FormError") lifecycle("OnShow");
                         }
                         if (strCurrent === "FormPath") lifecycle("OnShow");

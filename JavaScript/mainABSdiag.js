@@ -126,19 +126,34 @@ class TForm1 {
         return VDCTestVAROscFields(d.objMeasurements,d.Tip_Block,d.objFormConfig);
     }
     ConfigOsc(strLocalAddress) { return ConfigOscFields(this.objData.objMeasurements,strLocalAddress); }
+    SensOsc_Check(bChecked) {
+        const d=this.objData;
+        return SensOsc_CheckFields(d.objSensOsc,d.Tip_Block,d.DiagIni,bChecked);
+    }
+    SensOsc(arrSelected=[true,true,true,true,true,true]) {
+        const d=this.objData;
+        return SensOscFields(d.objSensOsc,d.Tip_Block,d.objIdentification?.NumCh_Block,arrSelected);
+    }
+    LampOsc() {
+        const d=this.objData;
+        return LampOscFields(d.objLampOsc,d.Tip_Block,d.nStopConfig,d.objMeasurements,d.DiagIni);
+    }
     ViewMeasurementStatus() {
         const d=this.objData,m=d.objMeasurements;
-        if (!d.bOfflineSnapshot||!m) return "";
+        if (!d.bOfflineSnapshot||!(m||d.objSensOsc||d.objLampOsc)) return "";
+        const a=m||{};
         return "Офлайн-измерения из снимка. "+
-            (["Omega_X","Accel_Y"].some(k=>Object.hasOwn(m,k))?"AGS/SAS: данные; ":"AGS/SAS: нет данных; ")+
-            (!d.objConfig?.CheckBox84?"CAN прицепа отключён в снимке.":Object.hasOwn(m,"Trailer_Num")||
-                ["EBS25_Status5","Trailer_Speed","EBS21_Status1","TrailerPress"].some(k=>Object.hasOwn(m,k))?
+            (["Omega_X","Accel_Y"].some(k=>Object.hasOwn(a,k))?"AGS/SAS: данные; ":"AGS/SAS: нет данных; ")+
+            (!d.objConfig?.CheckBox84?"CAN прицепа отключён в снимке.":Object.hasOwn(a,"Trailer_Num")||
+                ["EBS25_Status5","Trailer_Speed","EBS21_Status1","TrailerPress"].some(k=>Object.hasOwn(a,k))?
                     "EBS: данные.":"EBS: нет данных.")+
             (["CAN_CCVS_Speed","CAN_TCO1_Status","CAN_PGN_Find","Engine_Torque_Nm","PGN_FF23_Ubat","PGN_FF20_Status1"]
-                .some(k=>Object.hasOwn(m,k))?" CAN: данные.":" CAN: нет данных.")+
+                .some(k=>Object.hasOwn(a,k))?" CAN: данные.":" CAN: нет данных.")+
             (["Gear_Num","TCO_KoefRear","TCO_KoefFront","BrakeDemand","FrontInPress","TrainMass","Brake_Deccel1",
                 "Mass_Break_Est","SAS_Zero_Angle","DSC_Flags1s","CAN_Gear_State","BellowPress","EC1_RefTorque","FrontAxle_Load","CAN_Flags7"]
-                .some(k=>Object.hasOwn(m,k))?" VDC: данные.":" VDC: нет данных.");
+                .some(k=>Object.hasOwn(a,k))?" VDC: данные.":" VDC: нет данных.")+
+            (d.objSensOsc?" Датчики: "+(d.objSensOsc.arrHistory.length+1)+" отсч.":"")+
+            (d.objLampOsc?" Лампы: снимок.":"");
     }
 
     // ViewVIN: offline presentation of the Delphi identity/commissioning fields.
@@ -243,7 +258,7 @@ function DATAE(ConstName, ATMEL_EPROM, objState) {
 function createDiagnosticSession(objSnapshot, fnIni, fnView, fnError, fnPage = () => 1, fnCommand = createDiagnosticSimulator(objSnapshot)) {
     const FormISO = new TFormISO(fnCommand);
     const T2 = new ScreenRefreshThread(fnView, 100, objError => { T1.Terminate(); fnError(objError); });
-    const fnActive = () => diagnosticPageMode(fnPage(),Boolean(objSnapshot.objMeasurements),hasConfigOscReply(objSnapshot.objMeasurements)) !== "idle";
+    const fnActive = () => diagnosticPageMode(fnPage(),Boolean(objSnapshot.objMeasurements||objSnapshot.objSensOsc||objSnapshot.objLampOsc),hasConfigOscReply(objSnapshot.objMeasurements)) !== "idle";
     const T1 = new ComThread(
         () => fnActive()
             ? acquireDiagnosticSnapshot(FormISO, objSnapshot, fnIni()) : null,

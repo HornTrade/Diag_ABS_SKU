@@ -1008,3 +1008,124 @@ function View_SKU_CFG(DumpMOT, Tip_Block, objConfig, DiagIni, SpeedConst = 0) {
     }
     return objValues;
 }
+
+// Captured post-SenOscRead words (Delphi SenOscData[1..20/30]) and
+// optional preceding samples. Never synthesize readings from configuration RAM.
+function decodeSensOsc(objRaw, nConfiguredChannels) {
+    if (objRaw===undefined) return undefined;
+    if (!objRaw||typeof objRaw!=="object"||Array.isArray(objRaw)) throw new RangeError("objSensOsc");
+    const nLength=objRaw.SenOscData?.length;
+    if (![20,30].includes(nLength)) throw new RangeError("objSensOsc.SenOscData: 20/30 words");
+    const NumCh_Block=nLength===30?6:4;
+    if ([4,6].includes(nConfiguredChannels)&&NumCh_Block!==nConfiguredChannels)
+        throw new RangeError("objSensOsc: NumCh_Block mismatch");
+    const frame=(a,k)=>{
+        if (!Array.isArray(a)||a.length!==nLength||!Array.from(a).every(v=>v===null||
+                (Number.isInteger(v)&&v>=0&&v<=65535))) throw new RangeError("objSensOsc."+k);
+        return a.slice();
+    };
+    const SenOscData=frame(objRaw.SenOscData,"SenOscData");
+    const a=objRaw.arrHistory;
+    if (a!==undefined&&(!Array.isArray(a)||a.length>2048)) throw new RangeError("objSensOsc.arrHistory");
+    const arrHistory=a===undefined?[]:Array.from(a,(f,n)=>frame(f,"arrHistory["+n+"]"));
+    return {NumCh_Block,SenOscData,arrHistory};
+}
+
+// BufLampOsc is the normalized post-LampOscRead buffer (index 0 = Delphi [1]).
+// null distinguishes an unrecorded byte; older blocks do not supply [8].
+function decodeLampOsc(objRaw,Tip_Block) {
+    if (objRaw===undefined) return undefined;
+    const a=objRaw?.BufLampOsc;
+    if (!objRaw||typeof objRaw!=="object"||Array.isArray(objRaw)||!Array.isArray(a)||a.length!==8||
+        !Array.from(a).every(v=>v===null||(Number.isInteger(v)&&v>=0&&v<=255)))
+        throw new RangeError("objLampOsc.BufLampOsc");
+    const BufLampOsc=a.slice();
+    if (Tip_Block<=3) BufLampOsc[7]=null;
+    return {BufLampOsc};
+}
+
+const arrSenOscLabels=[71,75,76,77,78,79,80,102,110,111,112,170,183,184,185,186,175,176,177,178,
+    215,216,217,218,219,220,221,222,223,224];
+const arrSenOscChannels=[0,1,2,3,0,1,2,3,0,1,2,3,0,1,2,3,0,1,2,3,4,5,4,5,4,5,4,5,4,5];
+const arrSenOscChecks=[27,28,29,30,46,47];
+const arrSenOscColors=["#ff0000","#008000","#800000","#0000ff","#000000","#008080"];
+const arrSenOscUnits=[101,103,104,105,106,107,108,109,171,172,173,174,179,180,181,182,198,204,206,208,
+    632,633,634,635,636,638,637,639,null,null];
+
+function SenOscValue(nIndex,nRaw,Tip_Block,bCheck=false) {
+    if (!Number.isInteger(nRaw)) return undefined;
+    const between=(a,b)=>nIndex>=a&&nIndex<=b;
+    if (between(1,4)||between(23,24)) return nRaw*(Tip_Block===7?10.6:19.6)/1000;
+    if (between(5,8)||between(21,22)) return Round(nRaw/2);
+    if (between(13,16)||between(29,30)) {
+        if (Tip_Block===7) return nRaw/100;
+        if (Tip_Block>=8&&!bCheck) return 1+nRaw/100;
+        return nRaw>0?1/(nRaw/256):undefined;
+    }
+    return nRaw*(Tip_Block===7?0.0131:Tip_Block>3?0.0194:1);
+}
+
+function SensOsc_CheckFields(objSensOsc,Tip_Block,DiagIni,bChecked) {
+    const arrResults=[], arrValues=[];
+    const a=objSensOsc?.SenOscData||[];
+    for (let i=0;i<a.length;i++) {
+        const n=i+1,v=SenOscValue(n,a[i],Tip_Block,true);
+        const fThresh=DiagIni?.ReadFloat("PcbSS_Test_Result",String(n),NaN);
+        arrValues.push(v);
+        const bSpeed=n>=5&&n<=8||n===21||n===22;
+        const fFactor=n<=4||n===23||n===24?0.25:0.20;
+        arrResults.push(!Number.isFinite(v)||!Number.isFinite(fThresh)?null:
+            bSpeed?(v===fThresh?1:0):(v<fThresh*(1+fFactor)&&v>fThresh*(1-fFactor)?1:0));
+    }
+    // Missing input remains unknown. A known failing comparison is still a failure.
+    const strResult=arrResults.includes(0)?"False":arrResults.length&&arrResults.every(v=>v===1)?"Ok":"Нет данных";
+    return {SenOscTest_Data:arrValues,SenOscTest_Result:arrResults,
+        objFields:{Edit425:{Visible:Boolean(bChecked),Text:bChecked?strResult:"",
+            Color:bChecked&&strResult==="Ok"?"clmoneygreen":bChecked&&strResult==="False"?"clred":"clwindow"}}};
+}
+
+function SensOscFields(objSensOsc,Tip_Block,nConfiguredChannels,arrSelected=[true,true,true,true,true,true]) {
+    const nChannels=objSensOsc?.NumCh_Block||nConfiguredChannels;
+    const bNew=Number.isInteger(Tip_Block)&&Tip_Block>3;
+    const a=objSensOsc?.SenOscData||[],objFields={GroupBox40:{Caption:bNew?"Тест биения":"Act Test"}};
+    const selected=nChannel=>!(nChannels===4&&nChannel>=4)&&arrSelected[nChannel]!==false;
+    for (let i=0;i<arrSenOscLabels.length;i++) {
+        const n=i+1,b=selected(arrSenOscChannels[i]),v=SenOscValue(n,a[i],Tip_Block);
+        const bSpeed=n>=5&&n<=8||n===21||n===22;
+        objFields["Label"+arrSenOscLabels[i]]={Caption:b&&Number.isFinite(v)?bSpeed?String(v):v.toFixed(2):"",
+            Visible:!(nChannels===4&&arrSenOscChannels[i]>=4),FontColor:arrSenOscColors[arrSenOscChannels[i]]};
+        const u=arrSenOscUnits[i];
+        if (u!==null) objFields["Label"+u]={Visible:b&&!(bNew&&n>=13&&n<=16)};
+    }
+    // Only genuine captured samples, in order, no extrapolation.
+    const arrFrames=objSensOsc?[...objSensOsc.arrHistory,objSensOsc.SenOscData]:[];
+    const arrSeries=[1,2,3,4,5,6,7,8,21,22,23,24].filter(n=>n<=a.length&&selected(arrSenOscChannels[n-1]))
+        .map(n=>({nChannel:n,strColor:arrSenOscColors[arrSenOscChannels[n-1]],
+            arrValues:arrFrames.map(f=>f[n-1])}));
+    return {objFields,arrSeries,nFrames:arrFrames.length,nChannels};
+}
+
+function LampOscFields(objLampOsc,Tip_Block,nStopConfig,objMeasurements,DiagIni) {
+    const a=objLampOsc?.BufLampOsc||[],objFields={};
+    const get=(n,b)=>Number.isInteger(a[n-1])?Boolean(a[n-1]&b):null;
+    const label=(n,v,strColor="red")=>{
+        objFields["Label"+n]={Caption:v===null?"Нет информации":v?"включен":"выключен",
+            FontColor:v===true?strColor:""};
+    };
+    label(97,get(3,0x10)); label(125,get(1,0x10),"aqua");
+    label(124,get(3,0x04)); label(191,get(6,0x08));
+    for (const [k,state] of [["LampABS",get(4,0x08)],["LampASR",get(4,0x10)],["LampVDC",get(8,0x08)]])
+        objFields[k]={LampState:state===null?"unknown":state?"on":"off"};
+    label(143,null);
+    objFields.Label155={Caption:"Нет информации"}; // source counter commented out
+    objFields.Edit13={Text:""};
+    if (Number.isInteger(nStopConfig)&&(nStopConfig&4)) {
+        if (!(nStopConfig&8)) label(143,get(3,0x08));
+        else {
+            const v=Tip_Block>3?(Number.isInteger(objMeasurements?.BrakeDemand)?objMeasurements.BrakeDemand/20:undefined):
+                Number.isInteger(a[0])?a[0]*(DiagIni?.ReadFloat("SenPress","K_u",0.1)??0.1):undefined;
+            if (Number.isFinite(v)) objFields.Edit13.Text=v.toFixed(2);
+        }
+    }
+    return objFields;
+}

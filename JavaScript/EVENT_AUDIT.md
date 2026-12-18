@@ -266,12 +266,12 @@ Static inventory; explicit registry matches only, direct DOM bindings not counte
 | Form1 | Button37 | OnClick | Button18Click | not found |
 | Form1 | Button38 | OnClick | Button18Click | not found |
 | Form1 | TabSheet6 | OnShow | TabSheet6Show | not found |
-| Form1 | CheckBox28 | OnClick | CheckBox1Click | not found |
-| Form1 | CheckBox27 | OnClick | CheckBox1Click | not found |
-| Form1 | CheckBox29 | OnClick | CheckBox1Click | not found |
-| Form1 | CheckBox30 | OnClick | CheckBox1Click | not found |
-| Form1 | CheckBox46 | OnClick | CheckBox1Click | not found |
-| Form1 | CheckBox47 | OnClick | CheckBox1Click | not found |
+| Form1 | CheckBox28 | OnClick | CheckBox1Click | registered (2.3.0: local sensor selection) |
+| Form1 | CheckBox27 | OnClick | CheckBox1Click | registered (2.3.0: local sensor selection) |
+| Form1 | CheckBox29 | OnClick | CheckBox1Click | registered (2.3.0: local sensor selection) |
+| Form1 | CheckBox30 | OnClick | CheckBox1Click | registered (2.3.0: local sensor selection) |
+| Form1 | CheckBox46 | OnClick | CheckBox1Click | registered (2.3.0: local sensor selection) |
+| Form1 | CheckBox47 | OnClick | CheckBox1Click | registered (2.3.0: local sensor selection) |
 | Form1 | Edit249 | OnChange | ParamChange | not found |
 | Form1 | Edit250 | OnChange | ParamChange | not found |
 | Form1 | Edit251 | OnChange | ParamChange | not found |
@@ -1098,3 +1098,8 @@ CANfindOsc, CANVAROsc, CAN_TCO_Osc — расчёт представления �
 ## 2.2.0 — VDC/ConfigOsc
 
 Edit229Change зарегистрирован: вызов отображения ConfigOsc с текущим локальным адресом, без аппаратной отправки. Edit272/368/369 и 48 полей VDCTestVAROsc readonly, CheckBox313–317 — недоступные индикаторы (indeterminate при отсутствии записи). Button60/61/62/65/69/72 защищены от выполнения; исходные физические обработчики не регистрируются. GroupBox187/Edit241/Edit242 обновляются в главной Form1, CheckBox227Click остаётся прежним локальным переключателем видимости. Повторный монтаж Form1 обновляет текущее представление; подсветка вкладок 2.0.1 сохранена.
+
+
+## 2.3.0 — SensOsc / LampOsc
+
+CheckBox1Click зарегистрирован только для CheckBox27–30/46/47; прочие вызовы исходного Osc_Deffinition не реализованы. CheckBox331 не имел OnClick в DFM, в статической форме добавлен локальный change для видимости и результата SS_Check. При 4 каналах CheckBox46/47 снимаются и блокируются; при 6 разблокируются. Edit425 и Edit13 readonly. Корневые LampABS/LampASR/LampVDC отключены, их OnClick не зарегистрированы. Событие загрузки INI обновляет проверку порога, синтетические события/физические команды не добавлены.

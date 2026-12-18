@@ -26,7 +26,7 @@ function componentProperties(el) {
         get Enabled() { return !el.inert && !el.disabled; },
         set Enabled(bValue) { el.inert = !bValue; if ("disabled" in el) el.disabled = !bValue; el.style.opacity = bValue ? "" : ".55"; },
         get Color() { return el.dataset.vclColor || "clbtnface"; },
-        set Color(strValue) { el.dataset.vclColor = strValue; el.style.backgroundColor = strValue === "claqua" ? "aqua" : strValue === "clred" ? "red" : strValue === "cllime" ? "lime" : strValue === "clwindow" ? "white" : strValue === "clyellow" ? "yellow" : strValue === "cl3dlight" ? "#e3e3e3" : ""; },
+        set Color(strValue) { el.dataset.vclColor = strValue; el.style.backgroundColor = strValue === "claqua" ? "aqua" : strValue === "clred" ? "red" : strValue === "cllime" ? "lime" : strValue === "clmoneygreen" ? "#c0dcc0" : strValue === "clwindow" ? "white" : strValue === "clyellow" ? "yellow" : strValue === "cl3dlight" ? "#e3e3e3" : ""; },
         get Caption() { return el.hasAttribute("data-caption") ? el.getAttribute("data-caption") : elCaption?.textContent ?? el.textContent; },
         set Caption(strValue) {
             if (el.hasAttribute("data-caption")) el.setAttribute("data-caption", String(strValue));
