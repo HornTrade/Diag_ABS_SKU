@@ -22,7 +22,7 @@ class TForm1 {
         return nIndex;
     }
 
-    // Partial ViewInfo: only explicitly supplied identification fields.
+    // ViewInfo: active source captions from supplied identification records.
     ViewInfo() {
         const d = this.objData;
         const objLabels = {};
@@ -30,6 +30,7 @@ class TForm1 {
             objLabels[`Label${n}`] = "Нет информации.";
         }
         for (const n of [569,627,643]) objLabels[`Label${n}`] = "";
+        objLabels.GroupBox6 = "Электронный блок";
         if (!d.bOfflineSnapshot && !d.Com_Connected_F) return objLabels;
         const i = d.objIdentification || {};
         const byte = n => Number.isInteger(n) && n >= 0 && n <= 255;
@@ -45,10 +46,39 @@ class TForm1 {
         }
         objLabels.Label27 = d.DiagIni?.ReadString("Производитель", "name", "") || "Нет информации.";
         if (i.NumCh_Block === 4 || i.NumCh_Block === 6) objLabels.GroupBox6 = `Электронный блок ${i.NumCh_Block}S/${i.NumCh_Block}M`;
-        if (i.arrChangeDate?.length === 3 && i.arrChangeDate.every(byte) && i.arrChangeDate[0] > 0 && i.arrChangeDate[0] <= 31 && i.arrChangeDate[1] >= 1 && i.arrChangeDate[1] <= 12 && i.arrChangeDate[2] <= 99) objLabels.Label31 = pad(i.arrChangeDate[0]) + "." + pad(i.arrChangeDate[1]) + ".20" + pad(i.arrChangeDate[2]);
+        if (Array.isArray(i.arrChangeDate) && i.arrChangeDate.length === 3 && i.arrChangeDate.every(byte) && i.arrChangeDate[0] > 0 && i.arrChangeDate[0] <= 31 && i.arrChangeDate[1] >= 1 && i.arrChangeDate[1] <= 12 && i.arrChangeDate[2] <= 99) objLabels.Label31 = pad(i.arrChangeDate[0]) + "." + pad(i.arrChangeDate[1]) + ".20" + pad(i.arrChangeDate[2]);
         if (Number.isInteger(i.nChangeCode) && i.nChangeCode > 0 && i.nChangeCode <= 0xffffff) objLabels.Label30 = String(i.nChangeCode);
+        // Firmware: source selects versions and CRC separately by Tip_Block.
+        // Missing parts are indicated by a dash rather than a synthesized zero.
+        const f = d.objFirmware || {};
+        const parts = (arr,strSep,strEmpty) => arr.some(v => v !== undefined) ?
+            arr.map(v => v === undefined ? "—" : String(v)).join(strSep) : strEmpty;
+        const bOld = d.Tip_Block < 8;
+        objLabels.Label29 = parts(bOld ? [f.VER_PO,f.V_PO_DZ,f.V_PO_PA,f.V_PO_STM] :
+            [f.ECU_Ver_PO,f.ECU_PO_MC1,f.ECU_PO_MC2],".","Нет информации.");
+        objLabels.Label569 = parts(bOld ? [f.CheckSumRom,f.CRC_PA,f.CRC_STM] :
+            [f.PGM_CRC_MC1,f.PGM_CRC_MC2],"  ","");
+        if (Number.isFinite(d.Runaway) && d.Runaway >= 0) objLabels.Label34 = d.Runaway.toFixed(1);
+        if (Number.isFinite(d.Work_Time) && d.Work_Time >= 0) objLabels.Label93 = d.Work_Time.toFixed(1);
+        if (d.Decimal_Number) objLabels.Label627 = "Децимальный номер   " + d.Decimal_Number;
+        for (const [n,strName] of [[44,"NumSS1"],[45,"NumSS2"],[46,"NumSS3"],[47,"NumSS4"],
+            [52,"NumMD1"],[53,"NumMD2"],[54,"NumMD3"],[55,"NumMD4"],[146,"NumPK"],[148,"NumDIF"]]) {
+            if (d.objNumbers?.[strName]) objLabels["Label"+n] = d.objNumbers[strName];
+        }
         Object.assign(objLabels, this.ViewVIN().objLabels);
         return objLabels;
+    }
+
+    ViewInfoVisibility() {
+        const d = this.objData;
+        const bAvailable = Boolean(d.bOfflineSnapshot || d.Com_Connected_F);
+        const n = bAvailable ? d.objNumbers || {} : {};
+        return {
+            Label627:bAvailable && Boolean(d.Decimal_Number),
+            GroupBox7:["NumSS1","NumSS2","NumSS3","NumSS4"].some(k=>Boolean(n[k])),
+            GroupBox8:["NumMD1","NumMD2","NumMD3","NumMD4"].some(k=>Boolean(n[k])),
+            GroupBox33:["NumPK","NumDIF"].some(k=>Boolean(n[k]))
+        };
     }
 
     // ViewVIN: offline presentation of the Delphi identity/commissioning fields.

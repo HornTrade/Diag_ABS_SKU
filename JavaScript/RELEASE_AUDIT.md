@@ -193,7 +193,7 @@ Name occurrence in JS is not proof of implementation. Pascal comments removed le
 | PageControl5Change | present (1.5.0; see scope below) |
 | ParamChange | present |
 | PCB_Test | not found |
-| PGM_Osc | not found |
+| PGM_Osc | partial (1.8.0: information CRC formatting, no programming UI) |
 | PolyBtnClick | not found |
 | PressButton | not found |
 | ProgPit | not found |
@@ -205,7 +205,7 @@ Name occurrence in JS is not proof of implementation. Pascal comments removed le
 | RdCFGClick | not found |
 | RdCFGSASClick | not found |
 | ReadCRC_AGS | not found |
-| ReadNumber | not found |
+| ReadNumber | present (1.8.0: offline EEPROM decode) |
 | rg1Click | not found |
 | rg2Click | not found |
 | rg3Click | not found |
@@ -249,9 +249,9 @@ Name occurrence in JS is not proof of implementation. Pascal comments removed le
 | View_SAS_CFG | not found |
 | View_SKU_CFG | present (1.7.0; 498/498 component names, partial procedure) |
 | ViewAGS | not found |
-| ViewCNT | not found |
+| ViewCNT | not ported (calculation commented out in Delphi) |
 | ViewError | present |
-| ViewInfo | present |
+| ViewInfo | present (1.8.0: active information fields) |
 | ViewSAS | not found |
 | ViewVIN | present (1.7.0, offline display only) |
 | Wr1Click | not found |
@@ -290,3 +290,12 @@ Node tests and classic script syntax checked. Chromium file:// attempt timed out
 - Синтаксис JS/CJS и ссылки HTML проверены, набор JS неизменён, Link_Unit.js побайтно тот же (SHA-256 476edbd4a1f2bd217622f6ae036daa59d38d915ba0d15ec20ba0d53f27a76c8d).
 - Промежуточных архивов этапов 1.7.1–1.7.9 нет. Единственный новый итоговый архив 1.7.0. Ручная приёмка обязательна: браузер Chromium не установлен в среде разработки, визуальные размеры и запуск file:// не проверены в реальном браузере. Проверка DOM через тестовые объекты не заменяет браузер.
 - Никакой физический ECU не подключается, не программируется. Совпадение Config_Fail означает только проверку таблицы исходника; неизвестные данные не означают успешную диагностику.
+
+
+## 1.8.0 — ворота релиза
+
+- Стабильная база 1.7.0: принята пользователем 12/12; тесты 62/62. SHA-256 базового ZIP d9ce7a402224be9c3174ceb8a5b45d9ae9c1d6ba35c9fd01e2267bcc03ca58ed.
+- 68/68 групп тестов (62 предыдущих, 6 новых); обе ветви firmware, тип 7, RunawayLoad, ECUID 15/16, ReadNumber и адреса INI, отсутствие/валидация/изоляция данных, реальные функции refresh UI на тестовых DOM-объектах, повторное чтение имитатора.
+- Синтаксис JS/CJS, внешние ссылки отсутствуют, ссылки HTML локальны; набор JS-модулей и Link_Unit.js сохранены (SHA-256 476edbd4a1f2bd217622f6ae036daa59d38d915ba0d15ec20ba0d53f27a76c8d). Прежние примеры не изменены.
+- Единственный новый итоговый архив 1.8.0; архивы этапов отсутствуют. Ручной браузерный тест необходим, Chromium недоступен; DOM-тесты не заменяют реальную визуальную проверку.
+- Информационные значения — из тестовых снимков, не заключение о состоянии реального ECU. Запись, авторизация и программирование отсутствуют.

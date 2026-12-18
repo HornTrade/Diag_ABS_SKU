@@ -10,7 +10,7 @@ function loadDiagnosticSnapshot(objSnapshot, objIni) {
     }
     function bytes(arr, nLength, strName) {
         if (!Array.isArray(arr) || arr.length !== nLength) throw new RangeError(strName);
-        return arr.map(n => integer(n, 255, strName));
+        return Array.from(arr, n => integer(n, 255, strName));
     }
     const Tip_Block = integer(d.Tip_Block, 255, "Tip_Block");
     const objIdent = d.Moto_Ident === undefined ? undefined : decodeMoto_Ident(d.ComAdapter, d.Moto_Ident, objIni);
@@ -37,6 +37,20 @@ function loadDiagnosticSnapshot(objSnapshot, objIni) {
         Const_Image_Err_Old: integer(d.Const_Image_Err_Old, 65535, "Const_Image_Err_Old"),
         objConfig, DiagIni: objIni, objIdentification: d.objIdentification ? {...d.objIdentification} : undefined
     };
+    if (d.objIdentification !== undefined && (!d.objIdentification ||
+        typeof d.objIdentification !== "object" || Array.isArray(d.objIdentification)))
+        throw new RangeError("objIdentification");
+    if (Array.isArray(objData.objIdentification?.arrChangeDate))
+        objData.objIdentification.arrChangeDate = objData.objIdentification.arrChangeDate.slice();
+    // The records below are distinct from configuration RAM, not inferred from DumpMOT.
+    objData.objFirmware = decodeFirmwareInfo(d.objFirmware,Tip_Block);
+    objData.objNumbers = ReadNumber(objData.DumpEPROM,objIni);
+    if (d.RunawayLoad !== undefined)
+        Object.assign(objData,objISO.RunawayLoad([0,...bytes(d.RunawayLoad,8,"RunawayLoad")]));
+    if (d.ECUID_Data !== undefined) {
+        objData.ECUID_Data = bytes(d.ECUID_Data,16,"ECUID_Data");
+        objData.Decimal_Number = decodeDiagnosticText(objData.ECUID_Data.slice(0,15));
+    }
     if (objIdent) objData.objIdentification = {...objData.objIdentification, ...objIdent};
     if (Tip_Block <= 3) objData.NumBit_ErrByte = bytes(d.NumBit_ErrByte, 41, "NumBit_ErrByte");
     let arrMOT;

@@ -1301,3 +1301,153 @@ vm.runInContext(`(async()=>{
     if(!fs.readFileSync(path.join(__dirname,'../index.html'),'utf8').includes('id="configCheckStatus"'))throw Error('missing HTML status');
     console.log('1.7.0 actual UI refresh, deferred mount and reset wiring passed');
 }
+
+// 1.8.0: independent raw fixtures for both active ViewInfo firmware branches.
+objBrowserContext.objInfoDemo=JSON.parse(fs.readFileSync(path.join(__dirname,'../examples/diagnostic-viewinfo-demo.json'),'utf8'));
+objBrowserContext.objInfoLegacy=JSON.parse(fs.readFileSync(path.join(__dirname,'../examples/diagnostic-viewinfo-legacy-demo.json'),'utf8'));
+vm.runInContext(`{
+    const f=new TForm1(),ini=parseIni('');
+    f.objData=loadDiagnosticSnapshot(objInfoDemo,ini);
+    let l=f.ViewInfo();
+    for(const [n,t] of Object.entries({Label29:'3.12.7',Label569:'1234ABCD  89ABCDEF',Label34:'12345.6',
+        Label93:'789.5',Label627:'Децимальный номер   ABS-TEST-000180',
+        Label44:'SS01-180',Label45:'SS02-180',Label46:'SS03-180',Label47:'SS04-180',
+        Label52:'MD01-180',Label53:'MD02-180',Label54:'MD03-180',Label55:'MD04-180',Label146:'PK01-180',Label148:'DF01-180',
+        Label33:'Y3M1234ABT0000001',Label514:'Выполнен код 007'}))
+        if(l[n]!==t)throw Error(n+' expected '+t+', got '+l[n]);
+    if(Object.keys(f.objData.objFormConfig).length!==497||f.objData.Com_Connected_F||
+       f.objData.objNumbers.Model!=='MODEL-TEST-180'||f.objData.objNumbers.VehNum!=='VEHICLE-TEST180')throw Error('scope / model');
+    f.objData=loadDiagnosticSnapshot(objInfoLegacy,ini);l=f.ViewInfo();
+    if(l.Label29!=='5.10.8.9'||l.Label569!=='4660  AABBCCDD  10203040')throw Error('legacy '+l.Label29+' '+l.Label569);
+    // 7: original ReadFPROT uses new CRC block, ViewInfo still uses legacy fields.
+    f.objData=loadDiagnosticSnapshot({...objInfoLegacy,Tip_Block:7},ini);l=f.ViewInfo();
+    if(l.Label29!=='5.10.—.9'||l.Label569!=='4660  —  —')throw Error('block 7 branch');
+    const g={...objInfoLegacy.objFirmware,V_PO_PA:6,CRC_pgm_MC2:[0,0,0,1],CRC_pgm_MC3:[0,0,0,2]};
+    f.objData=loadDiagnosticSnapshot({...objInfoLegacy,Tip_Block:7,objFirmware:g},ini);l=f.ViewInfo();
+    if(l.Label29!=='5.10.6.9'||l.Label569!=='4660  00000001  00000002')throw Error('explicit legacy 7');
+    // Firmware does not use the bytes 29/33/38 in the configuration memory.
+    const b={...objInfoDemo};delete b.objFirmware;
+    f.objData=loadDiagnosticSnapshot(b,ini);l=f.ViewInfo();
+    if(l.Label29!=='Нет информации.'||l.Label569!=='')throw Error('configuration used as firmware');
+    f.objData=loadDiagnosticSnapshot({...objInfoDemo,objFirmware:{CRC32_MC3:[0,1,2,3,4,5,6,7]}},ini);
+    l=f.ViewInfo();
+    if(l.Label29!=='Нет информации.'||l.Label569!=='00010203  04050607')throw Error('partial firmware');
+}`,objBrowserContext);
+console.log('1.8.0 ViewInfo modern/legacy firmware and block 7 isolation passed');
+
+vm.runInContext(`{
+    const iso=new TFormISO(), f=new TForm1();
+    for(const [arr,km,h] of [
+        [[0,0,0,0,0,0,0,0],0,0],
+        [[0,0,1,0,0,128,0,0],0.1,1],
+        [[1,226,64,1,138,192,0,0],12345.6,789.5],
+        [[255,255,255,255,255,255,0,0],1677721.5,16777215/128]
+    ]){
+        const v=iso.RunawayLoad([0,...arr]);
+        if(v.Runaway!==km||v.Work_Time!==h)throw Error('RunawayLoad '+arr);
+    }
+    for(const a of [[0,0,0],[0,256,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,1.5]]){
+        let ok=false;try{iso.RunawayLoad(a);}catch(e){ok=e.message==='RunawayLoad';}if(!ok)throw Error('invalid RunawayLoad');
+    }
+    const b={...objInfoDemo,RunawayLoad:Array(8).fill(0)};
+    f.objData=loadDiagnosticSnapshot(b,parseIni(''));
+    if(f.ViewInfo().Label34!=='0.0'||f.ViewInfo().Label93!=='0.0')throw Error('explicit zero');
+    delete b.RunawayLoad;
+    f.objData=loadDiagnosticSnapshot(b,parseIni(''));
+    if(f.ViewInfo().Label34!=='Нет информации.'||f.ViewInfo().Label93!=='Нет информации.')throw Error('absent vs zero');
+    const e=objInfoDemo.ECUID_Data.slice();e[15]=88;
+    f.objData=loadDiagnosticSnapshot({...objInfoDemo,ECUID_Data:e},parseIni(''));
+    if(f.objData.Decimal_Number!=='ABS-TEST-000180'||f.objData.ECUID_Data[15]!==88)throw Error('15 of 16');
+    for(const v of [0,255]) {
+        f.objData=loadDiagnosticSnapshot({...objInfoDemo,ECUID_Data:Array(16).fill(v)},parseIni(''));
+        if(f.ViewInfo().Label627!==''||f.ViewInfoVisibility().Label627)throw Error('erased ECUID');
+    }
+}`,objBrowserContext);
+console.log('1.8.0 RunawayLoad big-endian counters and ECUID boundaries passed');
+
+vm.runInContext(`{
+    const b=objInfoDemo.DumpEPROM.slice(),ini=parseIni('');
+    const n=ReadNumber(b,ini);
+    if(Object.keys(n).length!==14||n.NumSS1!=='SS01-180'||n.NumDIF!=='DF01-180'||n.DateSet!=='18122026')throw Error('ReadNumber');
+    b.splice(0x480,8,45,204,238,228,255,0,0,0);
+    for(const addr of ['1152','$480','0x480']){
+        const v=ReadNumber(b,parseIni('[Param]\\nNumSS1='+addr));
+        if(v.NumSS1!=='-Модя'||v.NumSS2!=='SS02-180')throw Error('override '+addr);
+    }
+    for(const addr of ['-1','2041','65535','no','1.5','$ZZ']){
+        const v=ReadNumber(b,parseIni('[Param]\\nNumSS1='+addr));
+        if(Object.hasOwn(v,'NumSS1'))throw Error('invalid address '+addr);
+    }
+    if(LoadATEPROMString(b.slice(0,0x437),0x430)!==''||
+       LoadATEPROMString(Array(8).fill(255),0)!==''||LoadATEPROMString(Array(8).fill(0),0)!==''||
+        decodeDiagnosticText([65,0,66])!=='')throw Error('partial/erased/control');
+    const before=JSON.stringify(b);
+    ReadNumber(b,ini);
+    if(JSON.stringify(b)!==before)throw Error('EEPROM mutated');
+}`,objBrowserContext);
+console.log('1.8.0 ReadNumber default/INI address, CP1251 and erased bytes passed');
+
+vm.runInContext(`{
+    const raw=objInfoDemo,f=new TForm1(),ini=parseIni('');
+    const bad=[
+        {objFirmware:[]},{objFirmware:null},{objFirmware:{Test_VAR7:[1]}},
+        {objFirmware:{CRC32_MC3:[0,0,0,0,0,0,0,256]}},
+        {objFirmware:{Adress_Ident:Array(128)}},{objFirmware:{CheckSumRomBlock:Array(8).fill(-1)}},
+        {objFirmware:{V_PO_PA:'4'}},{objFirmware:{CRC_pgm_MC2:[0,0,0,NaN]}},
+        {RunawayLoad:Array(7).fill(0)},{RunawayLoad:Array(8).fill(1.1)},
+        {ECUID_Data:Array(15).fill(65)},{ECUID_Data:Array(16)},{objIdentification:[]}
+    ];
+    for(const v of bad){
+        let ok=false;try{loadDiagnosticSnapshot({...raw,...v},ini);}catch(e){ok=e instanceof RangeError;}
+        if(!ok)throw Error('accepted bad '+JSON.stringify(v));
+    }
+    f.objData=loadDiagnosticSnapshot(raw,ini);
+    if(!Object.values(f.ViewInfoVisibility()).every(Boolean))throw Error('populated groups hidden');
+    const blank=loadDiagnosticSnapshot(objVinDemo,ini);f.objData=blank;
+    const l=f.ViewInfo();
+    if(l.Label29!=='Нет информации.'||l.Label569!==''||l.Label627!==''||l.Label44!=='Нет информации.'||
+       l.Label93!=='Нет информации.'||Object.values(f.ViewInfoVisibility()).some(Boolean))throw Error('snapshot stale');
+    f.objData={bOfflineSnapshot:true,objIdentification:{arrChangeDate:'123'}};
+    if(f.ViewInfo().Label31!=='Нет информации.')throw Error('malformed old field');
+    f.objData={};
+    if(f.ViewInfo().GroupBox6!=='Электронный блок'||Object.values(f.ViewInfoVisibility()).some(Boolean))throw Error('reset group');
+}`,objBrowserContext);
+console.log('1.8.0 optional record validation, missing values and full display reset passed');
+
+vm.runInContext(`(async()=>{
+    const raw=objInfoDemo,before=JSON.stringify(raw),ini=parseIni('');
+    const a=loadDiagnosticSnapshot(raw,ini),iso=new TFormISO(createDiagnosticSimulator(raw));
+    const b=await acquireDiagnosticSnapshot(iso,raw,ini);
+    if(JSON.stringify(a.objFirmware)!==JSON.stringify(b.objFirmware)||JSON.stringify(a.objNumbers)!==JSON.stringify(b.objNumbers)||
+        a.Decimal_Number!==b.Decimal_Number||a.Runaway!==b.Runaway||a.Work_Time!==b.Work_Time||b.Com_Connected_F)throw Error('poll changed data');
+    const arr=await iso.RAMMOTLoad(0x8000,0x8000+raw.DumpMOT.length);
+    const c=loadDiagnosticSnapshot({...raw,DumpMOT:Array.from(arr)},ini);
+    if(JSON.stringify(c.objFirmware)!==JSON.stringify(a.objFirmware)||JSON.stringify(c.objNumbers)!==JSON.stringify(a.objNumbers)||
+        JSON.stringify(raw)!==before)throw Error('config reread');
+    b.ECUID_Data[0]=0;
+    if(JSON.stringify(raw)!==before)throw Error('raw ECUID mutation');
+})()`,objBrowserContext).then(()=>console.log('1.8.0 simulator reread and snapshot isolation passed')).catch(e=>{console.error(e);process.exitCode=1;});
+
+vm.runInContext(`{
+    const Form1=new TForm1(),objErrorForm={objData:loadDiagnosticSnapshot(objInfoDemo,parseIni(''))};
+    const pageOverlays=new Map(),mapLabels=new Map(),mapStatus=new Map();
+    const $=n=>{if(!mapStatus.has(n))mapStatus.set(n,{textContent:''});return mapStatus.get(n);};
+    const fn=Function('Form1','objErrorForm','pageOverlays','$',strRefreshVIN+'; return refreshMainDiagnostic;')(Form1,objErrorForm,pageOverlays,$);
+    fn();
+    pageOverlays.set('DataSheet',{querySelector(s){
+        const n=s.slice(17,-2);
+        if(!mapLabels.has(n))mapLabels.set(n,{hidden:true,children:[],dataset:{},style:{},matches:()=>false,querySelector:()=>null,hasAttribute:()=>false,textContent:''});
+        return mapLabels.get(n);
+    }});
+    fn();
+    const el=n=>mapLabels.get(n);
+    if(el('Label29').textContent!=='3.12.7'||el('Label569').style.width!=='188px'||el('Label627').hidden||
+       el('GroupBox7').hidden||el('GroupBox8').hidden||el('GroupBox33').hidden||
+       el('GroupBox7').style.top!=='140px'||el('GroupBox8').style.top!=='304px'||el('GroupBox33').style.top!=='397px')throw Error('mounted info');
+    objErrorForm.objData=loadDiagnosticSnapshot(objVinDemo,parseIni(''));fn();
+    if(!el('Label627').hidden||!el('GroupBox7').hidden||!el('GroupBox8').hidden||!el('GroupBox33').hidden||
+        el('Label569').textContent!==''||el('Label44').textContent!=='Нет информации.')throw Error('old snapshot');
+    objErrorForm.objData={};fn();
+    if(el('GroupBox6').textContent!=='Электронный блок'||el('Label34').textContent!=='Нет информации.')throw Error('close');
+}`,objBrowserContext);
+console.log('1.8.0 actual ViewInfo UI visibility, positions and reset passed');

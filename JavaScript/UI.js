@@ -471,6 +471,19 @@ const UI = (() => {
             const elInfo = pageOverlays.get("DataSheet");
             const objLabels = Form1.ViewInfo();
             const {objColors} = Form1.ViewVIN();
+            // The three normally hidden serial-number groups overlap in DFM.
+            // Place them in otherwise unused areas of the offline DataSheet.
+            for (const [strName,bVisible] of Object.entries(Form1.ViewInfoVisibility())) {
+                const el = elInfo?.querySelector(`[data-component="${strName}"]`);
+                if (!el) continue;
+                componentProperties(el).Visible = bVisible;
+                const objPositions = {GroupBox7:[8,140],GroupBox8:[432,304],GroupBox33:[432,397]};
+                if (Object.hasOwn(objPositions,strName)) {
+                    const [nLeft,nTop] = objPositions[strName];
+                    el.style.left = nLeft+"px";
+                    el.style.top = nTop+"px";
+                }
+            }
             for (const [strName, strValue] of Object.entries(objLabels)) {
                 const el = elInfo?.querySelector(`[data-component="${strName}"]`);
                 if (el) {
@@ -485,6 +498,15 @@ const UI = (() => {
                         el.style.width = strName === "Label643" ? "98px" :
                             strName === "Label32" && objLabels.Label643 ? "119px" : "216px";
                         if (strName === "Label643") el.style.left = "249px";
+                    }
+                    const objInfoWidths = {Label26:108,Label27:108,Label28:108,Label29:108,
+                        Label569:188,Label627:221};
+                    if (Object.hasOwn(objInfoWidths,strName) ||
+                        ["Label34","Label93","Label44","Label45","Label46","Label47","Label52","Label53",
+                         "Label54","Label55","Label146","Label148"].includes(strName)) {
+                        el.title = strName + ": " + strValue;
+                        el.style.textOverflow = "ellipsis";
+                        if (Object.hasOwn(objInfoWidths,strName)) el.style.width = objInfoWidths[strName]+"px";
                     }
                 }
             }

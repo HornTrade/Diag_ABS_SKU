@@ -144,6 +144,102 @@ function checkConfig_Fail(DumpMOT) {
         nExpectedSens, nExpectedMod, bSensorMismatch, bModMismatch};
 }
 
+// ReadNumber / LoadATEPROMString: fixed-length ANSI fields in the EEPROM image.
+// A complete erased or unrepresentable field is not a known serial number.
+function decodeDiagnosticText(arrBytes) {
+    if (!arrBytes?.length || !Array.from(arrBytes).every(n => Number.isInteger(n) && n >= 0 && n <= 255))
+        return "";
+    if (Array.from(arrBytes).every(n => n === 255)) return "";
+    const arr = Array.from(arrBytes);
+    while (arr.length && (arr.at(-1) === 0 || arr.at(-1) === 32)) arr.pop();
+    if (arr.some(n => n < 32 || n === 127 || n === 152)) return "";
+    return new TextDecoder("windows-1251").decode(Uint8Array.from(arr)).trim();
+}
+
+function LoadATEPROMString(DumpEPROM, adrEPROM, nLength = 8) {
+    if (!Number.isInteger(adrEPROM) || adrEPROM < 0 ||
+        ![8,16].includes(nLength) || adrEPROM + nLength > (DumpEPROM?.length ?? 0)) return "";
+    return decodeDiagnosticText(DumpEPROM.slice(adrEPROM,adrEPROM + nLength));
+}
+
+// Original Param keys/defaults from TForm1.ReadNumber, no writes to EEPROM.
+function ReadNumber(DumpEPROM, DiagIni) {
+    const objNumbers = {};
+    for (const [strName,nDefault,nLength] of [
+        ["Model",0x400,16],["VehNum",0x410,16],["DateSet",0x420,8],["PlaceSet",0x428,8],
+        ["NumSS1",0x430,8],["NumSS2",0x438,8],["NumSS3",0x440,8],["NumSS4",0x448,8],
+        ["NumMD1",0x450,8],["NumMD2",0x458,8],["NumMD3",0x460,8],["NumMD4",0x468,8],
+        ["NumPK",0x470,8],["NumDIF",0x478,8]
+    ]) {
+        const strAddress = DiagIni?.ReadString("Param",strName,"").trim() || "";
+        const nAddress = !strAddress ? nDefault :
+            /^\$[0-9a-f]+$/i.test(strAddress) ? Number.parseInt(strAddress.slice(1),16) :
+            /^0x[0-9a-f]+$/i.test(strAddress) ? Number.parseInt(strAddress.slice(2),16) :
+            /^\d+$/.test(strAddress) ? Number(strAddress) : NaN;
+        const strValue = LoadATEPROMString(DumpEPROM,nAddress,nLength);
+        if (strValue) objNumbers[strName] = strValue;
+    }
+    return objNumbers;
+}
+
+// ReadFPROT / Test_VAR7 / PGM_Osc: only supplied, separate response records.
+// ReadFPROT uses the new CRC branch from block 7; ViewInfo uses it from block 8.
+// Do not silently reinterpret MC1/MC2 as PA/STM on block 7.
+function decodeFirmwareInfo(objFirmware, Tip_Block) {
+    if (objFirmware === undefined) return {};
+    if (!objFirmware || typeof objFirmware !== "object" || Array.isArray(objFirmware))
+        throw new RangeError("objFirmware");
+    const arr = (strName,nLength) => {
+        const a = objFirmware[strName];
+        if (a === undefined) return undefined;
+        if (!Array.isArray(a) || a.length !== nLength ||
+            !Array.from(a).every(n => Number.isInteger(n) && n >= 0 && n <= 255))
+            throw new RangeError("objFirmware." + strName);
+        return a.slice();
+    };
+    const arrHeader = arr("Adress_Ident",128);
+    const arrSum = arr("CheckSumRomBlock",8);
+    const arrVAR7 = arr("Test_VAR7",8);
+    const arrCRC = arr("CRC32_MC3",8);
+    const arrPA = arr("TRIM_PA_ICS_C3",8);
+    const arrSTM = arr("CRC_pgm_MC3",4);
+    const arrLegacyPA = arr("CRC_pgm_MC2",4);
+    const V_PO_PA = objFirmware.V_PO_PA;
+    if (V_PO_PA !== undefined && (!Number.isInteger(V_PO_PA) || V_PO_PA < 0 || V_PO_PA > 255))
+        throw new RangeError("objFirmware.V_PO_PA");
+    const obj = {};
+    const hex = a => a.map(ByteToHexStr).join("");
+    if (Tip_Block < 8) {
+        if (arrHeader) {
+            obj.VER_PO = arrHeader[33];
+            obj.V_PO_DZ = arrHeader[38];
+        }
+        if (arrSum) obj.CheckSumRom = arrSum[0]*65536+arrSum[1]*256+arrSum[2];
+        if (arrVAR7) obj.V_PO_STM = arrVAR7[5];
+        // Direct legacy values are optional, needed where source reads are ambiguous (block 7).
+        if (arrPA && Tip_Block < 7) {
+            obj.V_PO_PA = arrPA[5];
+            obj.CRC_PA = hex(arrPA.slice(0,4));
+        } else {
+            if (V_PO_PA !== undefined) obj.V_PO_PA = V_PO_PA;
+            if (arrLegacyPA) obj.CRC_PA = hex(arrLegacyPA);
+        }
+        if (arrCRC && Tip_Block < 7) obj.CRC_STM = hex(arrCRC.slice(0,4));
+        else if (arrSTM) obj.CRC_STM = hex(arrSTM);
+    } else {
+        if (arrVAR7) {
+            obj.ECU_PO_MC1 = arrVAR7[5];
+            obj.ECU_PO_MC2 = arrVAR7[6];
+            obj.ECU_Ver_PO = arrVAR7[7];
+        }
+        if (arrCRC) {
+            obj.PGM_CRC_MC1 = hex(arrCRC.slice(0,4));
+            obj.PGM_CRC_MC2 = hex(arrCRC.slice(4,8));
+        }
+    }
+    return obj;
+}
+
 // Read-only component decoder of TForm1.View_SKU_CFG (mainABSdiag.pas).
 // The maps correspond to source-byte offsets and Delphi component names.
 // A missing byte/word never becomes a zero. V1 objConfig retains priority.

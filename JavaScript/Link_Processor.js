@@ -55,6 +55,16 @@ class TFormISO {
         ]);
     }
 
+    // TFormISO.RunawayLoad: read-only processing of the separate eight-byte RAM response.
+    // One-based ComBuf; distance in km, work time in hours.
+    RunawayLoad(Link_ProcBufIn) {
+        const arr = Array.from({length:8},(_,n)=>Link_ProcBufIn?.[n+1]);
+        if (!arr.every(n => Number.isInteger(n) && n >= 0 && n <= 255))
+            throw new RangeError("RunawayLoad");
+        const word24 = n => arr[n]*65536 + arr[n+1]*256 + arr[n+2];
+        return {Runaway:word24(0)/10, Work_Time:word24(3)/128};
+    }
+
     // Transport contract: boolean or Promise<boolean>; fill one-based response.
     // Read-only RAM configuration region; explicit addresses supplied by caller.
     DumpMOTLoad(Adr_Start, Adr_Stop, Tip_Block, CFG_OffSet_Dump = 0) {
