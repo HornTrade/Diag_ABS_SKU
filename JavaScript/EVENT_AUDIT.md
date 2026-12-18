@@ -373,54 +373,54 @@ Static inventory; explicit registry matches only, direct DOM bindings not counte
 | Form1 | Edit11 | OnKeyPress | Edit1KeyPress | not found |
 | Form1 | Edit12 | OnClick | EditAdrOssClick | not found |
 | Form1 | Edit12 | OnKeyPress | Edit1KeyPress | not found |
-| Form1 | CheckBox1 | OnClick | CheckBox1Click | not found |
-| Form1 | CheckBox2 | OnClick | CheckBox1Click | not found |
-| Form1 | CheckBox3 | OnClick | CheckBox1Click | not found |
-| Form1 | CheckBox4 | OnClick | CheckBox1Click | not found |
-| Form1 | CheckBox5 | OnClick | CheckBox1Click | not found |
-| Form1 | CheckBox6 | OnClick | CheckBox1Click | not found |
-| Form1 | CheckBox7 | OnClick | CheckBox1Click | not found |
-| Form1 | CheckBox8 | OnClick | CheckBox1Click | not found |
-| Form1 | CheckBox9 | OnClick | CheckBox1Click | not found |
-| Form1 | CheckBox10 | OnClick | CheckBox1Click | not found |
-| Form1 | CheckBox11 | OnClick | CheckBox1Click | not found |
-| Form1 | CheckBox12 | OnClick | CheckBox1Click | not found |
-| Form1 | Button10 | OnClick | Button10Click | not found |
-| Form1 | CheckBox86 | OnClick | CheckBox1Click | not found |
+| Form1 | CheckBox1 | OnClick | CheckBox1Click | registered (2.4.0: local oscilloscope selection) |
+| Form1 | CheckBox2 | OnClick | CheckBox1Click | registered (2.4.0: local oscilloscope selection) |
+| Form1 | CheckBox3 | OnClick | CheckBox1Click | registered (2.4.0: local oscilloscope selection) |
+| Form1 | CheckBox4 | OnClick | CheckBox1Click | registered (2.4.0: local oscilloscope selection) |
+| Form1 | CheckBox5 | OnClick | CheckBox1Click | registered (2.4.0: local oscilloscope selection) |
+| Form1 | CheckBox6 | OnClick | CheckBox1Click | registered (2.4.0: local oscilloscope selection) |
+| Form1 | CheckBox7 | OnClick | CheckBox1Click | registered (2.4.0: local oscilloscope selection) |
+| Form1 | CheckBox8 | OnClick | CheckBox1Click | registered (2.4.0: local oscilloscope selection) |
+| Form1 | CheckBox9 | OnClick | CheckBox1Click | registered (2.4.0: local oscilloscope selection) |
+| Form1 | CheckBox10 | OnClick | CheckBox1Click | registered (2.4.0: local oscilloscope selection) |
+| Form1 | CheckBox11 | OnClick | CheckBox1Click | registered (2.4.0: local oscilloscope selection) |
+| Form1 | CheckBox12 | OnClick | CheckBox1Click | registered (2.4.0: local oscilloscope selection) |
+| Form1 | Button10 | OnClick | Button10Click | registered (2.4.0: local pause/run) |
+| Form1 | CheckBox86 | OnClick | CheckBox1Click | registered (2.4.0: local oscilloscope selection) |
 | Form1 | Edit14 | OnClick | EditAdrOssClick | not found |
 | Form1 | Edit14 | OnKeyPress | Edit1KeyPress | not found |
-| Form1 | CheckBox87 | OnClick | CheckBox1Click | not found |
+| Form1 | CheckBox87 | OnClick | CheckBox1Click | registered (2.4.0: local oscilloscope selection) |
 | Form1 | Edit15 | OnClick | EditAdrOssClick | not found |
 | Form1 | Edit15 | OnKeyPress | Edit1KeyPress | not found |
-| Form1 | CheckBox88 | OnClick | CheckBox1Click | not found |
+| Form1 | CheckBox88 | OnClick | CheckBox1Click | registered (2.4.0: local oscilloscope selection) |
 | Form1 | Edit16 | OnClick | EditAdrOssClick | not found |
 | Form1 | Edit16 | OnKeyPress | Edit1KeyPress | not found |
-| Form1 | CheckBox89 | OnClick | CheckBox1Click | not found |
+| Form1 | CheckBox89 | OnClick | CheckBox1Click | registered (2.4.0: local oscilloscope selection) |
 | Form1 | Edit17 | OnClick | EditAdrOssClick | not found |
 | Form1 | Edit17 | OnKeyPress | Edit1KeyPress | not found |
-| Form1 | CheckBox100 | OnClick | CheckBox1Click | not found |
+| Form1 | CheckBox100 | OnClick | CheckBox1Click | registered (2.4.0: local oscilloscope selection) |
 | Form1 | Edit88 | OnClick | EditAdrOssClick | not found |
 | Form1 | Edit88 | OnKeyPress | Edit1KeyPress | not found |
-| Form1 | CheckBox101 | OnClick | CheckBox1Click | not found |
+| Form1 | CheckBox101 | OnClick | CheckBox1Click | registered (2.4.0: local oscilloscope selection) |
 | Form1 | Edit89 | OnClick | EditAdrOssClick | not found |
 | Form1 | Edit89 | OnKeyPress | Edit1KeyPress | not found |
-| Form1 | CheckBox102 | OnClick | CheckBox1Click | not found |
+| Form1 | CheckBox102 | OnClick | CheckBox1Click | registered (2.4.0: local oscilloscope selection) |
 | Form1 | Edit90 | OnClick | EditAdrOssClick | not found |
 | Form1 | Edit90 | OnKeyPress | Edit1KeyPress | not found |
-| Form1 | CheckBox103 | OnClick | CheckBox1Click | not found |
+| Form1 | CheckBox103 | OnClick | CheckBox1Click | registered (2.4.0: local oscilloscope selection) |
 | Form1 | Edit91 | OnClick | EditAdrOssClick | not found |
 | Form1 | Edit91 | OnKeyPress | Edit1KeyPress | not found |
 | Form1 | _SelOss_Grid | OnSelectCell | _SelOss_GridSelectCell | not found |
-| Form1 | CheckBox341 | OnClick | CheckBox1Click | not found |
+| Form1 | CheckBox341 | OnClick | CheckBox1Click | registered (2.4.0: local oscilloscope selection) |
 | Form1 | Edit452 | OnClick | EditAdrOssClick | not found |
 | Form1 | Edit452 | OnKeyPress | Edit1KeyPress | not found |
-| Form1 | CheckBox342 | OnClick | CheckBox1Click | not found |
+| Form1 | CheckBox342 | OnClick | CheckBox1Click | registered (2.4.0: local oscilloscope selection) |
 | Form1 | Edit453 | OnClick | EditAdrOssClick | not found |
 | Form1 | Edit453 | OnKeyPress | Edit1KeyPress | not found |
-| Form1 | CheckBox343 | OnClick | CheckBox1Click | not found |
+| Form1 | CheckBox343 | OnClick | CheckBox1Click | registered (2.4.0: local oscilloscope selection) |
 | Form1 | Edit457 | OnClick | EditAdrOssClick | not found |
 | Form1 | Edit457 | OnKeyPress | Edit1KeyPress | not found |
-| Form1 | CheckBox346 | OnClick | CheckBox1Click | not found |
+| Form1 | CheckBox346 | OnClick | CheckBox1Click | registered (2.4.0: local oscilloscope selection) |
 | Form1 | Edit458 | OnClick | EditAdrOssClick | not found |
 | Form1 | Edit458 | OnKeyPress | Edit1KeyPress | not found |
 | Form1 | _SelRoad_Grid | OnSelectCell | _SelRoad_GridSelectCell | not found |
@@ -1103,3 +1103,8 @@ Edit229Change зарегистрирован: вызов отображения 
 ## 2.3.0 — SensOsc / LampOsc
 
 CheckBox1Click зарегистрирован только для CheckBox27–30/46/47; прочие вызовы исходного Osc_Deffinition не реализованы. CheckBox331 не имел OnClick в DFM, в статической форме добавлен локальный change для видимости и результата SS_Check. При 4 каналах CheckBox46/47 снимаются и блокируются; при 6 разблокируются. Edit425 и Edit13 readonly. Корневые LampABS/LampASR/LampVDC отключены, их OnClick не зарегистрированы. Событие загрузки INI обновляет проверку порога, синтетические события/физические команды не добавлены.
+
+
+## 2.4.0 — осциллограф
+
+CheckBox1Click теперь обрабатывает 24 оригинальных флажка OscPage и прежние шесть флажков SensOsc, не вызывает другие действия. Button10Click — исключительно локальная пауза/воспроизведение. OscPage close останавливает таймер с сохранением позиции. Локальные кнопки «Очистить» и «Сначала» не заменяют аппаратный Button3Click: последний, EditAdrOssClick, rg3Click и выбор аппаратного сценария не активированы. Смена файла или NumberOsc выключает таймер, очищает график и подписи до успешной загрузки.

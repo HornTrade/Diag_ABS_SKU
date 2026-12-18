@@ -38,6 +38,9 @@ const UI = (() => {
     const setSensOscInputs=new Set(["Edit425","Edit13"]);
     const setLampOscActions=new Set(["LampABS","LampASR","LampVDC"]);
     let fnRefreshSensOsc=()=>{};
+    let fnRefreshOsc=()=>{},fnPauseOsc=()=>{},fnClearOsc=()=>{},fnRewindOsc=()=>{};
+    const setOscAddressFields=new Set([...arrOscAddressEdits,100,418,427].map(n=>"Edit"+n));
+    const setOscHardwareControls=new Set(["Panel8","Button3","GroupBox1111","GroupBox1107","rg3"]);
     let nRadioGroupId = 0;
 
     let objDumpEditor = null;
@@ -148,6 +151,68 @@ const UI = (() => {
         }
     }
 
+    // Draw the original 25-by-25 grid and stored byte traces. The view model
+    // owns timing, trace reset, selection and the 599-sample sweep.
+    function renderOscilloscope(elDialog,objView) {
+        if (!elDialog) return;
+        const get=n=>elDialog.querySelector(`[data-component="${n}"]`);
+        objView.arrChannels.forEach((c,i)=>{
+            const elLabel=get(c.OscLabel),elCheck=get(c.CheckBox)?.querySelector(":scope > input");
+            if (elCheck) {
+                elCheck.disabled=!c.Available;
+                elCheck.checked=c.Enabled;
+            }
+            if (elLabel) {
+                elLabel.textContent=objView.arrCaptions[i];
+                elLabel.style.width="24px";
+                elLabel.style.color=c.Color;
+                elLabel.title=c.Available?(c.Enabled?"Ch"+(i+1)+": "+(objView.arrCaptions[i]||"нет данных"):"Ch"+(i+1)+": скрыт"):
+                    "Ch"+(i+1)+": отсутствует в формате записи";
+            }
+        });
+        const elButton=get("Button10"),bReady=objView.nTotal>0;
+        if (elButton) {
+            elButton.textContent=objView.bRunning?"Running":"Paused";
+            elButton.title=objView.bRunning?"Пауза":objView.nIndex===objView.nTotal&&bReady?"Воспроизвести сначала":"Воспроизвести / продолжить";
+            elButton.disabled=!bReady;
+        }
+        const elClear=elDialog.querySelector("[data-osc-action='clear']"),elRewind=elDialog.querySelector("[data-osc-action='rewind']");
+        if (elClear) elClear.disabled=!bReady||!objView.arrSweep.length;
+        if (elRewind) elRewind.disabled=!bReady;
+        const elMessage=elDialog.querySelector(".overlay-status");
+        if (elMessage) elMessage.textContent=!bReady?"Загрузите дорожную запись в боковой панели (12/16/20/24 канала).":
+            "Кадр "+objView.nIndex+"/"+objView.nTotal+
+            (objView.nTimestamp===undefined?"":" · TimerSynch "+objView.nTimestamp+" ms")+
+            " · "+(objView.bRunning?"воспроизведение":objView.nIndex===objView.nTotal?"завершено":"пауза")+
+            " · X: отсчёты, Y: 0–255";
+        const elCanvas=get("OscBox"),ctx=elCanvas?.getContext?.("2d");
+        if (!ctx) return;
+        const w=elCanvas.width,h=elCanvas.height;
+        ctx.fillStyle="#fff";ctx.fillRect(0,0,w,h);
+        ctx.lineWidth=1;ctx.strokeStyle="#c5c5c5";
+        ctx.setLineDash?.([1,2]);
+        ctx.beginPath();
+        for(let x=0;x<w;x+=25) {ctx.moveTo(x+0.5,0);ctx.lineTo(x+0.5,h);}
+        for(let y=h-1;y>=0;y-=25) {ctx.moveTo(0,y+0.5);ctx.lineTo(w,y+0.5);}
+        ctx.moveTo(0,0.5);ctx.lineTo(w,0.5);ctx.stroke();
+        ctx.setLineDash?.([]);
+        objView.arrChannels.forEach((c,i)=>{
+            if (!c.Enabled||!objView.arrSweep.length) return;
+            ctx.strokeStyle=c.Color;ctx.lineWidth=1;
+            ctx.beginPath();
+            objView.arrSweep.forEach((f,j)=>{
+                const x=j+1,y=h-1-f.Osc[i];
+                if(j===0){ctx.moveTo(x,y);ctx.lineTo(x+0.5,y);} else ctx.lineTo(x,y);
+            });
+            ctx.stroke();
+        });
+        if (!objView.arrSweep.length) {
+            ctx.font="12px Arial";ctx.fillStyle="#555";
+            ctx.fillText(bReady?(objView.bRunning?"Развёртка очищена":objView.nIndex?"Развёртка очищена · пауза":"Нажмите Paused для запуска"):"Нет загруженной записи",12,18);
+        }
+        elCanvas.title="OscBox: сохранённые байты · 599 отсчётов на развёртку";
+    }
+
     function openPage(n, parent) {
         let dialog = pageOverlays.get(n.name);
         if (!dialog) {
@@ -156,6 +221,7 @@ const UI = (() => {
             dialog.className = "page-overlay";
             dialog.addEventListener("close", () => {
                 if (dialog.open) return;
+                if (n.name==="OscPage") fnPauseOsc();
                 if (n.props.OnExit) EventRegistry.dispatch("Form1", n.props.OnExit, dialog);
                 if (![...pageOverlays.values()].some(el => el.open)) fnMainPage("DataSheet");
             });
@@ -200,6 +266,7 @@ const UI = (() => {
         updateScale(dialog.querySelector(".overlay-body"));
         if (n.name === "pol") fnConnectPolygon(dialog);
         fnMainPage(n.name);
+        if (n.name==="OscPage") fnRefreshOsc();
     }
 
     function render(n, root = false, doc = document, strForm = root ? n.name : "Form1", strParentRadio = "") {
@@ -279,6 +346,13 @@ const UI = (() => {
                 o.textContent = text(l);
                 e.append(o);
             }
+        }
+        else if (t==="TPaintBox" && n.name==="OscBox" && strForm==="Form1") {
+            e=make("canvas");
+            e.width=Number(p.Width)||601;
+            e.height=Number(p.Height)||256;
+            e.className="road-osc-canvas";
+            e.setAttribute("aria-label","Осциллограф сохранённых дорожных сигналов");
         }
         else if (t==="TPaintBox" && n.name==="PaintBox2" && strForm==="Form1") {
             e=make("canvas");
@@ -431,6 +505,34 @@ const UI = (() => {
             });
         }
         objComponentState.mount(strForm, n.name, e);
+        if (strForm==="Form1" && n.name==="OscBox") {
+            // DFM Enabled=False prevents input; the canvas itself is passive.
+            e.style.opacity="";
+            e.inert=false;
+        }
+        if (strForm==="Form1" && setOscAddressFields.has(n.name)) {
+            e.readOnly=true;
+            e.disabled=true;
+            e.value="—";
+            e.title=n.name+(arrOscAddressEdits.includes(Number(n.name.slice(4)))?": адрес не содержится в дорожной записи":": аппаратный параметр недоступен офлайн");
+        }
+        if (strForm==="Form1" && setOscHardwareControls.has(n.name)) componentProperties(e).Enabled=false;
+        if (strForm==="Form1" && n.name==="Panel6") {
+            for (const [strAction,strCaption,nLeft,fnAction] of [
+                ["clear","Очистить",304,()=>fnClearOsc()],
+                ["rewind","Сначала",390,()=>fnRewindOsc()]
+            ]) {
+                const elButton=make("button");
+                elButton.type="button";
+                elButton.textContent=strCaption;
+                elButton.dataset.oscAction=strAction;
+                elButton.className="osc-local-action";
+                elButton.style.left=nLeft+"px";
+                elButton.onclick=fnAction;
+                elButton.disabled=true;
+                e.append(elButton);
+            }
+        }
         if (strForm==="Form1" && setSensOscInputs.has(n.name)) e.readOnly=true;
         if (strForm==="Form1" && setLampOscActions.has(n.name)) {
             e.disabled=true;
@@ -765,9 +867,59 @@ const UI = (() => {
         }
         let objSession = null;
         fnRefreshSensOsc=()=>refreshMainDiagnostic();
-        // Osc_Deffinition: only local selection of the six captured sensor channels.
+        // Local playback is separate from the accepted text-only road replay.
+        let nOscTimer=null;
+        const objOscPlayback=Form1.objOscPlayback;
+        function stopOscTimer() {
+            clearInterval(nOscTimer);
+            nOscTimer=null;
+        }
+        fnRefreshOsc=()=>renderOscilloscope(pageOverlays.get("OscPage"),objOscPlayback.View());
+        fnPauseOsc=()=>{
+            objOscPlayback.Pause();
+            stopOscTimer();
+            fnRefreshOsc();
+        };
+        fnClearOsc=()=>{
+            Form1.Osc();
+            if (!objOscPlayback.bRunning) stopOscTimer();
+            Form1.OscStartPos();
+            fnRefreshOsc();
+        };
+        fnRewindOsc=()=>{
+            stopOscTimer();
+            objOscPlayback.Rewind();
+            fnRefreshOsc();
+        };
+        EventRegistry.register("Form1","Button10Click",()=>{
+            Form1.Button10Click();
+            stopOscTimer();
+            fnRefreshOsc();
+            if (objOscPlayback.bRunning) nOscTimer=setInterval(()=>{
+                if (Form1.Osc()) fnRefreshOsc();
+                if (!objOscPlayback.bRunning) stopOscTimer();
+            },20);
+        });
+        function loadOscRecording(arrFrames=[],NumberOsc=0) {
+            stopOscTimer();
+            try {
+                objOscPlayback.Load(arrFrames,NumberOsc);
+            } finally {
+                fnRefreshOsc();
+            }
+        }
+        // Osc_Deffinition: local selection of oscilloscope or sensor channels.
         EventRegistry.register("Form1","CheckBox1Click",Sender=>{
             if (arrSenOscChecks.some(n=>Sender?.dataset?.component==="CheckBox"+n)) fnRefreshSensOsc();
+            else if (arrOscChecks.some(n=>Sender?.dataset?.component==="CheckBox"+n)) {
+                const elDialog=pageOverlays.get("OscPage");
+                if (!elDialog) return;
+                const arrSelected=arrOscChecks.map((n,i)=>i<objOscPlayback.NumberOsc?
+                    Boolean(elDialog.querySelector(`[data-component="CheckBox${n}"]`)?.querySelector(":scope > input")?.checked):
+                    objOscPlayback.arrSelected[i]);
+                Form1.Osc_Deffinition(arrSelected);
+                fnRefreshOsc();
+            }
         });
         // Edit229Change calls ConfigOsc in Delphi. Offline this is a local address preview only.
         EventRegistry.register("Form1","Edit229Change",()=>refreshMainDiagnostic());
@@ -1260,6 +1412,7 @@ const UI = (() => {
             if (objRoadFile) downloadBinary(objRoadFile.strFileName, objRoadFile.bufData);
         };
         $("roadOsc").onchange = () => {
+            loadOscRecording();
             ++nRoadLoadGeneration;
             stopRoadPlayback();
             $("playRoad").disabled = true;
@@ -1270,6 +1423,7 @@ const UI = (() => {
             $("roadPlayback").textContent = "";
         };
         $("road").onchange = async () => {
+            loadOscRecording();
             const nGeneration = ++nRoadLoadGeneration;
             stopRoadPlayback();
             $("roadPlayback").textContent = "";
@@ -1287,6 +1441,7 @@ const UI = (() => {
                 const bufData = new Uint8Array(await objFile.arrayBuffer());
                 if (nGeneration !== nRoadLoadGeneration) return;
                 const arrFrames = decodeRoad(bufData, nOsc);
+                loadOscRecording(arrFrames,nOsc);
                 objRoadFile = { strFileName: objFile.name, bufData, arrFrames };
                 $("saveRoad").disabled = false;
                 $("playRoad").disabled = !arrFrames.length;

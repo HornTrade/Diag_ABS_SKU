@@ -2542,7 +2542,7 @@ console.log('2.3.0 actual refreshMainDiagnostic: root lamps, SS_Check, canvas, s
     assert.match(source,/n.name==="CheckBox331"\) e.addEventListener\("change",\(\)=>fnRefreshSensOsc\(\)\)/);
     const s=source.match(/EventRegistry.register\("Form1","CheckBox1Click",Sender=>\{[\s\S]*?\n        \}\);/)[0];
     objBrowserContext.strSSClick=s;
-    vm.runInContext(`{let n=0;Function('fnRefreshSensOsc',strSSClick)(()=>n++);
+    vm.runInContext(`{let n=0;Function('fnRefreshSensOsc','pageOverlays',strSSClick)(()=>n++,new Map());
         for(const i of [27,28,29,30,46,47])EventRegistry.dispatch('Form1','CheckBox1Click',{dataset:{component:'CheckBox'+i}});
         EventRegistry.dispatch('Form1','CheckBox1Click',{dataset:{component:'CheckBox1'}});
         if(n!==6)throw Error('selection event scope');
@@ -2564,3 +2564,204 @@ vm.runInContext(`(async()=>{
     session.Terminate();
     if(err||!nView)throw Error('page 4 sensor-only cycle '+err);
 })()`,objBrowserContext).then(()=>console.log('2.3.0 sensor-only simulator reread and page 4 cycle passed')).catch(e=>{console.error(e);process.exitCode=1;});
+
+// 2.4.0 — Osc_Deffinition and source DFM identities.
+vm.runInContext(`{
+    const root=forms.Form1.children.find(n=>n.name==='PageControl1').children.find(n=>n.name==='OscPage');
+    const map=new Map();(function visit(n){map.set(n.name,n);n.children.forEach(visit);})(root);
+    const m=new OscPlayback(()=>0);
+    const a=m.Osc_Deffinition();
+    const colors={clRed:'#ff0000',clLime:'#00ff00',clGreen:'#008000',clMaroon:'#800000'};
+    if(a.length!==24||a.some(c=>c.Available||c.Enabled))throw Error('empty definitions');
+    for(let i=0;i<24;i++){
+        const {CheckBox,OscLabel,AddressEdit,Color}=a[i],l=map.get(OscLabel),c=map.get(CheckBox),e=map.get(AddressEdit);
+        if(!l||!c||!e||text(c.props.Caption)!=='Ch'+(i+1)||c.props.OnClick!=='CheckBox1Click'||
+            Color!==(colors[l.props['Font.Color']]||'#000000')||e.props.OnClick!=='EditAdrOssClick')throw Error('DFM mapping '+i);
+    }
+    const expectedChecks=[1,2,3,4,5,6,7,8,9,10,11,12,86,87,88,89,100,101,102,103,341,342,343,346];
+    const expectedLabels=[56,57,58,59,60,61,62,63,64,65,66,67,259,260,261,262,279,280,281,282,687,689,690,691];
+    if(JSON.stringify(arrOscChecks)!==JSON.stringify(expectedChecks)||JSON.stringify(arrOscLabels)!==JSON.stringify(expectedLabels))throw Error('source mapping');
+    for(const n of [12,16,20,24]){
+        m.Load([{TimerSynch:0,Osc:Array(n).fill(0)}],n);
+        if(m.View().arrChannels.filter(c=>c.Available).length!==n)throw Error('format '+n);
+        m.Start();
+        if(m.View().arrCaptions.filter(s=>s==='0').length!==n)throw Error('zero is known');
+    }
+    const sel=Array(24).fill(true);sel[0]=false;sel[23]=false;
+    m.Osc_Deffinition(sel);sel[0]=true;
+    if(m.View().arrChannels[0].Enabled||m.View().arrCaptions[0]!==''||m.View().arrChannels[23].Enabled)throw Error('selection copied');
+    m.Load([{TimerSynch:0,Osc:Array(12).fill(0)}],12);
+    m.Load([{TimerSynch:0,Osc:Array(24).fill(0)}],24);
+    if(m.View().arrChannels[23].Enabled||!m.View().arrChannels[22].Enabled)throw Error('selection retained');
+}`,objBrowserContext);
+console.log('2.4.0 all 24 Delphi component/color assignments, selection and 12/16/20/24 formats passed');
+
+vm.runInContext(`{
+    let now=100;
+    const m=new OscPlayback(()=>now),a=[10,110,210,310].map((t,i)=>({TimerSynch:t,Osc:Array(12).fill(i)}));
+    const before=JSON.stringify(a);
+    m.Load(a,12);
+    if(m.View().arrSweep.length||m.View().arrCaptions.some(Boolean)||m.bRunning)throw Error('initial');
+    m.Button10Click();
+    if(!m.bRunning||m.nIndex!==1||m.View().arrCaptions[0]!=='0')throw Error('first sample');
+    now=250;m.Osc();
+    if(m.nIndex!==2||m.View().nTimestamp!==110||m.View().arrSweep.length!==2)throw Error('relative clock');
+    now=260;m.Button10Click();
+    if(m.bRunning||m.fElapsed!==160)throw Error('pause selected time');
+    now=1260;m.Osc();
+    if(m.nIndex!==2||m.fElapsed!==160)throw Error('paused time must freeze');
+    m.Button10Click();now=1299;m.Osc();
+    if(m.nIndex!==2)throw Error('resume early');
+    now=1300;m.Osc();
+    if(m.nIndex!==3||m.View().arrSweep.length!==3)throw Error('resume proper');
+    now=1400;m.Osc();
+    if(m.bRunning||m.nIndex!==4||m.View().arrCaptions[0]!=='3'||JSON.stringify(a)!==before)throw Error('completion');
+    m.Button10Click();if(!m.bRunning||m.nIndex!==1||m.View().arrCaptions[0]!=='0')throw Error('restart after completion');
+    m.Rewind();if(m.bRunning||m.nIndex||m.View().arrSweep.length||m.OscPos!==1)throw Error('rewind');
+}`,objBrowserContext);
+console.log('2.4.0 timestamp playback, pause duration, resume, completion, restart and unchanged source passed');
+
+vm.runInContext(`{
+    let now=0;
+    const m=new OscPlayback(()=>now),a=Array.from({length:1500},(_,i)=>({TimerSynch:i,Osc:Array(24).fill(i%256)}));
+    m.Load(a,24);m.Start();
+    now=598;m.Osc();if(m.View().arrSweep.length!==599||m.OscPos!==599)throw Error('full sweep');
+    now=599;m.Osc();if(m.View().arrSweep.length!==1||m.OscPos!==1||m.View().arrSweep[0]!==a[599])throw Error('wrap');
+    now=1240;m.Osc();
+    if(m.nIndex!==1241||m.nSweepStart!==1198||m.View().arrSweep.length!==43||m.OscPos!==43)throw Error('multiple due sweeps');
+    m.OscStartPos();
+    if(m.nIndex!==1241||m.OscPos!==1||!m.bRunning||m.View().arrCaptions.some(Boolean)||m.View().arrSweep.length)throw Error('clear without rewind');
+    now=1241;m.Osc();if(m.View().arrSweep.length!==1||m.View().arrSweep[0]!==a[1241])throw Error('clear resumes');
+    m.Pause();m.OscStartPos();if(m.bRunning||m.nIndex!==1242||m.View().arrSweep.length)throw Error('paused clear');
+    m.Rewind();m.Load(Array.from({length:1200},(_,i)=>({TimerSynch:0,Osc:Array(12).fill(i%256)})),12);m.Start();
+    if(m.bRunning||m.nIndex!==1200||m.View().arrSweep.length!==2||m.View().arrSweep[0].Osc[0]!==1198%256)throw Error('equal timestamp multi-wrap');
+}`,objBrowserContext);
+console.log('2.4.0 599-sample sweep, wrap, batched due frames and clear/rewind isolation passed');
+
+vm.runInContext(`{
+    const m=new OscPlayback(()=>0),good={TimerSynch:0,Osc:Array(12).fill(2)};
+    for(const [a,n] of [[null,12],[[good],10],[[{TimerSynch:NaN,Osc:good.Osc}],12],
+        [[{TimerSynch:0.5,Osc:good.Osc}],12],[[{...good,TimerSynch:2},good],12],[[{...good,Osc:[0]}],12],
+        [[{...good,Osc:Array(12).fill(256)}],12],[[{...good,Osc:Array(12).fill(-1)}],12],
+        [[{...good,Osc:Array(12).fill('1')}],12],[[{...good,Osc:Array(12).fill(null)}],12],
+        [[{...good,Osc:Array(12)}],12]]) {
+        m.Load([good],12);m.Start();
+        let b=false;try{m.Load(a,n);}catch(e){b=true;}
+        if(!b||m.bRunning||m.NumberOsc||m.View().arrSweep.length||m.View().nTotal||m.View().arrCaptions.some(Boolean))throw Error('invalid replacement retained prior data');
+    }
+    m.Load([],16);if(m.Start()||m.View().nTotal)throw Error('empty format');
+    m.Load([],0);if(m.View().arrChannels.some(c=>c.Available))throw Error('clear format');
+    for(const a of [null,Array(23).fill(true),Array(24).fill(1),Array(24)]){
+        let ok=false;try{m.Osc_Deffinition(a);}catch(e){ok=true;}if(!ok)throw Error('bad selection');
+    }
+}`,objBrowserContext);
+console.log('2.4.0 malformed or empty records, invalid timestamps and stale-state clearing passed');
+
+for(const [name,n,count] of [['road-demo-24.bin',24,51],['osc-demo-12.bin',12,240],['osc-demo-24-sweep.bin',24,650]]){
+    const b=fs.readFileSync(path.join(__dirname,'../examples',name));
+    objBrowserContext.bufOscDemo=new Uint8Array(b);
+    objBrowserContext.nOscDemo=n;objBrowserContext.nFrameDemo=count;
+    vm.runInContext(`{
+        const frames=decodeRoad(bufOscDemo,nOscDemo);
+        if(frames.length!==nFrameDemo)throw Error('demo frame count');
+        let now=0;
+        const f=new TForm1();
+        f.objOscPlayback=new OscPlayback(()=>now);f.objOscPlayback.Load(frames,nOscDemo);
+        f.Button10Click();now=frames.at(-1).TimerSynch-frames[0].TimerSynch;f.Osc();
+        if(f.objOscPlayback.nIndex!==nFrameDemo||f.objOscPlayback.bRunning||
+            +f.objOscPlayback.View().arrCaptions[nOscDemo-1]!==frames.at(-1).Osc[nOscDemo-1])throw Error('actual demo');
+        const encoded=encodeRoad(frames,nOscDemo);
+        if(encoded.length!==bufOscDemo.length||encoded.some((b,i)=>b!==bufOscDemo[i]))throw Error('record modified');
+        if(nFrameDemo===51&&(f.objOscPlayback.View().arrCaptions[0]!=='50'||f.objOscPlayback.View().arrCaptions[23]!=='73'))throw Error('existing expected values');
+        f.OscStartPos();if(f.objOscPlayback.View().arrSweep.length)throw Error('facade clear');
+        f.Osc_Deffinition(Array(24).fill(false));if(f.objOscPlayback.View().arrCaptions.some(Boolean))throw Error('facade select');
+    }`,objBrowserContext);
+}
+console.log('2.4.0 real demo files and TForm1 facade preserve byte-for-byte road format passed');
+
+{
+    const source=fs.readFileSync(path.join(__dirname,'../UI.js'),'utf8');
+    objBrowserContext.strOscRender=source.slice(source.indexOf('    function renderOscilloscope('),source.indexOf('    function openPage('));
+    vm.runInContext(`{
+        const draw=Function(strOscRender+';return renderOscilloscope;')();
+        const map=new Map(),lines=[],texts=[];
+        const ctx={fillRect(){},beginPath(){},moveTo(x,y){lines.push([x,y]);},lineTo(x,y){lines.push([x,y]);},stroke(){},setLineDash(){},fillText(s){texts.push(s);}};
+        const canvas={width:601,height:256,getContext:()=>ctx};
+        const msg={textContent:''},btnClear={},btnRewind={};
+        function field(n) {
+            if(!map.has(n)) {
+                const input={checked:true,disabled:false};
+                map.set(n,{style:{},textContent:'',input,querySelector:()=>input});
+            }
+            return map.get(n);
+        }
+        const dialog={querySelector(s){
+            if(s==='.overlay-status')return msg;
+            if(s==="[data-osc-action='clear']")return btnClear;
+            if(s==="[data-osc-action='rewind']")return btnRewind;
+            const n=s.slice(17,-2);if(n==='OscBox')return canvas;
+            return field(n);
+        }};
+        let now=0;const m=new OscPlayback(()=>now);
+        draw(dialog,m.View());if(!field('Button10').disabled||!field('CheckBox1').input.disabled||!msg.textContent.includes('Загрузите'))throw Error('no record DOM');
+        m.Load([{TimerSynch:0,Osc:Array.from({length:12},(_,i)=>i)},{TimerSynch:10,Osc:Array.from({length:12},(_,i)=>255-i)}],12);
+        draw(dialog,m.View());
+        if(field('Button10').disabled||field('CheckBox12').input.disabled||!field('CheckBox86').input.disabled||field('Label56').textContent!=='')throw Error('12-channel initial');
+        m.Start();now=10;m.Osc();draw(dialog,m.View());
+        if(field('Label56').textContent!=='255'||field('Label67').textContent!=='244'||field('Label259').textContent!==''||
+            !lines.some(([x,y])=>x===1&&y===255)||!lines.some(([x,y])=>x===2&&y===0)||
+            btnClear.disabled||!msg.textContent.includes('завершено'))throw Error('trace pixel/captions');
+        const selected=Array(24).fill(false);selected[1]=true;
+        m.Osc_Deffinition(selected);draw(dialog,m.View());
+        if(field('Label56').textContent!==''||field('Label57').textContent!=='254'||field('CheckBox1').input.checked)throw Error('hidden');
+        m.OscStartPos();draw(dialog,m.View());
+        if(field('Label57').textContent!==''||!btnClear.disabled||btnRewind.disabled)throw Error('clear display');
+        m.Load([],0);draw(dialog,m.View());if(!btnRewind.disabled||!field('Button10').disabled||!field('CheckBox1').input.disabled)throw Error('unload');
+    }`,objBrowserContext);
+}
+console.log('2.4.0 actual OscBox DOM/canvas path, labels, controls, selection and reset passed');
+
+{
+    const source=fs.readFileSync(path.join(__dirname,'../UI.js'),'utf8');
+    const start=source.indexOf('        let nOscTimer=null;'),end=source.indexOf('        // Edit229Change',start);
+    objBrowserContext.strOscEvents=source.slice(start,end);
+    vm.runInContext(`{
+        let now=0,renderCount=0,nId=0,timers=new Map(),sens=0;
+        const Form1=new TForm1();Form1.objOscPlayback=new OscPlayback(()=>now);
+        const checks=Array(24).fill(true);
+        const pageOverlays=new Map([['OscPage',{querySelector(q){
+            const n=Number(q.slice(25,-2)),i=arrOscChecks.indexOf(n);
+            if(i<0)throw Error('checkbox '+q);
+            return {querySelector:()=>({checked:checks[i]})};
+        }}]]);
+        const f=Function('Form1','pageOverlays','renderOscilloscope','setInterval','clearInterval','fnRefreshSensOsc',
+            'let fnRefreshOsc,fnPauseOsc,fnClearOsc,fnRewindOsc;'+strOscEvents+
+            ';return {loadOscRecording,fnPauseOsc,fnClearOsc,fnRewindOsc};')
+            (Form1,pageOverlays,()=>renderCount++,cb=>{timers.set(++nId,cb);return nId;},id=>timers.delete(id),()=>sens++);
+        const a=Array.from({length:5},(_,i)=>({TimerSynch:i*100,Osc:Array(12).fill(i)}));
+        f.loadOscRecording(a,12);
+        EventRegistry.dispatch('Form1','Button10Click',null);
+        if(timers.size!==1||Form1.objOscPlayback.nIndex!==1)throw Error('start timer');
+        checks[0]=false;
+        EventRegistry.dispatch('Form1','CheckBox1Click',{dataset:{component:'CheckBox1'}});
+        if(Form1.objOscPlayback.View().arrChannels[0].Enabled||sens)throw Error('osc event');
+        EventRegistry.dispatch('Form1','CheckBox1Click',{dataset:{component:'CheckBox27'}});if(sens!==1)throw Error('sensor regression');
+        now=100;for(const cb of timers.values())cb();
+        f.fnPauseOsc();if(timers.size||Form1.objOscPlayback.bRunning||Form1.objOscPlayback.nIndex!==2)throw Error('close pause');
+        now=500;f.fnClearOsc();if(Form1.objOscPlayback.View().arrSweep.length||Form1.objOscPlayback.nIndex!==2)throw Error('clear paused');
+        EventRegistry.dispatch('Form1','Button10Click',null);
+        now=800;for(const cb of timers.values())cb();
+        if(timers.size||Form1.objOscPlayback.nIndex!==5||Form1.objOscPlayback.bRunning)throw Error('timer completion');
+        EventRegistry.dispatch('Form1','Button10Click',null);
+        f.fnRewindOsc();if(timers.size||Form1.objOscPlayback.nIndex)throw Error('rewind clears timer');
+        f.loadOscRecording();if(Form1.objOscPlayback.NumberOsc||Form1.objOscPlayback.View().nTotal||renderCount<7)throw Error('format reset');
+    }`,objBrowserContext);
+    assert.match(source,/if \(n.name==="OscPage"\) fnPauseOsc\(\)/);
+    assert.match(source,/if \(n.name==="OscPage"\) fnRefreshOsc\(\)/);
+    assert.match(source,/setOscAddressFields.has\(n.name\)\) \{\s*e.readOnly=true;\s*e.disabled=true;/);
+    assert.match(source,/setOscHardwareControls.has\(n.name\)\) componentProperties\(e\).Enabled=false/);
+    assert.match(source,/\$\("roadOsc"\).onchange = \(\) => \{\s*loadOscRecording\(\)/);
+    assert.match(source,/\$\("road"\).onchange = async \(\) => \{\s*loadOscRecording\(\)/);
+    assert.match(source,/const arrFrames = decodeRoad\(bufData, nOsc\);\s*loadOscRecording\(arrFrames,nOsc\)/);
+}
+console.log('2.4.0 real UI event/timer integration, close pause, sensor selection and format reset passed');

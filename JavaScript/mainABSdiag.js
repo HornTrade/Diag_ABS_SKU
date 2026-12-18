@@ -11,6 +11,7 @@ class TForm1 {
         this.Com_RealTime_F = false;
         this.Pcb_Test_Disable = false;
         this.objData = {};
+        this.objOscPlayback = new OscPlayback();
     }
 
     PageControl1Change(strPage) {
@@ -110,6 +111,13 @@ class TForm1 {
             ". Vehicle_StateAGS/SAS: "+raw(d.Vehicle_StateAGS)+"/"+raw(d.Vehicle_StateSAS)+
             ". Данные снимка, не физическая связь.";
     }
+
+    // Offline oscilloscope. These original method names delegate to a
+    // standalone recorded-data model; no ECU addresses or commands.
+    Osc_Deffinition(arrSelected) { return this.objOscPlayback.Osc_Deffinition(arrSelected); }
+    OscStartPos() { this.objOscPlayback.OscStartPos(); }
+    Osc() { return this.objOscPlayback.Osc(); }
+    Button10Click() { return this.objOscPlayback.Button10Click(); }
 
     // AGSOsc/TrailerOsc: snapshot presentation only; no progress, actuation or CAN commands.
     AGSOsc() { return AGSOscFields(this.objData.objMeasurements); }

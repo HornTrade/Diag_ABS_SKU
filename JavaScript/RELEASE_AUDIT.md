@@ -23,7 +23,7 @@ Name occurrence in JS is not proof of implementation. Pascal comments removed le
 | BtnStartClick | not found |
 | BtnStopClick | not found |
 | btnWrCFGSASClick | not found |
-| Button10Click | not found |
+| Button10Click | present (2.4.0, local pause/run only) |
 | Button11Click | not found |
 | Button12Click | not found |
 | Button13Click | not found |
@@ -91,7 +91,7 @@ Name occurrence in JS is not proof of implementation. Pascal comments removed le
 | Chart1ClickLegend | not found |
 | CheckBox135Click | present |
 | CheckBox140Click | present (1.5.0; see scope below) |
-| CheckBox1Click | partial (2.3.0, local sensor selection only) |
+| CheckBox1Click | present (2.4.0, local sensor/oscilloscope selection) |
 | CheckBox227Click | present |
 | CheckBox22Click | not found |
 | CheckBox320Click | not found |
@@ -182,9 +182,9 @@ Name occurrence in JS is not proof of implementation. Pascal comments removed le
 | N3Click | not found |
 | N4Click | not found |
 | OkClick | not found |
-| Osc | present |
-| Osc_Deffinition | not found |
-| OscStartPos | not found |
+| Osc | present (2.4.0, captured road samples only) |
+| Osc_Deffinition | present (2.4.0, 24 component mappings and local selection) |
+| OscStartPos | present (2.4.0, local sweep reset) |
 | PA_Write | not found |
 | PageControl1Change | present |
 | PageControl2Change | present (1.5.0; see scope below) |
@@ -344,3 +344,10 @@ Node tests and classic script syntax checked. Chromium file:// attempt timed out
 - 112/112 групп, 8 новых: валидация Word/Byte и null, размеры 4/6, 30 подписей, ветви типов 3/6/7/8, Round и строгие границы, полный перебор битов LampOsc, аналоговый/цифровой вход, отложенный и повторный показ/очистка, INI, локальный выбор, canvas с DOM-двойниками, повторное чтение и цикл имитатора только с сенсорными записями.
 - Синтаксис JS/CJS, локальные ссылки, неизменный набор JS-модулей, старые примеры, сохранность Link_Unit.js (476edbd4a1f2bd217622f6ae036daa59d38d915ba0d15ec20ba0d53f27a76c8d) и целостность итогового ZIP проверены.
 - Единственный итоговый архив. Реальный Chromium недоступен (отсутствует исполняемый файл); ручная визуальная проверка file:// необходима. Синтетические тестовые пороги не предназначены для проверки реального автомобиля.
+
+
+## 2.4.0 — ворота релиза
+
+- 2.3.0 принята пользователем 10/10; 112/112 автоматических групп. SHA-256 базы 4ff5457c74fcde901a6a23d951c100992638f53ea2ec68cc43a04707f971d22e.
+- 119/119 групп, 7 новых: точные 24 соответствия DFM и цвета, форматы 12/16/20/24, относительное время и равные timestamps, пауза/продолжение/повтор, 599 и пакетное переполнение развёртки, очистка отдельно от перемотки, валидация и сброс старых данных, байтовая идентичность сохранённых записей, оригинальное подключение canvas и UI timer/event с DOM-двойниками.
+- Набор JS-модулей, прежние примеры и Link_Unit.js (SHA-256 476edbd4a1f2bd217622f6ae036daa59d38d915ba0d15ec20ba0d53f27a76c8d) сохранены. Синтаксис JS/CJS, локальные ссылки и итоговый ZIP проверены. Реальная браузерная приёмка необходима — исполняемый файл Chromium отсутствует.
