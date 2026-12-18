@@ -178,7 +178,7 @@ const UI = (() => {
         }
         else if (/^(TEdit|TMaskEdit|TSpinEdit)$/.test(t)) {
             e = make("input");
-            e.value = text(p.Text || "");
+            e.value = text(p.Text || (t === "TSpinEdit" ? p.Value : "") || "");
             if (n.name === "ePSW")
                 e.type = "password";
         }

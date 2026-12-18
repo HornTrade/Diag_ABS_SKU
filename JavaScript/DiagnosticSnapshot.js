@@ -46,7 +46,9 @@ function loadDiagnosticSnapshot(objSnapshot, objIni) {
         objData.objMasks = DSCConfigLoad(arrMOT, Tip_Block);
         objData.objIdentification = {...objData.objIdentification, ...objData.objMasks};
     }
-    objData.objFormConfig = View_SKU_CFG(arrMOT, Tip_Block, objConfig);
+    // SpeedConst is optional identification-header data, not a configuration byte.
+    const SpeedConst = d.SpeedConst === undefined ? 0 : integer(d.SpeedConst, 0xffffff, "SpeedConst");
+    objData.objFormConfig = View_SKU_CFG(arrMOT, Tip_Block, objConfig, objIni, SpeedConst);
     if (d.Tip_CPU !== undefined) objData.Tip_CPU = integer(d.Tip_CPU, 255, "Tip_CPU");
     // Validate all categories before exposing the snapshot to the UI.
     for (let Tag = 0; Tag < 27; Tag++) new TFormError({...objData, Tag}).FormShow();

@@ -92,61 +92,299 @@ function KeyTest(Tip_Block, objIdentification, DiagIni) {
         ["v8Key","v9Key","v10Key"].some(match);
 }
 
-// Read-only subset of TForm1.View_SKU_CFG used by CheckBox_140 and ParamChange.
-// The explicitly supplied version-1 objConfig remains authoritative for its
-// diagnostic fields. Other values are decoded only when the required bytes exist.
-function View_SKU_CFG(DumpMOT, Tip_Block, objConfig) {
+// Read-only component decoder of TForm1.View_SKU_CFG (mainABSdiag.pas).
+// The maps correspond to source-byte offsets and Delphi component names.
+// A missing byte/word never becomes a zero. V1 objConfig retains priority.
+function View_SKU_CFG(DumpMOT, Tip_Block, objConfig, DiagIni, SpeedConst = 0) {
+    if (!Number.isInteger(SpeedConst) || SpeedConst < 0 || SpeedConst > 0xffffff)
+        throw new RangeError("SpeedConst");
     const objValues = {};
-    const set = (strName, strProp, value) => { objValues[strName] = {[strProp]: value}; };
+    const set = (strName, strProp, value) => {
+        (objValues[strName] ??= {})[strProp] = value;
+    };
     const has = (...arrOffsets) => arrOffsets.every(n => Number.isInteger(DumpMOT?.[n]) &&
         DumpMOT[n] >= 0 && DumpMOT[n] <= 255);
     const bit = (strName, nOffset, nMask) => {
         if (has(nOffset)) set(strName, "Checked", Boolean(DumpMOT[nOffset] & nMask));
     };
-    const value = (strName, nOffset, fnFormat = String) => {
-        if (has(nOffset)) set(strName, "Text", fnFormat(DumpMOT[nOffset]));
+    const bits = arr => {
+        for (const [nOffset, arrBits] of arr)
+            for (const [nMask, nCheck] of arrBits) bit("CheckBox" + nCheck, nOffset, nMask);
     };
-    // DSC_Config_3, including the original orientation flags and derived switches.
-    if (Tip_Block !== 3 && has(58)) {
-        for (const [n, nMask] of [[80,16], [73,64], [81,128]]) bit("CheckBox" + n, 58, nMask);
-        set("CheckBox299", "Checked", (DumpMOT[58] & 192) === 192);
-        set("CheckBox357", "Checked", Boolean(DumpMOT[58] & 16));
-    }
-    // All direct CheckBox_140 input switches, in source-address order.
-    for (const [nOffset, arrBits] of [
-        [151, [[115,2]]], [161, [[131,128]]],
-        [179, [[136,1],[140,16]]], [242, [[158,8]]],
-        [252, [[166,4]]], [266, [[174,4]]],
-        [275, [[208,32],[209,64]]],
-        [288, [[212,2],[216,32],[218,128]]], [290, [[225,64]]],
-        [303, [[228,2],[232,16],[233,32]]], [309, [[239,8],[241,32]]],
-        [317, [[257,64]]], [323, [[263,8],[264,16],[265,32],[269,128]]],
-        [329, [[267,1],[274,128]]], [335, [[288,16]]],
-        [339, [[293,4],[294,8]]], [340, [[302,16]]], [342, [[328,32]]]
-    ]) for (const [nCheck, nMask] of arrBits) bit("CheckBox" + nCheck, nOffset, nMask);
+    const field = (strName, arrOffsets, fnFormat = String) => {
+        if (!has(...arrOffsets)) return;
+        const strValue = fnFormat(...arrOffsets.map(n => DumpMOT[n]));
+        if (strValue !== null) set(strName, "Text", strValue);
+    };
+    const fields = (fnFormat, arr) => {
+        for (const [nEdit, ...arrOffsets] of arr) field("Edit" + nEdit, arrOffsets, fnFormat);
+    };
+    const index = (strName, nIndex) => set(strName, "ItemIndex", nIndex);
+    const read = (strSection, strKey, nDefault) =>
+        DiagIni?.ReadInteger(strSection, strKey, nDefault) ?? nDefault;
+    const word = (x, y) => x * 256 + y;
+    const signedWord = (x, y) => word(x, y) < 32768 ? word(x, y) : word(x, y) - 65536;
 
-    // Dependent edit fields; retain the formats in View_SKU_CFG.
+    // Core ABS switches and later unguarded DSC_Config extensions.
+    bits([
+        [7, [[16,26], [32,35], [64,36], [128,37]]],
+        [11, [[1,39], [2,31], [4,32], [8,33], [16,38], [32,"LIM"]]],
+        [28, [[1,41], [2,40], [4,34], [32,43], [64,42]]],
+        [34, [[2,53]]],
+        [151, [[1,114], [2,115], [4,116], [8,117], [16,118], [32,119], [64,120], [128,121]]],
+        [161, [[1,123], [2,124], [4,125], [8,128], [16,129], [32,130], [64,113]]],
+        [179, [[1,136], [2,137], [4,138], [8,139], [16,140], [32,141], [64,142], [128,147]]],
+        [184, [[1,143], [2,144], [4,25], [8,44], [16,51], [32,52], [64,145], [128,146]]],
+        [194, [[1,148], [2,149], [4,150], [8,151], [16,152], [32,153], [64,154], [128,159]]],
+        [242, [[1,155], [2,156], [4,157], [8,158], [16,160], [32,161], [64,164], [128,165]]],
+        [252, [[1,162], [2,163], [4,166], [8,167], [32,169], [64,170], [128,171]]],
+        [266, [[1,173], [2,172], [4,174], [8,175], [16,176], [32,177], [64,178], [128,180]]],
+        [275, [[1,179], [2,181], [4,182], [8,183], [16,184], [32,208], [64,209], [128,210]]],
+        [286, [[1,247], [2,248], [4,249], [8,250], [16,251], [32,252], [64,255], [128,275]]],
+        [288, [[1,211], [2,212], [4,213], [8,214], [16,215], [32,216], [64,217], [128,218]]],
+        [290, [[1,219], [2,220], [4,221], [8,222], [16,223], [32,224], [64,225], [128,226]]],
+        [303, [[1,229], [2,228], [4,230], [8,231], [16,232], [32,233], [64,234], [128,235]]],
+        [309, [[1,236], [2,237], [4,238], [8,239], [16,240], [32,241], [64,242], [128,243]]],
+        [317, [[1,244], [2,245], [4,246], [8,253], [16,254], [32,256], [64,257], [128,260]]],
+        [323, [[1,258], [2,259], [4,262], [8,263], [16,264], [32,265], [64,266], [128,269]]],
+        [329, [[1,267], [2,268], [4,261], [8,270], [16,271], [32,272], [64,273], [128,274]]],
+        [333, [[1,276], [2,277], [4,278], [8,279], [16,280], [32,281], [64,282], [128,283]]],
+        [335, [[1,284], [2,285], [4,286], [8,287], [16,288], [32,289], [64,290]]],
+        [339, [[1,291], [2,292], [4,293], [8,294], [16,295], [32,296], [64,297], [128,298]]],
+        [340, [[8,300], [16,302], [32,306], [64,304], [128,305]]],
+        [341, [[8,301], [16,307], [32,303], [64,308], [128,309]]],
+        [342, [[1,310], [2,311], [4,312], [8,330], [16,329], [32,328], [64,333], [128,163]]],
+    ]);
+    // Def_Config_3 uses 255 as a special case, not "all flags on".
+    if (has(30)) {
+        if (DumpMOT[30] === 255) {
+            index("RadioGroup5", 0);
+            set("CheckBox95", "Checked", false);
+        } else {
+            index("RadioGroup5", DumpMOT[30] & 1);
+            bits([[30, [[2,95],[4,126],[8,127],[16,79],[32,94],[64,133]]]]);
+        }
+    }
+    if (has(0)) {
+        const nMode = ({0:1,128:0,64:2})[DumpMOT[0] & 192];
+        if (nMode !== undefined) index("RadioGroup1", nMode);
+        set("CheckBox49", "Checked", !(DumpMOT[0] & 16));
+    }
+    if (has(7)) index("RadioGroup4", !(DumpMOT[7] & 4) ? 2 : (DumpMOT[7] & 8) ? 1 : 0);
+    if (has(7,11)) {
+        index("RadioGroup2", !(DumpMOT[11] & 64) ? 2 : (DumpMOT[7] & 1) ? 1 : 0);
+        index("RadioGroup3", !(DumpMOT[11] & 128) ? 2 : (DumpMOT[7] & 2) ? 1 : 0);
+    }
+    if (has(28)) {
+        index("RadioGroup6", !(DumpMOT[28] & 16) ? 2 : (DumpMOT[28] & 8) ? 1 : 0);
+        index("RadioGroup8", (DumpMOT[28] & 128) ? 0 : 1);
+    }
+    if (has(33)) {
+        const nConfig = DumpMOT[33];
+        if (nConfig >= 1 && nConfig <= 12) index("RadioGroup7", nConfig - 1);
+        else if (nConfig === 255) index("RadioGroup7", 5);
+    }
+    if (has(8)) index("ComboBox5", (DumpMOT[8] & 48) >> 4);
+    if (has(22,23)) {
+        let nType = 0;
+        for (const n of [1,2]) {
+            if (DumpMOT[22] === read("TipPnevmo" + n, "KUI", 0) &&
+                DumpMOT[23] === read("TipPnevmo" + n, "U0HI", 0)) nType = n;
+        }
+        index("ComboBox4", nType);
+    }
+    for (const [strName,nOffset,strKey,nDefault1,nDefault2] of [
+        ["ComboBox6",12,"K_Exhaust_Front",12,16],
+        ["ComboBox7",14,"K_Exhaust_Rear",10,13]
+    ]) if (has(nOffset)) index(strName,
+        DumpMOT[nOffset] === read("Kpress1",strKey,nDefault1) ? 1 :
+        DumpMOT[nOffset] === read("Kpress2",strKey,nDefault2) ? 2 : 0);
+
+    // SpinEdit.Value is displayed as Text in this static VCL renderer.
+    field("SpinEdit1", [19]); field("SpinEdit2", [29]);
+    bit("CheckBox131",161,128); // dependent visibility handled by CheckBox_140
+    if (has(252)) {
+        bit("CheckBox168",252,16);
+        set("CheckBox168","Caption",(DumpMOT[252] & 16) ? "Emul  Ax Ay" : "Emul  Ay Ax");
+    }
+    // The DFM has 3 dashboard and 5 orientation items. Invalid raw indices
+    // are represented as no selection rather than throwing in the HTML control.
+    if (has(340)) index("rg5", (DumpMOT[340] & 3) < 3 ? DumpMOT[340] & 3 : -1);
+    if (has(341)) index("RadioGroup11", (DumpMOT[341] & 7) < 5 ? DumpMOT[341] & 7 : -1);
+
+    // Integer and fixed-point parameter assignments outside the guarded DSC block.
+    fields(String, [
+        [26,1], [21,113], [174,119], [31,21], [33,22], [36,25],
+        [37,26], [39,27], [23,12], [24,13], [25,14], [28,15],
+        [30,18], [102,128], [104,130], [105,131], [107,133], [108,134],
+        [110,136], [118,144], [119,145], [122,148], [131,157], [132,158],
+        [405,63], [142,163], [165,169], [178,183], [188,185], [190,188],
+        [191,189], [192,190], [194,192], [195,193], [198,197], [199,198],
+        [221,199], [215,204], [216,205], [218,206], [219,207], [245,216],
+        [248,218], [247,219], [253,220], [254,221], [266,247], [267,248],
+        [269,249], [270,250], [273,251], [274,253], [275,254], [276,255],
+        [277,256], [278,257], [279,258], [283,262], [285,265], [246,274],
+        [295,276], [297,277], [296,278], [298,279], [301,282], [302,283],
+        [303,284], [316,289], [319,293], [323,297], [324,298], [325,299],
+        [332,305], [333,306], [335,308], [337,311], [338,312], [341,315],
+        [362,331], [363,332], [364,334], [366,337], [367,338], [403,345],
+        [450,346], [451,347],
+    ]);
+    fields((x, y) => String(x*256+y), [
+        [34,23,24], [189,186,187],
+    ]);
+    fields(x => String(Round(x/255*100)), [
+        [20,16],
+    ]);
+    fields(x => String(125-x), [
+        [29,17], [402,344],
+    ]);
+    fields(x => (x/20).toFixed(1), [
+        [103,129], [114,140], [115,141], [140,160], [141,162], [163,167],
+        [176,181], [177,182], [280,259], [281,260], [334,307], [336,310],
+        [347,318], [351,326], [462,362],
+    ]);
+    fields(x => (x/32).toFixed(1), [
+        [106,132], [111,137], [121,147], [124,150], [126,154], [127,155],
+        [222,209], [326,300],
+    ]);
+    fields(x => (x*100/256).toFixed(0), [
+        [109,135],
+    ]);
+    fields(x => (x*8/143).toFixed(1), [
+        [112,138],
+    ]);
+    fields(x => (x/128).toFixed(2), [
+        [113,139], [211,202], [354,327],
+    ]);
+    fields(x => (x/16).toFixed(1), [
+        [116,142], [120,146], [365,336],
+    ]);
+    fields(x => String(Round(x/256*100)), [
+        [117,143], [123,149], [172,180], [315,287],
+    ]);
+    fields(x => (x/200).toFixed(3), [
+        [128,156], [202,201], [220,208],
+    ]);
+    fields(x => String(Round(x*100/255)), [
+        [139,159],
+    ]);
+    fields(x => (x/20).toFixed(2), [
+        [144,165], [193,191], [214,203],
+    ]);
+    fields(x => (x/32).toFixed(2), [
+        [155,166], [318,291], [314,319], [348,320], [349,321], [350,322],
+    ]);
+    fields(x => (x/100).toFixed(2), [
+        [164,168], [197,195], [196,196], [286,263], [284,264], [291,268],
+        [292,269], [299,280], [300,281], [327,301], [330,304], [342,316],
+    ]);
+    fields(x => (x*0.0027).toFixed(2), [
+        [200,170],
+    ]);
+    fields(x => (x*0.0027).toFixed(3), [
+        [201,171],
+    ]);
+    fields(x => (x/256*100/4).toFixed(1), [
+        [171,178], [226,200],
+    ]);
+    fields(x => (x/20/4).toFixed(2), [
+        [224,210], [223,211],
+    ]);
+    fields(x => (x/10).toFixed(1), [
+        [294,217], [289,272], [290,273], [304,285], [321,295], [322,296],
+        [339,313], [340,314], [463,363], [464,364],
+    ]);
+    fields(x => (x/5).toFixed(1), [
+        [282,261], [288,267],
+    ]);
+    fields((x, y) => ((x*256+y)/1024).toFixed(2), [
+        [293,270,271],
+    ]);
+    fields(x => (x/9.81/16).toFixed(2), [
+        [317,292],
+    ]);
+    fields(x => (x/16).toFixed(2), [
+        [320,294],
+    ]);
+    fields(x => String(x*10), [
+        [328,302],
+    ]);
+    fields(x => (x/8).toFixed(1), [
+        [352,324],
+    ]);
+    fields(x => (x/2).toFixed(0), [
+        [353,325],
+    ]);
+    fields(x => (x/Math.PI*180/1024).toFixed(1), [
+        [355,328],
+    ]);
+    fields(x => String(x*5), [
+        [356,330],
+    ]);
+    fields(x => (x/64).toFixed(1), [
+        [401,343],
+    ]);
+    fields((x,y) => String(word(x,y)), [[125,152,153],[168,172,173],[169,174,175],[170,176,177]]);
+    fields((x,y) => (signedWord(x,y)/2048).toFixed(2), [[54,212,213],[59,214,215]]);
+
+    // SpeedConst comes from the separate identification header, not these
+    // configuration bytes. Delphi uses 1000000 if no clock value is known.
+    const nSpeedConst = SpeedConst || 1000000;
+    for (const [nEdit,nTeeth,nStart] of [[27,1,2],[22,113,114],[175,119,120]]) {
+        field("Edit" + nEdit, [nTeeth,nStart,nStart+1,nStart+2,nStart+3],
+            (t,a,b,c,d) => ((a*16777216+b*65536+c*256+d)/
+                (2*nSpeedConst/1000*256*3600*Math.PI)*t).toFixed(2));
+    }
+
+    // Original "if Tip_Block <> 3" branch. The remaining extensions above
+    // are outside that guard in Delphi and are not artificially disabled.
     if (Tip_Block !== 3) {
-        value("Edit69", 69); value("Edit63", 71);
-        value("Edit97", 92, n => (n / 100).toFixed(2));
-        value("Edit99", 94, n => (n / 32).toFixed(1));
+        bits([
+            [35, [[1,55], [2,56], [4,57], [8,66], [16,59], [32,60], [64,61], [128,62]]],
+            [36, [[1,63], [2,58], [16,54], [32,82], [64,84], [128,83]]],
+            [53, [[1,106], [2,107], [4,108], [8,109], [16,110], [32,111], [64,112], [128,122]]],
+            [57, [[1,68], [2,70], [4,71], [8,105], [16,75], [32,76], [64,77], [128,78]]],
+            [58, [[1,74], [2,85], [4,67], [8,69], [16,80], [32,72], [64,73], [128,81]]],
+            [98, [[128,64], [64,65]]],
+        ]);
+        if (has(36)) index("RadioGroup9", ({4:0,8:1,0:2})[DumpMOT[36] & 12] ?? -1);
+        if (has(58)) {
+            set("CheckBox299","Checked",(DumpMOT[58] & 192) === 192);
+            set("CheckBox357","Checked",Boolean(DumpMOT[58] & 16));
+            set("Edit60","Text","2511.0"); // explicit constant in Delphi
+        }
+        fields(String, [
+            [228,49], [227,50], [357,51], [358,52], [51,45], [359,61],
+            [360,62], [66,68], [69,69], [63,71], [67,73], [68,74],
+            [71,75], [72,76], [79,81], [75,83], [76,84], [78,85],
+            [77,86], [92,87], [93,88], [94,89], [95,90], [96,91],
+        ]);
+        fields(x => (x/20).toFixed(1), [
+            [52,46], [55,47], [61,65], [62,66],
+        ]);
+        fields(x => (x/100).toFixed(2), [
+            [70,70], [64,72], [101,48], [57,55], [97,92],
+        ]);
+        fields((x, y) => String(x*256+y), [
+            [74,79,80],
+        ]);
+        fields(x => (x/32).toFixed(1), [
+            [98,93], [99,94], [80,82],
+        ]);
+        fields((x,y) => (word(x,y)/1024).toFixed(2), [[49,43,44],[53,59,60]]);
+        // If the two-byte denominator is zero the original division is
+        // undefined; keep the existing local field instead of Infinity/NaN.
+        field("Edit48",[37,38],(x,y) => word(x,y) ? (8*65536/word(x,y)).toFixed(2) : null);
+        field("Edit50",[41,42],(x,y) => word(x,y) ? (3.6/word(x,y)/Math.PI*180).toFixed(2) : null);
+        field("Edit73",[77,78],(x,y) => word(x,y) ? (2048*256/3.6/3.6/word(x,y)).toFixed(2) : null);
+        fields(x => (x/256*100/4).toFixed(1), [[56,54],[58,56],[143,164]]);
     }
-    for (const [strName, nOffset] of [
-        ["Edit405",63], ["Edit105",131], ["Edit190",188],
-        ["Edit191",189], ["Edit192",190], ["Edit298",279], ["Edit335",308]
-    ]) value(strName, nOffset);
-    value("Edit164", 168, n => (n / 100).toFixed(2));
-    value("Edit193", 191, n => (n / 20).toFixed(2));
-    for (const [strName, nOffset] of [["Edit169",174],["Edit170",176]]) {
-        if (has(nOffset, nOffset + 1))
-            set(strName, "Text", String(DumpMOT[nOffset] * 256 + DumpMOT[nOffset + 1]));
-    }
-    // Compatibility: snapshot v1 historically allows unsigned byte radio indices.
-    // Unrepresentable indices remain in the diagnostic data, but display as no selection.
+    // Explicit diagnostic fields in existing snapshots override memory values.
     for (const [strName, value] of Object.entries(objConfig || {})) {
         if (/^CheckBox\d+$/.test(strName)) set(strName, "Checked", value);
         else if (strName === "RadioGroup1" || strName === "RadioGroup9")
-            set(strName, "ItemIndex", value >= 0 && value <= 2 ? value : -1);
+            index(strName, value >= 0 && value <= 2 ? value : -1);
     }
     return objValues;
 }

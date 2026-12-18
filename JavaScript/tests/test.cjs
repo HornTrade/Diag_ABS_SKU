@@ -946,3 +946,178 @@ vm.runInContext(`(async () => {
     assert.match(strUI,/if \(p\.OnChange\) EventRegistry\.dispatch\(strForm, p\.OnChange, e\);/);
     console.log('1.5.0 UI configuration and navigation wiring passed');
 }
+
+// 1.6.0: reference cases extracted from the active Pascal statements, with
+// expected arithmetic computed independently. Test each flag at its source byte
+// and each direct numeric expression across two different complete memory images.
+objBrowserContext.objSkuReference = JSON.parse(fs.readFileSync(path.join(__dirname,'sku-direct-reference.json'),'utf8'));
+vm.runInContext(`{
+    const {bits,cases}=objSkuReference;
+    for (const {offset,mask,component,guard} of bits) {
+        const b=new Uint8Array(offset+1);
+        b[offset]=mask;
+        if (View_SKU_CFG(b,8,{})[component]?.Checked!==true)
+            throw Error(component+' on at '+offset);
+        b[offset]=255^mask;
+        if (View_SKU_CFG(b,8,{})[component]?.Checked!==false)
+            throw Error(component+' off at '+offset);
+        if (guard && Object.hasOwn(View_SKU_CFG(b,3,{}),component))
+            throw Error(component+' forbidden DSC branch');
+        // CheckBox163 has an older assignment at 252 and another one at 342.
+        if (!(offset===342 && component==='CheckBox163') &&
+            Object.hasOwn(View_SKU_CFG(b.slice(0,offset),8,{}),component))
+            throw Error(component+' read from absent byte');
+    }
+    const b=new Uint8Array(368); b[252]=2; b[342]=0;
+    if (!View_SKU_CFG(b.slice(0,342),8,{}).CheckBox163.Checked ||
+        View_SKU_CFG(b,8,{}).CheckBox163.Checked) throw Error('last CheckBox163 assignment');
+    for (const {DumpMOT,expected} of cases) {
+        const v=View_SKU_CFG(DumpMOT,8,{});
+        const old=View_SKU_CFG(DumpMOT,3,{});
+        for(const [n,{Text,offsets,guard}] of Object.entries(expected)) {
+            if(v[n]?.Text!==Text) throw Error(n+' expected '+Text+', got '+v[n]?.Text);
+            if(guard ? Object.hasOwn(old,n) : old[n]?.Text!==Text) throw Error(n+' old block scope');
+            const partial=View_SKU_CFG(DumpMOT.slice(0,Math.max(...offsets)),8,{});
+            if(Object.hasOwn(partial,n)) throw Error(n+' missing byte');
+        }
+    }
+}`,objBrowserContext);
+console.log('1.6.0 Delphi direct reference: 231 bit assignments and 215 numeric fields passed');
+
+// Full synthetic snapshot (test data only) and independent expected values.
+objBrowserContext.objFullSkuDemo=JSON.parse(fs.readFileSync(path.join(__dirname,'../examples/diagnostic-full-config-demo.json'),'utf8'));
+vm.runInContext(`{
+    const raw=objFullSkuDemo, ini=parseIni('');
+    const data=loadDiagnosticSnapshot(raw,ini), v=data.objFormConfig;
+    if(Object.keys(v).length!==491) throw Error('full form component count: '+Object.keys(v).length);
+    const store=new ComponentState(forms), get=n=>store.properties('Form1',n);
+    const local={Com_Connected_F:false};
+    applyDiagnosticConfiguration(v,local,get);
+    for(const [n,t] of Object.entries({
+        Edit26:'100',Edit27:'1.05',Edit21:'96',Edit22:'1.00',Edit174:'80',Edit175:'0.95',
+        SpinEdit1:'85',SpinEdit2:'45',Edit23:'12',Edit24:'17',Edit25:'13',Edit28:'19',
+        Edit33:'38',Edit34:'7941',Edit36:'1',Edit37:'13',Edit39:'211',
+        Edit48:'128.00',Edit49:'4.00',Edit53:'2.00',Edit54:'-0.50',Edit59:'0.25',
+        Edit52:'3.5',Edit60:'2511.0',Edit79:'140',Edit75:'11',Edit280:'4.0',Edit282:'3.0',
+        Edit125:'2400',Edit295:'44',Edit296:'9',Edit297:'17',Edit163:'4.0',Edit164:'0.25',Edit165:'7',
+        Edit195:'42',Edit351:'6.0',Edit463:'2.5',Edit142:'42',
+        Edit169:'4200',Edit170:'1800',Edit154:'6000'
+    }))if(get(n).Text!==t)throw Error(n+' expected '+t+', got '+get(n).Text);
+    for(const [n,i] of Object.entries({RadioGroup1:2,RadioGroup2:1,RadioGroup3:0,RadioGroup4:1,RadioGroup5:0,
+        RadioGroup6:1,RadioGroup7:5,RadioGroup8:0,RadioGroup9:0,ComboBox5:2,ComboBox6:1,ComboBox7:2,rg5:1,RadioGroup11:4}))
+        if(get(n).ItemIndex!==i) throw Error(n+' expected index '+i+', got '+get(n).ItemIndex);
+    if(!get('CheckBox168').Checked || get('CheckBox168').Caption!=='Emul  Ax Ay' || get('Button1').Enabled ||
+        local.Com_Connected_F || data.Com_Connected_F) throw Error('caption or write guard');
+    // Every mapped property matches a real DFM type; deferred mounts and mounted
+    // setters must not throw (radios additionally check their actual item count).
+    const map=new Map();
+    const walk=n=>{map.set(n.name,n);n.children.forEach(walk);}; walk(forms.Form1);
+    const mock=(n,p)=>{
+        const t=n.type, opt=(n.props['Items.Strings']||'').split('\\n').filter(s=>s.includes("'")||s.includes('#'));
+        const radios=opt.map(()=>({checked:false}));
+        const input={checked:false,value:'',selectedIndex:-1,tagName:t==='TComboBox'?'SELECT':'INPUT'};
+        const caption={textContent:''};
+        const el={isConnected:true,dataset:{radioGroup:t==='TRadioGroup'?'true':''},style:{},children:[],
+            hasAttribute:()=>false,querySelector:s=>s.includes('caption')?caption:t==='TCheckBox'?input:null,
+            querySelectorAll:()=>radios,matches:()=>['TEdit','TMaskEdit','TSpinEdit','TComboBox'].includes(t),
+            value:'',selectedIndex:-1,tagName:input.tagName,hidden:false,inert:false};
+        if(t==='TComboBox') el.selectedIndex=-1;
+        return el;
+    };
+    for(const [n,p] of Object.entries(v)) {
+        const obj=map.get(n); if(!obj)throw Error('unknown mapped component '+n);
+        const t=obj.type;
+        for(const k of Object.keys(p)){
+            if(k==='Text'&&!['TEdit','TMaskEdit','TSpinEdit'].includes(t))throw Error(n+' Text');
+            if((k==='Checked'||k==='Caption')&&t!=='TCheckBox')throw Error(n+' '+k);
+            if(k==='ItemIndex'&&!['TRadioGroup','TComboBox'].includes(t))throw Error(n+' ItemIndex');
+        }
+        store.mount('Form1',n,mock(obj,p));
+    }
+    applyDiagnosticConfiguration(v,local,get);
+    if(get('Edit154').Text!=='6000'||get('CheckBox168').Caption!=='Emul  Ax Ay')throw Error('mounted reload');
+}`,objBrowserContext);
+console.log('1.6.0 full 491-component configuration and deferred mount passed');
+
+// Source's case tables, erased-byte branch, and invalid radio values.
+vm.runInContext(`{
+    const a=new Uint8Array(368), view=()=>View_SKU_CFG(a,8,{});
+    for(let i=1;i<=12;i++){a[33]=i;if(view().RadioGroup7.ItemIndex!==i-1)throw Error('ABS config '+i);}
+    a[33]=255;if(view().RadioGroup7.ItemIndex!==5)throw Error('legacy ABS 255');
+    a[33]=0;if(Object.hasOwn(view(),'RadioGroup7'))throw Error('undefined ABS code');
+    a[30]=255;let v=view();
+    if(v.RadioGroup5.ItemIndex!==0||v.CheckBox95.Checked||Object.hasOwn(v,'CheckBox79'))throw Error('erased Def_Config_3');
+    a[30]=127;v=view();
+    for(const n of [95,126,127,79,94,133])if(!v['CheckBox'+n].Checked)throw Error('Def_Config_3 '+n);
+    a[340]=3;a[341]=7;v=view();
+    if(v.rg5.ItemIndex!==-1||v.RadioGroup11.ItemIndex!==-1)throw Error('out of range radio');
+    for(const [b,i] of [[0,2],[4,0],[8,1],[12,-1]]){a[36]=b;if(view().RadioGroup9.ItemIndex!==i)throw Error('trailer index');}
+    for(const [b,i] of [[0,1],[128,0],[64,2]]){a[0]=b;if(view().RadioGroup1.ItemIndex!==i)throw Error('motor index');}
+    a[0]=192;if(Object.hasOwn(view(),'RadioGroup1'))throw Error('undefined motor mode');
+    v=View_SKU_CFG(a,8,{RadioGroup1:2,RadioGroup9:0,CheckBox49:true});
+    if(v.RadioGroup1.ItemIndex!==2||v.RadioGroup9.ItemIndex!==0||!v.CheckBox49.Checked)throw Error('explicit config priority');
+}`,objBrowserContext);
+console.log('1.6.0 ABS, motor, trailer and legacy case tables passed');
+
+// Zero denominators, signed words, isolated clock and partial words.
+vm.runInContext(`{
+    const a=objFullSkuDemo.DumpMOT.slice();
+    const v=View_SKU_CFG(a,8,{},parseIni(''),1000000);
+    const w=View_SKU_CFG(a,8,{},parseIni(''),500000);
+    if(v.Edit27.Text!=='1.05'||w.Edit27.Text!=='2.10'||v.Edit22.Text!=='1.00'||w.Edit22.Text!=='2.00')throw Error('clock scale');
+    if(View_SKU_CFG(a,8,{}).Edit27.Text!==v.Edit27.Text)throw Error('Delphi default clock');
+    for(const n of [37,38,41,42,77,78])a[n]=0;
+    const zero=View_SKU_CFG(a,8,{});
+    for(const n of ['Edit48','Edit50','Edit73'])if(Object.hasOwn(zero,n))throw Error(n+' zero denominator');
+    if(Object.hasOwn(View_SKU_CFG(a.slice(0,5),8,{}),'Edit27'))throw Error('partial wheel word');
+    if(Object.hasOwn(View_SKU_CFG(a.slice(0,213),8,{}),'Edit54'))throw Error('partial signed word');
+    const p=View_SKU_CFG(a,3,{});
+    if(Object.hasOwn(p,'Edit48')||Object.hasOwn(p,'Edit60')||Object.hasOwn(p,'CheckBox55')||p.Edit125.Text!=='2400')throw Error('DSC block guard');
+    for(const SpeedConst of [-1,1.5,0x1000000,'1000000']) {
+        let rejected=false;
+        try{loadDiagnosticSnapshot({...objFullSkuDemo,SpeedConst},parseIni(''));}catch(e){rejected=true;}
+        if(!rejected)throw Error('invalid SpeedConst accepted');
+    }
+}`,objBrowserContext);
+console.log('1.6.0 wheel clock, signed geometry, missing words and numeric guards passed');
+
+// INI profile identification must never replace the raw loaded pneumatic
+// coefficients. Only a user-triggered ComboBox6Change applies INI defaults.
+vm.runInContext(`{
+    const ini=parseIni('[TipPnevmo1]\\nKUI=38\\nU0HI=31\\n[TipPnevmo2]\\nKUI=38\\nU0HI=31\\n[Kpress1]\\nK_Exhaust_Front=12\\nK_Inject_Front=8\\n[Kpress2]\\nK_Exhaust_Rear=13\\nK_Inject_Rear=9');
+    const s=new ComponentState(forms),get=n=>s.properties('Form1',n),state={Com_Connected_F:false};
+    registerMainLocalEvents((_,n)=>get(n),()=>ini);
+    if(get('SpinEdit1').Text!=='40'||get('SpinEdit2').Text!=='35')throw Error('DFM SpinEdit.Value defaults');
+    const d=loadDiagnosticSnapshot(objFullSkuDemo,ini);
+    applyDiagnosticConfiguration(d.objFormConfig,state,get);
+    if(get('ComboBox4').ItemIndex!==2||get('ComboBox6').ItemIndex!==1||get('ComboBox7').ItemIndex!==2||
+        get('Edit24').Text!=='17'||get('Edit28').Text!=='19')throw Error('profile detection changed dump coefficients');
+    EventRegistry.dispatch('Form1','ComboBox6Change',null);
+    if(get('Edit24').Text!=='8'||get('Edit28').Text!=='9'||d.objFormConfig.Edit24.Text!=='17')throw Error('manual profile');
+    get('ComboBox6').ItemIndex=0;get('Edit23').Text='99';EventRegistry.dispatch('Form1','ComboBox6Change',null);
+    if(get('Edit23').Text!=='99'||get('Button1').Enabled)throw Error('undefined profile');
+}`,objBrowserContext);
+console.log('1.6.0 pneumatic profile detection, manual handler and SpinEdit defaults passed');
+
+// Explicit simulator reread uses exactly the same decoder and profile INI;
+// the returned data must not mutate a locally edited form or the source JSON.
+vm.runInContext(`(async()=>{
+    const raw=objFullSkuDemo, before=JSON.stringify(raw);
+    const ini=parseIni('[TipPnevmo1]\\nKUI=38\\nU0HI=31');
+    const first=loadDiagnosticSnapshot(raw,ini);
+    const s=new ComponentState(forms),get=n=>s.properties('Form1',n),state={Com_Connected_F:false};
+    applyDiagnosticConfiguration(first.objFormConfig,state,get);
+    get('Edit24').Text='99';get('Edit295').Text='88';
+    const iso=new TFormISO(createDiagnosticSimulator(raw));
+    const poll=await acquireDiagnosticSnapshot(iso,raw,ini);
+    if(get('Edit24').Text!=='99'||get('Edit295').Text!=='88'||poll.objFormConfig.Edit24.Text!=='17')
+        throw Error('diagnostic polling altered form');
+    const bytes=await iso.RAMMOTLoad(0x8000,0x8000+raw.DumpMOT.length);
+    await iso.CalibrState(0x8000,bytes);
+    const second=loadDiagnosticSnapshot({...raw,DumpMOT:Array.from(bytes)},ini);
+    if(JSON.stringify(first.objFormConfig)!==JSON.stringify(second.objFormConfig))
+        throw Error('RAM configuration differs from JSON');
+    applyDiagnosticConfiguration(second.objFormConfig,state,get);
+    if(get('Edit24').Text!=='17'||get('Edit295').Text!=='44'||get('ComboBox4').ItemIndex!==1||
+        get('Button1').Enabled||JSON.stringify(raw)!==before)throw Error('reread or snapshot isolation');
+})()`, objBrowserContext).then(()=>console.log('1.6.0 full simulator reread and snapshot isolation passed')).catch(e=>{console.error(e);process.exitCode=1;});

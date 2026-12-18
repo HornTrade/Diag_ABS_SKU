@@ -269,6 +269,22 @@ function registerMainLocalEvents(fnFind, fnIni) {
         if (!Number.isInteger(nWidth) || !Number.isInteger(nRatio) || !Number.isFinite(nRim)) return;
         get(Sender, "Edit343").Text = ((nWidth * nRatio / 50 + nRim * 25.4) / 1000).toFixed(2);
     });
+    // Original ComboBox6Change handles both axle profiles on a user selection.
+    // Applying a dump does not dispatch this event (otherwise INI values could
+    // overwrite the loaded coefficients).
+    register("ComboBox6Change", Sender => {
+        const objIni = fnIni();
+        for (const [strCombo,strExh,strInj,strAxle,arrExh,arrInj] of [
+            ["ComboBox6","Edit23","Edit24","Front",[12,16],[7,9]],
+            ["ComboBox7","Edit25","Edit28","Rear",[10,13],[5,6]]
+        ]) {
+            const nIndex = get(Sender,strCombo).ItemIndex;
+            if (nIndex !== 1 && nIndex !== 2) continue;
+            const strSection = "Kpress" + nIndex;
+            get(Sender,strExh).Text = objIni.ReadInteger(strSection,"K_Exhaust_" + strAxle,arrExh[nIndex-1]);
+            get(Sender,strInj).Text = objIni.ReadInteger(strSection,"K_Inject_" + strAxle,arrInj[nIndex-1]);
+        }
+    });
     register("ComboBox4Change", Sender => {
         const nIndex = get(Sender, "ComboBox4").ItemIndex;
         if (nIndex !== 1 && nIndex !== 2) return;
@@ -294,7 +310,7 @@ class ComponentState {
             this.mapState.set(strForm + "." + objNode.name, {
                 Highlighted: p.Highlighted === "True",
                 Color: (p.Color || "clBtnFace").toLowerCase(),
-                Text: text(p.Text || p["Lines.Strings"] || ""),
+                Text: text(p.Text || (objNode.type === "TSpinEdit" ? p.Value : "") || p["Lines.Strings"] || ""),
                 Caption: text(p.Caption || ""),
                 Checked: p.Checked === "True",
                 ItemIndex: Number(p.ItemIndex ?? -1),

@@ -485,10 +485,10 @@ Static inventory; explicit registry matches only, direct DOM bindings not counte
 | Form1 | Edit175 | OnChange | ParamChange | not found |
 | Form1 | Edit175 | OnClick | Edit175Click | ComponentBridge |
 | Form1 | CheckBox163 | OnClick | ParamChange | not found |
-| Form1 | ComboBox6 | OnChange | ComboBox6Change | not found |
+| Form1 | ComboBox6 | OnChange | ComboBox6Change | registered (1.6.0) |
 | Form1 | Edit23 | OnChange | ParamChange | not found |
 | Form1 | Edit24 | OnChange | ParamChange | not found |
-| Form1 | ComboBox7 | OnChange | ComboBox6Change | not found |
+| Form1 | ComboBox7 | OnChange | ComboBox6Change | registered (1.6.0) |
 | Form1 | Edit25 | OnChange | ParamChange | not found |
 | Form1 | Edit28 | OnChange | ParamChange | not found |
 | Form1 | RadioGroup5 | OnClick | ParamChange | not found |
@@ -1067,3 +1067,8 @@ CheckBox140Click registered: CheckBox_140 followed by ParamChange. Explicit depe
 | View_SKU_CFG → CheckBox_140 | При явной загрузке снимка/чтении конфигурации только подтверждённые поля и зависимости |
 
 В отличие от VCL, переход между окнами не является физическим подключением к ECU. TabSheet8Show (связь/CheckBox318/полная загрузка CFG) не переносится целиком: входные данные применяются один раз при явной загрузке, до показа формы. Визуальная подсветка реализована цветом и насыщенностью текста вкладки. При закрытии «Настройка» дополнительно снимается подсветка SAS и LIM, отсутствующих в списке исходного TabSheet8Exit, чтобы не оставлять старое выделение. Не зарегистрированы глобальные каскады, не имитируются аппаратные OnShow/OnChange и не запускаются фиктивные DOM-события.
+
+
+## 1.6.0 — загрузка параметров View_SKU_CFG
+
+ComboBox6 и ComboBox7 используют исходный общий ComboBox6Change только при ручном выборе. Оба выбранных профиля Kpress1/Kpress2 применяются к Edit23/24 и Edit25/28; неопределённый профиль не изменяет поля. При загрузке DumpMOT ItemIndex определяется из INI, а сами коэффициенты сохраняются из байтов дампа (программное выставление не вызывает OnChange). Для CheckBox168 подпись из View_SKU_CFG применяется вместе с Checked. SpinEdit1/2 получают начальные Text из DFM Value, далее показывают прочитанный Value как текст. Синтетические DOM-события не добавлялись; существующие CheckBox_140, ParamChange и навигационные события сохранены. Дальнейшие аппаратно-зависимые события отложены.
