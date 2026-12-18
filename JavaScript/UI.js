@@ -20,6 +20,16 @@ const UI = (() => {
     };
     visitSensorControls(forms.Form1);
     setSensorActions.add("Button47"); setSensorActions.add("Button48");
+    const setMeasurementInputs=new Set([...arrAGSOscEdits,...arrTrailerOscEdits].map(n=>"Edit"+n));
+    // The original VDC test controls drive hardware. None is available in static mode.
+    const setMeasurementActions=new Set();
+    const visitMeasurementControls=(n,bVDC=false)=>{
+        const b=bVDC||n.name==="TabSheet16"||n.name==="TabSheet17";
+        if (b&&["TestPulsClick","LampVDCClick","Button40Click","CalibrovkaDSCsenClick"].includes(n.props.OnClick))
+            setMeasurementActions.add(n.name);
+        n.children.forEach(c=>visitMeasurementControls(c,b));
+    };
+    visitMeasurementControls(forms.Form1);
     let nRadioGroupId = 0;
 
     let objDumpEditor = null;
@@ -27,6 +37,8 @@ const UI = (() => {
     let objRoadFile = null;
     let fnConnectPolygon = () => {};
     let fnMainPage = () => {};
+    let strMainPage = "DataSheet";
+    let elMainTabs = null;
 
     // Browser download is explicit and never writes to the ECU.
     function downloadBinary(strFileName, bufData) {
@@ -103,6 +115,18 @@ const UI = (() => {
         stages.set(host, stage);
         resizeObserver.observe(host);
         updateScale(host);
+    }
+
+    // The selected page is a navigation property, independent of VCL Highlighted.
+    // Each nav owns only its own direct buttons (nested PageControls keep their selection).
+    function selectTabButton(elTabs, strPage) {
+        if (!elTabs) return;
+        for (const elButton of elTabs.children) {
+            const bActive = elButton.dataset.page === strPage;
+            elButton.dataset.tabActive = String(bActive);
+            if (bActive) elButton.setAttribute("aria-current", "true");
+            else elButton.removeAttribute("aria-current");
+        }
     }
 
     // Explicit tab navigation, rather than focus events bubbling from child edits.
@@ -339,6 +363,8 @@ const UI = (() => {
                     objComponentState.mountTabButton(strForm, c.name, button);
                     tabs.append(button);
                 }
+                elMainTabs = tabs;
+                selectTabButton(tabs, strMainPage);
                 e.append(tabs);
             }
             else {
@@ -365,11 +391,13 @@ const UI = (() => {
                         active = i;
                         e.dataset.activePage = n.children[i].name;
                         children.forEach((x, j) => x.hidden = j !== i);
+                        selectTabButton(tabs, e.dataset.activePage);
                         if (p.OnChange) EventRegistry.dispatch(strForm, p.OnChange, e);
                         if (strForm === "Form1") dispatchPageTree(children[i]);
                     };
                     tabs.append(button);
                 });
+                selectTabButton(tabs, e.dataset.activePage);
                 e.append(tabs, ...children);
             }
         }
@@ -389,7 +417,8 @@ const UI = (() => {
         }
         objComponentState.mount(strForm, n.name, e);
         if (strForm==="Form1" && setSensorInputs.has(n.name)) e.readOnly=true;
-        if (strForm==="Form1" && setSensorActions.has(n.name)) {
+        if (strForm==="Form1" && setMeasurementInputs.has(n.name)) e.readOnly=true;
+        if (strForm==="Form1" && (setSensorActions.has(n.name)||setMeasurementActions.has(n.name))) {
             componentProperties(e).Enabled=false;
             const elInput=e.querySelector(":scope > input");
             if (elInput) elInput.disabled=true;
@@ -485,6 +514,7 @@ const UI = (() => {
             $("motoIdentStatus").textContent = Form1.ViewMoto_Ident();
             $("configCheckStatus").textContent = Form1.ViewConfig_Fail();
             $("sensorStatus").textContent = Form1.ViewSensorStatus();
+            $("measurementStatus").textContent = Form1.ViewMeasurementStatus();
             const elInfo = pageOverlays.get("DataSheet");
             const objSummary=Form1.ViewSensorSummary();
             const objLabels={...Form1.ViewInfo(),...objSummary.objLabels};
@@ -561,6 +591,21 @@ const UI = (() => {
                 if (Object.hasOwn(objProps,"Text")||Object.hasOwn(objProps,"Caption"))
                     el.title=strName+": "+(objProps.Text??objProps.Caption);
             }
+            const elTests=pageOverlays.get("TabSheet4");
+            if (elTests?.dataset?.page==="TabSheet4") {
+                const elMessage=elTests.querySelector(".overlay-status");
+                if (elMessage) elMessage.textContent=Form1.ViewMeasurementStatus();
+            }
+            for (const [strName,objProps] of Object.entries({...Form1.AGSOsc(),...Form1.TrailerOsc()})) {
+                const el=elTests?.querySelector(`[data-component="${strName}"]`);
+                if (!el) continue;
+                const p=componentProperties(el);
+                for (const [k,v] of Object.entries(objProps)) p[k]=v;
+                if (strName==="Label354") el.style.width="214px";
+                if (strName==="Label442") el.style.width="224px";
+                if (Object.hasOwn(objProps,"Text")||Object.hasOwn(objProps,"Caption"))
+                    el.title=strName+": "+(objProps.Text??objProps.Caption);
+            }
             const elErrors = pageOverlays.get("ErrorSheet");
             const arr = Form1.ViewError();
             const arrStatus = ["Нет данных / не в конфигурации", "Активная", "Нет неисправностей", "Пассивная"];
@@ -591,6 +636,8 @@ const UI = (() => {
         }
         fnMainPage = strPage => {
             Form1.PageControl1Change(strPage);
+            strMainPage = strPage;
+            selectTabButton(elMainTabs, strMainPage);
             objSession?.PageControl1Change();
             refreshMainDiagnostic();
         };
@@ -667,7 +714,7 @@ const UI = (() => {
             if (!objRawSnapshot || objSession) return;
             const nGeneration = ++nSnapshotGeneration;
             objSession = createDiagnosticSession(objRawSnapshot, () => objIni, objData => {
-                if (nGeneration !== nSnapshotGeneration || diagnosticPageMode(Form1.PageControl1.ActivePage.PageIndex) !== "diagnostic") return;
+                if (nGeneration !== nSnapshotGeneration || diagnosticPageMode(Form1.PageControl1.ActivePage.PageIndex,Boolean(objRawSnapshot?.objMeasurements)) === "idle") return;
                 objData.DiagIni = objIni;
                 objData.Tag = Number($("errorTag").value);
                 objErrorForm.objData = objData;

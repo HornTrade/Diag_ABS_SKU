@@ -6,7 +6,7 @@ Name occurrence in JS is not proof of implementation. Pascal comments removed le
 |---|---|
 | _SelOss_GridSelectCell | not found |
 | _SelRoad_GridSelectCell | not found |
-| AGSOsc | not found |
+| AGSOsc | present (2.0.0, offline measurement display only) |
 | ATMEL_EPROMEnter | not found |
 | ATMEL_EPROMSetEditText | not found |
 | btn2Click | not found |
@@ -240,7 +240,7 @@ Name occurrence in JS is not proof of implementation. Pascal comments removed le
 | Timer1Timer | not found |
 | Timer2Timer | not found |
 | TrackBar1Change | not found |
-| TrailerOsc | not found |
+| TrailerOsc | present (2.0.0, offline measurement display only) |
 | UpGradeClick | not found |
 | USBopenClick | not found |
 | VDC_Test_Reset | not found |
@@ -308,3 +308,17 @@ Node tests and classic script syntax checked. Chromium file:// attempt timed out
 - Синтаксис JS/CJS, локальные ссылки index.html, неизменный набор JS-модулей и побайтная неизменность Link_Unit.js проверены (SHA-256 476edbd4a1f2bd217622f6ae036daa59d38d915ba0d15ec20ba0d53f27a76c8d). Старые примеры неизменны.
 - Сборка 1.9.0 одним итоговым ZIP; ручная приёмка необходима, Chromium не установлен в рабочей среде. DOM-тесты не заменяют визуальную проверку.
 - Только офлайн-представление. Не подключается физический CAN, не выполняется запись/калибровка/programming. CRC и состояние в снимке не доказывают работоспособность настоящего датчика.
+
+## 2.0.0 — ворота релиза
+
+- База 1.9.0 принята пользователем 14/14, 75/75 автоматических групп. SHA-256 базового ZIP 011a0ad489d378d157da486adf8ac068db82b2bd885ae7d35f3e0ea41687c01f.
+- 83/83 групп (75 предыдущих, 8 новых): полные AGS/EBS поля, все комбинации двухбитных состояний, цвета, знаковые границы, скорость/нагрузка и 0xFE00, отдельные давления, частичные записи, выключенный CAN, старый/закрытый снимок, валидация, повторное чтение, режим T1, реальные функции UI refresh с тестовыми DOM-объектами, защита от аппаратных действий.
+- Сохранены набор JS-модулей, SHA-256 Link_Unit.js 476edbd4a1f2bd217622f6ae036daa59d38d915ba0d15ec20ba0d53f27a76c8d, старые примеры, вычислительная модель и дорожная запись. Синтаксис JS/CJS и локальные ссылки HTML проверены.
+- Единственная итоговая сборка 2.0.0, без промежуточных архивов. Ручная браузерная приёмка необходима (Chromium в среде разработки недоступен). Офлайн-измерения — статические ответы, не физическая диагностика или проверка исправности тормозной системы.
+
+## 2.0.1 — ворота исправления
+
+- База 2.0.0: пользователь подтвердил 14/14, автоматические тесты 83/83. После приёмки сообщено об исчезновении подсветки.
+- 86/86 групп тестов. Три новые группы: независимый активный признак, actual render ветви PageControl, начальный выбор, переключение, отключённые вкладки, сохранение VCL Highlighted, основной PageControl, повторный монтаж и закрытие. Стиль подсветки проверен статически.
+- Синтаксис JS/CJS, локальные ссылки, неизменный набор модулей и прежние примеры проверены. Link_Unit.js побайтно совпадает с базой. Изменения в UI.js/styles.css/index.html, тестах и документации; остальные файлы неизменны.
+- Один итоговый архив 2.0.1. Визуальная проверка в реальном браузере остаётся необходимой (Chromium недоступен).

@@ -1644,3 +1644,271 @@ vm.runInContext(`{
        mapLabels.get('GroupBox7').style.top!=='140px'||elMsg.textContent!=='')throw Error('restore');
 }`,objBrowserContext);
 console.log('1.9.0 DataSheet expanded layout and calibration message restoration passed');
+
+// 2.0.0 — AGSOsc/TrailerOsc: recorded measurements, not configuration or actuation.
+for(const [strVar,strFile] of [
+    ['objMeasurementsDemo','diagnostic-measurements-demo.json'],
+    ['objMeasurementsPartial','diagnostic-measurements-partial-demo.json'],
+    ['objMeasurementsCANoff','diagnostic-measurements-can-off-demo.json']])
+    objBrowserContext[strVar]=JSON.parse(fs.readFileSync(path.join(__dirname,'../examples',strFile),'utf8'));
+
+vm.runInContext(`{
+    const d=loadDiagnosticSnapshot(objMeasurementsDemo,parseIni('')), f=new TForm1();f.objData=d;
+    const a=f.AGSOsc(),t=f.TrailerOsc();
+    const o={Edit35:'1.00',Edit81:'-2.00',Edit82:'57.30',Edit83:'0.50',Edit84:'-1.00',Edit85:'1.50',Edit86:'57.3',Edit87:'14',
+        Edit133:'18',Edit134:'20',Edit135:'171',Edit136:'205',Edit137:'12345',Edit138:'37',
+        Edit145:'4.5',Edit179:'1.0',Edit180:'2.0',Edit181:'3.0',Edit182:'4.0',Edit183:'5.0',Edit184:'6.0',
+        Edit185:'41',Edit186:'4',Edit187:'48.5',Edit205:'7.0',Edit422:'33',Edit423:'2'};
+    for(const [k,v] of Object.entries(o))if((a[k]??t[k])?.Text!==v)throw Error(k+' '+(a[k]??t[k])?.Text+' != '+v);
+    const labels={354:['Определены прицепы 1 и 2','clbtnface'],356:['не исправно','clred'],357:['активно','clbtnface'],
+        358:['исправно','clbtnface'],359:['ON','clred'],360:['ON','clyellow'],370:['','clbtnface'],
+        436:['Disabled','clred'],439:['Enabled','clbtnface'],442:['ОДНОпроводный CAN_H','clbtnface'],
+        657:['активно','clbtnface'],658:['не исправно','clbtnface'],659:['не исправно','clred']};
+    for(const [n,[s,c]] of Object.entries(labels))if(t['Label'+n].Caption!==s||t['Label'+n].Color!==c)throw Error('Label'+n);
+    if(Object.keys(d.objFormConfig).length!==497||d.Com_Connected_F||!t.GroupBox94.Visible||
+        Object.keys(o).some(k=>Object.hasOwn(d.objFormConfig,k))||
+        !f.ViewMeasurementStatus().includes('EBS: данные'))throw Error('measurement/config isolation');
+}`,objBrowserContext);
+console.log('2.0.0 full AGSOsc/TrailerOsc values, source units and configuration isolation passed');
+
+vm.runInContext(`{
+    const active=['не активно','активно','не исправно','нет информации'],sw=['OFF','ON','Error','недоступно'],
+        enabled=['Disabled','Enabled','Error','недоступно'],health=['исправно','исправно','не исправно','нет информации'];
+    for(let i=0;i<4;i++)for(let j=0;j<4;j++){
+        const t=TrailerOscFields({Trailer_Num:1,EBS22_Status1:i+j*16,EBS22_Status2:i*4+j*16,
+            EBS25_Status5:i+j*4,EBS21_Status1:i+j*16,EBS21_Status2:j},true);
+        for(const [n,caption,color] of [
+            [356,active[i],i===2?'clred':'clbtnface'],[357,active[j],'clbtnface'],
+            [358,health[i],i===2?'clred':'clbtnface'],[359,sw[i],i===1?'clred':'clbtnface'],
+            [360,sw[j],j===1?'clyellow':'clbtnface'],[436,enabled[i],i===0?'clred':'clbtnface'],
+            [439,enabled[j],j===0?'clred':'clbtnface'],[657,active[i],i===2?'clred':'clbtnface'],
+            [658,active[j],'clbtnface'],[659,active[j],j===2?'clred':'clbtnface']])
+            if(t['Label'+n].Caption!==caption||t['Label'+n].Color!==color)throw Error('mask '+n+' '+i+' '+j);
+    }
+    for(let n=0;n<6;n++){
+        const t=TrailerOscFields({Trailer_Num:n,EBS25_Status5:0},true);
+        if(!t.Label354.Caption.includes(n>0?String(n):'не определен')||
+            t.Label436.Caption!==(n?'Disabled':'нет информации'))throw Error('trailer count '+n);
+    }
+    const modes=['ДВУХпроводный','ОДНОпроводный CAN_H','ОДНОпроводный CAN_L','нет информации'];
+    for(let n=0;n<4;n++){
+        const t=TrailerOscFields({CANT_Mode:n,Trailer_Num:6,EBS25_Status5:0},true);
+        if(t.Label442.Caption!==modes[n]||t.Label354.Caption!=='нет информации'||t.Label436.Color!=='clbtnface')throw Error('CAN mode '+n);
+    }
+    for(const n of [0,0xfdff,0xfe00,0xffff]){
+        const t=TrailerOscFields({EBS22_AxleLoadSum:n,Trailer_Speed:n},true);
+        if(t.Edit137.Text!==(n<0xfe00?String(n):'недоступно')||
+            t.Edit187.Text!==(n<0xfe00?(n/256).toFixed(1):'недоступно'))throw Error('sentinel');
+    }
+}`,objBrowserContext);
+console.log('2.0.0 exhaustive EBS masks, colors, trailer counts, CAN modes and sentinels passed');
+
+vm.runInContext(`{
+    const f=new TForm1(),ini=parseIni('');
+    f.objData=loadDiagnosticSnapshot(objMeasurementsPartial,ini);
+    const a=f.AGSOsc(),t=f.TrailerOsc();
+    if(a.Edit35.Text!==''||a.Edit84.Text!=='0.00'||a.Edit86.Text!=='0.0'||a.Edit87.Text!=='0'||
+        t.Edit137.Text!=='недоступно'||t.Edit187.Text!=='недоступно'||t.Edit205.Text!=='0.0'||
+        t.Edit145.Text!==''||t.Edit179.Text!==''||t.Edit422.Text!==''||
+        t.Label356.Color!=='clbtnface'||t.Label360.Color!=='clbtnface'||t.Label436.Caption!=='нет информации'||
+        t.Label442.Caption!=='нет информации')throw Error('partial, missing vs explicit zero');
+    f.objData=loadDiagnosticSnapshot(objMeasurementsCANoff,ini);
+    const off=f.TrailerOsc();
+    if(off.GroupBox94.Visible||off.Edit137.Text!==''||off.Label356.Color!=='clbtnface'||
+        f.AGSOsc().Edit35.Text!=='1.00'||!f.ViewMeasurementStatus().includes('отключён'))throw Error('CAN off');
+    f.objData=loadDiagnosticSnapshot(objSensorsDemo,ini);
+    if(f.ViewMeasurementStatus()||f.AGSOsc().Edit35.Text!==''||f.TrailerOsc().Edit145.Text!==''||
+        f.TrailerOsc().Label359.Color!=='clbtnface')throw Error('previous snapshot');
+    f.objData={};
+    if(f.TrailerOsc().GroupBox94.Visible||f.ViewMeasurementStatus()||f.AGSOsc().Edit87.Text!=='')throw Error('clear');
+}`,objBrowserContext);
+console.log('2.0.0 partial measurements, CAN off, legacy and closed snapshot reset passed');
+
+vm.runInContext(`{
+    const raw=objMeasurementsDemo,ini=parseIni('');
+    const fail=fn=>{let ok=false;try{fn();}catch(e){ok=e instanceof RangeError;}if(!ok)throw Error('validation');};
+    for(const x of [null,[],1,'x'])fail(()=>loadDiagnosticSnapshot({...raw,objMeasurements:x},ini));
+    for(const k of Object.keys(raw.objMeasurements))for(const v of [null,[0],Array(9).fill(0),[0,0,0,0,0,0,0,-1],
+        [0,0,0,0,0,0,0,256],[0,0,0,0,0,0,0,1.5],Array(8)])
+        fail(()=>loadDiagnosticSnapshot({...raw,objMeasurements:{[k]:v}},ini));
+    fail(()=>decodeMeasurements(raw.objMeasurements,3));
+    const m=decodeMeasurements({ReadAGS_0:[128,0,127,255,255,255,0,0]},4);
+    if(m.Omega_X!==-32768||m.Omega_Y!==32767||m.Omega_Z!==-1||m.Accel_X!==0||
+        Object.hasOwn(m,'Accel_Y'))throw Error('signed boundaries');
+    const x=decodeMeasurements({ReadAGS_1:[0,0,0,0,128,0,255,77]},9);
+    if(x.Steering_Angle!==-32768||x.STM_AGS_Status!==255||Object.hasOwn(x,'Omega_X'))throw Error('second packet');
+    const y=decodeMeasurements({AdrStop:Array(8).fill(0)},8);
+    if(y.TrailerPress!==0||Object.hasOwn(y,'Trailer_Press'))throw Error('separate recording');
+}`,objBrowserContext);
+console.log('2.0.0 optional packet validation, block scope and signed boundaries passed');
+
+vm.runInContext(`(async()=>{
+    const raw=objMeasurementsDemo,ini=parseIni(''),strBefore=JSON.stringify(raw),a=loadDiagnosticSnapshot(raw,ini);
+    const iso=new TFormISO(createDiagnosticSimulator(raw)),b=await acquireDiagnosticSnapshot(iso,raw,ini);
+    if(b.Com_Connected_F||JSON.stringify(a.objMeasurements)!==JSON.stringify(b.objMeasurements))throw Error('read repeat');
+    b.objMeasurements.Omega_X=999;
+    const ram=await iso.RAMMOTLoad(0x8000,0x8000+raw.DumpMOT.length);
+    const c=loadDiagnosticSnapshot({...raw,DumpMOT:Array.from(ram)},ini);
+    if(c.objMeasurements.Omega_X!==143||a.objMeasurements.Omega_X!==143||JSON.stringify(raw)!==strBefore||
+        JSON.stringify(a.objFormConfig)!==JSON.stringify(c.objFormConfig))throw Error('config reread/raw mutation');
+})()`,objBrowserContext).then(()=>console.log('2.0.0 measurement repeated read and configuration isolation passed')).catch(e=>{console.error(e);process.exitCode=1;});
+
+vm.runInContext(`(async()=>{
+    let page=4;
+    for(let n=0;n<=8;n++){
+        if(diagnosticPageMode(n,false)!==(n<2?'diagnostic':'idle')||
+            diagnosticPageMode(n,true)!==(n<2?'diagnostic':n===4?'measurements':'idle'))throw Error('mode '+n);
+    }
+    const make=raw=>createDiagnosticSession(raw,()=>parseIni(''),()=>{},e=>{throw e;},()=>page);
+    const a=make(objMeasurementsDemo),b=make(objSensorsDemo);
+    if((await a.T1.fnCycle()).objMeasurements.Trailer_Speed!==0x3080||await b.T1.fnCycle()!==null)throw Error('measurements gate');
+    page=2;if(await a.T1.fnCycle()!==null)throw Error('polygon idle');
+    page=1;if((await a.T1.fnCycle()).objMeasurements.Omega_X!==143)throw Error('diagnostic resume');
+    a.Terminate();b.Terminate();
+})()`,objBrowserContext).then(()=>console.log('2.0.0 measurements cycle and unsupported page isolation passed')).catch(e=>{console.error(e);process.exitCode=1;});
+
+vm.runInContext(`{
+    const sets=Function(strSensorGuards+'; return {setMeasurementInputs,setMeasurementActions};')();
+    const edits=new Set([...arrAGSOscEdits,...arrTrailerOscEdits].map(n=>'Edit'+n));
+    for(const n of edits)if(!sets.setMeasurementInputs.has(n))throw Error('editable measurement '+n);
+    if(sets.setMeasurementInputs.size!==27||sets.setMeasurementActions.size!==17)throw Error('guard count');
+    for(const n of ['Button40','Button42','Button43','Button47','Button48','Button59','Emergency','StopLight','HaltBrake'])
+        if(!sets.setMeasurementActions.has(n))throw Error('physical button '+n);
+    for(const n of ['Edit407','Edit169'])if(sets.setMeasurementInputs.has(n))throw Error('wrong readonly '+n);
+    for(const n of ['TestPulsClick','LampVDCClick','Button40Click','CalibrovkaDSCsenClick'])
+        if(EventRegistry.dispatch('Form1',n,null))throw Error('physical event '+n);
+}`,objBrowserContext);
+if(!fs.readFileSync(path.join(__dirname,'../UI.js'),'utf8').includes('setMeasurementInputs.has(n.name)) e.readOnly=true')||
+    !fs.readFileSync(path.join(__dirname,'../index.html'),'utf8').includes('id="measurementStatus"'))throw Error('UI guard/status');
+console.log('2.0.0 measurement UI readonly and VDC physical actions disabled passed');
+
+vm.runInContext(`{
+    const Form1=new TForm1(),objErrorForm={objData:loadDiagnosticSnapshot(objMeasurementsDemo,parseIni(''))};
+    const pageOverlays=new Map(),mapLabels=new Map(),mapStatus=new Map(),elMsg={textContent:''};
+    const $=n=>{if(!mapStatus.has(n))mapStatus.set(n,{textContent:''});return mapStatus.get(n);};
+    const fn=Function('Form1','objErrorForm','pageOverlays','$',strRefreshVIN+'; return refreshMainDiagnostic;')(Form1,objErrorForm,pageOverlays,$);
+    fn();
+    if(!$('measurementStatus').textContent.includes('Офлайн-измерения'))throw Error('deferred mount');
+    pageOverlays.set('TabSheet4',{dataset:{page:'TabSheet4'},querySelector(s){
+        if(s==='.overlay-status')return elMsg;
+        const n=s.slice(17,-2);
+        if(!mapLabels.has(n))mapLabels.set(n,{hidden:true,dataset:{},style:{},children:[],value:'',
+            matches:()=>n.startsWith('Edit'),querySelector:()=>null,hasAttribute:()=>false,textContent:''});
+        return mapLabels.get(n);
+    }});
+    fn();
+    const el=n=>mapLabels.get(n);
+    if(el('Edit35').value!=='1.00'||el('Edit205').value!=='7.0'||el('GroupBox94').hidden||
+        el('Label356').style.backgroundColor!=='red'||el('Label360').style.backgroundColor!=='yellow'||
+        el('Label442').textContent!=='ОДНОпроводный CAN_H'||!elMsg.textContent.includes('EBS: данные'))throw Error('mount measurements');
+    objErrorForm.objData=loadDiagnosticSnapshot(objMeasurementsPartial,parseIni(''));fn();
+    if(el('Edit35').value!==''||el('Edit86').value!=='0.0'||el('Edit187').value!=='недоступно'||
+        el('Label360').style.backgroundColor!==''||el('Label356').style.backgroundColor!=='')throw Error('partial UI reset');
+    objErrorForm.objData=loadDiagnosticSnapshot(objMeasurementsCANoff,parseIni(''));fn();
+    if(!el('GroupBox94').hidden||el('Edit205').value!==''||el('Edit35').value!=='1.00')throw Error('CAN off UI');
+    objErrorForm.objData=loadDiagnosticSnapshot(objSensorsDemo,parseIni(''));fn();
+    if(el('GroupBox94').hidden||el('Edit35').value!==''||el('Edit145').value!==''||elMsg.textContent!=='')throw Error('old UI reset');
+    objErrorForm.objData={};fn();
+    if(!el('GroupBox94').hidden||$('measurementStatus').textContent!=='')throw Error('close UI reset');
+}`,objBrowserContext);
+console.log('2.0.0 actual refresh deferred mount, labels, colors and reset passed');
+
+// 2.0.1 — active navigation is independent of the Delphi Highlighted flag.
+{
+    const strUI=fs.readFileSync(path.join(__dirname,'../UI.js'),'utf8');
+    const strCSS=fs.readFileSync(path.join(__dirname,'../styles.css'),'utf8');
+    const strHelper=strUI.match(/    function selectTabButton\(elTabs, strPage\) \{[\s\S]*?\n    \}/)[0];
+    const st=strUI.indexOf('        if (t === "TPageControl") {');
+    const en=strUI.indexOf('        else {\n            const strChildRadio',st);
+    const strRender=strUI.slice(st,en);
+    const strMain=strUI.match(/        fnMainPage = strPage => \{[\s\S]*?\n        \};/)[0];
+    const strClose=strUI.match(/if \(!\[\.\.\.pageOverlays.values\(\)\]\.some\(el => el.open\)\) fnMainPage\("DataSheet"\);/)[0];
+    objBrowserContext.strTabNavigation={strHelper,strRender,strMain,strClose};
+    // Source-derived helper and styling. Other VCL highlights must be untouched.
+    vm.runInContext(`{
+        const select=Function(strTabNavigation.strHelper+';return selectTabButton')();
+        const button=(page,flag=false)=>({dataset:{page,vclHighlighted:String(flag)},attrs:{},
+            setAttribute(k,v){this.attrs[k]=v;},removeAttribute(k){delete this.attrs[k];}});
+        const tabs={children:[button('a',true),button('b'),button('c')].slice()};
+        select(tabs,'b');
+        if(tabs.children.map(x=>x.dataset.tabActive).join()!=='false,true,false'||
+            tabs.children[1].attrs['aria-current']!=='true'||!tabs.children[0].dataset.vclHighlighted||
+            tabs.children[0].dataset.vclHighlighted!=='true')throw Error('independent highlight');
+        select(tabs,'c');
+        if(tabs.children[1].attrs['aria-current']!==undefined||tabs.children[2].attrs['aria-current']!=='true'||
+            tabs.children.map(x=>x.dataset.tabActive).join()!=='false,false,true')throw Error('old tab');
+        select(null,'a');
+        select(tabs,'missing');
+        if(tabs.children.some(x=>x.dataset.tabActive==='true'||Object.hasOwn(x.attrs,'aria-current')))throw Error('no selected page');
+    }`,objBrowserContext);
+    assert.match(strCSS,/\.tabs > button\[data-tab-active="true"\]\s*\{[^}]*background:\s*#[a-f0-9]{6}[^}]*box-shadow:/i);
+    console.log('2.0.1 active tab marker, accessible current state and independent VCL highlight passed');
+
+    // The actual TPageControl rendering branch, with lightweight DOM test objects.
+    vm.runInContext(`{
+        function Element(tag){this.tag=tag;this.children=[];this.dataset={};this.style={};this.attrs={};}
+        Element.prototype.append=function(...children){this.children.push(...children);};
+        Element.prototype.setAttribute=function(k,v){this.attrs[k]=v;};
+        Element.prototype.removeAttribute=function(k){delete this.attrs[k];};
+        const document={createElement:tag=>new Element(tag)}, doc=document;
+        const make=tag=>document.createElement(tag), disabled=new Set(), calls=[];
+        const objComponentState={mountTabButton(_f,n,button){button.dataset.vclHighlighted='false';},
+            properties(_f,n){return {Enabled:!disabled.has(n)};}};
+        const EventRegistry={dispatch(f,h,s){calls.push([f,h,s.dataset.activePage]);}};
+        const dispatchPageTree=e=>calls.push(['tree',e.dataset.component]);
+        const actual=Function('document','forms','objComponentState','EventRegistry','dispatchPageTree','text',strTabNavigation.strHelper+
+            ';let elMainTabs=null,strMainPage="DataSheet",fnMainPage=n=>{};'+
+            'function openPage(n,p){fnMainPage(n.name);}'+
+            'function render(n,root=false,doc=document,strForm="Form1"){const p=n.props,t=n.type,e=doc.createElement("div"),make=tag=>doc.createElement(tag);e.dataset.component=n.name;'+
+            strTabNavigation.strRender+
+            ';return e;}'+
+            'return {render,selectTabButton,mainTabs:()=>elMainTabs};')(document,forms,objComponentState,EventRegistry,dispatchPageTree,text);
+        const node=(name,type,props={},children=[])=>({name,type,props,children});
+        const pc=node('PageControl3','TPageControl',{ActivePage:'TabSheet17',OnChange:'PageControl3Change'},[
+            node('TabSheet16','TTabSheet'),node('TabSheet17','TTabSheet'),node('hidden','TTabSheet',{TabVisible:'False'}),
+            node('disabled','TTabSheet',{Enabled:'False'})]);
+        const page=actual.render(pc),tabs=page.children[0],b=tabs.children;
+        const check=(expect)=>{const selected=b.filter(n=>n.dataset.tabActive==='true');
+            if(selected.length!==1||selected[0].dataset.page!==expect||
+                page.dataset.activePage!==expect||!b.every(n=>(n.attrs['aria-current']==='true')===(n.dataset.page===expect)))throw Error('selected '+expect);};
+        check('TabSheet17');
+        if(b.length!==3||page.children[1].hidden!==true||page.children[2].hidden!==false)throw Error('initial visibility');
+        b[0].onclick();check('TabSheet16');
+        if(page.children[1].hidden||!page.children[2].hidden||
+            JSON.stringify(calls)!==JSON.stringify([['Form1','PageControl3Change','TabSheet16'],['tree','TabSheet16']]))throw Error('page switch');
+        disabled.add('disabled');b[2].onclick();check('TabSheet16');
+        b[0].onclick();if(calls.length!==2)throw Error('noop or disabled');
+        const other=actual.render(node('Other','TPageControl',{ActivePage:'missing'},[node('A','TTabSheet'),node('B','TTabSheet')]),false,document,'Form4');
+        other.children[0].children[1].onclick();
+        if(other.children[0].children[1].dataset.tabActive!=='true'||other.children[0].children[0].dataset.tabActive!=='false')throw Error('generic non-Form1 pages');
+        check('TabSheet16');
+    }`,objBrowserContext);
+    console.log('2.0.1 actual nested tab rendering, switch, initial selection and disabled tab passed');
+
+    vm.runInContext(`{
+        function Element(){this.children=[];this.dataset={};this.style={};this.attrs={};}
+        Element.prototype.append=function(...a){this.children.push(...a);};
+        Element.prototype.setAttribute=function(k,v){this.attrs[k]=v;};
+        Element.prototype.removeAttribute=function(k){delete this.attrs[k];};
+        const document={createElement:()=>new Element()},objComponentState={mountTabButton(){}};
+        const Form1=new TForm1(),objSession={PageControl1Change(){this.n++;},n:0},pageOverlays=new Map();
+        let nRefreshed=0;
+        const refreshMainDiagnostic=()=>nRefreshed++;
+        const pc=forms.Form1.children.find(c=>c.name==='PageControl1');
+        const fn=Function('document','forms','objComponentState','Form1','objSession','refreshMainDiagnostic','pageOverlays','text',
+            strTabNavigation.strHelper+
+            ';let elMainTabs=null,strMainPage="DataSheet",fnMainPage=()=>{};'+strTabNavigation.strMain+
+            'function openPage(n){fnMainPage(n.name);} function render(n,doc=document,strForm="Form1"){const p=n.props,t=n.type,e=doc.createElement("div"),make=tag=>doc.createElement(tag);'+
+            strTabNavigation.strRender+';return e;} function close(){'+strTabNavigation.strClose+'}return {render,close,mainTabs:()=>elMainTabs};')
+            (document,forms,objComponentState,Form1,objSession,refreshMainDiagnostic,pageOverlays,text);
+        const selected=()=>fn.mainTabs().children.filter(n=>n.dataset.tabActive==='true').map(n=>n.dataset.page).join();
+        fn.render(pc);if(selected()!=='DataSheet')throw Error('main default');
+        const b=fn.mainTabs().children.find(n=>n.dataset.page==='TabSheet4');b.onclick();
+        if(selected()!=='TabSheet4'||Form1.PageControl1.ActivePage.PageIndex!==4)throw Error('main open');
+        fn.render(pc);if(selected()!=='TabSheet4')throw Error('main remount');
+        pageOverlays.set('TabSheet4',{open:true});fn.close();if(selected()!=='TabSheet4')throw Error('still open');
+        pageOverlays.get('TabSheet4').open=false;fn.close();
+        if(selected()!=='DataSheet'||objSession.n!==2||nRefreshed!==2||Form1.PageControl1.ActivePage.PageIndex!==0)throw Error('main closed');
+    }`,objBrowserContext);
+    console.log('2.0.1 main tab selection, remount and close lifecycle passed');
+}

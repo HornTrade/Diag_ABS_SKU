@@ -517,6 +517,16 @@ main {
     font-weight: bold;
 }
 
+/* Selected navigation page (even without a Delphi Highlighted handler).
+   Keep it distinct from the keyboard focus and from VCL status highlighting. */
+.tabs > button[data-tab-active="true"] {
+    color: #064c9d;
+    font-weight: bold;
+    background: #dcecff;
+    border-color: #7798c4;
+    box-shadow: inset 0 -3px 0 #064c9d;
+}
+
 /* Local VIN details: preserve the Delphi label components and positions. */
 [data-component="GroupBox3"] [data-component="Label21"],
 [data-component="GroupBox3"] [data-component="Label513"] {

@@ -45,6 +45,7 @@ function loadDiagnosticSnapshot(objSnapshot, objIni) {
     // The records below are distinct from configuration RAM, not inferred from DumpMOT.
     objData.objFirmware = decodeFirmwareInfo(d.objFirmware,Tip_Block);
     objData.objSensors = decodeSensors(d.objSensors,Tip_Block);
+    objData.objMeasurements = decodeMeasurements(d.objMeasurements,Tip_Block);
     objData.objNumbers = ReadNumber(objData.DumpEPROM,objIni);
     if (d.RunawayLoad !== undefined)
         Object.assign(objData,objISO.RunawayLoad([0,...bytes(d.RunawayLoad,8,"RunawayLoad")]));

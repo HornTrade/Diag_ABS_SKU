@@ -111,6 +111,23 @@ class TForm1 {
             ". Данные снимка, не физическая связь.";
     }
 
+    // AGSOsc/TrailerOsc: snapshot presentation only; no progress, actuation or CAN commands.
+    AGSOsc() { return AGSOscFields(this.objData.objMeasurements); }
+    TrailerOsc() {
+        // Use the immutable snapshot configuration, not uncommitted edits in the settings form.
+        return TrailerOscFields(this.objData.objMeasurements,
+            this.objData.bOfflineSnapshot && this.objData.objConfig?.CheckBox84);
+    }
+    ViewMeasurementStatus() {
+        const d=this.objData,m=d.objMeasurements;
+        if (!d.bOfflineSnapshot||!m) return "";
+        return "Офлайн-измерения из снимка. "+
+            (["Omega_X","Accel_Y"].some(k=>Object.hasOwn(m,k))?"AGS/SAS: данные; ":"AGS/SAS: нет данных; ")+
+            (!d.objConfig?.CheckBox84?"CAN прицепа отключён в снимке.":Object.hasOwn(m,"Trailer_Num")||
+                ["EBS25_Status5","Trailer_Speed","EBS21_Status1","TrailerPress"].some(k=>Object.hasOwn(m,k))?
+                    "EBS: данные.":"EBS: нет данных.");
+    }
+
     // ViewVIN: offline presentation of the Delphi identity/commissioning fields.
     // Never sets Com_Connected_F, triggers authorization or calls SaveVIN.
     ViewVIN() {
@@ -213,10 +230,11 @@ function DATAE(ConstName, ATMEL_EPROM, objState) {
 function createDiagnosticSession(objSnapshot, fnIni, fnView, fnError, fnPage = () => 1, fnCommand = createDiagnosticSimulator(objSnapshot)) {
     const FormISO = new TFormISO(fnCommand);
     const T2 = new ScreenRefreshThread(fnView, 100, objError => { T1.Terminate(); fnError(objError); });
+    const fnActive = () => diagnosticPageMode(fnPage(),Boolean(objSnapshot.objMeasurements)) !== "idle";
     const T1 = new ComThread(
-        () => diagnosticPageMode(fnPage()) === "diagnostic"
+        () => fnActive()
             ? acquireDiagnosticSnapshot(FormISO, objSnapshot, fnIni()) : null,
-        objData => { if (objData !== null && diagnosticPageMode(fnPage()) === "diagnostic") T2.Publish(objData); },
+        objData => { if (objData !== null && fnActive()) T2.Publish(objData); },
         objError => { T2.Terminate(); fnError(objError); }
     );
     return {
@@ -238,7 +256,7 @@ function createDiagnosticSession(objSnapshot, fnIni, fnView, fnError, fnPage = (
 }
 
 // Only implemented read-only modes are enabled. No hardware commands for other pages.
-function diagnosticPageMode(nPage) {
+function diagnosticPageMode(nPage,bMeasurements=false) {
     if (!Number.isInteger(nPage) || nPage < 0 || nPage > 8) throw new RangeError("PageIndex");
-    return nPage === 0 || nPage === 1 ? "diagnostic" : "idle";
+    return nPage === 0 || nPage === 1 ? "diagnostic" : nPage===4&&bMeasurements?"measurements":"idle";
 }

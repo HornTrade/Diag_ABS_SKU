@@ -353,6 +353,110 @@ function sensorViewFields(strSensor,objSensors,arrErrors) {
     return objFields;
 }
 
+// Runtime read records, independent of configuration and stored sensor offsets.
+// The explicit snapshot fields contain eight-byte responses without ComBuf[0].
+function decodeMeasurements(objRaw, Tip_Block) {
+    if (objRaw === undefined) return undefined;
+    if (!objRaw || typeof objRaw !== "object" || Array.isArray(objRaw)) throw new RangeError("objMeasurements");
+    if (Tip_Block <= 3) throw new RangeError("objMeasurements: Tip_Block > 3");
+    const arr = strName => {
+        const a=objRaw[strName];
+        if (a===undefined) return undefined;
+        if (!Array.isArray(a)||a.length!==8||!Array.from(a).every(v=>Number.isInteger(v)&&v>=0&&v<=255))
+            throw new RangeError("objMeasurements."+strName);
+        return a.slice();
+    };
+    const obj={};
+    const word=(a,n)=>a[n]*256+a[n+1];
+    const signed=(a,n)=>word(a,n)>=32768?word(a,n)-65536:word(a,n);
+    // TFormISO.ReadAGS: two independent RAM responses.
+    const a0=arr("ReadAGS_0"), a1=arr("ReadAGS_1");
+    if (a0) ["Omega_X","Omega_Y","Omega_Z","Accel_X"].forEach((k,n)=>obj[k]=signed(a0,n*2));
+    if (a1) {
+        ["Accel_Y","Accel_Z","Steering_Angle"].forEach((k,n)=>obj[k]=signed(a1,n*2));
+        obj.STM_AGS_Status=a1[6];
+    }
+    // TFormISO.ReadEBS22.
+    const b=arr("ReadEBS22");
+    if (b) {
+        ["EBS22_Status1","EBS22_Status2","EBS22_Status3","EBS22_Status4"].forEach((k,n)=>obj[k]=b[n]);
+        obj.EBS22_AxleLoadSum=word(b,4);
+        obj.Trailer_Num=b[6];obj.EBS22_Cnt=b[7];
+    }
+    // VDCTestVAR block 2: EBS25; block 3: speed, CAN wiring and demanded pressure.
+    const c=arr("VDCTestVAR2"),d=arr("VDCTestVAR3"),e=arr("Test_VAR8"),f=arr("AdrStop");
+    if (c) ["Trailer_Press_1L","Trailer_Press_1R","Trailer_Press_2L","Trailer_Press_2R",
+        "Trailer_Press_3L","Trailer_Press_3R","EBS25_Status5","EBS25_Cnt"].forEach((k,n)=>obj[k]=c[n]);
+    if (d) {obj.Trailer_Speed=word(d,4);obj.CANT_Mode=d[6];obj.Trailer_Press=d[7];}
+    if (e) {obj.EBS21_Status1=e[6];obj.EBS21_Status2=e[7];}
+    // LampOscRead, AdrStop response. TrailerPress and Trailer_Press are distinct.
+    if (f) obj.TrailerPress=f[3];
+    return obj;
+}
+
+const arrAGSOscEdits=[35,81,82,83,84,85,86,87];
+const arrTrailerOscEdits=[133,134,135,136,137,138,145,179,180,181,182,183,184,185,186,187,205,422,423];
+const arrTrailerOscLabels=[354,356,357,358,359,360,370,436,439,442,657,658,659];
+
+function AGSOscFields(objMeasurements) {
+    const m=objMeasurements||{},objFields={};
+    const fnOmega=n=>n/Math.PI*180/8192, fnAccel=n=>n/2048;
+    const arr=[["Omega_X",fnOmega,2],["Omega_Y",fnOmega,2],["Omega_Z",fnOmega,2],
+        ["Accel_X",fnAccel,2],["Accel_Y",fnAccel,2],["Accel_Z",fnAccel,2],
+        ["Steering_Angle",n=>n/Math.PI*180/1024,1],["STM_AGS_Status",n=>n,0]];
+    arr.forEach(([k,fnConvert,nDigits],i)=>{
+        objFields["Edit"+arrAGSOscEdits[i]]={Text:Number.isInteger(m[k])?fnConvert(m[k]).toFixed(nDigits):""};
+    });
+    return objFields;
+}
+
+function TrailerOscFields(objMeasurements,bCAN) {
+    const m=objMeasurements||{},objFields={GroupBox94:{Visible:Boolean(bCAN)}};
+    const strUnknown="нет информации";
+    for (const n of arrTrailerOscEdits) objFields["Edit"+n]={Text:""};
+    for (const n of arrTrailerOscLabels) objFields["Label"+n]={Caption:n===370?"":strUnknown,Color:"clbtnface"};
+    if (!bCAN) return objFields;
+    const has=k=>Number.isInteger(m[k]);
+    const edit=(n,k,fn=String)=>{if(has(k))objFields["Edit"+n].Text=fn(m[k]);};
+    const label=(n,str,color="clbtnface")=>{objFields["Label"+n]={Caption:str,Color:color};};
+    const bits=(n,k,nShift,arrCaptions,nColor,strColor)=>{
+        if (!has(k)) return;
+        const v=(m[k]>>>nShift)&3;
+        label(n,arrCaptions[v],v===nColor?strColor:"clbtnface");
+    };
+    const arrActive=["не активно","активно","не исправно",strUnknown];
+    const arrSwitch=["OFF","ON","Error","недоступно"];
+    const arrEnabled=["Disabled","Enabled","Error","недоступно"];
+    const arrTrailers=["не определен","Определен прицеп 1","Определены прицепы 1 и 2",
+        "Определены прицепы 1 и 2 и 3","Определены прицепы 1 и 2 и 3 и 4",
+        "Определены прицепы 1 и 2 и 3 и 4 и 5"];
+    if (has("Trailer_Num")) label(354,arrTrailers[m.Trailer_Num]??strUnknown);
+    for (const [n,k] of [[133,"EBS22_Status1"],[134,"EBS22_Status2"],[135,"EBS22_Status3"],[136,"EBS22_Status4"],
+        [138,"EBS22_Cnt"],[185,"EBS25_Cnt"],[186,"EBS25_Status5"],[422,"EBS21_Status1"],[423,"EBS21_Status2"]]) edit(n,k);
+    edit(137,"EBS22_AxleLoadSum",v=>v<0xfe00?String(v):"недоступно");
+    edit(187,"Trailer_Speed",v=>v<0xfe00?(v/256).toFixed(1):"недоступно");
+    bits(356,"EBS22_Status1",0,arrActive,2,"clred");
+    bits(357,"EBS22_Status1",4,arrActive);
+    // The source intentionally reads the same 0x0C mask for Label358 and Label359.
+    bits(358,"EBS22_Status2",2,["исправно","исправно","не исправно",strUnknown],2,"clred");
+    bits(359,"EBS22_Status2",2,arrSwitch,1,"clred");
+    bits(360,"EBS22_Status2",4,arrSwitch,1,"clyellow");
+    bits(657,"EBS21_Status1",0,arrActive,2,"clred");
+    bits(658,"EBS21_Status1",4,arrActive);
+    bits(659,"EBS21_Status2",0,arrActive,2,"clred");
+    // Missing/unknown Trailer_Num is not a detected trailer.
+    if (has("Trailer_Num")&&m.Trailer_Num>=1&&m.Trailer_Num<=5) {
+        bits(436,"EBS25_Status5",0,arrEnabled,0,"clred");
+        bits(439,"EBS25_Status5",2,arrEnabled,0,"clred");
+    }
+    for (const [n,k] of [[145,"TrailerPress"],[205,"Trailer_Press"],[179,"Trailer_Press_1L"],[180,"Trailer_Press_1R"],
+        [181,"Trailer_Press_2L"],[182,"Trailer_Press_2R"],[183,"Trailer_Press_3L"],[184,"Trailer_Press_3R"]])
+        edit(n,k,v=>(v/20).toFixed(1));
+    if (has("CANT_Mode")) label(442,["ДВУХпроводный","ОДНОпроводный CAN_H","ОДНОпроводный CAN_L"][m.CANT_Mode]??strUnknown);
+    // Label370 is a physical actuator command in Delphi, never synthesized offline.
+    return objFields;
+}
+
 // Read-only component decoder of TForm1.View_SKU_CFG (mainABSdiag.pas).
 // The maps correspond to source-byte offsets and Delphi component names.
 // A missing byte/word never becomes a zero. V1 objConfig retains priority.
