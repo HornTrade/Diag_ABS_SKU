@@ -33,9 +33,9 @@ Name occurrence in JS is not proof of implementation. Pascal comments removed le
 | Button18Click | not found |
 | Button1Click | not found |
 | Button26Click | not found |
-| Button27Click | not found |
-| Button28Click | not found |
-| Button29Click | not found |
+| Button27Click | present (2.5.0, local Graph/Raw switch) |
+| Button28Click | present (2.5.0, local CAN playback/pause) |
+| Button29Click | present (2.5.0, original file download) |
 | Button2Click | not found |
 | Button30Click | not found |
 | Button31Click | not found |
@@ -83,8 +83,8 @@ Name occurrence in JS is not proof of implementation. Pascal comments removed le
 | CalibrovkaDSCsenClick | not found |
 | CAN_TCO_Osc | present (2.1.0, offline snapshot display only) |
 | CANfindOsc | present (2.1.0, offline snapshot display only) |
-| CANOsc | not found |
-| CANOsc_Read | not found |
+| CANOsc | present (2.5.0, saved CAN samples only) |
+| CANOsc_Read | present (2.5.0, local CAN playback/pause) |
 | CANUSB_Read | not found |
 | CANVAROsc | present (2.1.0, offline snapshot display only) |
 | ChangeImage | not found |
@@ -351,3 +351,10 @@ Node tests and classic script syntax checked. Chromium file:// attempt timed out
 - 2.3.0 принята пользователем 10/10; 112/112 автоматических групп. SHA-256 базы 4ff5457c74fcde901a6a23d951c100992638f53ea2ec68cc43a04707f971d22e.
 - 119/119 групп, 7 новых: точные 24 соответствия DFM и цвета, форматы 12/16/20/24, относительное время и равные timestamps, пауза/продолжение/повтор, 599 и пакетное переполнение развёртки, очистка отдельно от перемотки, валидация и сброс старых данных, байтовая идентичность сохранённых записей, оригинальное подключение canvas и UI timer/event с DOM-двойниками.
 - Набор JS-модулей, прежние примеры и Link_Unit.js (SHA-256 476edbd4a1f2bd217622f6ae036daa59d38d915ba0d15ec20ba0d53f27a76c8d) сохранены. Синтаксис JS/CJS, локальные ссылки и итоговый ZIP проверены. Реальная браузерная приёмка необходима — исполняемый файл Chromium отсутствует.
+
+## 2.5.0 — ворота релиза
+
+- База 2.4.0 принята пользователем 11/11; 119/119 исходных групп. SHA-256 базы a04552ef8c9af93bd5c1492086081a82a8ad5ca90458fb4f7b10923ed332756c.
+- 126/126 групп (119 прежних + 7 новых): 28-байтовые форматы 24 и 20, сохранение первого кадра, формулы D0–D7 и ID, маркер Delphi, интервалы и пакетная обработка, фильтрация/режим/каналы, 595 отсчётов, очистка/перемотка, неверные записи, DOM/canvas и фактические обработчики UI с DOM-двойниками (включая паузу вкладок, асинхронный сброс и оригинальный файл).
+- Набор JS-модулей, предыдущие примеры, модель и ранее принятые вычисления сохранены; Link_Unit.js SHA-256 476edbd4a1f2bd217622f6ae036daa59d38d915ba0d15ec20ba0d53f27a76c8d. Проверены синтаксис, локальные ссылки и итоговый ZIP. Не добавлены исключённые модули.
+- Только итоговый ZIP. Реальная браузерная проверка file:// не выполнена: бинарный файл Chromium отсутствует. Синтетические CAN-записи не подтверждают диагностику или исправность реального автомобиля; CANUSB и запись ECU недоступны.

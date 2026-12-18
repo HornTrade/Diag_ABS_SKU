@@ -544,3 +544,16 @@ button[data-lamp-state="on"] { background: #ffcc54; color: #17120a; border: 1px 
 /* Delphi OscBox: passive canvas and local playback actions. */
 .road-osc-canvas { background: #fff; border: 1px solid #888; }
 .osc-local-action { position: absolute; top: 148px; width: 78px; height: 25px; }
+
+/* CANOssBox playback: local controls occupy the inactive CANUSB area. */
+.can-local-action { position: absolute; top: 272px; width: 82px; height: 25px; }
+.can-local-panel { position: absolute; top: 306px; left: 0; width: 649px; height: 150px; border: 1px solid #999; padding: 5px 8px; background: #efefef; font-size: 12px; }
+.can-local-controls { display: flex; align-items: center; gap: 16px; margin-bottom: 5px; }
+.can-local-controls select { width: 178px; }
+[data-can-channels] { display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px 8px; }
+[data-can-channels] label { display: flex; align-items: center; gap: 3px; white-space: nowrap; }
+[data-can-channels] label[hidden] { display: none; }
+[data-can-channels] label input { margin: 0; }
+[data-can-channels] output { min-width: 25px; font-weight: bold; font-variant-numeric: tabular-nums; border-bottom: 2px solid transparent; }
+[data-can-progress] { margin-top: 7px; overflow-wrap: anywhere; }
+.can-local-note { margin-top: 5px; color: #555; }

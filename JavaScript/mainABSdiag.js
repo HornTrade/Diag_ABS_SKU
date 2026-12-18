@@ -12,6 +12,7 @@ class TForm1 {
         this.Pcb_Test_Disable = false;
         this.objData = {};
         this.objOscPlayback = new OscPlayback();
+        this.objCANPlayback = new CANPlayback();
     }
 
     PageControl1Change(strPage) {
@@ -118,6 +119,9 @@ class TForm1 {
     OscStartPos() { this.objOscPlayback.OscStartPos(); }
     Osc() { return this.objOscPlayback.Osc(); }
     Button10Click() { return this.objOscPlayback.Button10Click(); }
+
+    CANOsc_Read() { return this.objCANPlayback.CANOsc_Read(); }
+    CANOsc() { return this.objCANPlayback.CANOsc(); }
 
     // AGSOsc/TrailerOsc: snapshot presentation only; no progress, actuation or CAN commands.
     AGSOsc() { return AGSOscFields(this.objData.objMeasurements); }

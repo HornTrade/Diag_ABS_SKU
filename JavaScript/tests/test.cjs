@@ -1860,23 +1860,24 @@ console.log('2.0.0 actual refresh deferred mount, labels, colors and reset passe
             properties(_f,n){return {Enabled:!disabled.has(n)};}};
         const EventRegistry={dispatch(f,h,s){calls.push([f,h,s.dataset.activePage]);}};
         const dispatchPageTree=e=>calls.push(['tree',e.dataset.component]);
-        const actual=Function('document','forms','objComponentState','EventRegistry','dispatchPageTree','text',strTabNavigation.strHelper+
+        const canCalls=[];
+        const actual=Function('document','forms','objComponentState','EventRegistry','dispatchPageTree','text','fnRefreshCan','fnPauseCan',strTabNavigation.strHelper+
             ';let elMainTabs=null,strMainPage="DataSheet",fnMainPage=n=>{};'+
             'function openPage(n,p){fnMainPage(n.name);}'+
             'function render(n,root=false,doc=document,strForm="Form1"){const p=n.props,t=n.type,e=doc.createElement("div"),make=tag=>doc.createElement(tag);e.dataset.component=n.name;'+
             strTabNavigation.strRender+
             ';return e;}'+
-            'return {render,selectTabButton,mainTabs:()=>elMainTabs};')(document,forms,objComponentState,EventRegistry,dispatchPageTree,text);
+            'return {render,selectTabButton,mainTabs:()=>elMainTabs};')(document,forms,objComponentState,EventRegistry,dispatchPageTree,text,()=>canCalls.push('refresh'),()=>canCalls.push('pause'));
         const node=(name,type,props={},children=[])=>({name,type,props,children});
         const pc=node('PageControl3','TPageControl',{ActivePage:'TabSheet17',OnChange:'PageControl3Change'},[
             node('TabSheet16','TTabSheet'),node('TabSheet17','TTabSheet'),node('hidden','TTabSheet',{TabVisible:'False'}),
-            node('disabled','TTabSheet',{Enabled:'False'})]);
+            node('disabled','TTabSheet',{Enabled:'False'}),node('TabSheet11','TTabSheet')]);
         const page=actual.render(pc),tabs=page.children[0],b=tabs.children;
         const check=(expect)=>{const selected=b.filter(n=>n.dataset.tabActive==='true');
             if(selected.length!==1||selected[0].dataset.page!==expect||
                 page.dataset.activePage!==expect||!b.every(n=>(n.attrs['aria-current']==='true')===(n.dataset.page===expect)))throw Error('selected '+expect);};
         check('TabSheet17');
-        if(b.length!==3||page.children[1].hidden!==true||page.children[2].hidden!==false)throw Error('initial visibility');
+        if(b.length!==4||page.children[1].hidden!==true||page.children[2].hidden!==false)throw Error('initial visibility');
         b[0].onclick();check('TabSheet16');
         if(page.children[1].hidden||!page.children[2].hidden||
             JSON.stringify(calls)!==JSON.stringify([['Form1','PageControl3Change','TabSheet16'],['tree','TabSheet16']]))throw Error('page switch');
@@ -1886,6 +1887,9 @@ console.log('2.0.0 actual refresh deferred mount, labels, colors and reset passe
         other.children[0].children[1].onclick();
         if(other.children[0].children[1].dataset.tabActive!=='true'||other.children[0].children[0].dataset.tabActive!=='false')throw Error('generic non-Form1 pages');
         check('TabSheet16');
+        if(canCalls.length)throw Error('unrelated navigation affects CAN');
+        b[3].onclick();check('TabSheet11');b[1].onclick();check('TabSheet17');
+        if(canCalls.join()!=='refresh,pause')throw Error('CAN tab lifecycle');
     }`,objBrowserContext);
     console.log('2.0.1 actual nested tab rendering, switch, initial selection and disabled tab passed');
 
@@ -2765,3 +2769,161 @@ console.log('2.4.0 actual OscBox DOM/canvas path, labels, controls, selection an
     assert.match(source,/const arrFrames = decodeRoad\(bufData, nOsc\);\s*loadOscRecording\(arrFrames,nOsc\)/);
 }
 console.log('2.4.0 real UI event/timer integration, close pause, sensor selection and format reset passed');
+
+// 2.5.0 — CAN: 28-byte FileFrame, independent local playback.
+objBrowserContext.arrCanDemo24=Array.from(fs.readFileSync(path.join(__dirname,'../examples/can-demo-24.bin')));
+objBrowserContext.arrCanDemo20=Array.from(fs.readFileSync(path.join(__dirname,'../examples/can-demo-20.bin')));
+vm.runInContext(`{
+    const buf=new Uint8Array(arrCanDemo24), frames=decodeCanFrames(buf,24), groups=decodeCanFile(buf,24);
+    const check=(a,b)=>{if(JSON.stringify(a)!==JSON.stringify(b))throw Error(JSON.stringify(a)+' != '+JSON.stringify(b));};
+    check([...groups.keys()],['18 FE F1 21','0C F0 04 33']);
+    check(frames[0].data,[0,11,22,33,44,55,66,77]);
+    check([...frames[0].raw],[24,0,44,254,11,55,241,22,66,33,33,77]);
+    check([...groups.values()].map(a=>a.length),[31,30]);
+    check(groups.get('18 FE F1 21')[0],{TimerSynch:0,data:[0,11,22,33,44,55,66,77]});
+    check(groups.get('18 FE F1 21').at(-1),{TimerSynch:6000,data:[30,41,52,63,74,85,96,107]});
+    if(frames.length!==61||buf.length!==61*28||Object.keys(groups.get('18 FE F1 21')[0]).join()!=='TimerSynch,data')throw Error('format/API');
+}`,objBrowserContext);
+console.log('2.5.0 format 24, source interleaving, original grouping API and first frame retention passed');
+
+vm.runInContext(`{
+    const buf=new Uint8Array(arrCanDemo20), groups=decodeCanFile(buf,20);
+    if([...groups.keys()].join('|')!=='18 F3 2A D5|08 54 1A 2B'||groups.get('18 F3 2A D5')[0].TimerSynch!==2147483504)throw Error('20-bit mapping/marker');
+    let now=0;const m=new CANPlayback(()=>now);
+    m.Load(buf,20);m.CANOsc_Read();
+    if(!m.bMarker||m.nIndex!==1||m.View().nTimestamp!==0||m.View().strFrameID!=='18 F3 2A D5')throw Error('marker start');
+    now=100;m.CANOsc();
+    if(m.nIndex!==2||m.View().nTimestamp!==100)throw Error('marker timing');
+    now=6000;m.CANOsc();
+    if(m.bRunning||m.nIndex!==61||buf.some((v,i)=>v!==arrCanDemo20[i]))throw Error('marker completion/source bytes');
+    // Exercise every possible ID byte independently against Delphi bit operations.
+    for(let n=0;n<256;n++) {
+        const b=new Uint8Array(28);b[4]=b[7]=b[10]=b[13]=n;
+        const f=decodeCanFrames(b,20)[0];
+        const a=[Math.floor(n/8), (n%8)*32+Math.floor((n&240)/8)+((n&2)/2), (n%2)*128+Math.floor(n/2), (n%2)*128+Math.floor(n/2)];
+        if(f.key!==a.map(ByteToHexStr).join(' '))throw Error('20 mapping '+n);
+    }
+}`,objBrowserContext);
+console.log('2.5.0 format 20 ID conversion, 28-byte records and first timestamp marker passed');
+
+vm.runInContext(`{
+    let now=100;const m=new CANPlayback(()=>now);
+    m.Load(new Uint8Array(arrCanDemo24),24);
+    m.CANOsc_Read();if(m.nIndex!==1||m.View().arrChannels[0].Value!=='24')throw Error('first frame');
+    now=250;m.CANOsc();if(m.nIndex!==2)throw Error('elapsed');
+    m.Pause();now=5000;m.CANOsc();if(m.nIndex!==2||m.bRunning)throw Error('paused');
+    m.CANOsc_Read();now=5050;m.CANOsc();if(m.nIndex!==3)throw Error('resume elapsed');
+    m.SetMode(true);if(m.bRunning||m.nIndex||m.strID!=='18 FE F1 21'||m.View().arrChannels.length!==8)throw Error('mode reset');
+    m.CANOsc_Read();if(m.View().arrChannels[4].Value!=='44')throw Error('D4');
+    now+=200;m.CANOsc();if(m.nIndex!==2||m.View().nTimestamp!==200||m.View().arrChannels[0].Value!=='1')throw Error('filtered timing');
+    m.SelectID('0C F0 04 33');if(m.bRunning||m.nIndex||m.View().nTotal!==30)throw Error('ID reset');
+    m.CANOsc_Read();if(m.View().arrChannels[0].Value!=='100'||m.View().nTimestamp!==100)throw Error('ID first sample');
+    now+=7000;m.CANOsc();if(m.nIndex!==30||m.bRunning||m.View().arrChannels[7].Value!=='206')throw Error('finish');
+    m.CANOsc_Read();if(m.nIndex!==1||!m.bRunning)throw Error('replay');
+    m.SetMode(false);m.SelectID('*');if(m.View().nTotal!==61||m.View().arrChannels.length!==12)throw Error('raw all');
+}`,objBrowserContext);
+console.log('2.5.0 CAN clock, immediate first sample, pause/resume, mode, ID filtering and replay passed');
+
+vm.runInContext(`{
+    let now=0;const m=new CANPlayback(()=>now);
+    const a=Array.from({length:1300},(_,i)=>({TimerSynch:i,Osc:Array(24).fill(i%256)}));
+    // ID varies per sample; raw mode always includes all messages.
+    m.Load(encodeRoad(a,24),24);m.CANOsc_Read();
+    now=594;m.CANOsc();if(m.View().arrSweep.length!==595)throw Error('sweep max');
+    now=595;m.CANOsc();if(m.View().arrSweep.length!==1)throw Error('wrap');
+    m.SetChannel(0,false);if(m.View().arrChannels[0].Value!==''||m.View().arrSweep.length!==1)throw Error('hide only');
+    now=1200;m.CANOsc();if(m.View().arrSweep.length!==11||m.nIndex!==1201)throw Error('multi sweep batch');
+    m.Clear();if(m.View().arrSweep.length||m.nIndex!==1201||!m.bRunning)throw Error('clear');
+    now=1201;m.CANOsc();if(m.View().arrSweep.length!==1)throw Error('continue after clear');
+    m.SetChannel(0,true);if(m.View().arrChannels[0].Value!==String(1201%256))throw Error('restore channel');
+    m.Rewind();if(m.nIndex||m.bRunning||m.View().arrSweep.length)throw Error('rewind');
+}`,objBrowserContext);
+console.log('2.5.0 595-sample CAN sweep, batched wrap, channel visibility, clear and rewind passed');
+
+vm.runInContext(`{
+    const m=new CANPlayback(()=>0),good=new Uint8Array(arrCanDemo24);
+    const fail=(b,n)=>{m.Load(good,24);m.CANOsc_Read();let threw=false;try{m.Load(b,n);}catch(e){threw=true;}
+        if(!threw||m.bRunning||m.View().nTotal||m.View().nFileTotal||m.View().arrSweep.length||m.NumberOsc)throw Error('invalid data reset');};
+    fail(new Uint8Array(0),24);fail(new Uint8Array(27),24);fail(good,12);
+    const a=good.slice();new DataView(a.buffer).setInt32(28, -1,true);fail(a,24);
+    const b=new Uint8Array(arrCanDemo20);new DataView(b.buffer).setInt32(28,-1,true);fail(b,20);
+    const equal=encodeRoad([0,0,1].map(TimerSynch=>({TimerSynch,Osc:Array(24).fill(0)})),24);
+    m.Load(equal,24);m.CANOsc_Read();if(m.nIndex!==2)throw Error('equal timestamps');
+    m.Reset();if(m.arrIDs.length||m.nIndex||m.View().arrChannels.some(c=>!c.Enabled))throw Error('reset');
+}`,objBrowserContext);
+console.log('2.5.0 invalid, empty, incomplete, nonmonotonic CAN and format/state reset passed');
+
+{
+    const source=fs.readFileSync(path.join(__dirname,'../UI.js'),'utf8');
+    objBrowserContext.strCanDraw=source.slice(source.indexOf('    function renderCanOscilloscope'),source.indexOf('    function openPage'));
+    vm.runInContext(`{
+        const lines=[],texts=[],options=[];
+        const context={fillRect(){},beginPath(){},moveTo(x,y){lines.push([x,y]);},lineTo(x,y){lines.push([x,y]);},stroke(){},setLineDash(){},fillText(s){texts.push(s);}};
+        const canvas={width:596,height:256,getContext:()=>context};
+        const map=new Map(),controls=Array.from({length:12},()=>{
+            const input={},caption={},val={style:{}};
+            return {input,caption,val,querySelector(s){return s==='input'?input:s==='span'?caption:val;}};
+        });
+        const elSelect={replaceChildren(a){options.push(a.children.map(x=>x.value));}};
+        const dialog={querySelector(s){
+            if(s==='[data-component="CANOssBox"]')return canvas;
+            if(s==='[data-can-id]')return elSelect;
+            if(s==='[data-can-channels]')return {children:controls};
+            if(!map.has(s))map.set(s,{});
+            return map.get(s);
+        }};
+        const document={createElement:()=>({}),createDocumentFragment:()=>({children:[],append(e){this.children.push(e);}})};
+        const draw=Function('document',strCanDraw+';return renderCanOscilloscope')(document);
+        const m=new CANPlayback(()=>0);draw(dialog,m.View());
+        if(!map.get('[data-component="Button28"]').disabled||!controls[0].input.disabled)throw Error('empty DOM');
+        m.Load(new Uint8Array(arrCanDemo24),24);m.CANOsc_Read();draw(dialog,m.View());
+        if(map.get('[data-component="Button28"]').textContent!=='Stop Test'||controls[0].val.textContent!=='24'||
+            !lines.some(([x,y])=>x===1&&y===231)||options.at(-1).join('|')!=='*|18 FE F1 21|0C F0 04 33')throw Error('raw DOM');
+        const nOptions=options.length;draw(dialog,m.View());if(options.length!==nOptions)throw Error('option focus');
+        m.SetMode(true);m.CANOsc_Read();draw(dialog,m.View());
+        if(controls[0].caption.textContent!=='D0'||controls[4].val.textContent!=='44'||!controls[8].hidden||
+            map.get('[data-component="Button27"]').textContent!=='Raw'||options.at(-1).includes('*'))throw Error('decoded DOM');
+        m.SetChannel(0,false);draw(dialog,m.View());
+        if(controls[0].input.checked||controls[0].val.textContent!=='—')throw Error('hidden DOM');
+        m.Reset();draw(dialog,m.View());if(!map.get('[data-component="Button29"]').disabled||!controls[0].input.disabled)throw Error('reset DOM');
+    }`,objBrowserContext);
+    assert.match(source,/n.name==="CANOssBox" && strForm==="Form1"/);
+    assert.match(source,/if \(n.name==="TabSheet4"\) fnPauseCan\(\)/);
+    assert.match(source,/else if \(bLeavingCan\) fnPauseCan\(\)/);
+    assert.match(source,/elHardware.inert=true;elHardware.hidden=true/);
+}
+console.log('2.5.0 actual CANOssBox DOM/canvas, original buttons, channel values, mode and hardware guard passed');
+
+{
+    const source=fs.readFileSync(path.join(__dirname,'../UI.js'),'utf8');
+    objBrowserContext.strCanEvents=source.slice(source.indexOf('        // Local CAN recording'),source.indexOf('        for (const id of ["ini", "dump"])'));
+    vm.runInContext(`(async()=>{
+        let now=0,nId=0,draws=0,saved,resolveFile;const timers=new Map(),map=new Map();
+        const $=id=>{if(!map.has(id))map.set(id,{files:[],value:'',textContent:''});return map.get(id);};
+        const Form1=new TForm1();Form1.objCANPlayback=new CANPlayback(()=>now);
+        const f=Function('Form1','pageOverlays','renderCanOscilloscope','setInterval','clearInterval','$','downloadBinary','status',
+            'let fnRefreshCan,fnPauseCan,fnCanClear,fnCanRewind,fnCanSelect,fnCanChannel;'+strCanEvents+
+            ';return {fnPauseCan,fnCanClear,fnCanRewind,fnCanSelect,fnCanChannel};')
+            (Form1,new Map(),()=>draws++,cb=>{timers.set(++nId,cb);return nId;},id=>timers.delete(id),$,(n,b)=>saved={n,b},()=>{});
+        $('osc').value='24';$('can').files=[{name:'demo.bin',arrayBuffer:async()=>new Uint8Array(arrCanDemo24).buffer}];
+        await $('can').onchange();if(!$('canSummary').textContent.includes('18 FE F1 21: 31'))throw Error('summary');
+        EventRegistry.dispatch('Form1','Button28Click',null);if(timers.size!==1||Form1.objCANPlayback.nIndex!==1)throw Error('start');
+        now=100;for(const cb of timers.values())cb();f.fnPauseCan();if(timers.size||Form1.objCANPlayback.nIndex!==2)throw Error('pause');
+        EventRegistry.dispatch('Form1','Button27Click',null);if(!Form1.objCANPlayback.bDecoded||Form1.objCANPlayback.nIndex)throw Error('mode');
+        f.fnCanSelect('0C F0 04 33');f.fnCanChannel(0,false);
+        EventRegistry.dispatch('Form1','Button28Click',null);if(timers.size!==1||Form1.objCANPlayback.nIndex!==1)throw Error('filtered start');
+        f.fnCanClear();if(Form1.objCANPlayback.View().arrSweep.length)throw Error('clear');
+        EventRegistry.dispatch('Form1','Button29Click',null);
+        if(saved.n!=='demo.bin'||saved.b.some((v,i)=>v!==arrCanDemo24[i])||saved.b.length!==arrCanDemo24.length)throw Error('original download');
+        f.fnCanRewind();if(timers.size||Form1.objCANPlayback.nIndex)throw Error('rewind');
+        $('can').files=[{name:'old.bin',arrayBuffer:()=>new Promise(r=>resolveFile=r)}];
+        const p=$('can').onchange();$('osc').value='20';$('osc').onchange();
+        resolveFile(new Uint8Array(arrCanDemo24).buffer);await p;
+        if(Form1.objCANPlayback.View().nFileTotal||$('canSummary').textContent||timers.size)throw Error('stale read');
+        saved=null;EventRegistry.dispatch('Form1','Button29Click',null);if(saved)throw Error('stale save');
+        $('can').files=[{name:'bad.bin',arrayBuffer:async()=>new Uint8Array(3).buffer}];await $('can').onchange();
+        if(!$('canState').textContent.includes('Ошибка')||Form1.objCANPlayback.View().nFileTotal||draws<10)throw Error('invalid loader');
+        $('can').files=[{name:'legacy.bin',arrayBuffer:async()=>new Uint8Array(arrCanDemo20).buffer}];await $('can').onchange();
+        if(!Form1.objCANPlayback.bMarker||!$('canSummary').textContent.includes('18 F3 2A D5'))throw Error('20 loader');
+    })()`,objBrowserContext).then(()=>console.log('2.5.0 actual CAN UI events, file summary, timer, exact save and asynchronous format reset passed')).catch(e=>{console.error(e);process.exitCode=1;});
+}

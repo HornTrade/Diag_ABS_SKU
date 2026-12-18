@@ -280,9 +280,9 @@ Static inventory; explicit registry matches only, direct DOM bindings not counte
 | Form1 | TrackBar1 | OnChange | TrackBar1Change | not found |
 | Form1 | Button30 | OnClick | Button30Click | not found |
 | Form1 | TabSheet11 | OnShow | TabSheet6Show | not found |
-| Form1 | Button27 | OnClick | Button27Click | not found |
-| Form1 | Button28 | OnClick | Button28Click | not found |
-| Form1 | Button29 | OnClick | Button29Click | not found |
+| Form1 | Button27 | OnClick | Button27Click | present (2.5.0, local Graph/Raw switch) |
+| Form1 | Button28 | OnClick | Button28Click | present (2.5.0, local CAN playback/pause) |
+| Form1 | Button29 | OnClick | Button29Click | present (2.5.0, original file download) |
 | Form1 | Button76 | OnClick | Button76Click | not found |
 | Form1 | Test1 | OnClick | Test1Click | not found |
 | Form1 | Test2 | OnClick | Test2Click | not found |

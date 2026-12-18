@@ -39,6 +39,7 @@ const UI = (() => {
     const setLampOscActions=new Set(["LampABS","LampASR","LampVDC"]);
     let fnRefreshSensOsc=()=>{};
     let fnRefreshOsc=()=>{},fnPauseOsc=()=>{},fnClearOsc=()=>{},fnRewindOsc=()=>{};
+    let fnRefreshCan=()=>{},fnPauseCan=()=>{},fnCanSelect=()=>{},fnCanChannel=()=>{},fnCanClear=()=>{},fnCanRewind=()=>{};
     const setOscAddressFields=new Set([...arrOscAddressEdits,100,418,427].map(n=>"Edit"+n));
     const setOscHardwareControls=new Set(["Panel8","Button3","GroupBox1111","GroupBox1107","rg3"]);
     let nRadioGroupId = 0;
@@ -213,6 +214,85 @@ const UI = (() => {
         elCanvas.title="OscBox: сохранённые байты · 599 отсчётов на развёртку";
     }
 
+    // CANOssBox: original raw byte view; Graph switches to local D0–D7.
+    function renderCanOscilloscope(elDialog,objView) {
+        if (!elDialog) return;
+        const get=n=>elDialog.querySelector(`[data-component="${n}"]`);
+        const q=s=>elDialog.querySelector(s);
+        const bReady=objView.nFileTotal>0;
+        const elPlay=get("Button28"),elGraph=get("Button27"),elSave=get("Button29");
+        elPlay.disabled=!bReady;
+        elPlay.textContent=objView.bRunning?"Stop Test":"Start Test";
+        elPlay.title=objView.bRunning?"Пауза локального воспроизведения":"Воспроизвести / продолжить запись CAN";
+        elGraph.disabled=!bReady;
+        elGraph.textContent=objView.bDecoded?"Raw":"Graph";
+        elGraph.title=objView.bDecoded?"Исходные Ch1–Ch12":"Декодированные байты D0–D7";
+        elSave.disabled=!bReady;
+        elSave.title="Сохранить исходную запись CAN без изменений";
+        q("[data-can-action=clear]").disabled=!objView.arrSweep.length;
+        q("[data-can-action=rewind]").disabled=!bReady;
+        const elSelect=q("[data-can-id]");
+        // Do not recreate options on every timer tick (keyboard focus stays stable).
+        if (elSelect.arrIDs!==objView.arrIDs||elSelect.bDecoded!==objView.bDecoded) {
+            const a=objView.bDecoded?objView.arrIDs:["*",...objView.arrIDs];
+            const elOptions=document.createDocumentFragment();
+            for (const strID of a) {
+                const el=document.createElement("option");
+                el.value=strID;
+                el.textContent=strID==="*"?"Все сообщения":strID;
+                elOptions.append(el);
+            }
+            elSelect.replaceChildren(elOptions);
+            elSelect.arrIDs=objView.arrIDs;
+            elSelect.bDecoded=objView.bDecoded;
+        }
+        elSelect.disabled=!bReady;
+        elSelect.value=objView.strID;
+        q("[data-can-mode]").textContent=objView.bDecoded?"Graph · D0–D7":"Raw · Ch1–Ch12";
+        q("[data-can-progress]").textContent=!bReady?"Загрузите запись CAN в боковой панели.":
+            "Кадр "+objView.nIndex+"/"+objView.nTotal+" · формат "+objView.NumberOsc+
+            (objView.strFrameID?" · ID "+objView.strFrameID+" · "+objView.nTimestamp+" ms":"")+
+            " · "+(objView.bRunning?"воспроизведение":objView.nIndex===objView.nTotal?"завершено":"пауза")+
+            (objView.bMarker?" · служебная метка":"");
+        const arrLabels=Array.from(q("[data-can-channels]").children);
+        arrLabels.forEach((el,i)=>{
+            const c=objView.arrChannels[i];
+            el.hidden=!c;
+            if (!c) return;
+            const input=el.querySelector("input");
+            input.disabled=!bReady;
+            input.checked=c.Enabled;
+            el.querySelector("span").textContent=c.Caption;
+            const val=el.querySelector("output");
+            val.textContent=c.Value||"—";
+            val.style.borderBottomColor=c.Color;
+            el.title=c.Caption+": "+(c.Enabled?(c.Value||"нет данных"):"скрыт");
+        });
+        const elCanvas=get("CANOssBox"),ctx=elCanvas?.getContext?.("2d");
+        if (!ctx) return;
+        const w=elCanvas.width,h=elCanvas.height;
+        ctx.fillStyle="#fff";ctx.fillRect(0,0,w,h);
+        ctx.lineWidth=1;ctx.strokeStyle="#c5c5c5";
+        ctx.setLineDash?.([1,2]);ctx.beginPath();
+        for(let x=0;x<w;x+=25){ctx.moveTo(x+0.5,0);ctx.lineTo(x+0.5,h);}
+        for(let y=h-1;y>=0;y-=25){ctx.moveTo(0,y+0.5);ctx.lineTo(w,y+0.5);}
+        ctx.stroke();ctx.setLineDash?.([]);
+        objView.arrChannels.forEach((c,i)=>{
+            if (!c.Enabled||!objView.arrSweep.length) return;
+            ctx.strokeStyle=c.Color;ctx.beginPath();
+            objView.arrSweep.forEach((a,j)=>{
+                const x=j+1,y=h-1-a[i];
+                if(j===0){ctx.moveTo(x,y);ctx.lineTo(x+0.5,y);} else ctx.lineTo(x,y);
+            });
+            ctx.stroke();
+        });
+        if (!objView.arrSweep.length) {
+            ctx.font="12px Arial";ctx.fillStyle="#555";
+            ctx.fillText(bReady?(objView.nIndex?"Развёртка очищена":"Нажмите Start Test"):"Нет загруженной записи CAN",12,18);
+        }
+        elCanvas.title="CANOssBox: X — отсчёты (595), Y — байты (0–255)";
+    }
+
     function openPage(n, parent) {
         let dialog = pageOverlays.get(n.name);
         if (!dialog) {
@@ -222,6 +302,7 @@ const UI = (() => {
             dialog.addEventListener("close", () => {
                 if (dialog.open) return;
                 if (n.name==="OscPage") fnPauseOsc();
+                if (n.name==="TabSheet4") fnPauseCan();
                 if (n.props.OnExit) EventRegistry.dispatch("Form1", n.props.OnExit, dialog);
                 if (![...pageOverlays.values()].some(el => el.open)) fnMainPage("DataSheet");
             });
@@ -267,6 +348,7 @@ const UI = (() => {
         if (n.name === "pol") fnConnectPolygon(dialog);
         fnMainPage(n.name);
         if (n.name==="OscPage") fnRefreshOsc();
+        if (n.name==="TabSheet4") fnRefreshCan();
     }
 
     function render(n, root = false, doc = document, strForm = root ? n.name : "Form1", strParentRadio = "") {
@@ -353,6 +435,13 @@ const UI = (() => {
             e.height=Number(p.Height)||256;
             e.className="road-osc-canvas";
             e.setAttribute("aria-label","Осциллограф сохранённых дорожных сигналов");
+        }
+        else if (t==="TPaintBox" && n.name==="CANOssBox" && strForm==="Form1") {
+            e=make("canvas");
+            e.width=Number(p.Width)||596;
+            e.height=Number(p.Height)||256;
+            e.className="road-osc-canvas";
+            e.setAttribute("aria-label","Осциллограмма сохранённой записи CAN");
         }
         else if (t==="TPaintBox" && n.name==="PaintBox2" && strForm==="Form1") {
             e=make("canvas");
@@ -477,12 +566,17 @@ const UI = (() => {
                     objComponentState.mountTabButton(strForm, n.children[i].name, button);
                     button.onclick = () => {
                         if (active === i || !objComponentState.properties(strForm, n.children[i].name).Enabled) return;
+                        const bLeavingCan=strForm==="Form1"&&n.name==="PageControl3"&&e.dataset.activePage==="TabSheet11";
                         active = i;
                         e.dataset.activePage = n.children[i].name;
                         children.forEach((x, j) => x.hidden = j !== i);
                         selectTabButton(tabs, e.dataset.activePage);
                         if (p.OnChange) EventRegistry.dispatch(strForm, p.OnChange, e);
                         if (strForm === "Form1") dispatchPageTree(children[i]);
+                        if (strForm==="Form1"&&n.name==="PageControl3") {
+                            if (e.dataset.activePage==="TabSheet11") fnRefreshCan();
+                            else if (bLeavingCan) fnPauseCan();
+                        }
                     };
                     tabs.append(button);
                 });
@@ -532,6 +626,43 @@ const UI = (() => {
                 elButton.disabled=true;
                 e.append(elButton);
             }
+        }
+        if (strForm==="Form1" && n.name==="TabSheet11") {
+            const elHardware=e.querySelector('[data-component="grp1"]');
+            if (elHardware) {elHardware.inert=true;elHardware.hidden=true;}
+            const elStop=e.querySelector('[data-component="Button76"]');
+            if (elStop) {elStop.disabled=true;elStop.title="CANUSB недоступен офлайн";}
+            for (const [strAction,strCaption,nLeft,fnAction] of [
+                ["clear","Очистить",224,()=>fnCanClear()],
+                ["rewind","Сначала",312,()=>fnCanRewind()]
+            ]) {
+                const elButton=make("button");
+                elButton.type="button";elButton.textContent=strCaption;
+                elButton.dataset.canAction=strAction;elButton.className="can-local-action";
+                elButton.style.left=nLeft+"px";
+                elButton.onclick=fnAction;elButton.disabled=true;
+                e.append(elButton);
+            }
+            const elPanel=make("section");
+            elPanel.className="can-local-panel";
+            const elControls=make("div");
+            elControls.className="can-local-controls";
+            const elMode=make("strong");elMode.dataset.canMode="";
+            const elLabel=make("label");elLabel.textContent="ID сообщения ";
+            const elSelect=make("select");elSelect.dataset.canId="";
+            elSelect.onchange=()=>fnCanSelect(elSelect.value);
+            elLabel.append(elSelect);elControls.append(elMode,elLabel);
+            const elChannels=make("div");elChannels.dataset.canChannels="";
+            for(let i=0;i<12;i++) {
+                const el=make("label"),input=make("input"),caption=make("span"),val=make("output");
+                input.type="checkbox";input.onchange=()=>fnCanChannel(i,input.checked);
+                el.append(input,caption,val);elChannels.append(el);
+            }
+            const elProgress=make("div");elProgress.dataset.canProgress="";
+            elProgress.setAttribute("role","status");
+            const elNote=make("div");elNote.className="can-local-note";
+            elNote.textContent="X: отсчёты · Y: байты 0–255 · CANUSB недоступен офлайн";
+            elPanel.append(elControls,elChannels,elProgress,elNote);e.append(elPanel);
         }
         if (strForm==="Form1" && setSensOscInputs.has(n.name)) e.readOnly=true;
         if (strForm==="Form1" && setLampOscActions.has(n.name)) {
@@ -1455,7 +1586,73 @@ const UI = (() => {
             }
         };
 
-        for (const id of ["ini", "dump", "can"])
+        // Local CAN recording, independent of road and diagnostic playback.
+        const objCANPlayback=Form1.objCANPlayback;
+        let nCanTimer=null,nCanGeneration=0,objCanFile=null;
+        function stopCanTimer() {clearInterval(nCanTimer);nCanTimer=null;}
+        fnRefreshCan=()=>renderCanOscilloscope(pageOverlays.get("TabSheet4"),objCANPlayback.View());
+        fnPauseCan=()=>{
+            objCANPlayback.Pause();stopCanTimer();fnRefreshCan();
+        };
+        fnCanClear=()=>{
+            Form1.CANOsc();objCANPlayback.Clear();
+            if (!objCANPlayback.bRunning) stopCanTimer();
+            fnRefreshCan();
+        };
+        fnCanRewind=()=>{
+            stopCanTimer();objCANPlayback.Rewind();fnRefreshCan();
+        };
+        fnCanSelect=strID=>{
+            if (strID!==objCANPlayback.strID) {
+                stopCanTimer();objCANPlayback.SelectID(strID);fnRefreshCan();
+            }
+        };
+        fnCanChannel=(n,b)=>{objCANPlayback.SetChannel(n,b);fnRefreshCan();};
+        EventRegistry.register("Form1","Button28Click",()=>{
+            Form1.CANOsc_Read();stopCanTimer();fnRefreshCan();
+            if (objCANPlayback.bRunning) nCanTimer=setInterval(()=>{
+                if (Form1.CANOsc()) fnRefreshCan();
+                if (!objCANPlayback.bRunning) stopCanTimer();
+            },20);
+        });
+        EventRegistry.register("Form1","Button27Click",()=>{
+            stopCanTimer();objCANPlayback.SetMode(!objCANPlayback.bDecoded);fnRefreshCan();
+        });
+        EventRegistry.register("Form1","Button29Click",()=>{
+            if (objCanFile) downloadBinary(objCanFile.strFileName,objCanFile.bufData);
+        });
+        function resetCanRecording() {
+            stopCanTimer();objCanFile=null;objCANPlayback.Reset();fnRefreshCan();
+            $("canSummary").textContent="";
+        }
+        $("osc").onchange=()=>{
+            ++nCanGeneration;resetCanRecording();$("can").value="";
+            $("canState").textContent="Выберите файл заново после изменения формата CAN";
+        };
+        $("can").onchange=async()=>{
+            const nGeneration=++nCanGeneration;
+            resetCanRecording();
+            try {
+                const objFile=$("can").files[0];
+                if (!objFile) {$("canState").textContent="Выберите запись CAN";return;}
+                const NumberOsc=Number($("osc").value);
+                $("canState").textContent="Загрузка…";
+                const bufData=new Uint8Array(await objFile.arrayBuffer());
+                if (nGeneration!==nCanGeneration) return;
+                objCANPlayback.Load(bufData,NumberOsc);
+                objCanFile={strFileName:objFile.name,bufData};
+                $("canSummary").textContent=[...objCANPlayback.mapGroups].map(([k,v])=>k+": "+v.length+" кадров").join("\n");
+                $("canState").textContent="CAN: "+objCANPlayback.arrFrames.length+" кадров · ID: "+objCANPlayback.arrIDs.length;
+                fnRefreshCan();status("Запись CAN обработана локально");
+            } catch (objError) {
+                if (nGeneration!==nCanGeneration) return;
+                resetCanRecording();
+                $("canState").textContent="Ошибка загрузки: "+objError.message;
+                status(objError.message);
+            }
+        };
+
+        for (const id of ["ini", "dump"])
             $(id).onchange = async () => {
                 try {
                     const f = $(id).files[0];
@@ -1487,8 +1684,6 @@ const UI = (() => {
                         show();
                         result = "Дамп: " + b.length + " байт. Редактирование в Gdump.";
                     }
-                    else
-                        result = [...decodeCanFile(b, +$("osc").value)].map(([k, v]) => `${k}: ${v.length} кадров`).join("\n");
                     $("output").textContent = result;
                     status("Файл обработан локально");
                 }
