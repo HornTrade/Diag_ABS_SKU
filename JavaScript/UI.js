@@ -467,10 +467,26 @@ const UI = (() => {
         function refreshMainDiagnostic() {
             Form1.objData = objErrorForm.objData;
             $("motoIdentStatus").textContent = Form1.ViewMoto_Ident();
+            $("configCheckStatus").textContent = Form1.ViewConfig_Fail();
             const elInfo = pageOverlays.get("DataSheet");
-            for (const [strName, strValue] of Object.entries(Form1.ViewInfo())) {
+            const objLabels = Form1.ViewInfo();
+            const {objColors} = Form1.ViewVIN();
+            for (const [strName, strValue] of Object.entries(objLabels)) {
                 const el = elInfo?.querySelector(`[data-component="${strName}"]`);
-                if (el) componentProperties(el).Caption = strValue;
+                if (el) {
+                    const objProps = componentProperties(el);
+                    objProps.Caption = strValue;
+                    if (Object.hasOwn(objColors,strName)) objProps.Color = objColors[strName];
+                    // DFM labels have AutoSize in VCL; the static renderer uses
+                    // fixed dimensions. Reserve the available GroupBox3 width.
+                    if (["Label32","Label33","Label38","Label39","Label514","Label520","Label643"].includes(strName)) {
+                        el.title = strName + ": " + strValue;
+                        el.style.textOverflow = "ellipsis";
+                        el.style.width = strName === "Label643" ? "98px" :
+                            strName === "Label32" && objLabels.Label643 ? "119px" : "216px";
+                        if (strName === "Label643") el.style.left = "249px";
+                    }
+                }
             }
             const elErrors = pageOverlays.get("ErrorSheet");
             const arr = Form1.ViewError();

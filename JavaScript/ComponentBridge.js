@@ -23,7 +23,7 @@ function componentProperties(el) {
         get Enabled() { return !el.inert && !el.disabled; },
         set Enabled(bValue) { el.inert = !bValue; if ("disabled" in el) el.disabled = !bValue; el.style.opacity = bValue ? "" : ".55"; },
         get Color() { return el.dataset.vclColor || "clbtnface"; },
-        set Color(strValue) { el.dataset.vclColor = strValue; el.style.backgroundColor = strValue === "claqua" ? "aqua" : ""; },
+        set Color(strValue) { el.dataset.vclColor = strValue; el.style.backgroundColor = strValue === "claqua" ? "aqua" : strValue === "clred" ? "red" : ""; },
         get Caption() { return el.hasAttribute("data-caption") ? el.getAttribute("data-caption") : elCaption?.textContent ?? el.textContent; },
         set Caption(strValue) {
             if (el.hasAttribute("data-caption")) el.setAttribute("data-caption", String(strValue));
@@ -251,6 +251,17 @@ function registerMainLocalEvents(fnFind, fnIni) {
     });
     register("CheckBox227Click", Sender => { get(Sender, "GroupBox187").Visible = get(Sender, "CheckBox227").Checked; });
     register("Label156DblClick", Sender => { get(Sender, "Memo2").Visible = true; });
+    // Local viewing only: Delphi Label21Click exits immediately; Label513Click
+    // requests authorization. Neither physical operation is available offline.
+    const ViewVIN = Sender => {
+        get(Sender,"GroupBox153").Caption = "VIN / код — локальный просмотр";
+        get(Sender,"GroupBox152").Visible = true;
+        get(Sender,"GroupBox153").Visible = true;
+        get(Sender,"Button64").Enabled = false;
+        get(Sender,"Edit264").Enabled = false;
+    };
+    register("Label21Click", ViewVIN);
+    register("Label513Click", ViewVIN);
     register("Button73Click", Sender => { get(Sender, "GroupBox153").Visible = false; });
     register("ButtonXBR2Click", Sender => { get(Sender, "GroupBox151").Visible = false; });
     for (const strName of ["Edit27", "Edit22", "Edit175"]) {

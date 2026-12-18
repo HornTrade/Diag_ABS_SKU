@@ -157,10 +157,10 @@ Name occurrence in JS is not proof of implementation. Pascal comments removed le
 | Label126Click | not found |
 | Label156DblClick | present |
 | Label20Click | not found |
-| Label21Click | not found |
+| Label21Click | registered (1.7.0, local view only) |
 | Label263Click | not found |
 | Label34DblClick | not found |
-| Label513Click | not found |
+| Label513Click | registered (1.7.0, local view only) |
 | Label56Click | not found |
 | Label69DblClick | not found |
 | Label70Click | not found |
@@ -247,13 +247,13 @@ Name occurrence in JS is not proof of implementation. Pascal comments removed le
 | VDCTestVAROsc | not found |
 | View_AGS_CFG | not found |
 | View_SAS_CFG | not found |
-| View_SKU_CFG | present (1.5.0; see scope below) |
+| View_SKU_CFG | present (1.7.0; 498/498 component names, partial procedure) |
 | ViewAGS | not found |
 | ViewCNT | not found |
 | ViewError | present |
 | ViewInfo | present |
 | ViewSAS | not found |
-| ViewVIN | not found |
+| ViewVIN | present (1.7.0, offline display only) |
 | Wr1Click | not found |
 | WrCFGClick | not found |
 | WrNumClick | not found |
@@ -281,3 +281,12 @@ Node tests and classic script syntax checked. Chromium file:// attempt timed out
 База 1.5.0 подтверждена пользователем: все 10 ручных пунктов, ранее 50 автоматических групп. В 1.6.0 — 56 групп (50 ранее и 6 новых), включая 231 прямое битовое присваивание и 215 прямых арифметических полей, полный синтетический снимок 491 компонента, старые/короткие дампы, INI и повторное чтение. Выполнена сверка уникальных имён компонентов с Forms.js и полное применение к модели состояния. Edit154 отдельно рассчитывается как прежде; 6 полей VIN/SetCod не покрыты, аппаратные действия и глобальная логика View_SKU_CFG не переносились. Исторический лексический инвентарь выше не является текущим процентом переноса программы.
 
 Проверены синтаксис всех JS/CJS, локальные ссылки HTML, целостность ZIP. Link_Unit.js побайтно равен 1.5.0; набор модулей прежний, исключённые модули не добавлены. Автоматический браузерный тест не выполнен: бинарный файл Chromium отсутствует. Сборка 1.6.0 — кандидат до успешной ручной приёмки, а не доказательство полной эквивалентности Delphi. См. README.md.
+
+
+## 1.7.0 — ворота релиза
+
+- Стабильная база 1.6.0: ручная приёмка пользователя 12/12, автоматизированные тесты 56/56. SHA-256 ZIP базы b4c9645452a886ac78ac154a6ca95ee2a55abca461d8c48950d91103c6fae21d.
+- 1.7.0: 62/62 групп (56 прежних, 6 новых). Сверены исходные offsets/сегменты, все производители и годы, SetCod и калибровка, таблицы Config_Fail, локальные события, обновление смонтированной и отложенной формы, симулятор и отсутствие модификации снимка.
+- Синтаксис JS/CJS и ссылки HTML проверены, набор JS неизменён, Link_Unit.js побайтно тот же (SHA-256 476edbd4a1f2bd217622f6ae036daa59d38d915ba0d15ec20ba0d53f27a76c8d).
+- Промежуточных архивов этапов 1.7.1–1.7.9 нет. Единственный новый итоговый архив 1.7.0. Ручная приёмка обязательна: браузер Chromium не установлен в среде разработки, визуальные размеры и запуск file:// не проверены в реальном браузере. Проверка DOM через тестовые объекты не заменяет браузер.
+- Никакой физический ECU не подключается, не программируется. Совпадение Config_Fail означает только проверку таблицы исходника; неизвестные данные не означают успешную диагностику.

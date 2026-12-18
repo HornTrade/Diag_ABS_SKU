@@ -92,6 +92,58 @@ function KeyTest(Tip_Block, objIdentification, DiagIni) {
         ["v8Key","v9Key","v10Key"].some(match);
 }
 
+// View_SKU_CFG: contiguous VIN, commissioning code and modification bytes.
+// Keep the raw bytes separately; erased/non-printable VIN is not a vehicle identity.
+function decodeVehicleIdentification(DumpMOT) {
+    const objVehicle = {};
+    const byte = n => Number.isInteger(DumpMOT?.[n]) && DumpMOT[n] >= 0 && DumpMOT[n] <= 255;
+    const range = (nOffset, nLength) => {
+        const arr = Array.from({length:nLength}, (_, n) => nOffset+n);
+        return arr.every(byte) ? arr.map(n => DumpMOT[n]) : undefined;
+    };
+    const arrVIN = range(224, 17);
+    if (arrVIN) {
+        objVehicle.Vehicle_VIN_Data = arrVIN;
+        const strVIN = String.fromCharCode(...arrVIN);
+        objVehicle.Vehicle_VIN = /^[A-Z0-9]{17}$/.test(strVIN) ? strVIN : "";
+        const str = objVehicle.Vehicle_VIN;
+        objVehicle.VIN_Manuf = str.slice(0,3);
+        objVehicle.VIN_Model = str.slice(3,7);
+        objVehicle.VIN_Engine = str.slice(7,9);
+        objVehicle.VIN_Year = str.slice(9,10);
+        objVehicle.VIN_Num = str.slice(10,17);
+    }
+    if (byte(241)) objVehicle.SetCod = DumpMOT[241];
+    const arrModif = range(348, 12);
+    if (arrModif) {
+        objVehicle.Vehicle_Modif_Data = arrModif;
+        const arrText = arrModif.slice();
+        while (arrText.length && [0,32].includes(arrText.at(-1))) arrText.pop();
+        // Delphi 7 source uses ANSI Russian strings. No embedded control bytes; FF is also CP1251 "я".
+        objVehicle.Vehicle_Modification = !arrModif.every(n => n === 255) && arrText.every(n => n >= 32 && n !== 127 && n !== 152)
+            ? new TextDecoder("windows-1251").decode(Uint8Array.from(arrText)) : "";
+    }
+    return objVehicle;
+}
+
+// Config_Fail: literal source case tables; no inference from normalized DSC masks.
+// Unknown case or absent byte is not a successful match.
+function checkConfig_Fail(DumpMOT) {
+    const arr = [31,32,33].map(n => DumpMOT?.[n]);
+    if (!arr.every(n => Number.isInteger(n) && n >= 0 && n <= 255)) return {Config_Fail:null};
+    const [Sens_Config, nModByte, nCode] = arr;
+    const arrSensors = [null,3,12,15,15,15,15,63,63,63,63,63,63];
+    const arrModulators = [null,1,12,12,13,7,15,13,15,29,61,31,63];
+    const nExpectedSens = nCode === 255 ? 255 : arrSensors[nCode];
+    const nExpectedMod = nCode === 255 ? 255 : arrModulators[nCode];
+    const Mod_Config = nModByte & 63;
+    if (nExpectedSens == null) return {Config_Fail:null, nCode, Sens_Config, Mod_Config};
+    const bSensorMismatch = Sens_Config !== nExpectedSens;
+    const bModMismatch = Mod_Config !== nExpectedMod;
+    return {Config_Fail:bSensorMismatch || bModMismatch, nCode, Sens_Config, Mod_Config,
+        nExpectedSens, nExpectedMod, bSensorMismatch, bModMismatch};
+}
+
 // Read-only component decoder of TForm1.View_SKU_CFG (mainABSdiag.pas).
 // The maps correspond to source-byte offsets and Delphi component names.
 // A missing byte/word never becomes a zero. V1 objConfig retains priority.
@@ -380,6 +432,12 @@ function View_SKU_CFG(DumpMOT, Tip_Block, objConfig, DiagIni, SpeedConst = 0) {
         field("Edit73",[77,78],(x,y) => word(x,y) ? (2048*256/3.6/3.6/word(x,y)).toFixed(2) : null);
         fields(x => (x/256*100/4).toFixed(1), [[56,54],[58,56],[143,164]]);
     }
+    // VIN fields are read as one complete 17-byte value; SetCod is independent.
+    const objVehicle = decodeVehicleIdentification(DumpMOT);
+    for (const [strName,strField] of Object.entries({
+        Edit262:"VIN_Manuf", Edit259:"VIN_Model", Edit260:"VIN_Engine",
+        Edit263:"VIN_Year", Edit261:"VIN_Num", Edit265:"SetCod"
+    })) if (Object.hasOwn(objVehicle,strField)) set(strName,"Text",String(objVehicle[strField]));
     // Explicit diagnostic fields in existing snapshots override memory values.
     for (const [strName, value] of Object.entries(objConfig || {})) {
         if (/^CheckBox\d+$/.test(strName)) set(strName, "Checked", value);

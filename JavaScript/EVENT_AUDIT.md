@@ -172,8 +172,8 @@ Static inventory; explicit registry matches only, direct DOM bindings not counte
 | Form1 | Label162 | OnDblClick | Label156DblClick | ComponentBridge |
 | Form1 | Label163 | OnDblClick | Label156DblClick | ComponentBridge |
 | Form1 | Label20 | OnClick | Label20Click | not found |
-| Form1 | Label21 | OnClick | Label21Click | not found |
-| Form1 | Label513 | OnClick | Label513Click | not found |
+| Form1 | Label21 | OnClick | Label21Click | registered (1.7.0, local view only) |
+| Form1 | Label513 | OnClick | Label513Click | registered (1.7.0, local view only) |
 | Form1 | Edit265 | OnChange | Edit264Enter | registered no-op (1.5.0) |
 | Form1 | Edit265 | OnClick | Edit264Enter | registered no-op (1.5.0) |
 | Form1 | Edit265 | OnEnter | Edit264Enter | registered no-op (1.5.0) |
@@ -1072,3 +1072,8 @@ CheckBox140Click registered: CheckBox_140 followed by ParamChange. Explicit depe
 ## 1.6.0 — загрузка параметров View_SKU_CFG
 
 ComboBox6 и ComboBox7 используют исходный общий ComboBox6Change только при ручном выборе. Оба выбранных профиля Kpress1/Kpress2 применяются к Edit23/24 и Edit25/28; неопределённый профиль не изменяет поля. При загрузке DumpMOT ItemIndex определяется из INI, а сами коэффициенты сохраняются из байтов дампа (программное выставление не вызывает OnChange). Для CheckBox168 подпись из View_SKU_CFG применяется вместе с Checked. SpinEdit1/2 получают начальные Text из DFM Value, далее показывают прочитанный Value как текст. Синтетические DOM-события не добавлялись; существующие CheckBox_140, ParamChange и навигационные события сохранены. Дальнейшие аппаратно-зависимые события отложены.
+
+
+## 1.7.0 — ViewVIN
+
+Label21Click и Label513Click зарегистрированы только как локальный доступ к исходным GroupBox153/152. Button73Click закрывает группу. Авторизация, Button64Click / SaveVIN и программирование по-прежнему не реализованы; Button64 и Edit264 отключены. ViewVIN не вызывает Label513Click автоматически при неуспешном SetCod. Label514/520 red/btnface обновляются без генерации событий. 

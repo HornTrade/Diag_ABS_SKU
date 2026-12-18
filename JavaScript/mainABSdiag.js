@@ -47,7 +47,60 @@ class TForm1 {
         if (i.NumCh_Block === 4 || i.NumCh_Block === 6) objLabels.GroupBox6 = `Электронный блок ${i.NumCh_Block}S/${i.NumCh_Block}M`;
         if (i.arrChangeDate?.length === 3 && i.arrChangeDate.every(byte) && i.arrChangeDate[0] > 0 && i.arrChangeDate[0] <= 31 && i.arrChangeDate[1] >= 1 && i.arrChangeDate[1] <= 12 && i.arrChangeDate[2] <= 99) objLabels.Label31 = pad(i.arrChangeDate[0]) + "." + pad(i.arrChangeDate[1]) + ".20" + pad(i.arrChangeDate[2]);
         if (Number.isInteger(i.nChangeCode) && i.nChangeCode > 0 && i.nChangeCode <= 0xffffff) objLabels.Label30 = String(i.nChangeCode);
+        Object.assign(objLabels, this.ViewVIN().objLabels);
         return objLabels;
+    }
+
+    // ViewVIN: offline presentation of the Delphi identity/commissioning fields.
+    // Never sets Com_Connected_F, triggers authorization or calls SaveVIN.
+    ViewVIN() {
+        const d = this.objData;
+        const objLabels = {};
+        const objColors = {Label514:"clbtnface", Label520:"clbtnface"};
+        if (!d.bOfflineSnapshot && !d.Com_Connected_F) return {objLabels,objColors};
+        const v = d.objVehicle || {};
+        const objManuf = {
+            NAE:["MazIran Co (IR) Иран","MazIran "],
+            XTM:["МАЗ АО (BLR)","МАЗ "], Y3M:["МАЗ АО (BLR)","МАЗ "],
+            Y6D:["ЗАЗ ЗАО Украина","МАЗ ЗАЗ "],
+            Y3F:["ОАО МЗКТ (BLR)","МЗКТ "], Y3K:["ОАО МЗКТ (BLR)","МЗКТ "],
+            Y3J:["BKM HOLDING (BLR) ","BKM "], Y3N:["СП ЗАО МАЗ-МАН (BLR) ","МАЗ-МАН "]
+        };
+        const arrManuf = Object.hasOwn(objManuf,v.VIN_Manuf) ? objManuf[v.VIN_Manuf] : undefined;
+        if (v.Vehicle_VIN && v.Vehicle_VIN !== "00000000000000000") {
+            objLabels.Label33 = v.Vehicle_VIN;
+            if (arrManuf) {
+                objLabels.Label38 = arrManuf[0];
+                objLabels.Label32 = arrManuf[1] + v.VIN_Model + "-" + v.VIN_Engine;
+            }
+            const nYear = "HJKLMNPRSTVWXY123456789ABCDEFG".indexOf(v.VIN_Year);
+            if (v.VIN_Year?.length === 1 && nYear >= 0) objLabels.Label39 = String(2017+nYear);
+            if (v.VIN_Model && v.Vehicle_Modification?.includes("-"))
+                objLabels.Label643 = v.Vehicle_Modification;
+        }
+        if (v.Vehicle_VIN_Data && Number.isInteger(v.SetCod)) {
+            const bDone = Boolean(v.Vehicle_VIN && v.SetCod !== 0 && v.SetCod !== 255 &&
+                v.VIN_Manuf !== "000" && v.VIN_Model !== "0000" &&
+                v.VIN_Year !== "0" && v.VIN_Num !== "0000000");
+            objLabels.Label514 = bDone ? "Выполнен код " + String(v.SetCod).padStart(3,"0") : "Не выполнен";
+            if (!bDone) objColors.Label514 = "clred";
+        }
+        if (Number.isInteger(d.DSC_Flags4s)) {
+            const bDone = (d.DSC_Flags4s & 3) === 3;
+            objLabels.Label520 = bDone ? "Выполнена" : "Не выполнена";
+            if (!bDone) objColors.Label520 = "clred";
+        }
+        return {objLabels,objColors};
+    }
+
+    ViewConfig_Fail() {
+        const d = this.objData;
+        if (!d.bOfflineSnapshot) return "";
+        const c = d.objConfigCheck;
+        if (c?.Config_Fail == null) return "Сверка масок ABS: нет данных / неизвестный код.";
+        const strResult = c.Config_Fail ? "не совпадают" : "совпадают";
+        return "Сверка масок ABS: " + strResult + " с таблицей Delphi." +
+            (c.nCode === 255 ? " Особый случай 255 оригинала." : "");
     }
 
     // Separate offline identification display; do not invent Delphi label mappings.

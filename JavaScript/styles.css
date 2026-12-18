@@ -516,3 +516,9 @@ main {
     color: #064c9d;
     font-weight: bold;
 }
+
+/* Local VIN details: preserve the Delphi label components and positions. */
+[data-component="GroupBox3"] [data-component="Label21"],
+[data-component="GroupBox3"] [data-component="Label513"] {
+    cursor: pointer;
+}

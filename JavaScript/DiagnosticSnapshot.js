@@ -44,11 +44,15 @@ function loadDiagnosticSnapshot(objSnapshot, objIni) {
         if (!Array.isArray(d.DumpMOT) || d.DumpMOT.length < 59 || d.DumpMOT.length > 2048) throw new RangeError("DumpMOT");
         arrMOT = bytes(d.DumpMOT, d.DumpMOT.length, "DumpMOT");
         objData.objMasks = DSCConfigLoad(arrMOT, Tip_Block);
+        objData.objVehicle = decodeVehicleIdentification(arrMOT);
+        objData.objConfigCheck = checkConfig_Fail(arrMOT);
         objData.objIdentification = {...objData.objIdentification, ...objData.objMasks};
     }
     // SpeedConst is optional identification-header data, not a configuration byte.
     const SpeedConst = d.SpeedConst === undefined ? 0 : integer(d.SpeedConst, 0xffffff, "SpeedConst");
     objData.objFormConfig = View_SKU_CFG(arrMOT, Tip_Block, objConfig, objIni, SpeedConst);
+    // Runtime calibration flag is optional explicit snapshot data, not DumpMOT[222/223].
+    if (d.DSC_Flags4s !== undefined) objData.DSC_Flags4s = integer(d.DSC_Flags4s,255,"DSC_Flags4s");
     if (d.Tip_CPU !== undefined) objData.Tip_CPU = integer(d.Tip_CPU, 255, "Tip_CPU");
     // Validate all categories before exposing the snapshot to the UI.
     for (let Tag = 0; Tag < 27; Tag++) new TFormError({...objData, Tag}).FormShow();

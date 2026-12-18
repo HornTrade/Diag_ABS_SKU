@@ -989,7 +989,10 @@ objBrowserContext.objFullSkuDemo=JSON.parse(fs.readFileSync(path.join(__dirname,
 vm.runInContext(`{
     const raw=objFullSkuDemo, ini=parseIni('');
     const data=loadDiagnosticSnapshot(raw,ini), v=data.objFormConfig;
-    if(Object.keys(v).length!==491) throw Error('full form component count: '+Object.keys(v).length);
+    const added=['Edit259','Edit260','Edit261','Edit262','Edit263','Edit265'];
+    if(Object.keys(v).filter(n=>!added.includes(n)).length!==491 || Object.keys(v).length!==497)
+        throw Error('full form component count: '+Object.keys(v).length);
+    for (const n of added) if(v[n]?.Text!==(n==='Edit265'?'0':'')) throw Error('erased VIN '+n);
     const store=new ComponentState(forms), get=n=>store.properties('Form1',n);
     const local={Com_Connected_F:false};
     applyDiagnosticConfiguration(v,local,get);
@@ -1037,7 +1040,7 @@ vm.runInContext(`{
     applyDiagnosticConfiguration(v,local,get);
     if(get('Edit154').Text!=='6000'||get('CheckBox168').Caption!=='Emul  Ax Ay')throw Error('mounted reload');
 }`,objBrowserContext);
-console.log('1.6.0 full 491-component configuration and deferred mount passed');
+console.log('1.6.0 baseline 491 + 1.7.0 six VIN/SetCod components and deferred mount passed');
 
 // Source's case tables, erased-byte branch, and invalid radio values.
 vm.runInContext(`{
@@ -1121,3 +1124,180 @@ vm.runInContext(`(async()=>{
     if(get('Edit24').Text!=='17'||get('Edit295').Text!=='44'||get('ComboBox4').ItemIndex!==1||
         get('Button1').Enabled||JSON.stringify(raw)!==before)throw Error('reread or snapshot isolation');
 })()`, objBrowserContext).then(()=>console.log('1.6.0 full simulator reread and snapshot isolation passed')).catch(e=>{console.error(e);process.exitCode=1;});
+
+// 1.7.0: source offsets/segments and genuinely incomplete memory images.
+objBrowserContext.objVinDemo=JSON.parse(fs.readFileSync(path.join(__dirname,'../examples/diagnostic-vin-demo.json'),'utf8'));
+objBrowserContext.objVinFail=JSON.parse(fs.readFileSync(path.join(__dirname,'../examples/diagnostic-vin-fail-demo.json'),'utf8'));
+vm.runInContext(`{
+    const raw=objVinDemo, before=JSON.stringify(raw);
+    const d=loadDiagnosticSnapshot(raw,parseIni('')), v=d.objVehicle, c=d.objFormConfig;
+    for(const [n,t] of Object.entries({Vehicle_VIN:'Y3M1234ABT0000001',VIN_Manuf:'Y3M',VIN_Model:'1234',
+        VIN_Engine:'AB',VIN_Year:'T',VIN_Num:'0000001',Vehicle_Modification:'-TEST170',SetCod:7}))
+        if(v[n]!==t)throw Error(n+' '+v[n]);
+    for(const [n,t] of Object.entries({Edit262:'Y3M',Edit259:'1234',Edit260:'AB',Edit263:'T',Edit261:'0000001',Edit265:'7'}))
+        if(c[n]?.Text!==t)throw Error(n);
+    for(const n of [0,59,224,225,239,240]){
+        const partial=raw.DumpMOT.slice(0,n);
+        const z=View_SKU_CFG(partial,8,{});
+        for(const e of [259,260,261,262,263,265])if(Object.hasOwn(z,'Edit'+e))throw Error('partial VIN '+n+' '+e);
+    }
+    const p=View_SKU_CFG(raw.DumpMOT.slice(0,241),3,{});
+    if(p.Edit262.Text!=='Y3M'||Object.hasOwn(p,'Edit265'))throw Error('complete VIN without code');
+    if(decodeVehicleIdentification(raw.DumpMOT.slice(0,359)).Vehicle_Modification!==undefined)throw Error('partial modification');
+    if(decodeVehicleIdentification(raw.DumpMOT.slice(0,360)).Vehicle_Modification!=='-TEST170')throw Error('complete modification');
+    for(const n of [0,255,31,97]){
+        const b=raw.DumpMOT.slice(); b.fill(n,224,241);
+        const x=decodeVehicleIdentification(b);
+        if(x.Vehicle_VIN!==''||x.Vehicle_VIN_Data.length!==17)throw Error('bad VIN '+n);
+    }
+    const b=raw.DumpMOT.slice(); b.splice(348,12,45,204,238,228,255,0,0,0,0,0,0,0);
+    if(decodeVehicleIdentification(b).Vehicle_Modification!=='-Модя')throw Error('CP1251 modification');
+    b.fill(255,348,360);
+    if(decodeVehicleIdentification(b).Vehicle_Modification!=='')throw Error('erased modification');
+    v.Vehicle_VIN_Data[0]=0;
+    if(JSON.stringify(raw)!==before||d.Com_Connected_F||!d.bOfflineSnapshot)throw Error('snapshot mutation');
+}`,objBrowserContext);
+console.log('1.7.0 VIN/SetCod offsets, missing bytes, CP1251 and isolation passed');
+
+vm.runInContext(`{
+    const raw=objVinDemo, form=new TForm1();
+    const load=(arr,flag=3)=>{form.objData={bOfflineSnapshot:true,objVehicle:decodeVehicleIdentification(arr),DSC_Flags4s:flag};return form.ViewInfo();};
+    const b=raw.DumpMOT.slice();
+    const objCases={NAE:['MazIran Co (IR) Иран','MazIran '],XTM:['МАЗ АО (BLR)','МАЗ '],Y3M:['МАЗ АО (BLR)','МАЗ '],
+        Y6D:['ЗАЗ ЗАО Украина','МАЗ ЗАЗ '],Y3F:['ОАО МЗКТ (BLR)','МЗКТ '],Y3K:['ОАО МЗКТ (BLR)','МЗКТ '],
+        Y3J:['BKM HOLDING (BLR) ','BKM '],Y3N:['СП ЗАО МАЗ-МАН (BLR) ','МАЗ-МАН ']};
+    for(const [wmi,[name,prefix]] of Object.entries(objCases)){
+        b.splice(224,3,...Array.from(wmi,c=>c.charCodeAt(0)));
+        const l=load(b);
+        if(l.Label38!==name||l.Label32!==prefix+'1234-AB')throw Error(wmi);
+    }
+    for(const [year,char] of Array.from('HJKLMNPRSTVWXY123456789ABCDEFG').entries()){
+        b[233]=char.charCodeAt(0);
+        if(load(b).Label39!==String(2017+year))throw Error('year '+char);
+    }
+    b[233]=73; b.splice(224,3,65,66,67);
+    let l=load(b);
+    if(l.Label38!=='Нет информации.'||l.Label39!=='Нет информации.'||l.Label32!=='Нет информации.')throw Error('unknown values stale');
+    b.fill(65,348,360);if(load(b).Label643!=='')throw Error('modification without dash');
+    for(const [code,t] of [[0,'Не выполнен'],[1,'Выполнен код 001'],[7,'Выполнен код 007'],[99,'Выполнен код 099'],[100,'Выполнен код 100'],[254,'Выполнен код 254'],[255,'Не выполнен']]){
+        b[241]=code;l=load(b);
+        if(l.Label514!==t||form.ViewVIN().objColors.Label514!==([0,255].includes(code)?'clred':'clbtnface'))throw Error('SetCod '+code);
+    }
+    b[241]=7;
+    for(const [i,n] of [[224,3],[227,4],[233,1],[234,7]]){
+        const x=b.slice();x.fill(48,i,i+n);
+        if(load(x).Label514!=='Не выполнен')throw Error('zero segment '+i);
+    }
+    b[231]=b[232]=48;if(load(b).Label514!=='Выполнен код 007')throw Error('Delphi engine zero allowed');
+    for(const [n,t] of [[0,'Не выполнена'],[1,'Не выполнена'],[2,'Не выполнена'],[3,'Выполнена'],[255,'Выполнена']]){
+        if(load(b,n).Label520!==t)throw Error('flag '+n);
+    }
+    form.objData={bOfflineSnapshot:true,objVehicle:decodeVehicleIdentification(b)};
+    if(form.ViewInfo().Label520!=='Нет информации.'||form.ViewVIN().objColors.Label520!=='clbtnface')throw Error('flag absent');
+    form.objData={};
+    l=form.ViewInfo();
+    if(l.Label33!=='Нет информации.'||l.Label643!==''||form.ViewVIN().objColors.Label514!=='clbtnface')throw Error('close reset');
+}`,objBrowserContext);
+console.log('1.7.0 ViewVIN manufacturer/year/code/calibration and reset passed');
+
+vm.runInContext(`{
+    const cases=[[1,3,1],[2,12,12],[3,15,12],[4,15,13],[5,15,7],[6,15,15],
+        [7,63,13],[8,63,15],[9,63,29],[10,63,61],[11,63,31],[12,63,63]];
+    const b=Array(59).fill(0);
+    for(const [code,s,m] of cases){
+        b[33]=code;b[31]=s;b[32]=m|192;
+        const c=checkConfig_Fail(b);
+        if(c.Config_Fail!==false||c.Sens_Config!==s||c.Mod_Config!==m)throw Error('matching case '+code);
+        b[31]=s^1;if(!checkConfig_Fail(b).bSensorMismatch)throw Error('sensor '+code);
+        b[31]=s;b[32]=m^1;if(!checkConfig_Fail(b).bModMismatch)throw Error('modulator '+code);
+    }
+    b[31]=b[32]=b[33]=255;
+    if(!checkConfig_Fail(b).Config_Fail||!checkConfig_Fail(b).bModMismatch)throw Error('Delphi 255');
+    b[33]=0;if(checkConfig_Fail(b).Config_Fail!==null||checkConfig_Fail(b.slice(0,33)).Config_Fail!==null||
+        checkConfig_Fail(undefined).Config_Fail!==null)throw Error('unknown config');
+    const f=new TForm1();f.objData=loadDiagnosticSnapshot(objVinFail,parseIni(''));
+    if(f.objData.objConfigCheck.Config_Fail!==true||!f.ViewConfig_Fail().includes('не совпадают')||
+        f.ViewInfo().Label514!=='Не выполнен'||f.ViewInfo().Label520!=='Не выполнена'||
+        f.ViewInfo().Label33!=='Нет информации.'||f.ViewInfo().Label643!=='')throw Error('fail fixture');
+    f.objData=loadDiagnosticSnapshot(objVinDemo,parseIni(''));
+    if(f.objData.objConfigCheck.Config_Fail!==false||!f.ViewConfig_Fail().includes('совпадают')||f.ViewInfo().Label514!=='Выполнен код 007')throw Error('new snapshot did not reset');
+    f.objData={};if(f.ViewConfig_Fail()!=='')throw Error('config cleared');
+    for(const n of [-1,256,1.5,'3',null]){
+        let ok=false;try{loadDiagnosticSnapshot({...objVinDemo,DSC_Flags4s:n},parseIni(''));}catch(e){ok=e.message==='DSC_Flags4s';}
+        if(!ok)throw Error('flag validation '+n);
+    }
+}`,objBrowserContext);
+console.log('1.7.0 Config_Fail all Delphi cases, flags and fixtures passed');
+
+vm.runInContext(`{
+    const s=new ComponentState(forms),get=n=>s.properties('Form1',n);
+    registerMainLocalEvents((_,n)=>get(n),()=>parseIni(''));
+    if(get('GroupBox153').Visible||get('Button64').Enabled)throw Error('initial VIN panel');
+    for(const name of ['Label21Click','Label513Click']){
+        if(!EventRegistry.dispatch('Form1',name,null)||!get('GroupBox153').Visible||!get('GroupBox152').Visible||
+           get('Button64').Enabled||get('Edit264').Enabled)throw Error('read-only access '+name);
+        if(EventRegistry.dispatch('Form1','Button64Click',null))throw Error('physical save registered');
+        EventRegistry.dispatch('Form1','Button73Click',null);
+        if(get('GroupBox153').Visible)throw Error('close');
+    }
+    const el={dataset:{},style:{},matches:()=>false,querySelector:()=>null};
+    const p=componentProperties(el);p.Color='clred';
+    if(el.style.backgroundColor!=='red')throw Error('red color');
+    p.Color='clbtnface';if(el.style.backgroundColor!=='')throw Error('reset color');
+    p.Color='claqua';if(el.style.backgroundColor!=='aqua')throw Error('previous aqua color');
+}`,objBrowserContext);
+console.log('1.7.0 VIN panel event, disabled write and status colors passed');
+
+vm.runInContext(`(async()=>{
+    const ini=parseIni(''), raw=objVinDemo, before=JSON.stringify(raw);
+    const a=loadDiagnosticSnapshot(raw,ini);
+    const s=new ComponentState(forms),get=n=>s.properties('Form1',n),state={Com_Connected_F:false};
+    applyDiagnosticConfiguration(a.objFormConfig,state,get);
+    get('Edit259').Text='9999';get('Edit265').Text='42';
+    const iso=new TFormISO(createDiagnosticSimulator(raw));
+    const b=await acquireDiagnosticSnapshot(iso,raw,ini);
+    if(get('Edit259').Text!=='9999'||get('Edit265').Text!=='42'||b.objFormConfig.Edit259.Text!=='1234'||
+        b.DSC_Flags4s!==3||b.Com_Connected_F)throw Error('poll changes local values');
+    const arr=await iso.RAMMOTLoad(0x8000,0x8000+raw.DumpMOT.length);
+    const c=loadDiagnosticSnapshot({...raw,DumpMOT:Array.from(arr)},ini);
+    applyDiagnosticConfiguration(c.objFormConfig,state,get);
+    if(get('Edit259').Text!=='1234'||get('Edit265').Text!=='7'||get('Button64').Enabled||
+        JSON.stringify(raw)!==before)throw Error('reload restores');
+})()`,objBrowserContext).then(()=>console.log('1.7.0 VIN simulator poll/reread isolation passed')).catch(e=>{console.error(e);process.exitCode=1;});
+
+// Actual refreshMainDiagnostic wiring with absent and mounted DataSheet.
+{
+    const source=fs.readFileSync(path.join(__dirname,'../UI.js'),'utf8');
+    const start=source.indexOf('function refreshMainDiagnostic()');
+    const end=source.indexOf('        let objSession = null;',start);
+    if(start<0||end<0)throw Error('refreshMainDiagnostic missing');
+    objBrowserContext.strRefreshVIN=source.slice(start,end);
+    vm.runInContext(`{
+        const Form1=new TForm1(),objErrorForm={objData:{}};
+        const pageOverlays=new Map(),mapLabels=new Map(),mapStatus=new Map();
+        const $=n=>{if(!mapStatus.has(n))mapStatus.set(n,{textContent:''});return mapStatus.get(n);};
+        const fn=Function('Form1','objErrorForm','pageOverlays','$',strRefreshVIN+'; return refreshMainDiagnostic;')(Form1,objErrorForm,pageOverlays,$);
+        objErrorForm.objData=loadDiagnosticSnapshot(objVinDemo,parseIni(''));
+        fn();
+        if(!$('configCheckStatus').textContent.includes('совпадают'))throw Error('deferred config status');
+        pageOverlays.set('DataSheet',{querySelector(s){
+            const n=s.slice(17,-2);
+            if(!mapLabels.has(n))mapLabels.set(n,{children:[],dataset:{},style:{},matches:()=>false,querySelector:()=>null,hasAttribute:()=>false,textContent:''});
+            return mapLabels.get(n);
+        }});
+        fn();
+        const label=n=>mapLabels.get(n);
+        if(label('Label33').textContent!=='Y3M1234ABT0000001'||label('Label643').textContent!=='-TEST170'||
+           label('Label32').style.width!=='119px'||label('Label643').style.left!=='249px'||
+           label('Label514').style.backgroundColor!=='')throw Error('mounted VIN');
+        objErrorForm.objData=loadDiagnosticSnapshot(objVinFail,parseIni(''));fn();
+        if(label('Label514').style.backgroundColor!=='red'||label('Label520').style.backgroundColor!=='red'||
+           label('Label643').textContent!==''||label('Label32').style.width!=='216px'||
+           !$('configCheckStatus').textContent.includes('не совпадают'))throw Error('mounted fail');
+        objErrorForm.objData={};fn();
+        if(label('Label514').textContent!=='Нет информации.'||label('Label514').style.backgroundColor!==''||
+           $('configCheckStatus').textContent!=='')throw Error('mounted reset');
+    }`,objBrowserContext);
+    if(!fs.readFileSync(path.join(__dirname,'../index.html'),'utf8').includes('id="configCheckStatus"'))throw Error('missing HTML status');
+    console.log('1.7.0 actual UI refresh, deferred mount and reset wiring passed');
+}
