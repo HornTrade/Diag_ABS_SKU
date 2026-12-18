@@ -148,7 +148,7 @@ Static inventory; explicit registry matches only, direct DOM bindings not counte
 | ChoicePort | Button2 | OnClick | Button2Click | not found |
 | DumpForm | DumpForm | OnShow | FormShow | not found |
 | DumpForm | Gdump | OnSetEditText | GdumpSetEditText | not found |
-| DumpForm | bQuit | OnClick | bQuitClick | not found |
+| DumpForm | bQuit | OnClick | bQuitClick | present (2.7.0, local return to Form1) |
 | DumpForm | bRead | OnClick | bReadClick | not found |
 | DumpForm | changeSave | OnClick | changeSaveClick | not found |
 | Form1 | Form1 | OnClose | FormClose | not found |
@@ -435,13 +435,13 @@ Static inventory; explicit registry matches only, direct DOM bindings not counte
 | Form1 | Button26 | OnClick | Button26Click | not found |
 | Form1 | Button11 | OnClick | Button11Click | not found |
 | Form1 | Button5 | OnClick | Button5Click | not found |
-| Form1 | Button14 | OnClick | Button14Click | not found |
-| Form1 | Button15 | OnClick | Button15Click | not found |
+| Form1 | Button14 | OnClick | Button14Click | present (2.7.0, local Const file picker) |
+| Form1 | Button15 | OnClick | Button15Click | present (2.7.0, download original Const file, no rewriting) |
 | Form1 | Button57 | OnClick | Button57Click | not found |
 | Form1 | Button58 | OnClick | Button58Click | not found |
 | Form1 | Label69 | OnDblClick | Label69DblClick | not found |
 | Form1 | ATMEL_EPROM | OnSetEditText | ATMEL_EPROMSetEditText | not found |
-| Form1 | Button13 | OnClick | Button13Click | not found |
+| Form1 | Button13 | OnClick | Button13Click | present (2.7.0, local DumpForm) |
 | Form1 | Button12 | OnClick | Button12Click | not found |
 | Form1 | Button16 | OnClick | ATMEL_EPROMEnter | not found |
 | Form1 | TabSheet8 | OnEnter | TabSheet8Enter | registered (1.5.0) |

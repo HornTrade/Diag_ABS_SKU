@@ -45,7 +45,9 @@ const UI = (() => {
     const setOscHardwareControls=new Set(["Panel8","Button3","GroupBox1111","GroupBox1107","rg3"]);
     let nRadioGroupId = 0;
 
-    let objDumpEditor = null;
+    let objDumpEditor = null, objDumpInspection=null, nDumpSelected=-1;
+    let objConstFile=null,nConstBase=0,strConstState="Выберите Abs_Const.asm";
+    let fnLoadConstFile=()=>{},fnConstBase=()=>{},fnClearConstFile=()=>{},fnRefreshDumpInfo=()=>{};
     let strDumpName = "dump.bin";
     let objRoadFile = null;
     let fnConnectPolygon = () => {};
@@ -68,8 +70,10 @@ const UI = (() => {
     }
 
     function renderGdump(elGrid) {
+        const objDump=objDumpInspection||objDumpEditor;
+        if (!objDump) {elGrid.textContent="Нет загруженного дампа";return;}
         const elTable = document.createElement("table");
-        const arrCells = objDumpEditor.ViewDump();
+        const arrCells = objDump.ViewDump();
         arrCells.forEach((arrRow, nRow) => {
             const elRow = elTable.insertRow();
             arrRow.forEach((strValue, nCol) => {
@@ -82,14 +86,29 @@ const UI = (() => {
                 elInput.type = "text";
                 elInput.inputMode = "numeric";
                 elInput.value = strValue;
-                elInput.setAttribute("aria-label", "Byte " + ((nRow - 1) * 16 + nCol - 1));
+                const nOffset=(nRow-1)*16+nCol-1;
+                const nAddress=(objDumpInspection?.nBase??0)+nOffset;
+                elInput.setAttribute("aria-label","Byte "+nAddress.toString(16).toUpperCase().padStart(4,"0"));
+                elInput.title="HEX "+ByteToHexStr(Number(strValue))+" · DEC "+strValue;
+                elInput.onfocus=()=>{nDumpSelected=nOffset;fnRefreshDumpInfo();};
+                if(objDumpInspection) {
+                    elInput.readOnly=true;
+                    const b=objDumpInspection.ViewByte(nOffset);
+                    elInput.title="Адрес "+nAddress.toString(16).toUpperCase().padStart(4,"0")+" · HEX "+b.strHex+" · DEC "+strValue+(b.strName?" · "+b.strName:"");
+                    elCell.append(elInput);
+                    return;
+                }
+                const objEditor=objDumpEditor;
                 elInput.onchange = () => {
+                    if(objDumpEditor!==objEditor) return;
                     try {
                         if (elInput.value === "") throw new RangeError("Byte");
-                        objDumpEditor.GdumpSetEditText(null, nCol, nRow, elInput.value);
+                        objEditor.GdumpSetEditText(null, nCol, nRow, elInput.value);
                         elInput.value = String(objDumpEditor.dataArray[(nRow - 1) * 16 + nCol - 1]);
                         elInput.classList.add("dump-edited");
+                        elInput.title="HEX "+ByteToHexStr(Number(elInput.value))+" · DEC "+elInput.value;
                         status("Изменено байтов: " + objDumpEditor.collectPendingChanges().length);
+                        fnRefreshDumpInfo();
                     } catch (objError) {
                         elInput.value = String(objDumpEditor.dataArray[(nRow - 1) * 16 + nCol - 1]);
                         status("Допустимы целые числа 0–255");
@@ -101,6 +120,59 @@ const UI = (() => {
                 elCell.append(elInput);
             });
         });
+        elGrid.replaceChildren(elTable);
+    }
+
+    function dumpChecksumText(c) {
+        if(c.strState==="none") return "Контрольная сумма не задана";
+        if(c.strState==="missing") return "Недостаточно данных (нужно "+c.nRequired+" байт)";
+        return (c.strState==="match"?"Сумма совпадает":"Сумма не совпадает")+
+            "\nВ файле: "+c.nStored+"\nРасчёт: "+c.nExpected;
+    }
+
+    function renderDumpInfo(elForm) {
+        const elInfo=elForm?.querySelector("[data-dump-info]");
+        if(!elInfo) return;
+        const obj=objDumpInspection||objDumpEditor;
+        if(!obj){elInfo.textContent="Нет файла";return;}
+        const a=obj.dataArray;
+        const b=objDumpInspection?.ViewByte(nDumpSelected)||
+            (objDumpEditor&&nDumpSelected>=0&&nDumpSelected<a.length?{nAddress:nDumpSelected,nValue:a[nDumpSelected],strHex:ByteToHexStr(a[nDumpSelected]),strName:""}:null);
+        const strAddr=n=>n.toString(16).toUpperCase().padStart(4,"0");
+        elInfo.textContent=strDumpName+"\n"+a.length+" байт · "+(objDumpInspection?"просмотр":"редактор")+
+            (b?"\nАдрес: "+strAddr(b.nAddress)+"\nDEC: "+b.nValue+" · HEX: "+b.strHex+(b.strName?"\n"+b.strName:""):"\nВыберите байт")+
+            (objDumpInspection?"\n"+dumpChecksumText(objDumpInspection.ViewChecksum()):"\nИзменено: "+objDumpEditor.collectPendingChanges().length);
+        elInfo.title=elInfo.textContent;
+    }
+
+    function renderConstReview(elDialog) {
+        if(!elDialog) return;
+        const get=n=>elDialog.querySelector(`[data-component="${n}"]`);
+        const set=(n,str)=>{const el=get(n);el.textContent=str;el.title=str;};
+        const obj=objConstFile?.objData, c=obj?.objChecksum;
+        const triplet=n=>[Math.floor(n/65536),(n>>>8)&255,n&255].join("  ");
+        set("Label4",objConstFile?.strFileName||"Нет файла");
+        set("Label68","Размер EEPROM области: "+(obj?obj.dataArray.length:"—"));
+        set("Label116",c?.nStored===undefined?"—":triplet(c.nStored));
+        set("Label293",c?.nROM===undefined?"—":triplet(c.nROM));
+        set("Label289","—");set("Label114","—");
+        get("Memo1").value=obj?dumpChecksumText(c)+"\n\nROM: только сохранённая сумма.\nДанные блока не читаются.":strConstState;
+        get("Button15").disabled=!obj;
+        const elBase=elDialog.querySelector("[data-const-base]");
+        if(elBase) elBase.value=nConstBase.toString(16).toUpperCase().padStart(4,"0");
+        const elGrid=get("MotoGrid");
+        if(!obj){elGrid.textContent="Нет загруженного файла констант";return;}
+        const elTable=document.createElement("table");
+        const add=(a,bHeader=false)=>{
+            const row=elTable.insertRow();
+            for (const s of a) {
+                const cell=bHeader?document.createElement("th"):row.insertCell();
+                if(bHeader) row.append(cell);
+                cell.textContent=String(s);
+            }
+        };
+        add(["Настройки","Adr (HEX)","Data (DEC)","Пояснение"],true);
+        obj.arrRows.forEach(r=>add([r.strName,(nConstBase+r.nOffset).toString(16).toUpperCase().padStart(4,"0"),r.nValue,r.strComment]));
         elGrid.replaceChildren(elTable);
     }
 
@@ -440,6 +512,7 @@ const UI = (() => {
         fnMainPage(n.name);
         if (n.name==="OscPage") fnRefreshOsc();
         if (n.name==="RoadTestPage") fnRefreshRoadReview();
+        if (n.name==="TabSheet1") renderConstReview(dialog);
         if (n.name==="TabSheet4") fnRefreshCan();
     }
 
@@ -573,7 +646,7 @@ const UI = (() => {
                     tr.insertCell().textContent = "\u00A0";
             }
             e.append(table);
-            if (n.name === "Gdump" && objDumpEditor) renderGdump(e);
+            if (n.name === "Gdump" && strForm==="DumpForm") renderGdump(e);
         }
         else {
             e = make("div");
@@ -732,6 +805,40 @@ const UI = (() => {
                 elButton.onclick=fnAction;
                 elButton.disabled=true;
                 e.append(elButton);
+            }
+        }
+        if (strForm==="DumpForm" && n.name==="DumpForm") {
+            const elInfo=make("pre");elInfo.dataset.dumpInfo="";elInfo.className="dump-local-info";
+            e.append(elInfo);renderDumpInfo(e);
+        }
+        if (strForm==="Form1" && n.name==="TabSheet2") {
+            const get=n=>e.querySelector(`[data-component="${n}"]`);
+            // No connection, programming or protection actions in this mode.
+            for(const strName of ["Button5","Button32","Button26","Button11","Button57","Button58"]) {
+                const el=get(strName);
+                if(el){componentProperties(el).Enabled=false;el.title="Аппаратная функция недоступна офлайн";}
+            }
+            get("Memo1").readOnly=true;
+            get("Button14").title="Открыть локальный Abs_Const.asm для просмотра";
+            get("Button15").title="Скачать исходный файл без изменений";
+            get("Label4").style.width="580px";
+            get("Label68").style.width="181px";
+            for(const n of ["Label116","Label293","Label289","Label114"]) get(n).style.width="80px";
+            const elFile=make("input");elFile.type="file";elFile.accept=".asm";elFile.hidden=true;elFile.dataset.constFile="";
+            elFile.onchange=()=>{if(elFile.files[0])fnLoadConstFile(elFile.files[0]);elFile.value="";};
+            const elBaseLabel=make("label");
+            elBaseLabel.className="const-base-control";elBaseLabel.textContent="База ConstStart (HEX) ";
+            const elBase=make("input");elBase.type="text";elBase.maxLength=6;elBase.dataset.constBase="";
+            elBase.value="0000";elBase.onchange=()=>fnConstBase(elBase.value);
+            elBaseLabel.append(elBase);
+            const elClear=make("button");elClear.type="button";elClear.className="const-clear-action";
+            elClear.textContent="Очистить Const";elClear.onclick=()=>fnClearConstFile();
+            e.append(elFile,elBaseLabel,elClear);
+        }
+        if (strForm==="Form1" && n.name==="TabSheet3") {
+            for(const strName of ["Button12","Button16"]) {
+                const el=e.querySelector(`[data-component="${strName}"]`);
+                if(el){componentProperties(el).Enabled=false;el.title="Аппаратная функция недоступна офлайн";}
             }
         }
         if (strForm==="Form1" && n.name==="RoadTestPage") {
@@ -1695,9 +1802,131 @@ const UI = (() => {
                 status(objError.message);
             }
         };
-        $("saveDump").onclick = () => {
-            if (objDumpEditor) downloadBinary(strDumpName, objDumpEditor.dataArray);
+        // Separate passive memory viewer; the default raw editor is unchanged.
+        let nDumpGeneration=0,nMapGeneration=0,nConstGeneration=0;
+        fnRefreshDumpInfo=()=>{if(strCurrent==="DumpForm")renderDumpInfo(elCurrent);};
+        const dumpStatus=str=>{$("dumpState").textContent=str;};
+        function refreshDumpForm() {
+            if(strCurrent==="DumpForm") {
+                const grid=elCurrent.querySelector('[data-component="Gdump"]');
+                renderGdump(grid);fnRefreshDumpInfo();
+            }
+        }
+        function resetDump() {
+            ++nMapGeneration;objDumpEditor=null;objDumpInspection=null;nDumpSelected=-1;
+            strDumpName="dump.bin";$("saveDump").disabled=true;
+            $("dumpMap").value="";$("dumpMap").disabled=true;
+            $("dumpMapState").textContent="";refreshDumpForm();
+        }
+        $("dumpKind").onchange=()=>{
+            ++nDumpGeneration;resetDump();$("dump").value="";
+            $("dumpBase").value="0000";$("dumpBase").disabled=$("dumpKind").value==="raw";
+            dumpStatus("Выберите файл для выбранного режима");
         };
+        $("clearDump").onclick=()=>{
+            ++nDumpGeneration;resetDump();$("dump").value="";dumpStatus("Дамп закрыт");
+        };
+        $("dumpBase").onchange=()=>{
+            const obj=objDumpInspection;
+            try {
+                const n=dumpAddress($("dumpBase").value);
+                if(obj)obj.SetBase(n);
+                $("dumpBase").value=n.toString(16).toUpperCase().padStart(4,"0");
+                refreshDumpForm();
+                if(obj)dumpStatus(strDumpName+": "+obj.dataArray.length+" байт · база "+$("dumpBase").value);
+            } catch(err) {
+                $("dumpBase").value=(obj?.nBase??0).toString(16).toUpperCase().padStart(4,"0");
+                dumpStatus(err.message);
+            }
+        };
+        $("dump").onchange=async()=>{
+            const nGeneration=++nDumpGeneration;
+            resetDump();
+            try {
+                const f=$("dump").files[0];
+                if(!f){dumpStatus("Выберите дамп");return;}
+                const strMode=$("dumpKind").value;
+                if(f.size>(strMode==="motText"?65536:2048))throw new RangeError("Файл превышает допустимый размер");
+                dumpStatus("Загрузка…");
+                const b=new Uint8Array(await f.arrayBuffer());
+                if(nGeneration!==nDumpGeneration)return;
+                if(strMode==="raw") {
+                    if(!b.length||b.length>2048)throw new RangeError("Дамп: 1–2048 байт");
+                    objDumpEditor=new TDumpEditor(b);
+                } else objDumpInspection=new DumpInspection(b,strMode,dumpAddress($("dumpBase").value),f.name);
+                strDumpName=f.name;$("saveDump").disabled=false;
+                $("dumpMap").disabled=strMode!=="ram";
+                $("forms").value="DumpForm";show();
+                const obj=objDumpInspection||objDumpEditor;
+                dumpStatus(strDumpName+": "+obj.dataArray.length+" байт · "+(objDumpInspection?"только просмотр":"редактирование"));
+                status("Дамп обработан локально");
+            } catch(err) {
+                if(nGeneration!==nDumpGeneration)return;
+                resetDump();dumpStatus("Ошибка загрузки: "+err.message);status(err.message);
+            }
+        };
+        $("dumpMap").onchange=async()=>{
+            const obj=objDumpInspection,nGeneration=++nMapGeneration;
+            if(obj?.strMode!=="ram")return;
+            obj.SetRAMMap({arrRows:[]});refreshDumpForm();
+            try {
+                const f=$("dumpMap").files[0];
+                if(!f){$("dumpMapState").textContent="Карта очищена";return;}
+                if(f.size>524288)throw new RangeError("Карта превышает 512 КиБ");
+                $("dumpMapState").textContent="Загрузка карты…";
+                const b=await f.arrayBuffer();
+                if(nGeneration!==nMapGeneration||obj!==objDumpInspection)return;
+                const objMap=LoadMotoRAM(new TextDecoder("windows-1251").decode(b));
+                obj.SetRAMMap(objMap);
+                $("dumpMapState").textContent="RamStart: "+objMap.RamStart.toString(16).toUpperCase().padStart(4,"0")+" · "+objMap.arrRows.length+" адресов. Укажите базу дампа.";
+                refreshDumpForm();
+            } catch(err) {
+                if(nGeneration!==nMapGeneration||obj!==objDumpInspection)return;
+                obj.SetRAMMap({arrRows:[]});$("dumpMapState").textContent="Ошибка карты: "+err.message;refreshDumpForm();
+            }
+        };
+        $("saveDump").onclick=()=>{
+            if(objDumpInspection)downloadBinary(strDumpName,objDumpInspection.bufOriginal);
+            else if(objDumpEditor)downloadBinary(strDumpName,objDumpEditor.dataArray);
+        };
+        EventRegistry.register("DumpForm","bQuitClick",()=>{$("forms").value="Form1";show();});
+        EventRegistry.register("Form1","Button13Click",Sender=>{
+            Sender.closest("dialog")?.close();$("forms").value="DumpForm";show();
+        });
+        const refreshConst=()=>renderConstReview(pageOverlays.get("TabSheet1"));
+        fnClearConstFile=()=>{
+            ++nConstGeneration;objConstFile=null;strConstState="Файл закрыт";refreshConst();
+        };
+        fnConstBase=str=>{
+            try {
+                const n=dumpAddress(str);
+                if(objConstFile&&n+objConstFile.objData.dataArray.length>65536)throw new RangeError("Область выходит за пределы FFFF");
+                nConstBase=n;refreshConst();
+            } catch(err) {
+                refreshConst();status(err.message);
+                const el=pageOverlays.get("TabSheet1")?.querySelector('[data-component="Memo1"]');
+                if(el)el.value=err.message;
+            }
+        };
+        fnLoadConstFile=async f=>{
+            const nGeneration=++nConstGeneration;
+            objConstFile=null;strConstState="Загрузка…";refreshConst();
+            try {
+                if(f.size>524288)throw new RangeError("Файл констант превышает 512 КиБ");
+                const bufData=new Uint8Array(await f.arrayBuffer());
+                if(nGeneration!==nConstGeneration)return;
+                const objData=LoadMotoEEPROM(new TextDecoder("windows-1251").decode(bufData));
+                if(nConstBase+objData.dataArray.length>65536)throw new RangeError("Область выходит за пределы FFFF");
+                objConstFile={strFileName:f.name,bufData,objData};strConstState="";refreshConst();
+            } catch(err) {
+                if(nGeneration!==nConstGeneration)return;
+                objConstFile=null;strConstState="Ошибка: "+err.message;refreshConst();
+            }
+        };
+        EventRegistry.register("Form1","Button14Click",Sender=>Sender.closest("dialog")?.querySelector("[data-const-file]")?.click());
+        EventRegistry.register("Form1","Button15Click",()=>{
+            if(objConstFile)downloadBinary(objConstFile.strFileName,objConstFile.bufData);
+        });
         $("saveRoad").onclick = () => {
             if (objRoadFile) downloadBinary(objRoadFile.strFileName, objRoadFile.bufData);
         };
@@ -1867,7 +2096,7 @@ const UI = (() => {
             }
         };
 
-        for (const id of ["ini", "dump"])
+        for (const id of ["ini"])
             $(id).onchange = async () => {
                 try {
                     const f = $(id).files[0];
@@ -1888,16 +2117,6 @@ const UI = (() => {
                         }
                         if (strCurrent === "FormPath") lifecycle("OnShow");
                         result = [...ini.sections.keys()].join("\n");
-                    }
-                    else if (id === "dump") {
-                        if (b.length > 2048) throw new RangeError("Дамп превышает 2048 байт");
-                        if ($(id).files[0] !== f) return;
-                        objDumpEditor = new TDumpEditor(b);
-                        strDumpName = f.name;
-                        $("saveDump").disabled = false;
-                        $("forms").value = "DumpForm";
-                        show();
-                        result = "Дамп: " + b.length + " байт. Редактирование в Gdump.";
                     }
                     $("output").textContent = result;
                     status("Файл обработан локально");

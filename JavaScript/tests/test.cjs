@@ -2897,7 +2897,7 @@ console.log('2.5.0 actual CANOssBox DOM/canvas, original buttons, channel values
 
 {
     const source=fs.readFileSync(path.join(__dirname,'../UI.js'),'utf8');
-    objBrowserContext.strCanEvents=source.slice(source.indexOf('        // Local CAN recording'),source.indexOf('        for (const id of ["ini", "dump"])'));
+    objBrowserContext.strCanEvents=source.slice(source.indexOf('        // Local CAN recording'),source.indexOf('        for (const id of ["ini"])'));
     vm.runInContext(`(async()=>{
         let now=0,nId=0,draws=0,saved,resolveFile;const timers=new Map(),map=new Map();
         const $=id=>{if(!map.has(id))map.set(id,{files:[],value:'',textContent:''});return map.get(id);};
@@ -3093,4 +3093,165 @@ console.log('2.6.0 actual RoadTestBox DOM/canvas path, cursor captions, marker d
         saved=null;EventRegistry.dispatch('Form1','Button7Click',null);
         if(saved||Form1.DrawRoadTest().nTotal||Form1.objOscPlayback.View().nTotal||!$('roadState').textContent.includes('Ошибка')||draws<10||stops<4)throw Error('invalid replacement and save guard');
     })()`,objBrowserContext).then(()=>console.log('2.6.0 real UI handlers, local picker and original save, 200% pointer mapping, format/file races, independent selection and reset passed')).catch(e=>{console.error(e);process.exitCode=1;});
+}
+
+// 2.7.0 — passive RAM/EEPROM inspection; raw Gdump editing is retained.
+for(const [k,n] of Object.entries({ram:'dump-ram-demo.bin',mot:'dump-mot-demo.bin',bad:'dump-mot-bad-demo.bin',
+    eeprom:'dump-eeprom-demo.bin',text:'dump-mot-demo.asm',map:'Abs_Regs-demo.inc',const:'Abs_Const-demo.asm'}))
+    objBrowserContext['dump270_'+k]=Array.from(fs.readFileSync(path.join(__dirname,'../examples',n)));
+vm.runInContext(`{
+    const eq=(a,b)=>{if(JSON.stringify(a)!==JSON.stringify(b))throw Error(JSON.stringify(a)+' != '+JSON.stringify(b));};
+    const a=new Uint8Array(dump270_mot),b=new Uint8Array(dump270_bad),e=new Uint8Array(dump270_eeprom);
+    eq(CheckSUM_DumpMOT(a),{strState:'match',nExpected:7875,nStored:7875,nOffset:126,nWidth:2});
+    eq(CheckSUM_DumpMOT(b),{strState:'mismatch',nExpected:7875,nStored:7876,nOffset:126,nWidth:2});
+    eq(CheckSUM_DumpMOT(a.slice(0,127)),{strState:'missing',nRequired:128});
+    eq(CheckSUM_EEPROM(e),{strState:'match',nExpected:24,nStored:24,nROM:258,nOffset:9,nWidth:3});
+    const bad=e.slice();bad[11]=25;if(CheckSUM_EEPROM(bad).strState!=='mismatch')throw Error('24-bit mismatch');
+    eq(CheckSUM_EEPROM(e.slice(0,5)),{strState:'missing',nRequired:6});
+    eq([...a],dump270_mot);eq([...b],dump270_bad);eq([...e],dump270_eeprom);
+    const ff=new Uint8Array(1024).fill(255),c=CheckSUM_EEPROM(ff);
+    if(c.nExpected!==1021*255||c.nStored!==0xFFFFFF||c.nROM!==0xFFFFFF)throw Error('24 bit boundary');
+}`,objBrowserContext);
+console.log('2.7.0 source DumpMOT 16-bit and Const 24-bit sums, incomplete data, ROM metadata and immutable bytes passed');
+
+vm.runInContext(`{
+    const a=new Uint8Array(dump270_ram),m=new DumpInspection(a,'ram',0x2000,'RAM.bin');
+    if(m.ViewDump()[1][0]!==' 2000'||m.ViewDump()[2][0]!==' 2010'||m.ViewDump()[2][16]!=='31')throw Error('grid addresses');
+    const b=m.ViewByte(31);
+    if(b.nAddress!==0x201F||b.nValue!==31||b.strHex!=='1F'||m.ViewByte(32)!==null||m.ViewChecksum().strState!=='none')throw Error('byte detail');
+    m.SetBase(0xFFE0);if(m.ViewByte(31).nAddress!==0xFFFF)throw Error('end address');
+    const reject=fn=>{let ok=false;try{fn();}catch(e){ok=true;}if(!ok)throw Error('accepted invalid');};
+    reject(()=>m.SetBase(0xFFE1));reject(()=>m.SetBase(-1));reject(()=>m.SetBase(1.5));
+    if(m.nBase!==0xFFE0)throw Error('invalid base mutated');
+    reject(()=>new DumpInspection(new Uint8Array(0),'ram'));reject(()=>new DumpInspection(new Uint8Array(2049),'ram'));
+    reject(()=>new DumpInspection(new Uint8Array(769),'mot'));reject(()=>new DumpInspection([256],'ram'));
+    reject(()=>new DumpInspection(a,'raw'));reject(()=>dumpAddress('10000'));reject(()=>dumpAddress('-1'));
+    if(dumpAddress(' $ABcd ')!==0xABCD||dumpAddress('0x1234')!==0x1234||dumpAddress('10')!==16)throw Error('HEX');
+    a[0]=255;if(m.ViewByte(0).nValue!==0||m.bufOriginal[0]!==0)throw Error('copy isolation');
+    const p=new DumpInspection(new Uint8Array(dump270_ram).slice(0,17),'ram',0x100);
+    if(p.ViewDump()[2].length!==2||p.ViewByte(17)!==null)throw Error('partial row');
+    const ed=new TDumpEditor([1,2]);ed.GdumpSetEditText(null,1,1,'255');
+    if(ed.dataArray[0]!==255||ed.collectPendingChanges().length!==1)throw Error('raw editor regression');
+}`,objBrowserContext);
+console.log('2.7.0 addressed raw RAM grid, byte detail, bounds, partial rows, immutable source and original editor passed');
+
+vm.runInContext(`{
+    const b=new Uint8Array(dump270_text),s=new TextDecoder('windows-1251').decode(b);
+    const m=new DumpInspection(b,'motText',0);
+    if(m.dataArray.length!==768||m.ViewChecksum().strState!=='match'||m.ViewByte(127).nValue!==195||
+        m.bufOriginal.length!==b.length||m.bufOriginal.some((x,i)=>x!==b[i]))throw Error('text dump');
+    const a=s.trimEnd().split(/\\r?\\n/);if(a.length!==768)throw Error('demo');
+    for(const bad of [a.slice(0,767).join('\\n'),a.concat('0').join('\\n'),a.map((v,i)=>i===5?'256':v).join('\\n'),a.map((v,i)=>i===5?'1T':v).join('\\n')]){
+        let rejected=false;try{decodeDumpMOTText(bad);}catch(e){rejected=true;}if(!rejected)throw Error('text rejection');
+    }
+}`,objBrowserContext);
+console.log('2.7.0 original 768-line DumpMOT text format, exact original export and malformed line rejection passed');
+
+vm.runInContext(`{
+    const t=new TextDecoder('windows-1251').decode(new Uint8Array(dump270_map));
+    const r=LoadMotoRAM(t);
+    if(r.RamStart!==0x2000||r.arrRows.length!==32||r.arrRows[0].strName!=='TestWord_1'||r.arrRows[2].strName!=='TestFlag'||r.arrRows.at(-1).strName!=='TestBuffer_29')throw Error('ds map');
+    const m=new DumpInspection(new Uint8Array(dump270_ram),'ram',0);
+    m.SetRAMMap(r);if(m.ViewByte(0).strName!=='')throw Error('map must not infer capture base');
+    m.SetBase(0x2000);if(m.ViewByte(0).strName!=='TestWord_1'||m.ViewByte(31).strName!=='TestBuffer_29')throw Error('names');
+    for(const bad of ['org RamStart\\nX ds 1','RamStart equ $FFFF\\norg RamStart\\nX ds 2','RamStart equ $100\\norg RamStart\\nX ds undef','RamStart equ $100\\norg RamStart\\nX ds 0','RamStart equ $100\\norg RamStart\\nX ds 1\\nx ds 1']){
+        let rejected=false;try{LoadMotoRAM(bad);}catch(e){rejected=true;}if(!rejected)throw Error('map rejection '+bad);
+    }
+}`,objBrowserContext);
+console.log('2.7.0 Delphi RamStart/org/ds register map, expanded names, explicit base and invalid map handling passed');
+
+vm.runInContext(`{
+    const t=new TextDecoder('windows-1251').decode(new Uint8Array(dump270_const));
+    const c=LoadMotoEEPROM(t);
+    if(c.dataArray.length!==12||c.dataArray.some((v,i)=>v!==dump270_eeprom[i])||c.objChecksum.strState!=='match'||
+       c.arrRows[3].strName!=='TestBytes_1'||c.arrRows[3].strComment!=='Тестовые байты'||c.arrRows[11].nOffset!==11)throw Error('db parse');
+    const b=LoadMotoEEPROM(t.replace('24T','25T'));if(b.objChecksum.strState!=='mismatch'||b.dataArray[11]!==25)throw Error('no repair');
+    for(const bad of [t.replace('Mass_End','X'),t.replace('EEPROM_End','X'),t.replace('5T','256T'),t.replace('5T','ABC'),t.replace('TestBytes db','TestBytes ds'),t.replace('db 1T','dw 1T')]){
+        let rejected=false;try{LoadMotoEEPROM(bad);}catch(e){rejected=true;}if(!rejected)throw Error('Const rejection');
+    }
+}`,objBrowserContext);
+console.log('2.7.0 Motorola Const literal db, markers, CP1251 comments, checksum comparison and rejected unsupported layout passed');
+
+{
+    const source=fs.readFileSync(path.join(__dirname,'../UI.js'),'utf8');
+    objBrowserContext.strDumpDraw=source.slice(source.indexOf('    function renderGdump'),source.indexOf('    function updateScale'));
+    vm.runInContext(`{
+        const make=tag=>{
+            const e={tag,children:[],style:{},attrs:{},textContent:'',value:'',classList:{add(){}},
+                setAttribute(k,v){this.attrs[k]=v;},append(...a){this.children.push(...a);},replaceChildren(...a){this.children=a;},
+                insertRow(){const r=make('tr');this.append(r);return r;},insertCell(){const c=make('td');this.append(c);return c;}};
+            return e;
+        };
+        const document={createElement:make},grid=make('grid'),info=make('pre'),map=new Map();
+        const dialog={querySelector(q){if(q==='[data-dump-info]')return info;
+            if(!map.has(q))map.set(q,make(q));return map.get(q);}};
+        const f=Function('document','status',
+            'let objDumpInspection=null,objDumpEditor=null,nDumpSelected=-1,strDumpName="demo.bin",fnRefreshDumpInfo=()=>{},objConstFile=null,nConstBase=0,strConstState="Нет файла";'+
+            strDumpDraw+';return {renderGdump,renderDumpInfo,renderConstReview,inspect:m=>{objDumpInspection=m;objDumpEditor=null;},edit:m=>{objDumpEditor=m;objDumpInspection=null;},constFile:m=>{objConstFile=m;nConstBase=4096;}};')(document,()=>{});
+        const m=new DumpInspection(new Uint8Array(dump270_ram),'ram',0x2000);
+        m.SetRAMMap(LoadMotoRAM(new TextDecoder('windows-1251').decode(new Uint8Array(dump270_map))));
+        f.inspect(m);f.renderGdump(grid);
+        const cell=grid.children[0].children[1].children[1].children[0];
+        if(!cell.readOnly||cell.onchange||!cell.title.includes('TestWord_1')||cell.value!=='0')throw Error('passive cell');
+        cell.onfocus();f.renderDumpInfo(dialog);if(!info.textContent.includes('Адрес: 2000')||!info.textContent.includes('HEX: 00'))throw Error('selected details');
+        const ed=new TDumpEditor([1,2]);f.edit(ed);f.renderGdump(grid);
+        const edit=grid.children[0].children[1].children[1].children[0];edit.value='255';edit.onchange();
+        if(edit.readOnly||ed.dataArray[0]!==255)throw Error('raw input regression');
+        const c=LoadMotoEEPROM(new TextDecoder('windows-1251').decode(new Uint8Array(dump270_const)));
+        f.constFile({strFileName:'Abs_Const.asm',objData:c});f.renderConstReview(dialog);
+        const get=n=>dialog.querySelector('[data-component="'+n+'"]');
+        if(get('Label116').textContent!=='0  0  24'||get('Label293').textContent!=='0  1  2'||get('Label114').textContent!=='—'||
+            get('Label289').textContent!=='—'||!get('Memo1').value.includes('Сумма совпадает')||get('Button15').disabled||
+            get('MotoGrid').children[0].children[1].children[1].textContent!=='1000')throw Error('const DOM');
+        f.constFile(null);f.renderConstReview(dialog);if(!get('Button15').disabled||get('Label116').textContent!=='—')throw Error('const reset');
+    }`,objBrowserContext);
+    assert.match(source,/\["Button5","Button32","Button26","Button11","Button57","Button58"\]/);
+    assert.match(source,/\["Button12","Button16"\]/);
+    assert.match(source,/if \(n.name==="TabSheet1"\) renderConstReview\(dialog\)/);
+}
+console.log('2.7.0 actual Gdump readonly/edit paths, selected address, MotoGrid/labels and hardware guards passed');
+
+{
+    const source=fs.readFileSync(path.join(__dirname,'../UI.js'),'utf8');
+    objBrowserContext.strDumpEvents=source.slice(source.indexOf('        // Separate passive memory viewer'),source.indexOf('        $("saveRoad").onclick ='));
+    vm.runInContext(`(async()=>{
+        const map=new Map(),pageOverlays=new Map();let saved=null,shows=0,draws=0,resolveFile,resolveMap,resolveConst,rejectFile;
+        const $=id=>{if(!map.has(id))map.set(id,{value:'',textContent:'',files:[],disabled:false});return map.get(id);};
+        const file=(name,a)=>({name,size:a.length,arrayBuffer:async()=>new Uint8Array(a).buffer});
+        const f=Function('$','pageOverlays','downloadBinary','status','renderGdump','renderDumpInfo','renderConstReview','view',
+            'let objDumpEditor=null,objDumpInspection=null,nDumpSelected=-1,strDumpName="dump.bin",objConstFile=null,nConstBase=0,strConstState="",strCurrent="Form1",elCurrent={querySelector:()=>({})},fnRefreshDumpInfo,fnLoadConstFile,fnConstBase,fnClearConstFile;'+
+            'function show(){strCurrent=$("forms").value;view();}'+strDumpEvents+
+            ';return {dump:()=>objDumpInspection,editor:()=>objDumpEditor,constFile:()=>objConstFile,fnLoadConstFile,fnConstBase,fnClearConstFile};')
+            ($,pageOverlays,(n,b)=>saved={n,b},()=>{},()=>draws++,()=>{},()=>draws++,()=>shows++);
+        $('dumpKind').value='ram';$('dumpKind').onchange();$('dumpBase').value='2000';
+        $('dump').files=[file('ram.bin',dump270_ram)];await $('dump').onchange();
+        if(!f.dump()||f.dump().nBase!==0x2000||$('saveDump').disabled||$('dumpMap').disabled||shows!==1)throw Error('ram load');
+        $('dumpMap').files=[file('map.inc',dump270_map)];await $('dumpMap').onchange();
+        if(f.dump().ViewByte(0).strName!=='TestWord_1')throw Error('map event');
+        $('dumpBase').value='FFFF';$('dumpBase').onchange();if($('dumpBase').value!=='2000')throw Error('invalid base reset');
+        $('saveDump').onclick();if(saved.n!=='ram.bin'||saved.b.some((v,i)=>v!==dump270_ram[i]))throw Error('ram original');
+        $('dumpMap').files=[{name:'old.inc',arrayBuffer:()=>new Promise(r=>resolveMap=r)}];const pMap=$('dumpMap').onchange();
+        $('dumpKind').value='mot';$('dumpKind').onchange();resolveMap(new Uint8Array(dump270_map).buffer);await pMap;
+        if(f.dump()||!$('saveDump').disabled||!$('dumpMap').disabled||$('dumpMapState').textContent)throw Error('stale map');
+        $('dump').files=[{name:'old.bin',arrayBuffer:()=>new Promise(r=>resolveFile=r)}];const p=$('dump').onchange();
+        $('dumpKind').value='eeprom';$('dumpKind').onchange();resolveFile(new Uint8Array(dump270_mot).buffer);await p;
+        if(f.dump()||!$('saveDump').disabled)throw Error('stale dump');
+        $('dump').files=[file('new.bin',dump270_eeprom)];await $('dump').onchange();
+        if(f.dump().ViewChecksum().strState!=='match')throw Error('new eeprom');
+        $('dump').files=[{name:'old2.bin',arrayBuffer:()=>new Promise((_r,reject)=>rejectFile=reject)}];const p2=$('dump').onchange();
+        $('dump').files=[file('new2.bin',dump270_eeprom)];await $('dump').onchange();rejectFile(Error('old'));await p2;
+        if(f.dump().strFileName!=='new2.bin')throw Error('stale rejection');
+        $('dumpKind').value='raw';$('dumpKind').onchange();$('dump').files=[file('raw.bin',[1,2])];await $('dump').onchange();
+        f.editor().GdumpSetEditText(null,1,1,'3');$('saveDump').onclick();if(saved.b[0]!==3||f.dump())throw Error('raw save');
+        $('dump').files=[file('bad.bin',[])];await $('dump').onchange();if(f.editor()||!$('saveDump').disabled||!$('dumpState').textContent.includes('Ошибка'))throw Error('invalid reset');
+        await f.fnLoadConstFile(file('const.asm',dump270_const));if(!f.constFile()||f.constFile().objData.objChecksum.strState!=='match')throw Error('const load');
+        EventRegistry.dispatch('Form1','Button15Click',null);
+        if(saved.n!=='const.asm'||saved.b.some((v,i)=>v!==dump270_const[i]))throw Error('const source download');
+        const p3=f.fnLoadConstFile({name:'old.asm',arrayBuffer:()=>new Promise(r=>resolveConst=r)});
+        await f.fnLoadConstFile(file('bad.asm',[1,2,3]));resolveConst(new Uint8Array(dump270_const).buffer);await p3;
+        saved=null;EventRegistry.dispatch('Form1','Button15Click',null);if(f.constFile()||saved||draws<10)throw Error('const stale/read rejection');
+        const p4=f.fnLoadConstFile({name:'old3.asm',arrayBuffer:()=>new Promise(r=>resolveConst=r)});
+        f.fnClearConstFile();resolveConst(new Uint8Array(dump270_const).buffer);await p4;if(f.constFile())throw Error('const clear race');
+        $('clearDump').onclick();if(f.dump()||f.editor())throw Error('clear');
+    })()`,objBrowserContext).then(()=>console.log('2.7.0 real UI load/save, typed isolation, stale dump/map/Const races, invalid reset and original editor export passed')).catch(e=>{console.error(e);process.exitCode=1;});
 }

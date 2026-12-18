@@ -566,3 +566,16 @@ button[data-lamp-state="on"] { background: #ffcc54; color: #17120a; border: 1px 
 [data-road-ruler]:focus-visible { outline: 1px solid #064c9d; }
 .road-format-control { position: absolute; top: 463px; left: 8px; display: flex; gap: 4px; align-items: center; }
 .road-review-note { position: absolute; top: 487px; left: 8px; font-size: 11px; color: #555; }
+
+/* Local memory inspection; retain the original Gdump grid and button positions. */
+.dump-local-info { position: absolute; left: 564px; top: 24px; width: 121px; height: 169px; margin: 0; padding: 5px; background: #f7f7f7; border: 1px solid #999; white-space: pre-wrap; overflow-wrap: anywhere; overflow: auto; font: 11px Arial; line-height: 1.25; }
+[data-component="Gdump"] input[readonly] { background: #f5f7f9; color: #222; width: 29px; min-width: 29px; padding: 1px; }
+[data-component="Gdump"] input:focus { outline: 2px solid #1260a4; outline-offset: -2px; }
+.const-base-control { position: absolute; left: 220px; top: 425px; display: flex; align-items: center; gap: 5px; }
+.const-base-control input { width: 65px; }
+[data-component="MotoGrid"] { overflow: auto; }
+[data-component="MotoGrid"] table { width: 100%; table-layout: auto; border-collapse: collapse; }
+[data-component="MotoGrid"] th { position: sticky; top: 0; background: #e3e3e3; font-weight: bold; }
+[data-component="MotoGrid"] th, [data-component="MotoGrid"] td { padding: 3px; border: 1px solid #aaa; text-align: left; white-space: normal; overflow-wrap: anywhere; }
+
+.const-clear-action { position: absolute; left: 470px; top: 425px; width: 126px; height: 23px; }

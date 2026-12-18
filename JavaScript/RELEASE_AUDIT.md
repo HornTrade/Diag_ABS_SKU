@@ -26,9 +26,9 @@ Name occurrence in JS is not proof of implementation. Pascal comments removed le
 | Button10Click | present (2.4.0, local pause/run only) |
 | Button11Click | not found |
 | Button12Click | not found |
-| Button13Click | not found |
-| Button14Click | not found |
-| Button15Click | not found |
+| Button13Click | present (2.7.0, local DumpForm) |
+| Button14Click | present (2.7.0, local Const file picker) |
+| Button15Click | present (2.7.0, download original Const file, no rewriting) |
 | Button17Click | not found |
 | Button18Click | not found |
 | Button1Click | not found |
@@ -104,7 +104,7 @@ Name occurrence in JS is not proof of implementation. Pascal comments removed le
 | CheckBox37Click | not found |
 | CheckBox45Click | present |
 | CheckBox_140 | present (1.5.0; see scope below) |
-| CheckSUM_DumpMOT | not found |
+| CheckSUM_DumpMOT | present (2.7.0, read-only sum comparison; does not write checksum) |
 | chk1Click | not found |
 | chk2Click | not found |
 | Close_Form2 | not found |
@@ -170,8 +170,8 @@ Name occurrence in JS is not proof of implementation. Pascal comments removed le
 | LampVDCClick | not found |
 | LoadATMELInc | not found |
 | LoadFileCar | not found |
-| LoadMotoEEPROM | not found |
-| LoadMotoRAM | not found |
+| LoadMotoEEPROM | present (2.7.0, literal db Const file read-only; no device access) |
+| LoadMotoRAM | present (2.7.0, literal RamStart/org/ds map, no device read) |
 | LProbegClick | not found |
 | mOtchetClick | not found |
 | MotoGridOssClick | not found |
@@ -376,3 +376,11 @@ Node tests and classic script syntax checked. Chromium file:// attempt timed out
 - 132/132 (126 прежних + 6 новых): все 4 формата и 3 служебные метки, побайтовый исходник, фактическая карта DFM, окно 600 и край записей, временные метки, курсор/deltaX/условная линейка A, валидация, независимость просмотра и OscPlayback, реальные обработчики UI с DOM-двойниками, масштаб 200%, ошибки и гонки загрузки.
 - Синтаксис JS/CJS, локальные ресурсы HTML, неизменный набор JS-модулей, предыдущие примеры, Link_Unit.js SHA-256 476edbd4a1f2bd217622f6ae036daa59d38d915ba0d15ec20ba0d53f27a76c8d и целостность архива проверены; CAN.js/OfflineModes.js неизменны.
 - Один итоговый ZIP 2.6.0. В реальном Chromium не проверено: исполняемый файл отсутствует. Необходима ручная браузерная проверка file://. Демонстрационные файлы синтетические; линейка A не является проверкой тормозной системы или датчика.
+
+## 2.7.0 — ворота релиза
+
+- База 2.6.0 принята пользователем 14/14; 132/132 исходных групп. SHA-256 базы 728a253e0da82015ebe98240c10ba42fbd72caa756c41ba4761eb2caf30df709.
+- 139/139 групп (132 прежние + 7 новых): суммы BE16/BE24, отсутствие данных/ошибки/границы, явная база и readonly, 768 строк, RAM RamStart/org/ds и символы с суффиксом, буквальный Const db и CP1251, фактические DOM Gdump/MotoGrid/Label68/116/293, локальные обработчики, race-защита дампа/карты/Const, оригинальная копия и прежний raw editor.
+- Имена процедур и компонентов сохранены в пределах автономной области: CheckSUM_DumpMOT сравнивает исходную сумму (не выполняет запись Delphi); LoadMotoRAM используется в Gdump, не в аппаратном выборе MotoGridOss; LoadMotoEEPROM не переписывает последнюю сумму; Button15 экспортирует оригинал, а не создаёт новое содержимое Const. GetMotoRomCheckSum, LoadATMELInc, Dump_SKU_CFG, аппаратные побочные эффекты и генерация программных файлов остаются неперенесёнными. Реальный расширенный синтаксис ASM/INC не подтверждён; заявлена ограниченная грамматика README.
+- Проверены синтаксис JS/CJS, локальные ссылки HTML, набор JS-модулей и предыдущие примеры, Link_Unit.js SHA-256 476edbd4a1f2bd217622f6ae036daa59d38d915ba0d15ec20ba0d53f27a76c8d и итоговый ZIP. Иные модели, формы DFM и диагностические файлы не изменены.
+- Только один итоговый ZIP. Реальная браузерная приёмка необходима; исполняемый файл Chromium отсутствует. Синтетические файлы и суммы не свидетельствуют о работоспособности реального ECU.
