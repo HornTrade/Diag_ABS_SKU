@@ -3207,7 +3207,7 @@ console.log('2.7.0 Motorola Const literal db, markers, CP1251 comments, checksum
     }`,objBrowserContext);
     assert.match(source,/\["Button5","Button32","Button26","Button11","Button57","Button58"\]/);
     assert.match(source,/\["Button12","Button16"\]/);
-    assert.match(source,/if \(n.name==="TabSheet1"\) renderConstReview\(dialog\)/);
+    assert.match(source,/if \(n.name==="TabSheet1"\) \{renderConstReview\(dialog,fnROMView\(\)\);renderATMELReview\(dialog\)/);
 }
 console.log('2.7.0 actual Gdump readonly/edit paths, selected address, MotoGrid/labels and hardware guards passed');
 
@@ -3219,7 +3219,7 @@ console.log('2.7.0 actual Gdump readonly/edit paths, selected address, MotoGrid/
         const $=id=>{if(!map.has(id))map.set(id,{value:'',textContent:'',files:[],disabled:false});return map.get(id);};
         const file=(name,a)=>({name,size:a.length,arrayBuffer:async()=>new Uint8Array(a).buffer});
         const f=Function('$','pageOverlays','downloadBinary','status','renderGdump','renderDumpInfo','renderConstReview','view',
-            'let objDumpEditor=null,objDumpInspection=null,nDumpSelected=-1,strDumpName="dump.bin",objConstFile=null,nConstBase=0,strConstState="",strCurrent="Form1",elCurrent={querySelector:()=>({})},fnRefreshDumpInfo,fnLoadConstFile,fnConstBase,fnClearConstFile;'+
+            'let objDumpEditor=null,objDumpInspection=null,nDumpSelected=-1,strDumpName="dump.bin",objConstFile=null,nConstBase=0,strConstState="",strCurrent="Form1",elCurrent={querySelector:()=>({})},fnRefreshDumpInfo,fnLoadConstFile,fnConstBase,fnClearConstFile,fnROMView=()=>null;'+
             'function show(){strCurrent=$("forms").value;view();}'+strDumpEvents+
             ';return {dump:()=>objDumpInspection,editor:()=>objDumpEditor,constFile:()=>objConstFile,fnLoadConstFile,fnConstBase,fnClearConstFile};')
             ($,pageOverlays,(n,b)=>saved={n,b},()=>{},()=>draws++,()=>{},()=>draws++,()=>shows++);
@@ -3254,4 +3254,135 @@ console.log('2.7.0 actual Gdump readonly/edit paths, selected address, MotoGrid/
         f.fnClearConstFile();resolveConst(new Uint8Array(dump270_const).buffer);await p4;if(f.constFile())throw Error('const clear race');
         $('clearDump').onclick();if(f.dump()||f.editor())throw Error('clear');
     })()`,objBrowserContext).then(()=>console.log('2.7.0 real UI load/save, typed isolation, stale dump/map/Const races, invalid reset and original editor export passed')).catch(e=>{console.error(e);process.exitCode=1;});
+}
+
+// 2.8.0 — read-only ATMEL symbols and local S19 checksum.
+for(const [k,n] of Object.entries({inc:'BASAT_08-demo.inc',badInc:'BASAT_08-bad-demo.inc',rom:'ABS_Main-demo.s19',badRom:'ABS_Main-bad-demo.s19',partialRom:'ABS_Main-partial-demo.s19'})) {
+    objBrowserContext['dump280_'+k]=Array.from(fs.readFileSync(path.join(__dirname,'../examples',n)));
+}
+vm.runInContext(`{
+    const t=new TextDecoder('windows-1251').decode(new Uint8Array(dump280_inc)),m=LoadATMELInc(t);
+    if(m.nEEPROM!==3||m.arrParams.length!==4||m.arrParams[0].strName!=='; Тестовые параметры ATMEL'||
+        m.arrParams[3].strValue!=='(TestValue + 1)'||m.arrParams.some(r=>r.strName==='UnusedAddress')||
+        m.arrRAM.map(r=>r.nAddress).join(',')!=='16,255,32'||m.arrRAM[0].strComment!=='; адрес')throw Error('ATMEL parse');
+    const independent=LoadATMELInc('P EQU 1\\n;begin_ram\\nR equ $0020\\n;end_ram\\n;adr eeprom');
+    if(independent.arrRAM[0].nAddress!==32||independent.nEEPROM!==2)throw Error('independent RAM markers');
+}`,objBrowserContext);
+console.log('2.8.0 Delphi ATMEL sections, CP1251, literal EQU, case and RAM hex addresses passed');
+vm.runInContext(`{
+    const t=new TextDecoder('windows-1251').decode(new Uint8Array(dump280_inc));
+    for(const bad of [new TextDecoder().decode(new Uint8Array(dump280_badInc)),t.replace(';ADR EEPROM',';missing'),t+'\\n;BEGIN_RAM',
+        t.replace(';BEGIN_RAM',';END_RAM').replace(/;END_RAM(?=\\r?\\n$)/,';BEGIN_RAM'),t.replace('10h','10000h'),t.replace('10h','(A+1)'),
+        t.replace('TestValue EQU 25','TestValue EQU'),';ADR EEPROM\\n;BEGIN_RAM\\n;END_RAM','x'.repeat(524289)]) {
+        let caught=false;try{LoadATMELInc(bad);}catch(e){caught=e instanceof RangeError;}if(!caught)throw Error('bad INC accepted');
+    }
+}`,objBrowserContext);
+console.log('2.8.0 missing and duplicate INC markers, malformed EQU, literal RAM bounds and file size passed');
+vm.runInContext(`{
+    const t=new TextDecoder().decode(new Uint8Array(dump280_rom)),m=parseMotorolaS19(t);
+    if(m.nRecords!==3||m.nBytes!==5||m.nMin!==0xff0||m.nMax!==0x1002||m.nGapBytes!==14||m.nEndAddress!==4096||
+        m.nCount!==3||!m.bHeader)throw Error('S19 fields');
+    const a=GetMotoRomCheckSum(m,0x1000),b=GetMotoRomCheckSum(m,0x1001),c=GetMotoRomCheckSum(m,0);
+    if(a.nSum!==258||a.nRecords!==2||a.nBytes!==3||b.nSum!==255||b.nRecords!==1||c.nSum!==273||
+        GetMotoRomCheckSum(m,0xffff).nSum!==undefined)throw Error('whole S1 filtering');
+    const noHeader=parseMotorolaS19(t.split('\\n').filter(s=>!s.startsWith('S0')&&!s.startsWith('S5')).join('\\n').toLowerCase());
+    if(noHeader.bHeader||noHeader.nCount!==undefined||GetMotoRomCheckSum(noHeader,4096).nSum!==258)throw Error('optional header/count');
+    const s6=parseMotorolaS19(t.replace('S5030003F9','S604000003F8'));
+    if(s6.nCount!==3)throw Error('S6 count');
+    for(const n of [-1,65536,1.5,NaN,undefined,'1000']){let bad=false;try{GetMotoRomCheckSum(m,n);}catch(e){bad=true;}if(!bad)throw Error('address bound');}
+}`,objBrowserContext);
+console.log('2.8.0 S19 metadata, S0/S5/S6/S9, exact record-start checksum, gaps and address bounds passed');
+vm.runInContext(`{
+    const t=new TextDecoder().decode(new Uint8Array(dump280_rom)),lines=t.trim().split('\\n');
+    const record=(type,addr,bytes=[])=>{
+        const a=[(addr>>>8)&255,addr&255,...bytes];a.unshift(a.length+1);a.push((~a.reduce((v,b)=>v+b,0))&255);
+        return 'S'+type+a.map(b=>b.toString(16).padStart(2,'0')).join('');
+    };
+    const wrong=[new TextDecoder().decode(new Uint8Array(dump280_badRom)),new TextDecoder().decode(new Uint8Array(dump280_partialRom)),
+        t.replace('S10510000102E7','S10610000102E7'),t.replace('S10510000102E7','S10510000102EG'),t.replace('S10510000102E7','S10510000102E'),
+        t.replace('S10510000102E7','S20510000102E7'),t+lines[1],t.replace(lines[4],record('5',2)),t.replace(lines[2],lines[1]),
+        [record('1',65535,[1,2]),record('9',0)].join('\\n'),[record('1',1),record('9',0)].join('\\n'),
+        [record('1',1,[1]),record('0',0),record('9',0)].join('\\n'),[record('1',1,[1]),record('5',1),record('1',4,[2]),record('9',0)].join('\\n'),
+        [record('1',1,[1]),record('9',0,[1])].join('\\n'),record('9',0),'','x'.repeat(1048577)];
+    for(const bad of wrong){let caught=false;try{parseMotorolaS19(bad);}catch(e){caught=e instanceof RangeError;}if(!caught)throw Error('bad S19 accepted: '+bad.slice(0,40));}
+    const edge=parseMotorolaS19([record('1',65535,[255]),record('1',0,[1]),record('9',0)].join('\\r\\n'));
+    if(edge.nMin!==0||edge.nMax!==65535||GetMotoRomCheckSum(edge,65535).nSum!==255)throw Error('boundary S1');
+}`,objBrowserContext);
+console.log('2.8.0 S19 strict checksum, length/type, overlap, ordering, terminal record and file bounds passed');
+
+{
+    const source=fs.readFileSync(path.join(__dirname,'../UI.js'),'utf8');
+    objBrowserContext.strReview280=source.slice(source.indexOf('    function dumpChecksumText'),source.indexOf('    function updateScale'));
+    vm.runInContext(`{
+        const make=tag=>({tag,children:[],textContent:'',value:'',append(...a){this.children.push(...a);},replaceChildren(...a){this.children=a;},
+            insertRow(){const r=make('tr');this.append(r);return r;},insertCell(){const c=make('td');this.append(c);return c;}});
+        const map=new Map(),document={createElement:make};
+        const dialog={querySelector(q){if(!map.has(q))map.set(q,make(q));return map.get(q);}};
+        const get=n=>dialog.querySelector('[data-component="'+n+'"]');
+        const f=Function('document','let objConstFile=null,nConstBase=0,strConstState="Нет Const",objATMELFile=null,strATMELState="Нет INC";'+
+            strReview280+';return {renderConstReview,renderATMELReview,setConst:c=>objConstFile=c,setATMEL:c=>objATMELFile=c};')(document);
+        f.setConst({strFileName:'const.asm',objData:LoadMotoEEPROM(new TextDecoder('windows-1251').decode(new Uint8Array(dump270_const)))});
+        const objS19=parseMotorolaS19(new TextDecoder().decode(new Uint8Array(dump280_rom)));
+        const view={objS19,strFileName:'demo.s19',strProgramStart:'1000',objSum:GetMotoRomCheckSum(objS19,4096)};
+        f.renderConstReview(dialog,view);
+        if(get('Label292').textContent!=='Из S19:'||get('Label114').textContent!=='0  1  2'||get('Label293').textContent!=='0  1  2'||
+            !get('Memo1').value.includes('ROM совпадает с Const')||!dialog.querySelector('[data-rom-status]').textContent.includes('258'))throw Error('ROM UI match');
+        const oldGrid=get('MotoGrid').children[0];
+        f.renderConstReview(dialog,{...view,strProgramStart:'1001',objSum:GetMotoRomCheckSum(objS19,4097)},false);
+        if(get('Label114').textContent!=='0  0  255'||!get('Memo1').value.includes('ROM не совпадает')||get('MotoGrid').children[0]!==oldGrid)throw Error('ROM UI mismatch');
+        f.setConst(null);f.renderConstReview(dialog,view);
+        if(get('Label293').textContent!=='—'||!get('Memo1').value.includes('Нет сохранённой суммы ROM'))throw Error('ROM independent');
+        f.renderConstReview(dialog,{strState:'Ошибка S19',strProgramStart:'1000'});
+        if(get('Label114').textContent!=='—'||!get('Memo1').value.includes('Ошибка S19'))throw Error('ROM error reset');
+        f.setATMEL({strFileName:'example.inc',objData:LoadATMELInc(new TextDecoder('windows-1251').decode(new Uint8Array(dump280_inc)))});
+        f.renderATMELReview(dialog);
+        const el=get('ATMEL_EPROM'),ram=dialog.querySelector('[data-atmel-ram]');
+        if(el.hidden||get('Label69').textContent!=='example.inc'||el.children[0].children[4].children[1].textContent!=='(TestValue + 1)'||
+            ram.children[0].children[2].children[1].textContent!=='00FF'||ram.children[0].children[2].children[2].textContent!=='255'||
+            dialog.querySelector('[data-atmel-save]').disabled||el.children[0].children.some(r=>r.children.some(c=>c.tag==='input'||c.children.length)))throw Error('ATMEL UI');
+        f.setATMEL(null);f.renderATMELReview(dialog);
+        if(!dialog.querySelector('[data-atmel-save]').disabled||el.textContent!=='Нет загруженного файла INC'||ram.textContent!=='RAM — нет карты')throw Error('ATMEL reset');
+    }`,objBrowserContext);
+    assert.match(source,/elStart\.oninput=\(\)=>fnROMStart/);
+    assert.match(source,/EventRegistry\.register\("Form1","Label69DblClick"/);
+}
+console.log('2.8.0 actual read-only ATMEL table, RAM HEX/DEC, S19 label/Const comparison and view reset passed');
+
+{
+    const source=fs.readFileSync(path.join(__dirname,'../UI.js'),'utf8');
+    objBrowserContext.strEvents280=source.slice(source.indexOf('        // Local ATMEL and S19 review'),source.indexOf('    }\n\n    return { initialize };'));
+    vm.runInContext(`(async()=>{
+        let saved,latest,atm,clicked=0,resolveROM,resolveINC,rejectOld;
+        const pageOverlays=new Map([['TabSheet1',{}]]);
+        const file=(name,a)=>({name,size:a.length,arrayBuffer:async()=>new Uint8Array(a).buffer});
+        const f=Function('pageOverlays','renderConstReview','renderATMELReview','downloadBinary',
+            'let objATMELFile=null,strATMELState="Выберите INC",objROMFile=null,strROMState="Выберите S19",strProgramStart="",nProgramStart,strROMInputError="",fnROMView,fnROMStart,fnLoadROMFile,fnClearROMFile,fnLoadATMELFile,fnSaveATMELFile,fnClearATMELFile;'+
+            strEvents280+';return {fnROMView,fnROMStart,fnLoadROMFile,fnClearROMFile,fnLoadATMELFile,fnSaveATMELFile,fnClearATMELFile,atm:()=>objATMELFile,atmState:()=>strATMELState};')
+            (pageOverlays,(_d,v)=>latest=v,()=>atm=true,(n,b)=>saved={n,b});
+        EventRegistry.dispatch('Form1','Label69DblClick',{closest:()=>({querySelector:()=>({click:()=>clicked++})})});
+        await f.fnLoadATMELFile(file('demo.inc',dump280_inc));f.fnSaveATMELFile();
+        if(clicked!==1||!atm||!f.atm()||saved.n!=='demo.inc'||saved.b.some((v,i)=>v!==dump280_inc[i]))throw Error('INC open/export');
+        await f.fnLoadROMFile(file('demo.s19',dump280_rom));
+        if(!latest.objS19||latest.objSum||!f.atm())throw Error('explicit start and separation');
+        f.fnROMStart('1000');if(latest.objSum.nSum!==258)throw Error('ROM start');
+        f.fnROMStart('G123');if(latest.objSum||!latest.strInputError)throw Error('bad start');
+        f.fnROMStart('1001');if(latest.objSum.nSum!==255)throw Error('corrected start');
+        const p=f.fnLoadROMFile({name:'old.s19',arrayBuffer:()=>new Promise(r=>resolveROM=r)});
+        if(latest.objS19||latest.objSum)throw Error('clear at load');
+        await f.fnLoadROMFile(file('bad.s19',dump280_badRom));resolveROM(new Uint8Array(dump280_rom).buffer);await p;
+        if(latest.objS19||!latest.strState.includes('Ошибка')||!f.atm())throw Error('ROM stale replacement');
+        const p2=f.fnLoadROMFile({name:'old2.s19',arrayBuffer:()=>new Promise(r=>resolveROM=r)});
+        f.fnClearROMFile();resolveROM(new Uint8Array(dump280_rom).buffer);await p2;
+        if(latest.objS19||latest.strProgramStart||latest.objSum)throw Error('ROM clear race');
+        const p3=f.fnLoadATMELFile({name:'old.inc',arrayBuffer:()=>new Promise(r=>resolveINC=r)});
+        await f.fnLoadATMELFile(file('bad.inc',dump280_badInc));resolveINC(new Uint8Array(dump280_inc).buffer);await p3;
+        saved=null;f.fnSaveATMELFile();if(f.atm()||saved||!f.atmState().includes('Ошибка'))throw Error('INC stale');
+        const p4=f.fnLoadATMELFile({name:'old2.inc',arrayBuffer:()=>new Promise((_r,reject)=>rejectOld=reject)});
+        await f.fnLoadATMELFile(file('new.inc',dump280_inc));rejectOld(Error('old'));await p4;
+        if(f.atm()?.strFileName!=='new.inc')throw Error('INC old error');
+        const p5=f.fnLoadATMELFile({name:'old3.inc',arrayBuffer:()=>new Promise(r=>resolveINC=r)});
+        f.fnClearATMELFile();resolveINC(new Uint8Array(dump280_inc).buffer);await p5;
+        if(f.atm()||f.atmState()!=='Файл закрыт')throw Error('INC clear race');
+        await f.fnLoadROMFile(file('partial.s19',dump280_partialRom));if(latest.objS19||!latest.strState.includes('неполный'))throw Error('partial');
+    })()`,objBrowserContext).then(()=>console.log('2.8.0 actual load/clear/start events, explicit address, exact original INC and separate stale-load guards passed')).catch(e=>{console.error(e);process.exitCode=1;});
 }

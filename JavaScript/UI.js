@@ -48,6 +48,10 @@ const UI = (() => {
     let objDumpEditor = null, objDumpInspection=null, nDumpSelected=-1;
     let objConstFile=null,nConstBase=0,strConstState="Выберите Abs_Const.asm";
     let fnLoadConstFile=()=>{},fnConstBase=()=>{},fnClearConstFile=()=>{},fnRefreshDumpInfo=()=>{};
+    let objATMELFile=null,strATMELState="Выберите INC",objROMFile=null,strROMState="Выберите S19";
+    let strProgramStart="",nProgramStart,strROMInputError="";
+    let fnLoadATMELFile=()=>{},fnClearATMELFile=()=>{},fnSaveATMELFile=()=>{};
+    let fnLoadROMFile=()=>{},fnClearROMFile=()=>{},fnROMStart=()=>{},fnROMView=()=>null;
     let strDumpName = "dump.bin";
     let objRoadFile = null;
     let fnConnectPolygon = () => {};
@@ -145,7 +149,7 @@ const UI = (() => {
         elInfo.title=elInfo.textContent;
     }
 
-    function renderConstReview(elDialog) {
+    function renderConstReview(elDialog,objROMView=null,bUpdateGrid=true) {
         if(!elDialog) return;
         const get=n=>elDialog.querySelector(`[data-component="${n}"]`);
         const set=(n,str)=>{const el=get(n);el.textContent=str;el.title=str;};
@@ -155,11 +159,37 @@ const UI = (() => {
         set("Label68","Размер EEPROM области: "+(obj?obj.dataArray.length:"—"));
         set("Label116",c?.nStored===undefined?"—":triplet(c.nStored));
         set("Label293",c?.nROM===undefined?"—":triplet(c.nROM));
-        set("Label289","—");set("Label114","—");
-        get("Memo1").value=obj?dumpChecksumText(c)+"\n\nROM: только сохранённая сумма.\nДанные блока не читаются.":strConstState;
+        const objS19=objROMView?.objS19,objSum=objROMView?.objSum;
+        const bSum=objSum?.nSum!==undefined;
+        set("Label289","—");set("Label292","Из S19:");set("Label114",bSum?triplet(objSum.nSum):"—");
+        let strROM="ROM: только сохранённая сумма.";
+        let strLocal=objROMView?.strState||"Выберите S19";
+        if(objS19) {
+            const hex=n=>n.toString(16).toUpperCase().padStart(4,"0");
+            strLocal=objROMView.strFileName+" · "+objS19.nRecords+" S1 · "+objS19.nBytes+" байт · "+hex(objS19.nMin)+"–"+hex(objS19.nMax);
+            strROM="S19: "+strLocal+"\nСуммы строк и структура корректны.\nПропущено адресов: "+objS19.nGapBytes;
+            if(objROMView.strInputError)strROM+="\n"+objROMView.strInputError;
+            else if(!objSum)strROM+="\nУкажите Program_Start (HEX).";
+            else if(!bSum)strROM+="\nНет S1 с адресом начала ≥ Program_Start.";
+            else {
+                strROM+="\nProgram_Start: "+hex(objSum.Program_Start)+"\nВ расчёте: "+objSum.nRecords+" S1 / "+objSum.nBytes+" байт.\nСумма ROM: "+objSum.nSum;
+                strROM+="\n"+(c?.nROM===undefined?"Нет сохранённой суммы ROM.":(c.nROM===objSum.nSum?"ROM совпадает с Const.":"ROM не совпадает с Const."));
+            }
+        }
+        else if(objROMView)strROM+="\n"+strLocal;
+        if(objROMView?.strInputError)strLocal+=" · "+objROMView.strInputError;
+        else if(objS19&&!objSum)strLocal+=" · Укажите Program_Start";
+        else if(objSum&&!bSum)strLocal+=" · Нет подходящих S1";
+        else if(bSum)strLocal+=" · Сумма: "+objSum.nSum+(c?.nROM===undefined?"":(c.nROM===objSum.nSum?" (совпадает)":" (не совпадает)"));
+        const elROMStatus=elDialog.querySelector("[data-rom-status]");
+        if(elROMStatus){elROMStatus.textContent=strLocal;elROMStatus.title=strROM;}
+        const elStart=elDialog.querySelector("[data-rom-start]");
+        if(elStart&&objROMView&&elStart.value!==objROMView.strProgramStart)elStart.value=objROMView.strProgramStart;
+        get("Memo1").value=(obj?dumpChecksumText(c):strConstState)+"\n\n"+strROM+"\nДанные блока не читаются.";
         get("Button15").disabled=!obj;
         const elBase=elDialog.querySelector("[data-const-base]");
         if(elBase) elBase.value=nConstBase.toString(16).toUpperCase().padStart(4,"0");
+        if(!bUpdateGrid)return;
         const elGrid=get("MotoGrid");
         if(!obj){elGrid.textContent="Нет загруженного файла констант";return;}
         const elTable=document.createElement("table");
@@ -174,6 +204,34 @@ const UI = (() => {
         add(["Настройки","Adr (HEX)","Data (DEC)","Пояснение"],true);
         obj.arrRows.forEach(r=>add([r.strName,(nConstBase+r.nOffset).toString(16).toUpperCase().padStart(4,"0"),r.nValue,r.strComment]));
         elGrid.replaceChildren(elTable);
+    }
+
+    function renderATMELReview(elDialog) {
+        if(!elDialog)return;
+        const get=n=>elDialog.querySelector(`[data-component="${n}"]`);
+        const obj=objATMELFile?.objData,elGrid=get("ATMEL_EPROM");
+        const elLabel=get("Label69"),elStatus=elDialog.querySelector("[data-atmel-status]");
+        const elRAM=elDialog.querySelector("[data-atmel-ram]");
+        elLabel.textContent=objATMELFile?.strFileName||"Файл настроек ATMEL";
+        elLabel.title=elLabel.textContent+" — двойной щелчок: открыть INC";
+        elGrid.hidden=false;
+        elDialog.querySelector("[data-atmel-save]").disabled=!obj;
+        elStatus.textContent=obj?obj.nEEPROM+" EQU · "+obj.arrRAM.length+" адресов RAM · только просмотр":strATMELState;
+        elStatus.title=elStatus.textContent;
+        if(!obj){elGrid.textContent="Нет загруженного файла INC";elRAM.textContent="RAM — нет карты";return;}
+        const table=(arrHead,arrRows)=>{
+            const elTable=document.createElement("table");
+            const head=elTable.insertRow();
+            for(const s of arrHead){const th=document.createElement("th");th.textContent=s;head.append(th);}
+            for(const a of arrRows) {
+                const row=elTable.insertRow();
+                for(const s of a){const cell=row.insertCell();cell.textContent=String(s);}
+                if(a.length===1)row.children[0].colSpan=arrHead.length;
+            }
+            return elTable;
+        };
+        elGrid.replaceChildren(table(["Имя","EQU","Пояснение"],obj.arrParams.map(r=>r.bComment?[r.strName]:[r.strName,r.strValue,r.strComment])));
+        elRAM.replaceChildren(table(["RAM: имя","Adr (HEX)","Adr (DEC)","Пояснение"],obj.arrRAM.map(r=>[r.strName,r.nAddress.toString(16).toUpperCase().padStart(4,"0"),r.nAddress,r.strComment])));
     }
 
     function updateScale(host) {
@@ -512,7 +570,7 @@ const UI = (() => {
         fnMainPage(n.name);
         if (n.name==="OscPage") fnRefreshOsc();
         if (n.name==="RoadTestPage") fnRefreshRoadReview();
-        if (n.name==="TabSheet1") renderConstReview(dialog);
+        if (n.name==="TabSheet1") {renderConstReview(dialog,fnROMView());renderATMELReview(dialog);}
         if (n.name==="TabSheet4") fnRefreshCan();
     }
 
@@ -823,6 +881,8 @@ const UI = (() => {
             get("Button15").title="Скачать исходный файл без изменений";
             get("Label4").style.width="580px";
             get("Label68").style.width="181px";
+            get("Label292").style.width="60px";
+            get("MotoGrid").style.height="300px";
             for(const n of ["Label116","Label293","Label289","Label114"]) get(n).style.width="80px";
             const elFile=make("input");elFile.type="file";elFile.accept=".asm";elFile.hidden=true;elFile.dataset.constFile="";
             elFile.onchange=()=>{if(elFile.files[0])fnLoadConstFile(elFile.files[0]);elFile.value="";};
@@ -833,13 +893,39 @@ const UI = (() => {
             elBaseLabel.append(elBase);
             const elClear=make("button");elClear.type="button";elClear.className="const-clear-action";
             elClear.textContent="Очистить Const";elClear.onclick=()=>fnClearConstFile();
-            e.append(elFile,elBaseLabel,elClear);
+            const elROMFile=make("input");elROMFile.type="file";elROMFile.accept=".s19,.srec,.mot";elROMFile.hidden=true;
+            elROMFile.onchange=()=>{if(elROMFile.files[0])fnLoadROMFile(elROMFile.files[0]);elROMFile.value="";};
+            const elPanel=make("section");elPanel.className="rom-local-panel";
+            const elRow=make("div");elRow.className="rom-local-row";
+            const elOpen=make("button");elOpen.type="button";elOpen.textContent="Открыть S19";elOpen.onclick=()=>elROMFile.click();
+            const elStartLabel=make("label");elStartLabel.textContent="Program_Start ";
+            const elStart=make("input");elStart.type="text";elStart.dataset.romStart="";elStart.maxLength=6;elStart.placeholder="HEX";
+            elStart.title="Начальный адрес Program_Start (HEX 0000–FFFF)";
+            elStart.oninput=()=>fnROMStart(elStart.value);
+            elStartLabel.append(elStart);
+            const elReset=make("button");elReset.type="button";elReset.textContent="Очистить S19";elReset.onclick=()=>fnClearROMFile();
+            const elStatus=make("div");elStatus.dataset.romStatus="";elStatus.className="rom-local-status";
+            elRow.append(elOpen,elStartLabel,elReset);elPanel.append(elRow,elStatus);
+            e.append(elFile,elBaseLabel,elClear,elROMFile,elPanel);
         }
         if (strForm==="Form1" && n.name==="TabSheet3") {
             for(const strName of ["Button12","Button16"]) {
                 const el=e.querySelector(`[data-component="${strName}"]`);
                 if(el){componentProperties(el).Enabled=false;el.title="Аппаратная функция недоступна офлайн";}
             }
+        }
+        if (strForm==="Form1" && n.name==="TabSheet3") {
+            const elLabel=e.querySelector('[data-component="Label69"]');
+            elLabel.style.width="385px";elLabel.classList.add("atmel-file-label");
+            const elFile=make("input");elFile.type="file";elFile.accept=".inc";elFile.hidden=true;elFile.dataset.atmelFile="";
+            elFile.onchange=()=>{if(elFile.files[0])fnLoadATMELFile(elFile.files[0]);elFile.value="";};
+            const button=(str,cls,fn)=>{const b=make("button");b.type="button";b.className=cls;b.textContent=str;b.onclick=fn;return b;};
+            const elOpen=button("Открыть INC","atmel-open",()=>elFile.click());
+            const elSave=button("Скачать INC","atmel-save",()=>fnSaveATMELFile());elSave.dataset.atmelSave="";elSave.disabled=true;
+            const elClear=button("Очистить INC","atmel-clear",()=>fnClearATMELFile());
+            const elStatus=make("div");elStatus.dataset.atmelStatus="";elStatus.className="atmel-local-status";
+            const elRAM=make("div");elRAM.dataset.atmelRam="";elRAM.className="grid atmel-ram-grid";
+            e.append(elFile,elOpen,elSave,elClear,elStatus,elRAM);
         }
         if (strForm==="Form1" && n.name==="RoadTestPage") {
             const get=n=>e.querySelector(`[data-component="${n}"]`);
@@ -1893,7 +1979,7 @@ const UI = (() => {
         EventRegistry.register("Form1","Button13Click",Sender=>{
             Sender.closest("dialog")?.close();$("forms").value="DumpForm";show();
         });
-        const refreshConst=()=>renderConstReview(pageOverlays.get("TabSheet1"));
+        const refreshConst=()=>renderConstReview(pageOverlays.get("TabSheet1"),fnROMView());
         fnClearConstFile=()=>{
             ++nConstGeneration;objConstFile=null;strConstState="Файл закрыт";refreshConst();
         };
@@ -2125,6 +2211,56 @@ const UI = (() => {
                     status(e.message);
                 }
             };
+        // Local ATMEL and S19 review: no device access and no generated firmware.
+        let nATMELGeneration=0,nROMGeneration=0;
+        const refreshATMEL=()=>renderATMELReview(pageOverlays.get("TabSheet1"));
+        const refreshROM=()=>renderConstReview(pageOverlays.get("TabSheet1"),fnROMView(),false);
+        fnROMView=()=>({strFileName:objROMFile?.strFileName,strState:strROMState,strProgramStart,
+            strInputError:strROMInputError,objS19:objROMFile?.objData,
+            objSum:objROMFile&&nProgramStart!==undefined?GetMotoRomCheckSum(objROMFile.objData,nProgramStart):null});
+        fnROMStart=str=>{
+            strProgramStart=String(str);nProgramStart=undefined;strROMInputError="";
+            if(strProgramStart.trim()) {
+                try{nProgramStart=dumpAddress(strProgramStart);}
+                catch(err){strROMInputError=err.message;}
+            }
+            refreshROM();
+        };
+        fnLoadROMFile=async f=>{
+            const nGeneration=++nROMGeneration;
+            objROMFile=null;strROMState="Загрузка…";refreshROM();
+            try {
+                if(f.size>1048576)throw new RangeError("Файл S19 превышает 1 МиБ");
+                const bufData=new Uint8Array(await f.arrayBuffer());
+                if(nGeneration!==nROMGeneration)return;
+                const objData=parseMotorolaS19(new TextDecoder("utf-8",{fatal:true}).decode(bufData));
+                objROMFile={strFileName:f.name,objData};strROMState="";refreshROM();
+            } catch(err) {
+                if(nGeneration!==nROMGeneration)return;
+                objROMFile=null;strROMState="Ошибка: "+err.message;refreshROM();
+            }
+        };
+        fnClearROMFile=()=>{
+            ++nROMGeneration;objROMFile=null;strROMState="Файл закрыт";
+            strProgramStart="";nProgramStart=undefined;strROMInputError="";refreshROM();
+        };
+        fnLoadATMELFile=async f=>{
+            const nGeneration=++nATMELGeneration;
+            objATMELFile=null;strATMELState="Загрузка…";refreshATMEL();
+            try {
+                if(f.size>524288)throw new RangeError("Файл INC превышает 512 КиБ");
+                const bufData=new Uint8Array(await f.arrayBuffer());
+                if(nGeneration!==nATMELGeneration)return;
+                const objData=LoadATMELInc(new TextDecoder("windows-1251").decode(bufData));
+                objATMELFile={strFileName:f.name,bufData,objData};strATMELState="";refreshATMEL();
+            } catch(err) {
+                if(nGeneration!==nATMELGeneration)return;
+                objATMELFile=null;strATMELState="Ошибка: "+err.message;refreshATMEL();
+            }
+        };
+        fnSaveATMELFile=()=>{if(objATMELFile)downloadBinary(objATMELFile.strFileName,objATMELFile.bufData);};
+        fnClearATMELFile=()=>{++nATMELGeneration;objATMELFile=null;strATMELState="Файл закрыт";refreshATMEL();};
+        EventRegistry.register("Form1","Label69DblClick",Sender=>Sender.closest("dialog")?.querySelector("[data-atmel-file]")?.click());
     }
 
     return { initialize };

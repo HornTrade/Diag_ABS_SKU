@@ -439,7 +439,7 @@ Static inventory; explicit registry matches only, direct DOM bindings not counte
 | Form1 | Button15 | OnClick | Button15Click | present (2.7.0, download original Const file, no rewriting) |
 | Form1 | Button57 | OnClick | Button57Click | not found |
 | Form1 | Button58 | OnClick | Button58Click | not found |
-| Form1 | Label69 | OnDblClick | Label69DblClick | not found |
+| Form1 | Label69 | OnDblClick | Label69DblClick | UI.js: local read-only INC picker |
 | Form1 | ATMEL_EPROM | OnSetEditText | ATMEL_EPROMSetEditText | not found |
 | Form1 | Button13 | OnClick | Button13Click | present (2.7.0, local DumpForm) |
 | Form1 | Button12 | OnClick | Button12Click | not found |
@@ -1108,3 +1108,7 @@ CheckBox1Click зарегистрирован только для CheckBox27–3
 ## 2.4.0 — осциллограф
 
 CheckBox1Click теперь обрабатывает 24 оригинальных флажка OscPage и прежние шесть флажков SensOsc, не вызывает другие действия. Button10Click — исключительно локальная пауза/воспроизведение. OscPage close останавливает таймер с сохранением позиции. Локальные кнопки «Очистить» и «Сначала» не заменяют аппаратный Button3Click: последний, EditAdrOssClick, rg3Click и выбор аппаратного сценария не активированы. Смена файла или NumberOsc выключает таймер, очищает график и подписи до успешной загрузки.
+
+## 2.8.0 — ATMEL и Motorola S19
+
+Label69DblClick зарегистрирован как локальный выбор INC. Новый обработчик кнопки открытия использует тот же file input; скачивание и очистка не вызывают исходный ATMEL_EPROMEnter. ATMEL_EPROMSetEditText не зарегистрирован. Program_Start — локальный ввод, проверка и обновление Label114/Memo1; Label292 переименован в «Из S19:», Label289 без данных. Button5/32/26/11/57/58 и Button12/16 остаются отключены. Обработчики S19/INC используют независимые поколения загрузки; старые ответы/ошибки не публикуются.

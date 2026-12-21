@@ -579,3 +579,21 @@ button[data-lamp-state="on"] { background: #ffcc54; color: #17120a; border: 1px 
 [data-component="MotoGrid"] th, [data-component="MotoGrid"] td { padding: 3px; border: 1px solid #aaa; text-align: left; white-space: normal; overflow-wrap: anywhere; }
 
 .const-clear-action { position: absolute; left: 470px; top: 425px; width: 126px; height: 23px; }
+
+/* Offline ATMEL / S19 review — no editable program or parameter data. */
+.rom-local-panel { position: absolute; left: 219px; top: 324px; width: 377px; height: 61px; padding: 4px; border: 1px solid #aaa; background: #f4f4f4; }
+.rom-local-row { display: flex; gap: 4px; align-items: center; justify-content: space-between; }
+.rom-local-row label { display: flex; gap: 3px; align-items: center; white-space: nowrap; }
+.rom-local-row input { width: 53px; min-width: 0; }
+.rom-local-row button { padding: 3px 5px; white-space: nowrap; }
+.rom-local-status { font-size: 11px; line-height: 1.2; margin-top: 4px; max-height: 28px; overflow: auto; overflow-wrap: anywhere; }
+.atmel-file-label { cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.atmel-open, .atmel-save, .atmel-clear { position: absolute; height: 25px; }
+.atmel-open { left: 421px; top: 12px; width: 139px; }
+.atmel-save { left: 104px; top: 304px; width: 130px; }
+.atmel-clear { left: 424px; top: 304px; width: 139px; }
+.atmel-local-status { position: absolute; left:16px; top:332px; width:544px; height:20px; font-size:11px; overflow:auto; }
+.atmel-ram-grid { position:absolute; left:16px; top:355px; width:544px; height:94px; border:1px solid #aaa; }
+[data-component="ATMEL_EPROM"] table, .atmel-ram-grid table { width:100%; table-layout:auto; border-collapse:collapse; }
+[data-component="ATMEL_EPROM"] th, .atmel-ram-grid th { position:sticky; top:0; background:#e3e3e3; }
+[data-component="ATMEL_EPROM"] th, [data-component="ATMEL_EPROM"] td, .atmel-ram-grid th, .atmel-ram-grid td { padding:3px; border:1px solid #aaa; text-align:left; white-space:normal; overflow-wrap:anywhere; }

@@ -238,3 +238,110 @@ class DumpInspection {
         return {strState:"none"};
     }
 }
+
+// ATMEL INC: inspect the two sections that LoadATMELInc reads in Delphi.
+// The expressions in the parameter section are displayed verbatim, never run.
+function LoadATMELInc(strText) {
+    if(strText.length>524288) throw new RangeError("ATMEL INC: файл слишком велик");
+    const a=strText.replace(/^\uFEFF/,"").split(/\r\n|\n|\r/);
+    const arrMarkers=[";ADR EEPROM",";BEGIN_RAM",";END_RAM"];
+    const arrPos=arrMarkers.map(s=>{
+        const pos=a.reduce((r,line,i)=>{if(line.trim().toUpperCase()===s)r.push(i);return r;},[]);
+        if(pos.length!==1)throw new RangeError("ATMEL INC: требуется одна метка "+s);
+        return pos[0];
+    });
+    if(!(arrPos[1]<arrPos[2])) throw new RangeError("ATMEL INC: нарушен порядок меток");
+    const arrParams=[],arrRAM=[];
+    function parseEqu(line,i) {
+        const nComment=line.indexOf(";");
+        const strCode=(nComment<0?line:line.slice(0,nComment)).trim();
+        const strComment=nComment<0?"":line.slice(nComment);
+        if(!strCode)return {strComment};
+        const m=strCode.match(/^([A-Za-z_][\w]*):?\s+equ\s+(.+)$/i);
+        if(!m) {
+            if(/\bequ\b/i.test(strCode))throw new RangeError("ATMEL INC: строка "+(i+1)+" (EQU)");
+            return {strComment};
+        }
+        return {strName:m[1],strValue:m[2].trim(),strComment};
+    }
+    for(let i=0;i<arrPos[0];i++) {
+        const r=parseEqu(a[i],i);
+        if(r.strName)arrParams.push({...r,nLine:i+1});
+        else if(r.strComment)arrParams.push({strName:a[i].trim(),strValue:"",strComment:"",nLine:i+1,bComment:true});
+    }
+    for(let i=arrPos[1]+1;i<arrPos[2];i++) {
+        const r=parseEqu(a[i],i);
+        if(!r.strName)continue;
+        // The original RAM reader interprets even a bare token as HEX.
+        const m=r.strValue.match(/^(?:(?:\$|0x)([0-9a-f]{1,4})|([0-9a-f]{1,4})h?)$/i);
+        if(!m)throw new RangeError("ATMEL INC: строка "+(i+1)+" (адрес RAM HEX 0000–FFFF)");
+        arrRAM.push({...r,nLine:i+1,nAddress:parseInt(m[1]||m[2],16)});
+    }
+    if(!arrParams.some(r=>!r.bComment)||!arrRAM.length)throw new RangeError("ATMEL INC: отсутствуют EQU-параметры или адреса RAM");
+    return {arrParams,arrRAM,nEEPROM:arrParams.filter(r=>!r.bComment).length};
+}
+
+// Local verification of the 16-bit Motorola S19 format used in Delphi.
+// No output image, programming commands or writes are generated.
+function parseMotorolaS19(strText) {
+    if(strText.length>1048576)throw new RangeError("S19: файл слишком велик");
+    const a=strText.replace(/^\uFEFF/,"").split(/\r\n|\n|\r/);
+    const arrRecords=[],bufSeen=new Uint8Array(65536);
+    let nMin=65536,nMax=-1,nBytes=0,nEndAddress,bHeader=false,bCount=false,nCount;
+    for(const [i,line] of a.entries()) {
+        const s=line.trim().toUpperCase();
+        if(!s)continue;
+        const fail=msg=>{throw new RangeError("S19: строка "+(i+1)+" — "+msg);};
+        if(nEndAddress!==undefined)fail("данные после S9");
+        if(!/^S[01569](?:[0-9A-F]{2})+$/.test(s))fail("ожидается S0/S1/S5/S6/S9 в HEX");
+        const strType=s.slice(0,2),nAddressBytes=strType==="S6"?3:2;
+        const b=Uint8Array.from(s.slice(2).match(/../g),v=>parseInt(v,16));
+        if(b[0]!==b.length-1||b[0]<nAddressBytes+1)fail("неверное число байтов");
+        if((b.reduce((n,v)=>n+v,0)&255)!==255)fail("неверная контрольная сумма строки");
+        let nAddress=0;
+        for(let j=1;j<=nAddressBytes;j++)nAddress=nAddress*256+b[j];
+        const bufData=b.slice(1+nAddressBytes,-1);
+        switch(strType) {
+            case "S0":
+                if(bHeader||arrRecords.length||bCount)fail("S0 допускается один раз перед S1");
+                bHeader=true;
+                break;
+            case "S1":
+                if(bCount)fail("S1 после счётчика записей");
+                if(!bufData.length)fail("пустая S1");
+                if(nAddress+bufData.length>65536)fail("адрес вне 16-битной области");
+                for(let j=0;j<bufData.length;j++) {
+                    if(bufSeen[nAddress+j])fail("перекрытие адресов");
+                    bufSeen[nAddress+j]=1;
+                }
+                arrRecords.push({nAddress,bufData,nLine:i+1});
+                nBytes+=bufData.length;nMin=Math.min(nMin,nAddress);nMax=Math.max(nMax,nAddress+bufData.length-1);
+                break;
+            case "S5": case "S6":
+                if(bCount||bufData.length||!arrRecords.length)fail("неверный счётчик записей");
+                if(nAddress!==arrRecords.length)fail("счётчик не совпадает с числом S1");
+                nCount=nAddress;bCount=true;
+                break;
+            case "S9":
+                if(bufData.length||!arrRecords.length)fail("неверная завершающая запись");
+                nEndAddress=nAddress;
+                break;
+        }
+    }
+    if(nEndAddress===undefined||!arrRecords.length)throw new RangeError("S19: неполный файл (нужны S1 и S9)");
+    return {arrRecords,nRecords:arrRecords.length,nBytes,nMin,nMax,nEndAddress,nCount,bHeader,
+        nGapBytes:nMax-nMin+1-nBytes};
+}
+
+// Match the original GetMotoRomCheckSum: include entire S1 records when
+// the record's START address >= Program_Start; no synthetic gap bytes.
+function GetMotoRomCheckSum(objS19,Program_Start) {
+    if(!Number.isInteger(Program_Start)||Program_Start<0||Program_Start>65535)throw new RangeError("Program_Start: HEX 0000–FFFF");
+    let nSum=0,nRecords=0,nBytes=0;
+    for(const r of objS19.arrRecords) {
+        if(r.nAddress<Program_Start)continue;
+        nRecords++;nBytes+=r.bufData.length;
+        for(const b of r.bufData)nSum+=b;
+    }
+    return {nSum:nRecords?nSum:undefined,nRecords,nBytes,Program_Start};
+}

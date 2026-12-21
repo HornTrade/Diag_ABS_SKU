@@ -149,7 +149,7 @@ Name occurrence in JS is not proof of implementation. Pascal comments removed le
 | FormCreate | not found |
 | FormDisable | not found |
 | FormEnable | not found |
-| GetMotoRomCheckSum | not found |
+| GetMotoRomCheckSum | dump.js: local S19 checksum, read-only, explicit Program_Start |
 | GroupBox225DblClick | not found |
 | Highlight | not found |
 | hk | not found |
@@ -162,13 +162,13 @@ Name occurrence in JS is not proof of implementation. Pascal comments removed le
 | Label34DblClick | not found |
 | Label513Click | registered (1.7.0, local view only) |
 | Label56Click | not found |
-| Label69DblClick | not found |
+| Label69DblClick | UI.js: registered local INC picker |
 | Label70Click | present (2.6.0, local delta-time ruler mode) |
 | LampABSClick | not found |
 | LampASRClick | not found |
 | LampOsc | present (2.3.0, offline snapshot indicators) |
 | LampVDCClick | not found |
-| LoadATMELInc | not found |
+| LoadATMELInc | dump.js: read-only local EQU/RAM symbol parser |
 | LoadFileCar | not found |
 | LoadMotoEEPROM | present (2.7.0, literal db Const file read-only; no device access) |
 | LoadMotoRAM | present (2.7.0, literal RamStart/org/ds map, no device read) |
@@ -384,3 +384,11 @@ Node tests and classic script syntax checked. Chromium file:// attempt timed out
 - Имена процедур и компонентов сохранены в пределах автономной области: CheckSUM_DumpMOT сравнивает исходную сумму (не выполняет запись Delphi); LoadMotoRAM используется в Gdump, не в аппаратном выборе MotoGridOss; LoadMotoEEPROM не переписывает последнюю сумму; Button15 экспортирует оригинал, а не создаёт новое содержимое Const. GetMotoRomCheckSum, LoadATMELInc, Dump_SKU_CFG, аппаратные побочные эффекты и генерация программных файлов остаются неперенесёнными. Реальный расширенный синтаксис ASM/INC не подтверждён; заявлена ограниченная грамматика README.
 - Проверены синтаксис JS/CJS, локальные ссылки HTML, набор JS-модулей и предыдущие примеры, Link_Unit.js SHA-256 476edbd4a1f2bd217622f6ae036daa59d38d915ba0d15ec20ba0d53f27a76c8d и итоговый ZIP. Иные модели, формы DFM и диагностические файлы не изменены.
 - Только один итоговый ZIP. Реальная браузерная приёмка необходима; исполняемый файл Chromium отсутствует. Синтетические файлы и суммы не свидетельствуют о работоспособности реального ECU.
+
+## 2.8.0 — ворота релиза
+
+- База 2.7.0 принята пользователем 14/14; 139/139 исходных групп. SHA-256 базы 7dd00b4111975cee289996740b54eac13aecf25d091b8f5cda1a65bc2960d192.
+- 145/145 (139 прежних + 6 новых): EQU/комментарии, независимые метки RAM, HEX, Windows-1251, неверные INC; S19 S0/S1/S5/S6/S9, длины и суммы строк, проверка перекрытий/границ, сумма целых S1 по Program_Start, большие/неполные файлы, действительные DOM-ветви и обработчики с двойниками, независимость, оригинальная копия INC, очистка и защита от гонок.
+- Частичный перенос LoadATMELInc и GetMotoRomCheckSum реализован только для локальных файлов; реальное расширенное ASM/INC не подтверждено. Label69DblClick — локальный выбор файла. ATMEL_EPROMSetEditText, ATMEL_EPROMEnter, адресация аппаратных каналов RAM_adr, создание BAK и программирование не перенесены. Отсутствие подходящих S1 не считается нулевой суммой. Проверки суммы не удостоверяют данные реального ECU.
+- Проверены синтаксис, локальные ссылки HTML, набор JS-модулей и прежние примеры. Link_Unit.js SHA-256 476edbd4a1f2bd217622f6ae036daa59d38d915ba0d15ec20ba0d53f27a76c8d; исключённые модули не добавлены.
+- Только итоговый ZIP. Реальная браузерная приёмка необходима: исполняемый файл Chromium отсутствует.
