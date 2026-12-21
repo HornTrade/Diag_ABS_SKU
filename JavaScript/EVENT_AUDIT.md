@@ -1153,3 +1153,8 @@ Label69DblClick зарегистрирован как локальный выб�
 
 - liveMeasurements → ReadMeasurements() после завершения полного снимка. Прогресс 8, после завершения пауза; liveSave включает MeasurementRead и использует время отсчёта в имени файла.
 - ViewMeasurementStatus помечает отдельный отсчёт и показывает его время; прежние AGSOsc, TrailerOsc, LampOsc выводят исходные поля. ResumeActive и BtnStop очищают измерения, а новый полный снимок не включает их автоматически.
+
+## 3.6.0 — CAN
+
+- liveCAN → ReadCAN() после успешного полного снимка; прогресс 8, блокировка параллельного чтения и сохранения. liveSave использует последнее записанное время среди секций. При повторе обновляется только CANRead.
+- ViewMeasurementStatus показывает раздельные времена CAN и AGS/EBS. Прежние CANfindOsc, CANVAROsc, CAN_TCO_Osc, VDCTestVAROsc отображают исходные компоненты. ResumeActive / BtnStop очищают оба отсчёта.

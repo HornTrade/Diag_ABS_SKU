@@ -143,3 +143,7 @@ ViewMoto_Ident отображает ключевые байты в отдель�
 ## 3.5.0 — чтение показаний AGS/EBS и ламп
 
 Сверены Link_Processor.pas: ReadAGS, ReadEBS22, ReadVDCTestVAR (блоки 2, 3, 8), LampOscRead (AdrStop, AdrLamp), а также mainABSdiag.pas DefConfigLoad. Фиксированные регистры 32/33/34/21/22/27/2/1. Legacy CPU21 — Adress_Ident 73, 91, 93, 103, 51, 43 и поправки +8/+16/+24 по исходнику; консервативные границы RAM 0080–18FF, без перекрытий, включая IdentityRead. Декодирование прежними decodeMeasurements и decodeLampOsc, включая signed16 AGS, EBS, масштабирование давления /20 и скорости /256. Не считываются остальные VDCTestVAR, DSC_Flags, сырой CAN двигателя или колёсные датчики. Данные считываются последовательно, не одновременно с базовым снимком.
+
+## 3.6.0 — CAN / TCO
+
+Сверены Link_Processor.pas ReadCANVAR, ReadCAN_TCO, ReadCANVAR2 и mainABSdiag.pas DefConfigLoad. Фиксированные регистры 35, 36, 14..19; legacy CPU21 — указатели Adress_Ident 95/97/99/105 и поправки +8/+16. Восемь исходных ответов. Проверка границ кандидатных RAM-окон 0080–18FF и отсутствия пересечений с уже захваченными IdentityRead и MeasurementRead; при добавлении MeasurementRead после CAN также выполняется проверка до запросов. Прежний decodeMeasurements декодирует только известные записи, CANfindOsc/CANVAROsc/CAN_TCO_Osc/VDCTestVAROsc отображают значения; Find/Tout отдельно от сырых измерений. Никаких команд прямой передачи CAN.

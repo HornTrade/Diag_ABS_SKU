@@ -4465,3 +4465,224 @@ vm.runInContext(`(async()=>{
         if($("errorSnapshot").disabled||!$("liveSave").disabled||ret.getData().bActiveOnly||!refreshes)throw Error("reset / offline reenabled");
     })()`,objBrowserContext).then(()=>console.log("3.5.0 actual UI measurement button, progress reservation, extended JSON export, resume and clearing passed")).catch(e=>{console.error(e);process.exitCode=1;});
 }
+
+// 3.6.0 — independent passive CAN / TCO / Body Controller RAM sample.
+for(const [key,file] of [["objFullCAN","diagnostic-usb-full-can-demo.json"],["objLegacyCAN","diagnostic-usb-legacy6-can-demo.json"]])
+    objBrowserContext[key]=JSON.parse(fs.readFileSync(path.join(__dirname,"../examples",file),"utf8"));
+vm.runInContext(`(()=>{
+    const ini=parseIni(""),copy=d=>JSON.parse(JSON.stringify(d));
+    const reject=d=>{let ok=false;try{loadDiagnosticSnapshot(d,ini);}catch(_){ok=true;}if(!ok)throw Error("invalid CANRead accepted");};
+    for(const raw of [objFullCAN,objLegacyCAN]){
+        const f=new TForm1(),d=loadDiagnosticSnapshot(raw,ini);f.objData=d;
+        const a=f.CANfindOsc(),c=f.CANVAROsc(),t=f.CAN_TCO_Osc(),v=f.VDCTestVAROsc(),m=d.objMeasurements;
+        if(!d.bCapturedCAN||!d.bCapturedMeasurements||!d.bExtendedIdentity||d.canCapturedAt!==raw.CANRead.capturedAt||
+            d.capturedAt!==raw.capturedAt||d.identityCapturedAt!==raw.IdentityRead.capturedAt||
+            d.measurementCapturedAt!==raw.MeasurementRead.capturedAt||!f.ViewMeasurementStatus().includes(raw.CANRead.capturedAt)||
+            !f.ViewMeasurementStatus().includes(raw.MeasurementRead.capturedAt)||m.Omega_X!==143||
+            f.LampOsc().LampABS.LampState!=="on"||m.CAN_HDRH_Distance!==2469000||m.CAN_Gear_State!==16||
+            m.FrontAxle_Load!==500||m.CAN_Flags7!==20||m.DSC_Flags5!==0||m.TCO_Gear_Koef!==undefined||m.Test_VAR7!==undefined)
+            throw Error("combined source data");
+        for(const [k,value] of Object.entries({Edit166:"255",Edit167:"144",Edit148:"72",Edit149:"85",Edit150:"75",
+            Edit151:"850",Edit156:"8.0",Edit157:"10.0",Edit152:"53.5",Edit158:"1000.0",Edit159:"12345.00",
+            Edit160:"25.0",Edit173:"18",Edit203:"800",Edit305:"149",Edit306:"98",Edit307:"165",Edit308:"90",Edit309:"110",
+            Edit310:"76",Edit311:"1200",Edit312:"25.2",Edit313:"64"}))
+            if((a[k]??c[k]??t[k]).Text!==value)throw Error("source CAN field "+k);
+        if(a.Label412.Caption!=="Tout"||!a.Label412.Visible||a.Label411.Visible||
+            t.Label393.Caption!=="Yes"||t.Label393.Color!=="clred"||t.Label394.Caption!=="Motion"||
+            !t.CheckBox185.Checked||!t.CheckBox197.Checked||t.CheckBox186.Checked||
+            v.Edit287.Text!=="2"||v.Label606.Caption!=="Двери закрыты"||v.Edit371.Text!=="16")throw Error("source indicators");
+        const old=copy(raw);delete old.CANRead;f.objData=loadDiagnosticSnapshot(old,ini);
+        if(f.CANVAROsc().Edit148.Text||f.CAN_TCO_Osc().CheckBox185.Indeterminate!==true||
+            f.objData.bCapturedCAN||!f.objData.bCapturedMeasurements||f.AGSOsc().Edit35.Text!=="1.00")throw Error("older snapshot");
+        const only=copy(raw);delete only.MeasurementRead;delete only.IdentityRead;
+        f.objData=loadDiagnosticSnapshot(only,ini);
+        if(!f.objData.bCapturedCAN||f.objData.bCapturedMeasurements||f.AGSOsc().Edit35.Text||
+            f.LampOsc().LampABS.LampState!=="unknown"||f.CANVAROsc().Edit148.Text!=="72")throw Error("independent CAN capture");
+        const reverse=copy(raw);reverse.MeasurementRead.startedAt="2000-01-01T00:00:17Z";reverse.MeasurementRead.capturedAt="2000-01-01T00:00:18Z";
+        if(!loadDiagnosticSnapshot(reverse,ini).bCapturedCAN||latestDiagnosticCaptureAt(reverse)!==reverse.MeasurementRead.capturedAt)throw Error("reverse timestamp ordering");
+        if(latestDiagnosticCaptureAt(raw)!==raw.CANRead.capturedAt)throw Error("latest time");
+        for(const mutate of [x=>delete x.CANRead.CAN_VAR6,x=>x.CANRead.ReadCANVAR.pop(),x=>x.CANRead.CAN_VAR5[7]=256,
+            x=>x.CANRead.address=35,x=>x.CANRead.version=2,x=>x.CANRead.startedAt="2000-01-01T00:00:11Z",
+            x=>x.CANRead.capturedAt="2000-01-01T00:00:14Z",x=>x.CANRead=null]){
+            const z=copy(raw);mutate(z);reject(z);
+        }
+    }
+    for(const [offset,addr] of [[95,0],[95,0x1900],[97,0x0500],[99,0x18f0],[105,0x240],[105,0x400]]){
+        const x=copy(objLegacyCAN);x.Adress_Ident[offset]=addr>>8;x.Adress_Ident[offset+1]=addr&255;reject(x);
+    }
+    reject({...objFullCAN,version:2,capture:"active"});reject({...objFullCAN,version:1});
+})()`,objBrowserContext);
+console.log("3.6.0 combined/independent CAN decode, Delphi fields and flags, distinct timestamps, old format reset and strict legacy bounds passed");
+
+vm.runInContext(`(async()=>{
+    for(const [raw,addresses,total] of [[objFullCAN,[35,36,14,15,16,17,18,19],201],
+        [objLegacyCAN,[0x500,0x510,0x540,0x548,0x550,0x580,0x588,0x590],271]]){
+        const calls=[],progress=[],cmd=createDiagnosticSimulator(raw),ini=parseIni("");
+        const iso=new TFormISO(async(n,o,a)=>{calls.push([n,o[2]*256+o[3]]);return cmd(n,o,a);});
+        const b={...raw};delete b.CANRead;
+        const x=await readECUCANCapture(iso,b,()=>true,(a,z)=>progress.push([a,z]));
+        if(JSON.stringify(calls)!==JSON.stringify(addresses.map(a=>[0x6f,a]))||progress.at(-1).join(",")!=="8,8"||
+            x.capturedAt!==b.capturedAt||x.IdentityRead!==b.IdentityRead||x.MeasurementRead!==b.MeasurementRead)throw Error("independent CAN wire plan");
+        for(const k of Object.keys(raw.CANRead).filter(k=>Array.isArray(raw.CANRead[k])))
+            if(JSON.stringify(x.CANRead[k])!==JSON.stringify(raw.CANRead[k]))throw Error("CAN raw "+k);
+        calls.length=0;
+        const d=await acquireDiagnosticSnapshot(iso,raw,ini);
+        if(calls.length!==total||d.canCapturedAt!==raw.CANRead.capturedAt||d.measurementCapturedAt!==raw.MeasurementRead.capturedAt||
+            d.identityCapturedAt!==raw.IdentityRead.capturedAt||d.capturedAt!==raw.capturedAt||
+            JSON.stringify(d.objMeasurements)!==JSON.stringify({...decodeMeasurements(raw.MeasurementRead,raw.Tip_Block),...decodeMeasurements(raw.CANRead,raw.Tip_Block)}))throw Error("combined simulator round trip");
+        const reverse={...raw,MeasurementRead:{...raw.MeasurementRead,startedAt:"2000-01-01T00:00:17Z",capturedAt:"2000-01-01T00:00:18Z"}};
+        if((await acquireDiagnosticSnapshot(new TFormISO(cmd),reverse,ini)).measurementCapturedAt!==reverse.MeasurementRead.capturedAt)throw Error("reverse-order replay");
+        const only={...raw};delete only.MeasurementRead;
+        let page=4;const session=createDiagnosticSession(only,()=>ini,()=>{},()=>{},()=>page);
+        const replay=await session.T1.fnCycle();
+        if(!replay?.bCapturedCAN||replay.bCapturedMeasurements||replay.objMeasurements.CAN_CCVS_Speed!==72)throw Error("CAN-only measurement page");
+        page=7;if(await session.T1.fnCycle()!==null)throw Error("unread ConfigOsc");
+        const unused=raw.version===3?13:0x0501;
+        if(await cmd(0x6f,Uint8Array.of(0,0,unused>>8,unused&255),new Uint8Array(257)))throw Error("unread RAM exposed");
+        calls.length=0;const y=await readECUMeasurementCapture(iso,b);
+        if(calls.length!==8||y.CANRead!==undefined)throw Error("original measurement read changed");
+    }
+})()`,objBrowserContext).then(()=>console.log("3.6.0 exact eight CAN RAM requests, no EEPROM reread, combined and reverse-order replay, CAN-only measurement page passed")).catch(e=>{console.error(e);process.exitCode=1;});
+
+vm.runInContext(`(async()=>{
+    for(const raw of [objFullCAN,objLegacyCAN]){
+        const cmd=createDiagnosticSimulator(raw);
+        for(const cancel of [false,true]){
+            let n=0,ok=false;
+            const iso=new TFormISO(async(c,o,a)=>{n++;if(n===4&&!cancel){a[1]=1;return true;}return cmd(c,o,a);});
+            try{await readECUCANCapture(iso,raw,()=>!cancel||n<4);}catch(_){ok=true;}
+            if(!ok||n!==4)throw Error("CAN partial/cancel published");
+        }
+    }
+    let n=0,ok=false;
+    const iso=new TFormISO(async()=>{n++;return false;});
+    try{await readECUCANCapture(iso,objLegacyMeasurements);}catch(_){ok=true;}
+    if(!ok||n)throw Error("invalid CAN pointer requested");
+    ok=false;
+    try{await acquireDiagnosticSnapshot(iso,{...objFullCAN,CANRead:null},parseIni(""));}catch(_){ok=true;}
+    if(!ok||n)throw Error("invalid CAN replay requested");
+    // CAN acquired first; an AGS window overlapping it must be refused before
+    // the first AGS request even though MeasurementRead is not present yet.
+    const reverse=JSON.parse(JSON.stringify(objLegacyCAN));delete reverse.MeasurementRead;
+    reverse.Adress_Ident[73]=5;reverse.Adress_Ident[74]=0;
+    validateECUCANRead(reverse);ok=false;
+    try{await readECUMeasurementCapture(iso,reverse);}catch(_){ok=true;}
+    if(!ok||n)throw Error("reverse-order overlap requested");
+})()`,objBrowserContext).then(()=>console.log("3.6.0 CAN cancellation/partial response, invalid import/legacy pointer and reverse-order overlap guard passed")).catch(e=>{console.error(e);process.exitCode=1;});
+
+vm.runInContext(`(async()=>{
+    for(const raw of [objFullCAN,objLegacyCAN]){
+        const cmd=createDiagnosticSimulator(raw),ini=parseIni("");
+        let state={strState:"closed",Com_Connected_F:false},captures=[],calls=[],gate=null,hold=false,fail=false,changed=false,nBusy=0;
+        const addresses=new Set(ECUCANReadPlan(raw).map(r=>r.nAddress)),first=ECUCANReadPlan(raw)[0].nAddress;
+        const link={View:()=>state,Baudrate:()=>true,Open:async()=>{state={strState:"open",Com_Connected_F:false};return true;},
+            Init:async()=>{state={strState:"connected",Com_Connected_F:true,objIdent:raw.objIdentification};return true;},
+            Close:async()=>{state={strState:"closed",Com_Connected_F:false};return true;},
+            Command:async(c,o,a)=>{
+                if(++nBusy!==1)throw Error("overlapped transport");const adr=o[2]*256+o[3];calls.push([c,adr]);
+                try{if(c===0x6f&&addresses.has(adr)){if(hold)await new Promise(r=>gate=r);if(fail){a[1]=1;return true;}}
+                    const ok=await cmd(c,o,a);if(changed&&c===0x6f&&adr===first)a[8]=73;return ok;
+                }finally{nBusy--;}
+            }};
+        const live=new TLiveDiagnostic(link,()=>{},a=>captures.push(a),10);
+        const until=async f=>{for(let i=0;i<1500;i++){if(f())return;await new Promise(r=>setTimeout(r,2));}throw Error("wait timeout");};
+        try{
+            await live.Start(38400,42,ini,false);await until(()=>live.objCapture);
+            if(live.ReadCAN())throw Error("CAN without full");
+            if(!live.ReadFull(true))throw Error("full start");await until(()=>live.bFullFrozen);
+            const base=live.objCapture;calls=[];
+            if(!live.ReadCAN()||live.objCapture||!live.ViewState().bCANBusy||live.ReadCAN()||
+                live.ReadMeasurements()||live.ReadFull()||live.ResumeActive())throw Error("CAN reservation");
+            await until(()=>live.bFullFrozen);
+            if(!live.objCapture.CANRead||live.nFullTotal!==8||live.nFullDone!==8||calls.length!==8||
+                live.objCapture.capturedAt!==base.capturedAt||live.objCapture.IdentityRead!==base.IdentityRead||!live.T1.Terminated)
+                throw Error("CAN frozen");
+            const firstCAN=live.objCapture.CANRead;await new Promise(r=>setTimeout(r,120));if(calls.length!==8)throw Error("polling while frozen");
+            calls=[];if(!live.ReadMeasurements())throw Error("AGS after CAN");await until(()=>live.bFullFrozen);
+            if(calls.length!==8||live.objCapture.CANRead!==firstCAN||!live.objCapture.MeasurementRead)throw Error("reverse preservation");
+            const firstMeasurement=live.objCapture.MeasurementRead;changed=true;calls=[];
+            if(!live.ReadCAN())throw Error("repeat CAN");await until(()=>live.bFullFrozen);
+            if(calls.length!==8||live.objCapture.CANRead.ReadCANVAR[7]!==73||firstCAN.ReadCANVAR[7]!==72||
+                live.objCapture.MeasurementRead!==firstMeasurement)throw Error("independent CAN update");
+            if(!live.ResumeActive())throw Error("resume");await until(()=>live.objCapture?.version===2);
+            if(live.ReadCAN()||live.objCapture.CANRead||live.objCapture.MeasurementRead)throw Error("resume stale");
+            live.ReadFull();await until(()=>live.bFullFrozen);hold=true;live.ReadCAN();await until(()=>gate);
+            const len=captures.length;await live.Stop();gate();gate=null;await new Promise(r=>setTimeout(r,120));
+            if(live.objCapture||live.objCANBase||live.bFullBusy||captures.length!==len)throw Error("late CAN");
+            hold=false;fail=true;await live.Start(38400,42,ini,false);await until(()=>live.objCapture);
+            live.ReadFull();await until(()=>live.bFullFrozen);live.ReadCAN();await until(()=>live.strState==="idle");
+            if(live.objCapture||live.objCANBase||!live.strError)throw Error("failed CAN published");
+        }finally{if(gate)gate();await live.Stop();}
+    }
+})()`,objBrowserContext).then(()=>console.log("3.6.0 CAN live exclusive reservation, CAN-before-AGS, repeated independent samples, pause/resume and stop/failure reset passed")).catch(e=>{console.error(e);process.exitCode=1;});
+
+{
+    vm.runInContext(`(async()=>{
+        const map=new Map(),handlers=new Map();
+        const $=id=>{if(!map.has(id))map.set(id,{value:"",disabled:false,textContent:"",checked:false,style:{}});return map.get(id);};
+        const nodes=new Map();
+        const elCurrent={querySelector:q=>{const id=q.match(/data-component="([^"]+)"/)[1];
+            if(!nodes.has(id)){const input={checked:false,disabled:false};nodes.set(id,{querySelector:()=>input,style:{},disabled:false});}
+            return nodes.get(id);}};
+        const document={hidden:false,addEventListener(){}};
+        const EventRegistry={register:(form,name,fn)=>handlers.set(form+"."+name,fn)};
+        let state={strState:"closed",Com_Connected_F:false},stateFn=()=>{},opened=0,download,refreshes=0;
+        const api=Function("$","elCurrent","document","EventRegistry","ViewUSBComLink","Com_Baudrate","Com_Init","Com_InitBlock","Com_Close","Com_Link_Command","downloadBinary","recordRefresh", 
+            'let strCurrent="Form1",objIni=parseIni(""),objRawSnapshot={},objLiveCaptureForReview=null,nSnapshotGeneration=0,objErrorForm={objData:{}},bSerialAvailable=true,bUSBReadBusy=false,fnRefreshLiveUI=()=>{},fnChoicePortShow=()=>{},fnLiveUSBState=()=>{};'+
+            'const usbState=s=>fnLiveUSBState(s),usbClear=()=>{},status=()=>{},fnRefreshSKUReview=()=>{},stopDiagnosticCycle=()=>{},refreshMainDiagnostic=()=>recordRefresh(),lifecycle=()=>{};'+
+            'function show(){strCurrent=$("forms").value;if(strCurrent==="ChoicePort")fnChoicePortShow();fnRefreshLiveUI();}'+strLiveUI+
+            ';return {objLive,show,getData:()=>objErrorForm.objData};');
+        const set=s=>{state={...state,...s};stateFn(state);};
+        $("usbBaud").value="38400";$("usbCode").value="42";$("errorTag").value="0";
+        const ret=api($,elCurrent,document,EventRegistry,()=>state,()=>true,
+            async opts=>{opened++;stateFn=opts.fnState;set({strState:"open"});return true;},
+            async()=>{set({strState:"connected",Com_Connected_F:true,objIdent:objLegacyCAN.objIdentification});return true;},
+            async()=>{set({strState:"closed",Com_Connected_F:false,objIdent:null});return true;},
+            createDiagnosticSimulator(objLegacyCAN),(name,b)=>{download={name,raw:JSON.parse(new TextDecoder().decode(b))};},()=>refreshes++);
+        handlers.get("Form1.BtnStartClick")();if(opened||$("forms").value!=="ChoicePort")throw Error("start must first show ChoicePort");
+        if(!nodes.get("RB_A2").querySelector().checked||!nodes.get("RB_A4").querySelector().disabled)throw Error("ChoicePort adapter");
+        nodes.get("RB_S1").querySelector().checked=false;nodes.get("RB_S3").querySelector().checked=true;
+        handlers.get("ChoicePort.Button1Click")();if($("usbBaud").value!=="100000"||$("forms").value!=="Form1")throw Error("ChoicePort speed");
+        handlers.get("Form1.BtnStartClick")();if(opened!==1||!$("errorSnapshot").disabled||!$("usbOpen").disabled)throw Error("physical start / exclusivity");
+        for(let n=0;n<500&&!ret.objLive.objCapture;n++)await new Promise(r=>setTimeout(r,2));
+        if(!ret.objLive.objCapture||$("liveSave").disabled||$("liveErrors").disabled||!ret.getData().bActiveOnly)throw Error("present capture");
+        $("liveSave").onclick();if(download?.raw.version!==2||!download.name.endsWith(".json"))throw Error("export");
+        if($("liveFullIdentity").disabled||$("liveFull").disabled||!$("liveResume").disabled||!$("liveMeasurements").disabled||!$("liveCAN").disabled)throw Error("full button initial state");
+        $("liveFullIdentity").onclick();
+        if(!$("liveSave").disabled||!$("liveFullIdentity").disabled||!$("liveFull").disabled||$("liveProgress").hidden||ret.getData().bActiveOnly)throw Error("capture UI reservation");
+        for(let n=0;n<1500&&!ret.objLive.bFullFrozen;n++)await new Promise(r=>setTimeout(r,2));
+        if(!ret.objLive.bFullFrozen||$("liveSave").disabled||$("liveResume").disabled||!$("liveProgress").hidden||
+            !$("liveErrors").textContent.includes("пассивные")||!ret.getData().bCapturedFull||!ret.getData().bLegacyCaptured||ret.objLive.nFullTotal!==255||!ret.getData().bExtendedIdentity)throw Error("full UI result");
+        $("liveSave").onclick();if(download.raw.version!==4||!download.raw.IdentityRead||download.raw.DumpEPROM.length!==1024||download.raw.RAMConfig.length!==768||download.raw.Adress_Ident.length!==128||download.raw.ResetVector.length!==8)throw Error("full UI export");
+        if($("liveMeasurements").disabled||ret.getData().bCapturedMeasurements)throw Error("measurement button after full capture");
+        const base=ret.objLive.objCapture;
+        $("liveMeasurements").onclick();
+        if(!$("liveMeasurements").disabled||!$("liveSave").disabled||!$("liveFull").disabled||!$("liveResume").disabled||
+            $("liveProgress").hidden||$("liveProgress").max!==8||ret.objLive.objCapture||ret.getData().bCapturedFull)throw Error("sample pending UI");
+        for(let n=0;n<1500&&!ret.objLive.bFullFrozen;n++)await new Promise(r=>setTimeout(r,2));
+        if(!ret.objLive.bFullFrozen||$("liveMeasurements").disabled||$("liveSave").disabled||!$("liveProgress").hidden||
+            ret.objLive.nFullTotal!==8||!ret.getData().bCapturedMeasurements||!ret.getData().bExtendedIdentity||
+            ret.objLive.objCapture.capturedAt!==base.capturedAt||ret.objLive.objCapture.IdentityRead!==base.IdentityRead)throw Error("sample UI result");
+        $("liveSave").onclick();
+        if(!download.raw.MeasurementRead||!download.raw.IdentityRead||download.raw.version!==4||
+            !download.name.includes(download.raw.MeasurementRead.capturedAt.replace(/[:.]/g,"-")))throw Error("sample JSON export");
+        if($("liveCAN").disabled||ret.getData().bCapturedCAN)throw Error("CAN button after full and AGS");
+        const measured=ret.objLive.objCapture;
+        $("liveCAN").onclick();
+        if(!$("liveCAN").disabled||!$("liveMeasurements").disabled||!$("liveSave").disabled||!$("liveResume").disabled||
+            $("liveProgress").hidden||$("liveProgress").max!==8||ret.objLive.objCapture)throw Error("CAN pending UI");
+        for(let n=0;n<1500&&!ret.objLive.bFullFrozen;n++)await new Promise(r=>setTimeout(r,2));
+        if(!ret.objLive.bFullFrozen||$("liveCAN").disabled||$("liveMeasurements").disabled||$("liveSave").disabled||!$("liveProgress").hidden||
+            ret.objLive.nFullTotal!==8||!ret.getData().bCapturedCAN||!ret.getData().bCapturedMeasurements||
+            ret.objLive.objCapture.MeasurementRead!==measured.MeasurementRead)throw Error("CAN UI result");
+        $("liveSave").onclick();
+        if(!download.raw.CANRead||!download.raw.MeasurementRead||!download.raw.IdentityRead||
+            !download.name.includes(latestDiagnosticCaptureAt(download.raw).replace(/[:.]/g,"-")))throw Error("CAN JSON export");
+        $("liveErrors").onclick();if($("forms").value!=="FormError")throw Error("FormError navigation");
+        $("liveResume").onclick();if(!$("liveSave").disabled||(ret.getData().bCapturedFull||ret.getData().bExtendedIdentity||ret.getData().bCapturedMeasurements||ret.getData().bCapturedCAN)||!$("liveMeasurements").disabled||!$("liveCAN").disabled)throw Error("resume reset");
+        for(let n=0;n<1000&&!ret.objLive.objCapture;n++)await new Promise(r=>setTimeout(r,2));
+        if(ret.objLive.objCapture?.version!==2||!ret.getData().bActiveOnly)throw Error("active resume");
+        handlers.get("Form1.BtnStopClick")();for(let n=0;n<100&&ret.objLive.strState!=="idle";n++)await new Promise(r=>setTimeout(r,2));
+        if($("errorSnapshot").disabled||!$("liveSave").disabled||ret.getData().bActiveOnly||!refreshes)throw Error("reset / offline reenabled");
+    })()`,objBrowserContext).then(()=>console.log("3.6.0 actual CAN UI button, reservation, combined JSON export, resume and clearing passed")).catch(e=>{console.error(e);process.exitCode=1;});
+}

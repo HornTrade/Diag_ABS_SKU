@@ -80,6 +80,7 @@ function decodeECUMeasurementRead(d,objData) {
 async function readECUMeasurementCapture(objISO,d,fnContinue=()=>true,fnProgress=()=>{}) {
     const plan=ECUMeasurementReadPlan(d),check=()=>{if(!fnContinue())throw new Error("Чтение AGS/EBS отменено");};
     if(d.IdentityRead!==undefined)validateECUIdentityRead(d);
+    if(d.CANRead!==undefined)validateECUCANRead(d,plan);
     check();
     const MeasurementRead={version:1,startedAt:new Date().toISOString()};
     let nDone=0;
