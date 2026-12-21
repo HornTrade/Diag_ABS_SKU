@@ -3386,3 +3386,135 @@ console.log('2.8.0 actual read-only ATMEL table, RAM HEX/DEC, S19 label/Const co
         await f.fnLoadROMFile(file('partial.s19',dump280_partialRom));if(latest.objS19||!latest.strState.includes('неполный'))throw Error('partial');
     })()`,objBrowserContext).then(()=>console.log('2.8.0 actual load/clear/start events, explicit address, exact original INC and separate stale-load guards passed')).catch(e=>{console.error(e);process.exitCode=1;});
 }
+
+// 2.9.0 — independent read-only SKU report and validation-only Dump_SKU_CFG.
+for (const [k,n] of Object.entries({full:'sku-config-demo.bin',text:'sku-config-demo.asm',partial:'sku-config-partial-demo.bin',bad:'sku-config-bad-demo.bin'})) {
+    objBrowserContext['sku290_'+k]=Array.from(fs.readFileSync(path.join(__dirname,'../examples',n)));
+}
+objBrowserContext.sku290_snap=JSON.parse(fs.readFileSync(path.join(__dirname,'../examples/diagnostic-full-config-demo.json'),'utf8'));
+
+vm.runInContext(`{
+    const values=(a)=>Object.fromEntries(["Edit26","Edit21","Edit174","Edit27","Edit22","Edit175"].map((k,i)=>[k,{Text:a[i]}]));
+    let p=Dump_SKU_CFG(values(["60","120","100","0,60","1.50","0.95"]));
+    if(p.Fl_Dump_Fail!==false||p.nInvalid||p.nMissing||p.arrChecks.length!==6)throw Error("valid boundaries");
+    p=Dump_SKU_CFG(values(["59","121","99.5","0.59","1.51","0.50"]));
+    if(p.nInvalid!==6||p.Fl_Dump_Fail!==true)throw Error("invalid rotor and wheel ranges");
+    p=Dump_SKU_CFG(values(["100","100","100","1.05","1.00","0.50"]));
+    if(p.nInvalid!==1||p.arrChecks.find(r=>r.strName==="Edit175").strState!=="mismatch")throw Error("third axle must check Edit175");
+    p=Dump_SKU_CFG(values(["100","","80","1,05","1e0",undefined]));
+    if(p.nMissing!==2||p.nInvalid!==1||p.Fl_Dump_Fail!==true)throw Error("missing vs invalid");
+    if(Dump_SKU_CFG({}).Fl_Dump_Fail!==null)throw Error("missing not success");
+    for(const val of ["0x64","100x","Infinity","1 00",NaN]) {
+        if(Dump_SKU_CFG(values([val,"100","80","1.05","1.00","0.95"])).nInvalid!==1)throw Error("strict literal syntax");
+    }
+}`,objBrowserContext);
+console.log('2.9.0 source rotor and wheel validation, exact boundaries, missing/malformed values and independent third axle passed');
+
+vm.runInContext(`{
+    const a=new Uint8Array(sku290_full),before=Array.from(a).join(",");
+    const r=reviewSKU_CFG(a,8,parseIni(""),1000000),find=(n,p="Text")=>r.arrRows.find(x=>x.strName===n&&x.strProp===p);
+    if(r.nBytes!==368||r.nRequired!==365||r.nCovered!==365||r.nMissing!==0||r.bDefaultSpeedConst||
+       r.objChecksum.strState!=="match"||r.objChecksum.nStored!==3551||r.objConfigCheck.Config_Fail!==false||
+       r.objValidation.Fl_Dump_Fail!==false||r.nComponents<480||r.nOverrides!==0)throw Error("full report");
+    if(find("Edit26").Value!=="100"||find("Edit27").Value!=="1.05"||find("Edit21").Value!=="96"||
+       find("Edit22").Value!=="1.00"||find("Edit174").Value!=="80"||find("Edit175").Value!=="0.95"||
+       find("RadioGroup7","ItemIndex").Value!==5||find("RadioGroup1","ItemIndex").Value!==2)throw Error("source decode");
+    if(Array.from(a).join(",")!==before||"arrMOT" in r||"dataArray" in r)throw Error("source not immutable");
+    const t=reviewSKU_CFG(a,3,parseIni(""),0);
+    if(t.arrRows.some(q=>q.strName==="Edit49")||!t.bDefaultSpeedConst||t.SpeedConst!==1000000)throw Error("block branch/default");
+    const high=reviewSKU_CFG(a,8,parseIni(""),2000000);
+    if(high.arrRows.find(q=>q.strName==="Edit27").Value!=="0.53")throw Error("explicit SpeedConst");
+}`,objBrowserContext);
+console.log('2.9.0 complete saved configuration, source component values, Tip_Block branch, explicit/default SpeedConst and immutable bytes passed');
+
+vm.runInContext(`{
+    const raw=sku290_snap.DumpMOT,prior=JSON.stringify(sku290_snap);
+    const r=reviewSKU_CFG(raw,8,parseIni(""),1000000,{...sku290_snap.objConfig,RadioGroup1:0,CheckBox49:false,CheckBox999:true});
+    const engine=r.arrRows.find(q=>q.strName==="RadioGroup1"&&q.strProp==="ItemIndex");
+    const box=r.arrRows.find(q=>q.strName==="CheckBox49"&&q.strProp==="Checked");
+    if(!engine.bOverride||!engine.bDifferent||engine.Stored!==2||engine.Value!==0||
+       !box.bOverride||!box.bDifferent||box.Stored!==true||box.Value!==false||
+       r.arrRows.some(q=>q.strName==="CheckBox999")||JSON.stringify(sku290_snap)!==prior||r.nOverrides<2)
+        throw Error("explicit overrides and provenance");
+    const partial=reviewSKU_CFG(new Uint8Array(sku290_partial),8,parseIni(""));
+    if(partial.nCovered!==59||partial.nMissing!==306||partial.objChecksum.strState!=="missing"||
+       partial.objValidation.nMissing!==4||partial.objValidation.Fl_Dump_Fail!==null||
+       partial.arrRows.some(q=>q.strName==="Edit175")||partial.objConfigCheck.Config_Fail!==false)throw Error("partial unknown");
+    const unknown=reviewSKU_CFG([0],8,parseIni(""));
+    if(unknown.objConfigCheck.Config_Fail!==null||unknown.objValidation.nMissing!==6)throw Error("unknown");
+    const bad=reviewSKU_CFG(new Uint8Array(sku290_bad),8,parseIni(""));
+    if(bad.objChecksum.strState!=="mismatch"||bad.objValidation.nInvalid<1||bad.objValidation.Fl_Dump_Fail!==true)throw Error("bad source");
+    const badMasks=Array.from(raw);badMasks[31]=3;
+    if(reviewSKU_CFG(badMasks,8,parseIni("")).objConfigCheck.Config_Fail!==true)throw Error("mask mismatch");
+}`,objBrowserContext);
+console.log('2.9.0 source vs explicit snapshot values, absent fields, partial coverage, damaged checksum and Config_Fail passed');
+
+vm.runInContext(`{
+    const text=decodeDumpMOTText(new TextDecoder("windows-1251").decode(new Uint8Array(sku290_text)));
+    const a=reviewSKU_CFG(text,8,parseIni(""),1000000),b=reviewSKU_CFG(sku290_full,8,parseIni(""),1000000);
+    if(a.nBytes!==768||a.nCovered!==365||JSON.stringify(a.arrRows)!==JSON.stringify(b.arrRows)||a.objChecksum.nStored!==b.objChecksum.nStored)throw Error("768 parity");
+    for(const args of [[[],8,0],[[256],8,0],[[null],8,0],[[1.5],8,0],[new Array(3),8,0],[new Uint8Array(2049),8,0],[[1],-1,0],[[1],256,0],[[1],8,0x1000000]]) {
+        let caught=false;try{reviewSKU_CFG(args[0],args[1],null,args[2]);}catch(e){caught=e instanceof RangeError;}if(!caught)throw Error("invalid source/metadata");
+    }
+    let caught=false;try{reviewSKU_CFG([1],8,null,0,{CheckBox49:"false"});}catch(e){caught=true;}if(!caught)throw Error("invalid explicit flag");
+}`,objBrowserContext);
+console.log('2.9.0 768-line parity, byte-array and metadata validation, invalid override rejection passed');
+
+{
+    const source=fs.readFileSync(path.join(__dirname,'../UI.js'),'utf8');
+    objBrowserContext.strSKUEvents=source.slice(source.indexOf('        // Local SKU configuration review'),source.indexOf('        // Local ATMEL and S19 review'));
+    objBrowserContext.strSKUChecksum=source.slice(source.indexOf('    function dumpChecksumText'),source.indexOf('    function renderDumpInfo'));
+    const html=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8');
+    for(const n of ['skuOpen','skuReview','skuSource','skuFile','skuTip','skuSpeed','skuChecks','skuRows','skuFilter','skuSummary'])assert.match(html,new RegExp('id="'+n+'"'));
+    vm.runInContext(`(async()=>{
+        const make=()=>({value:"",textContent:"",children:[],files:[],open:false,hidden:false,
+            replaceChildren(){this.children=[];},insertRow(){const r=make();this.children.push(r);return r;},
+            insertCell(){const c=make();this.children.push(c);return c;},addEventListener(k,f){this[k+"Event"]=f;},
+            showModal(){this.open=true;},close(){this.open=false;this.closeEvent?.();}});
+        const map=new Map(),$=id=>{if(!map.has(id))map.set(id,make());return map.get(id);};
+        const f=Function('$','let objRawSnapshot=null,objIni=parseIni(""),fnRefreshSKUReview;'+strSKUChecksum+strSKUEvents+
+            ';return {setSnapshot:s=>{objRawSnapshot=s;fnRefreshSKUReview();},report:()=>objSKUReport,file:()=>objSKUFile};')($);
+        $("skuSource").value="snapshot";$("skuOpen").onclick();
+        if(!$("skuReview").open||!$("skuDetails").hidden||!$("skuStatus").textContent.includes("не содержит"))throw Error("empty snapshot");
+        f.setSnapshot(sku290_snap);
+        if($("skuDetails").hidden||$("skuChecks").children.length!==6||f.report().nComponents<480||
+            !$("skuSummary").textContent.includes("Config_Fail: совпадает")||!$("skuSummary").textContent.includes("Сумма не совпадает"))throw Error("active snapshot render");
+        $("skuFilter").value="Edit26";$("skuFilter").oninput();
+        if(!$("skuRows").children.length||$("skuRows").children.some(q=>!q.children[0].textContent.startsWith("Edit26")))throw Error("search");
+        f.setSnapshot(null);
+        if(!$("skuDetails").hidden||$("skuRows").children.length||f.report())throw Error("snapshot reset");
+        $("skuSource").value="mot";$("skuSource").onchange();
+        const file=(name,a)=>({name,size:a.length,arrayBuffer:async()=>new Uint8Array(a).buffer});
+        $("skuFile").files=[file("cfg.bin",sku290_full)];await $("skuFile").onchange();
+        if(!$("skuDetails").hidden||!$("skuStatus").textContent.includes("Tip_Block")||!f.file())throw Error("require explicit profile");
+        $("skuTip").value="8";$("skuTip").oninput();
+        if($("skuDetails").hidden||f.report().objChecksum.strState!=="match"||!f.report().bDefaultSpeedConst)throw Error("raw report");
+        $("skuSpeed").value="abc";$("skuSpeed").oninput();
+        if(!$("skuDetails").hidden||!$("skuStatus").textContent.includes("SpeedConst"))throw Error("bad metadata reset");
+        $("skuSpeed").value="1000000";$("skuSpeed").oninput();
+        if(f.report().bDefaultSpeedConst||f.report().objValidation.Fl_Dump_Fail!==false)throw Error("recovery");
+        $("skuFile").files=[file("partial.bin",sku290_partial)];await $("skuFile").onchange();
+        if(f.report().nMissing!==306||$("skuChecks").children.filter(row=>row.className==="sku-missing").length!==4)throw Error("partial display");
+        $("skuFile").files=[file("bad.bin",sku290_bad)];await $("skuFile").onchange();
+        if(f.report().objChecksum.strState!=="mismatch"||!$("skuValidation").textContent.includes("ошибок"))throw Error("bad display");
+        $("skuSource").value="motText";$("skuSource").onchange();
+        if(f.file()||f.report()||$("skuTip").value||$("skuSpeed").value)throw Error("type reset");
+        $("skuTip").value="8";
+        $("skuFile").files=[file("cfg.asm",sku290_text)];await $("skuFile").onchange();
+        if(f.report().nBytes!==768)throw Error("text load");
+        $("skuClear").onclick();if(f.file()||f.report()||$("skuRows").children.length)throw Error("clear");
+        $("skuSource").value="mot";$("skuSource").onchange();
+        let resolveOld,rejectOld;
+        $("skuFile").files=[{name:"old.bin",size:368,arrayBuffer:()=>new Promise(r=>resolveOld=r)}];const old=$("skuFile").onchange();
+        $("skuSource").value="motText";$("skuSource").onchange();resolveOld(new Uint8Array(sku290_full).buffer);await old;
+        if(f.file()||f.report())throw Error("format race");
+        $("skuFile").files=[{name:"old.asm",size:100,arrayBuffer:()=>new Promise((_r,j)=>rejectOld=j)}];const old2=$("skuFile").onchange();
+        $("skuTip").value="8";$("skuFile").files=[file("new.asm",sku290_text)];await $("skuFile").onchange();rejectOld(Error("old"));await old2;
+        if(f.file()?.strFileName!=="new.asm"||f.report().nBytes!==768)throw Error("stale error");
+        $("skuFile").files=[{name:"old2.asm",size:100,arrayBuffer:()=>new Promise(r=>resolveOld=r)}];const old3=$("skuFile").onchange();
+        $("skuClose").onclick();resolveOld(new Uint8Array(sku290_text).buffer);await old3;
+        if(f.file()||f.report()||$("skuReview").open)throw Error("close race");
+        $("skuOpen").onclick();$("skuFile").files=[file("bad.asm",[49,10])];await $("skuFile").onchange();
+        if(f.file()||f.report()||!$("skuStatus").textContent.includes("Ошибка"))throw Error("invalid text");
+    })()`,objBrowserContext).then(()=>console.log('2.9.0 actual modal render, current snapshot/source search, file metadata, independent resets and stale-load guards passed')).catch(e=>{console.error(e);process.exitCode=1;});
+}

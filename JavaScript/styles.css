@@ -597,3 +597,25 @@ button[data-lamp-state="on"] { background: #ffcc54; color: #17120a; border: 1px 
 [data-component="ATMEL_EPROM"] table, .atmel-ram-grid table { width:100%; table-layout:auto; border-collapse:collapse; }
 [data-component="ATMEL_EPROM"] th, .atmel-ram-grid th { position:sticky; top:0; background:#e3e3e3; }
 [data-component="ATMEL_EPROM"] th, [data-component="ATMEL_EPROM"] td, .atmel-ram-grid th, .atmel-ram-grid td { padding:3px; border:1px solid #aaa; text-align:left; white-space:normal; overflow-wrap:anywhere; }
+
+/* Independent read-only SKU configuration review. */
+.sku-review { width: min(920px, 95vw); max-height: 92vh; padding: 16px; border:1px solid #83909b; background:#f7f8fa; color:#17212b; overflow:auto; }
+.sku-review::backdrop { background:#192b3b88; }
+.sku-bar, .sku-table-tools { display:flex; flex-wrap:wrap; align-items:center; gap:12px; justify-content:space-between; }
+.sku-bar h2 { margin:0; font-size:18px; }
+.sku-review h3 { margin:12px 0 6px; font-size:14px; }
+.sku-controls { margin-top:12px; display:flex; flex-direction:column; gap:8px; }
+.sku-controls label, .sku-table-tools label { display:inline-flex; gap:5px; align-items:center; flex-wrap:wrap; }
+#skuFileControls:not([hidden]) { display:flex; gap:8px 12px; align-items:center; flex-wrap:wrap; }
+#skuFileControls input[type="file"] { max-width:240px; }
+#skuTip { width:58px; } #skuSpeed { width:116px; }
+.sku-summary { white-space:pre-wrap; padding:10px; border:1px solid #bdc7d0; background:white; overflow-wrap:anywhere; font-size:12px; }
+.sku-check-wrap,.sku-table-scroll { overflow:auto; border:1px solid #bdc7d0; background:white; }
+.sku-table-scroll { height:min(36vh,390px); }
+.sku-table { border-collapse:collapse; width:100%; font-size:12px; }
+.sku-table th,.sku-table td { border:1px solid #d4d9de; padding:5px 8px; text-align:left; white-space:normal; overflow-wrap:anywhere; }
+.sku-table th { position:sticky; top:0; z-index:1; background:#e3e8ed; }
+.sku-different { background:#fff2d6; }
+.sku-match td:last-child { color:#126032; } .sku-mismatch td:last-child { color:#a71919; font-weight:bold; }
+.sku-missing td:last-child,.sku-note { color:#5e6671; }
+.sku-note,#skuValidation { font-size:12px; }

@@ -1425,6 +1425,7 @@ const UI = (() => {
             refreshMainDiagnostic();
         };
         let objRawSnapshot = null;
+        let fnRefreshSKUReview=()=>{};
         let nSnapshotGeneration = 0;
         let objRoadPlayback = null;
         let nRoadTimer = null;
@@ -1478,6 +1479,7 @@ const UI = (() => {
                 objErrorForm.objData = objData;
                 objErrorForm.objData.Tag = Number($("errorTag").value);
                 objRawSnapshot = objNext;
+                fnRefreshSKUReview();
                 refreshMainDiagnostic();
                 if (strCurrent === "FormError") lifecycle("OnShow");
                 status("Имитатор: конфигурация прочитана" + (objCalibr ? `; AGS: ${objCalibr.Vehicle_StateAGS}; SAS: ${objCalibr.Vehicle_StateSAS}` : ""));
@@ -1532,6 +1534,7 @@ const UI = (() => {
                 synchronizeConfiguration(objData);
                 objErrorForm.objData = objData;
                 objRawSnapshot = objRaw;
+                fnRefreshSKUReview();
                 $("readConfig").disabled = !objRaw.DumpMOT || objRaw.DumpMOT.length % 8 !== 0;
                 refreshMainDiagnostic();
                 $("startDiagnosticCycle").disabled = false;
@@ -1584,6 +1587,7 @@ const UI = (() => {
         $("clearErrorSnapshot").onclick = () => {
             ++nSnapshotGeneration;
             objRawSnapshot = null;
+            fnRefreshSKUReview();
             stopDiagnosticCycle();
             $("simulateErrorSnapshot").disabled = true;
             objErrorForm.objData = {};
@@ -2193,6 +2197,7 @@ const UI = (() => {
                     if (id === "ini") {
                         const ini = decodeIni(b);
                         objIni = ini;
+                        fnRefreshSKUReview();
                         const elPolygon = pageOverlays.get("pol");
                         if (elPolygon) initializePolygonRoads(elPolygon, true);
                         objPath = new TFormPath(objIni);
@@ -2211,6 +2216,105 @@ const UI = (() => {
                     status(e.message);
                 }
             };
+        // Local SKU configuration review — independent, passive source.
+        let objSKUFile=null,objSKUReport=null,nSKUGeneration=0;
+        let strSKUState="Выберите файл DumpMOT";
+        const elSKU=$("skuReview");
+        const skuFormat=v=>v===undefined?"—":typeof v==="boolean"?(v?"True":"False"):String(v);
+        const skuRow=(elBody,arrCells,strClass="")=>{
+            const row=elBody.insertRow();
+            if(strClass)row.className=strClass;
+            for(const v of arrCells)row.insertCell().textContent=skuFormat(v);
+        };
+        const skuRows=()=>{
+            const elRows=$("skuRows");elRows.replaceChildren();
+            if(!objSKUReport){$("skuCount").textContent="";return;}
+            const q=$("skuFilter").value.trim().toLowerCase();
+            const a=objSKUReport.arrRows.filter(r=>(r.strName+" "+r.strProp).toLowerCase().includes(q));
+            for(const r of a)skuRow(elRows,[r.strName,r.strProp,r.bKnown?r.Stored:undefined,r.bOverride?r.Value:undefined],
+                r.bOverride&&r.bDifferent?"sku-different":"");
+            $("skuCount").textContent=a.length+" / "+objSKUReport.arrRows.length;
+        };
+        const skuRender=(objReport,strState)=>{
+            objSKUReport=objReport;
+            $("skuStatus").textContent=strState;
+            $("skuDetails").hidden=!objReport;
+            $("skuChecks").replaceChildren();
+            $("skuSummary").textContent="";$("skuValidation").textContent="";
+            skuRows();
+            if(!objReport)return;
+            const r=objReport,c=r.objChecksum,k=r.objConfigCheck,v=r.objValidation;
+            $("skuSummary").textContent=
+                "Tip_Block: "+r.Tip_Block+" · SpeedConst: "+r.SpeedConst+(r.bDefaultSpeedConst?" (по умолчанию Delphi, не подтверждено)":"")+
+                "\nОбласть 0000–016C: "+r.nCovered+" / "+r.nRequired+" байт"+(r.nMissing?" · отсутствует "+r.nMissing+" байт":" · все смещения присутствуют")+
+                "\nDumpMOT: "+r.nBytes+" байт · отображено компонентов: "+r.nComponents+" · явных отличий снимка: "+r.nOverrides+
+                "\n"+dumpChecksumText(c)+" (область 0–127)"+
+                "\nConfig_Fail: "+(k.Config_Fail===null?"нет данных":k.Config_Fail?"несоответствие":"совпадает");
+            for(const q of v.arrChecks)skuRow($("skuChecks"),[q.strName,q.strLabel,q.strState==="missing"?undefined:q.strValue,q.nMin+"–"+q.nMax,
+                q.strState==="missing"?"Нет данных":q.strState==="match"?"В диапазоне":"Ошибка"],"sku-"+q.strState);
+            $("skuValidation").textContent="Проверено 6 исходных параметров: "+(6-v.nMissing-v.nInvalid)+" в диапазоне, "+v.nInvalid+" ошибок, "+v.nMissing+" без данных. Не полная проверка конфигурации.";
+        };
+        const skuNumber=(str,nMax,strName,bOptional=false)=>{
+            const s=str.trim();
+            if(!s&&bOptional)return 0;
+            if(!/^\d+$/.test(s)||Number(s)>nMax)throw new RangeError(strName+": требуется целое 0–"+nMax);
+            return Number(s);
+        };
+        const skuRefresh=()=>{
+            const strSource=$("skuSource").value;
+            const bSnapshot=strSource==="snapshot";
+            $("skuFileControls").hidden=bSnapshot;
+            if(bSnapshot) {
+                if(!objRawSnapshot?.DumpMOT){skuRender(null,"Текущий снимок не содержит DumpMOT");return;}
+                try {
+                    skuRender(reviewSKU_CFG(objRawSnapshot.DumpMOT,objRawSnapshot.Tip_Block,objIni,objRawSnapshot.SpeedConst??0,objRawSnapshot.objConfig),
+                        "Текущий принятый диагностический снимок");
+                } catch(err){skuRender(null,"Ошибка: "+err.message);}
+            } else {
+                if(!objSKUFile){skuRender(null,strSKUState);return;}
+                try {
+                    const tip=skuNumber($("skuTip").value,255,"Tip_Block");
+                    const speed=skuNumber($("skuSpeed").value,0xffffff,"SpeedConst",true);
+                    skuRender(reviewSKU_CFG(objSKUFile.dataArray,tip,objIni,speed),objSKUFile.strFileName);
+                } catch(err){skuRender(null,objSKUFile.strFileName+" · "+err.message);}
+            }
+        };
+        const skuReset=(bRefresh=true)=>{
+            ++nSKUGeneration;objSKUFile=null;strSKUState="Выберите файл DumpMOT";
+            $("skuFile").value="";$("skuTip").value="";$("skuSpeed").value="";$("skuFilter").value="";
+            if(bRefresh)skuRefresh();else skuRender(null,"Нет данных");
+        };
+        fnRefreshSKUReview=()=>{if(elSKU.open)skuRefresh();};
+        $("skuOpen").onclick=()=>{
+            if(!elSKU.open){skuRefresh();elSKU.showModal();}
+        };
+        $("skuClose").onclick=()=>{skuReset(false);elSKU.close();};
+        elSKU.addEventListener("cancel",()=>skuReset(false));
+        elSKU.addEventListener("close",()=>{if(!elSKU.open)skuReset(false);});
+        $("skuSource").onchange=()=>skuReset();
+        $("skuClear").onclick=()=>skuReset();
+        $("skuTip").oninput=skuRefresh;$("skuSpeed").oninput=skuRefresh;
+        $("skuFilter").oninput=skuRows;
+        $("skuFile").onchange=async()=>{
+            const f=$("skuFile").files[0],strMode=$("skuSource").value;
+            if(!f||!["mot","motText"].includes(strMode))return;
+            const nGeneration=++nSKUGeneration;
+            objSKUFile=null;strSKUState="Загрузка…";skuRefresh();
+            try {
+                if(f.size>(strMode==="mot"?768:32768))throw new RangeError("Недопустимый размер DumpMOT");
+                const b=new Uint8Array(await f.arrayBuffer());
+                if(nGeneration!==nSKUGeneration)return;
+                const obj=new DumpInspection(b,strMode,0,f.name);
+                objSKUFile={strFileName:f.name,dataArray:obj.dataArray};strSKUState="";
+                skuRefresh();
+            } catch(err){
+                if(nGeneration!==nSKUGeneration)return;
+                objSKUFile=null;strSKUState="Ошибка: "+err.message;skuRefresh();
+            } finally{
+                if(nGeneration===nSKUGeneration)$("skuFile").value="";
+            }
+        };
+
         // Local ATMEL and S19 review: no device access and no generated firmware.
         let nATMELGeneration=0,nROMGeneration=0;
         const refreshATMEL=()=>renderATMELReview(pageOverlays.get("TabSheet1"));

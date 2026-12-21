@@ -1129,3 +1129,75 @@ function LampOscFields(objLampOsc,Tip_Block,nStopConfig,objMeasurements,DiagIni)
     }
     return objFields;
 }
+
+// Offline CHECKING part of TForm1.Dump_SKU_CFG only. The original procedure
+// writes configuration bytes, dates, codes and checksum; this function does
+// not produce any programming image. Missing inputs are distinct from zero.
+function Dump_SKU_CFG(objValues) {
+    const arrFields=[
+        ["Edit26","Число зубьев — передняя ось",60,120,true],
+        ["Edit21","Число зубьев — задняя ось",60,120,true],
+        ["Edit174","Число зубьев — третья ось",60,120,true],
+        ["Edit27","Диаметр колеса — передняя ось",0.6,1.5,false],
+        ["Edit22","Диаметр колеса — задняя ось",0.6,1.5,false],
+        // Delphi mistakenly rechecks Edit22 before using Edit175. Check the
+        // actual third-axle input here; never silently reuse the rear value.
+        ["Edit175","Диаметр колеса — третья ось",0.6,1.5,false]
+    ];
+    const arrChecks=arrFields.map(([strName,strLabel,nMin,nMax,bInteger])=>{
+        const value=objValues?.[strName]?.Text;
+        const strValue=value===undefined||value===null?"":String(value);
+        const s=strValue.trim();
+        const nValue=(bInteger?/^[+-]?\d+$/:/^[+-]?\d+(?:[.,]\d+)?$/).test(s)?Number(s.replace(",",".")):NaN;
+        const strState=!s?"missing":Number.isFinite(nValue)&&(!bInteger||Number.isInteger(nValue))&&nValue>=nMin&&nValue<=nMax?"match":"mismatch";
+        return {strName,strLabel,strValue,nMin,nMax,strState};
+    });
+    const nMissing=arrChecks.filter(r=>r.strState==="missing").length;
+    const nInvalid=arrChecks.filter(r=>r.strState==="mismatch").length;
+    return {arrChecks,nMissing,nInvalid,Fl_Dump_Fail:nInvalid?true:nMissing?null:false};
+}
+
+// Examine a contiguous saved DumpMOT without changing the source, the live
+// diagnostic component state, or any checksum. The original assignments
+// extend through offset 364; byte coverage is not a claim of valid firmware.
+function reviewSKU_CFG(DumpMOT,Tip_Block,DiagIni,SpeedConst=0,objConfig) {
+    if(!Number.isInteger(Tip_Block)||Tip_Block<0||Tip_Block>255)throw new RangeError("Tip_Block: 0–255");
+    if(!Number.isInteger(SpeedConst)||SpeedConst<0||SpeedConst>0xffffff)throw new RangeError("SpeedConst: 0–16777215");
+    if(!(Array.isArray(DumpMOT)||ArrayBuffer.isView(DumpMOT))||!Number.isInteger(DumpMOT.length)||
+        DumpMOT.length<1||DumpMOT.length>2048||!Array.from(DumpMOT).every(n=>Number.isInteger(n)&&n>=0&&n<=255))
+        throw new RangeError("DumpMOT: 1–2048 байт 0–255");
+    const arrMOT=Array.from(DumpMOT),nRequired=365,nCovered=Math.min(nRequired,arrMOT.length);
+    const objStored=View_SKU_CFG(arrMOT,Tip_Block,undefined,DiagIni,SpeedConst);
+    // Only explicit diagnostic overrides, never values from the editable form.
+    const objOverrides={};
+    // Match the normalized diagnostic snapshot contract, not arbitrary
+    // extra properties supplied in a JSON capture.
+    if(objConfig!==undefined) {
+        if(!objConfig||typeof objConfig!=="object"||Array.isArray(objConfig))throw new RangeError("objConfig");
+        for(const n of [39,33,32,82,54,85,83,84,38,49]) {
+            const k="CheckBox"+n;if(!Object.hasOwn(objConfig,k))continue;
+            if(typeof objConfig[k]!=="boolean")throw new RangeError(k);
+            objOverrides[k]=objConfig[k];
+        }
+        for(const n of [1,9]) {
+            const k="RadioGroup"+n;if(!Object.hasOwn(objConfig,k))continue;
+            if(!Number.isInteger(objConfig[k])||objConfig[k]<0||objConfig[k]>255)throw new RangeError(k);
+            objOverrides[k]=objConfig[k];
+        }
+    }
+    const objEffective=Object.keys(objOverrides).length?View_SKU_CFG(arrMOT,Tip_Block,objOverrides,DiagIni,SpeedConst):objStored;
+    const arrRows=[];
+    for(const strName of Object.keys(objEffective).sort((a,b)=>a.localeCompare(b,"en",{numeric:true}))) {
+        for(const [strProp,Value] of Object.entries(objEffective[strName])) {
+            const bKnown=Object.hasOwn(objStored[strName]||{},strProp),Stored=objStored[strName]?.[strProp];
+            const bOverride=Object.hasOwn(objOverrides,strName)&&
+                ((strProp==="Checked"&&/^CheckBox\d+$/.test(strName))||(strProp==="ItemIndex"&&["RadioGroup1","RadioGroup9"].includes(strName)));
+            arrRows.push({strName,strProp,Stored,Value,bKnown,bOverride:Boolean(bOverride),bDifferent:!bKnown||Stored!==Value});
+        }
+    }
+    return {Tip_Block,SpeedConst:SpeedConst||1000000,bDefaultSpeedConst:!SpeedConst,
+        nBytes:arrMOT.length,nRequired,nCovered,nMissing:nRequired-nCovered,
+        nComponents:Object.keys(objEffective).length,nOverrides:arrRows.filter(r=>r.bOverride&&r.bDifferent).length,
+        objChecksum:CheckSUM_DumpMOT(arrMOT),objConfigCheck:checkConfig_Fail(arrMOT),
+        objValidation:Dump_SKU_CFG(objStored),arrRows};
+}

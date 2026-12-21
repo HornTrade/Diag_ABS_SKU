@@ -118,7 +118,7 @@ Name occurrence in JS is not proof of implementation. Pascal comments removed le
 | DrawRoadTimer | present (2.6.0, recorded duration only) |
 | DSC_TestEnd | not found |
 | DSCConfigLoad | present |
-| Dump_SKU_CFG | not found |
+| Dump_SKU_CFG | ECUConfig.js: partial, validation-only; no generated dump or device write |
 | DumpMOT_to_DumpMOTcopy | not found |
 | DumpMOTcopy_to_DumpMOT | not found |
 | Edit14Click | not found |
@@ -392,3 +392,11 @@ Node tests and classic script syntax checked. Chromium file:// attempt timed out
 - Частичный перенос LoadATMELInc и GetMotoRomCheckSum реализован только для локальных файлов; реальное расширенное ASM/INC не подтверждено. Label69DblClick — локальный выбор файла. ATMEL_EPROMSetEditText, ATMEL_EPROMEnter, адресация аппаратных каналов RAM_adr, создание BAK и программирование не перенесены. Отсутствие подходящих S1 не считается нулевой суммой. Проверки суммы не удостоверяют данные реального ECU.
 - Проверены синтаксис, локальные ссылки HTML, набор JS-модулей и прежние примеры. Link_Unit.js SHA-256 476edbd4a1f2bd217622f6ae036daa59d38d915ba0d15ec20ba0d53f27a76c8d; исключённые модули не добавлены.
 - Только итоговый ZIP. Реальная браузерная приёмка необходима: исполняемый файл Chromium отсутствует.
+
+## 2.9.0 — ворота релиза
+
+- База 2.8.0 принята пользователем 15/15; 145/145 исходных групп. SHA-256 базы 7898f3c18f644287424c15ca5e8bdc41b7461a1ec2fe4815b263555e3e6dbdde.
+- 150/150 (145 прежних + 5 новых): исходные границы роторов и колёс, отсутствующие и повреждённые данные, отдельная проверка Edit175, декодирование и покрытие области, ветвь Tip_Block, явный/default SpeedConst, неизменность байтов, различение objConfig, Config_Fail и сумма, паритет 768 строк, фактические обработчики модального окна с DOM-двойниками, поиск, сброс и гонки загрузки.
+- Dump_SKU_CFG — частичный перенос только шести проверок. Полное кодирование полей, запись новых байтов, вычисление даты/идентификаторов, обновление контрольной суммы, DumpMOTcopy и Button1Click не реализованы. Исправлена проверка третьего диаметра в автономном валидаторе (в Delphi повторно проверяется Edit22). reviewSKU_CFG использует прежний декодер View_SKU_CFG и не меняет поля Form1 или сессию. 365 байт — охват диапазона, не доказательство корректности/безопасности всей конфигурации.
+- Проверены синтаксис JS/CJS, локальные ресурсы HTML, набор модулей и прежние примеры. Link_Unit.js SHA-256 476edbd4a1f2bd217622f6ae036daa59d38d915ba0d15ec20ba0d53f27a76c8d. Исключённые модули не добавлены.
+- Только итоговый ZIP. Исполняемый файл Chromium отсутствует; реальная браузерная приёмка необходима. Все новые файлы синтетические.
