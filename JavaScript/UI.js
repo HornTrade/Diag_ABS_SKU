@@ -1063,6 +1063,7 @@ const UI = (() => {
         let elCurrent = null;
         let strCurrent = "";
         const setCreated = new Set();
+        let fnRefreshLiveUI=()=>{}, fnChoicePortShow=()=>{}, fnLiveUSBState=()=>{};
 
         function lifecycle(strEvent) {
             if (elCurrent) {
@@ -1082,6 +1083,8 @@ const UI = (() => {
             }
             lifecycle("OnShow");
             if (strCurrent==="Form1") refreshMainDiagnostic();
+            if (strCurrent==="ChoicePort") fnChoicePortShow();
+            fnRefreshLiveUI();
         }
 
         function pathInput(Sender) {
@@ -1334,14 +1337,14 @@ const UI = (() => {
             }
             const elErrors = pageOverlays.get("ErrorSheet");
             const arr = Form1.ViewError();
-            const arrStatus = ["Нет данных / не в конфигурации", "Активная", "Нет неисправностей", "Пассивная"];
+            const arrStatus = [objErrorForm.objData.bActiveOnly?"Активные биты не установлены; история не считана":"Нет данных / не в конфигурации", "Активная", "Нет неисправностей", "Пассивная"];
             arr.forEach((n, Tag) => {
                 const el = elErrors?.querySelector(`[data-component="sb${Tag + 1}"]`);
                 if (!el) return;
                 el.dataset.errorState = String(n);
                 el.title = arrStatus[n];
                 el.onclick = () => {
-                    if (!objErrorForm.objData.bOfflineSnapshot || !n) return;
+                    if (!objErrorForm.objData.bOfflineSnapshot || (!n && !objErrorForm.objData.bActiveOnly)) return;
                     elErrors.close();
                     $("errorTag").value = String(Tag);
                     $("errorTag").onchange();
@@ -1531,7 +1534,9 @@ const UI = (() => {
                 if ($("errorSnapshot").files[0] !== f || nGeneration !== nSnapshotGeneration) return;
                 const objRaw = JSON.parse(strJSON);
                 const objData = loadDiagnosticSnapshot(objRaw, objIni);
-                synchronizeConfiguration(objData);
+                if (objData.bActiveOnly)
+                    $("configStatus").textContent="Только активные ошибки. Конфигурация и история не считаны.";
+                else synchronizeConfiguration(objData);
                 objErrorForm.objData = objData;
                 objRawSnapshot = objRaw;
                 fnRefreshSKUReview();
@@ -1544,7 +1549,7 @@ const UI = (() => {
                 $("clearErrorSnapshot").disabled = false;
                 $("forms").value = "FormError";
                 show();
-                status("Офлайн-снимок: " + f.name);
+                status("Офлайн-снимок: " + f.name + (objData.bActiveOnly?" (активные ошибки USB/COM)":""));
             } catch (e) {
                 if (nGeneration === nSnapshotGeneration) {
                     $("simulateErrorSnapshot").disabled = !objRawSnapshot;
@@ -2193,6 +2198,7 @@ const UI = (() => {
                     if (!f)
                         return;
                     const b = new Uint8Array(await f.arrayBuffer());
+                    if ($(id).disabled || $(id).files[0]!==f) return;
                     let result;
                     if (id === "ini") {
                         const ini = decodeIni(b);
@@ -2216,8 +2222,8 @@ const UI = (() => {
                     status(e.message);
                 }
             };
-        // USB/COM bench session. Never connect the normal diagnostic
-        // snapshot, Form1 controls, T1/T2 or any write command to real I/O.
+        // USB/COM bench session. Manual reader shares the port with the live session;
+        // no hardware write commands.
         let nUSBViewGeneration=0,bUSBReadBusy=false;
         const bSerialAvailable=Boolean(globalThis.isSecureContext&&globalThis.navigator?.serial?.requestPort);
         const usbState=s=>{
@@ -2241,6 +2247,7 @@ const UI = (() => {
                 "KeyByte1: "+i.KeyByte1+" · KeyByte2: "+i.KeyByte2+" · KeyByte3: "+i.KeyByte3+
                 "\nTip_Block: "+i.Tip_Block+(i.bFallbackProfile?" (явно подтверждённый fallback Delphi)":""):"";
             if(!connected&&s.strState!=="open")$("usbResult").textContent="";
+            if(typeof fnLiveUSBState==="function")fnLiveUSBState(s);
         };
         const usbClear=()=>{++nUSBViewGeneration;$("usbResult").textContent="";};
         $("usbIni").onclick=()=>{
@@ -2301,6 +2308,125 @@ const UI = (() => {
         }});
         globalThis.addEventListener?.("pagehide",()=>{void Com_Close();});
         usbState(ViewUSBComLink());
+
+
+        // Live USB/COM session — original ChoicePort, BtnStart, BtnStop.
+        let bChoiceConfirmed=false;
+        const objLive=new TLiveDiagnostic({
+            View:ViewUSBComLink,Baudrate:Com_Baudrate,
+            Open:nBaudrate=>Com_Init({nBaudrate,fnState:usbState}),
+            Init:Com_InitBlock,Command:Com_Link_Command,Close:Com_Close
+        },s=>{
+            if(s.strState==="stopping") clearLiveView();
+            fnRefreshLiveUI();
+            usbState(ViewUSBComLink());
+        },objCapture=>{
+            const d=loadDiagnosticSnapshot(objCapture,objIni);
+            d.Tag=Number($("errorTag").value);
+            objErrorForm.objData=d;
+            $("errorTag").disabled=false;
+            $("configStatus").textContent="USB/COM: только активные ошибки. Конфигурация и история не считаны.";
+            refreshMainDiagnostic();
+            if(strCurrent==="FormError")lifecycle("OnShow");
+        });
+        const liveOwned=()=>objLive.strState!=="idle";
+        function clearLiveView(){
+            ++nSnapshotGeneration;
+            objRawSnapshot=null;
+            stopDiagnosticCycle();
+            objErrorForm.objData={};
+            $("errorSnapshot").value="";
+            $("clearErrorSnapshot").disabled=true;
+            $("errorTag").disabled=true;
+            $("configStatus").textContent="Данные связи сброшены. Локальные параметры формы сохранены.";
+            fnRefreshSKUReview();
+            refreshMainDiagnostic();
+            if(strCurrent==="FormError")lifecycle("OnShow");
+        }
+        const elComponent=strName=>elCurrent?.querySelector(`[data-component="${strName}"]`);
+        const choiceRadio=strName=>elComponent(strName)?.querySelector("input");
+        fnChoicePortShow=()=>{
+            for(const n of [1,2,3,4]){
+                const a=choiceRadio("RB_A"+n),s=choiceRadio("RB_S"+n),p=choiceRadio("RB"+n);
+                if(a){a.checked=n===2;a.disabled=n!==2;}
+                if(s)s.checked=Number($("usbBaud").value)===arrComBaudrates[n-1];
+                if(p){p.disabled=true;p.checked=false;}
+            }
+            const e=elComponent("Edit1");if(e){e.disabled=true;e.value="";e.title="Физический порт выбирается в системном диалоге браузера";}
+            const ok=elComponent("Button1");if(ok)ok.disabled=liveOwned()||ViewUSBComLink().strState!=="closed";
+        };
+        function openChoicePort(){
+            if(liveOwned()||ViewUSBComLink().strState!=="closed")return;
+            $("forms").value="ChoicePort";show();
+            status("ChoicePort: USB/COM; выберите скорость. Физический порт выбирается браузером при старте.");
+        }
+        EventRegistry.register("Form1","N3Click",openChoicePort);
+        EventRegistry.register("ChoicePort","Button1Click",()=>{
+            if(liveOwned()||ViewUSBComLink().strState!=="closed")return;
+            const n=[1,2,3,4].find(n=>choiceRadio("RB_S"+n)?.checked);
+            if(!choiceRadio("RB_A2")?.checked||!n){status("Выберите USB/COM и скорость");return;}
+            if(!Com_Baudrate(arrComBaudrates[n-1])){status("COM: скорость не установлена");return;}
+            $("usbBaud").value=String(arrComBaudrates[n-1]);bChoiceConfirmed=true;
+            $("forms").value="Form1";show();
+            status("ChoicePort: USB/COM, "+$("usbBaud").value+"; готово к старту на стенде.");
+        });
+        EventRegistry.register("ChoicePort","Button2Click",()=>{$("forms").value="Form1";show();});
+        function BtnStartClick(){
+            if(!bSerialAvailable||liveOwned()||bUSBReadBusy||ViewUSBComLink().strState!=="closed"||ViewUSBComLink().bBusy)return;
+            if(!bChoiceConfirmed){openChoicePort();return;}
+            const strCode=$("usbCode").value.trim(),code=Number(strCode),baud=Number($("usbBaud").value);
+            if(!/^\d{1,3}$/.test(strCode)||!comByte(code)||!arrComBaudrates.includes(baud)){
+                status("USB/COM: проверьте codinit (0–255) и скорость.");return;
+            }
+            clearLiveView();usbClear();
+            $("usbPanel").open=true;
+            void objLive.Start(baud,code,objIni,$("usbLegacy").checked);
+        }
+        function BtnStopClick(){if(liveOwned())void objLive.Stop();}
+        EventRegistry.register("Form1","BtnStartClick",BtnStartClick);
+        EventRegistry.register("Form1","BtnStopClick",BtnStopClick);
+        $("liveChoice").onclick=openChoicePort;
+        $("liveStart").onclick=BtnStartClick;
+        $("liveStop").onclick=BtnStopClick;
+        $("liveErrors").onclick=()=>{if(objLive.objCapture){$("forms").value="FormError";show();}};
+        $("liveSave").onclick=()=>{
+            if(!objLive.objCapture||objLive.strState!=="connected")return;
+            downloadBinary("diagnostic-usb-"+objLive.objCapture.capturedAt.replace(/[:.]/g,"-")+".json",
+                new TextEncoder().encode(JSON.stringify(objLive.objCapture,null,2)+"\n"));
+        };
+        fnRefreshLiveUI=()=>{
+            const s=objLive.ViewState(),l=ViewUSBComLink(),bOwn=liveOwned();
+            const bReady=bSerialAvailable&&!bOwn&&!bUSBReadBusy&&l.strState==="closed"&&!l.bBusy&&!l.bOpening&&!l.bClosing;
+            $("liveChoice").disabled=bOwn||l.strState!=="closed";
+            $("liveStart").disabled=!bReady;
+            $("liveStop").disabled=!bOwn||s.strState==="stopping";
+            $("liveSave").disabled=$("liveErrors").disabled=s.strState!=="connected"||!s.objCapture;
+            $("errorSnapshot").disabled=bOwn;
+            $("ini").disabled=bOwn;
+            const names={idle:"Диагностический цикл остановлен",opening:"Выбор / открытие COM…",initializing:"5-бодовая инициализация…",connected:"Связь: чтение активных ошибок",stopping:"Остановка и закрытие COM…"};
+            const str=(names[s.strState]||s.strState)+(s.objIdent?" · Tip_Block "+s.objIdent.Tip_Block:"")+
+                (s.objCapture?" · цикл "+s.nCycle+" · "+new Date(s.objCapture.capturedAt).toLocaleTimeString():"")+
+                (s.strError?" · "+s.strError:"");
+            $("liveStatus").textContent=str;
+            if(strCurrent==="Form1"){
+                for(const [name,disable] of [["BtnStart",!bReady],["BtnStop",!bOwn||s.strState==="stopping"]]){
+                    const e=elComponent(name);if(e){e.disabled=disable;e.inert=disable;e.style.opacity=disable?".55":"1";}
+                }
+                const e=elComponent("MainStatBar");if(e){e.textContent=str;e.title=str;e.style.whiteSpace="nowrap";e.style.overflow="hidden";e.style.textOverflow="ellipsis";}
+            }
+            if(strCurrent==="ChoicePort"){const e=elComponent("Button1");if(e)e.disabled=bOwn||l.strState!=="closed";}
+        };
+        fnLiveUSBState=s=>{
+            objLive.LinkState(s);
+            if(liveOwned()){
+                for(const id of ["usbOpen","usbInit","usbClose","usbBaud","usbIni","usbCode","usbLegacy","usbErrors","usbRead","usbAddress","usbMemKind"])
+                    $(id).disabled=true;
+            }
+            fnRefreshLiveUI();
+        };
+        document.addEventListener("visibilitychange",()=>{if(document.hidden&&liveOwned())void objLive.Stop("Вкладка скрыта");});
+        globalThis.addEventListener?.("pagehide",()=>{if(liveOwned())void objLive.Stop();});
+        fnRefreshLiveUI();
 
         // Local SKU configuration review — independent, passive source.
         let objSKUFile=null,objSKUReport=null,nSKUGeneration=0;

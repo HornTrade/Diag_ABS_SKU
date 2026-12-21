@@ -235,6 +235,7 @@ class TForm1 {
         if (!this.objData.bOfflineSnapshot || !i || ![i.KeyByte1, i.KeyByte2, i.KeyByte3].every(n => Number.isInteger(n) && n >= 0 && n <= 255)) return "";
         const bMatch = KeyTest(this.objData.Tip_Block, i, this.objData.DiagIni);
         return `Moto_Ident: ${[i.KeyByte1, i.KeyByte2, i.KeyByte3].map(ByteToHexStr).join(" ")}; Tip_Block: ${this.objData.Tip_Block}` +
+            (i.bFallbackProfile ? " (подтверждённый fallback)" : "") +
             (bMatch === null ? "" : bMatch ? "; KeyTest: совпадение" : "; KeyTest: несовпадение");
     }
 
@@ -243,6 +244,10 @@ class TForm1 {
         const d = this.objData;
         const arr = new Uint8Array(27);
         if (!d.bOfflineSnapshot && !d.Com_Connected_F) return arr;
+        if (d.bActiveOnly) {
+            for (let Tag=0;Tag<27;Tag++) if (d.Active_Errors_Array?.[Tag]) arr[Tag]=1;
+            return arr;
+        }
         const objError = new TFormError(d);
         const arrAvailable = errorAvailability(d);
         for (let Tag = 0; Tag < 27; Tag++) {

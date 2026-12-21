@@ -630,3 +630,7 @@ button[data-lamp-state="on"] { background: #ffcc54; color: #17120a; border: 1px 
 .usb-memory { margin-top:8px; border-top:1px solid #bac4cc; }
 #usbCode, #usbAddress { width:76px; }
 .usb-note { color:#555; }
+
+.live-controls { padding-bottom:6px; }
+.live-controls > button { width:100%; margin:3px 0; }
+#liveStatus { overflow-wrap:anywhere; }

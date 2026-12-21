@@ -3,6 +3,7 @@
 // Explicit offline format: raw response bytes, without unused ComBuf[0].
 function loadDiagnosticSnapshot(objSnapshot, objIni) {
     const d = objSnapshot;
+    if (d?.version === 2) return loadActiveDiagnosticSnapshot(d,objIni);
     if (!d || d.version !== 1) throw new RangeError("Snapshot version");
     function integer(n, max, strName) {
         if (!Number.isInteger(n) || n < 0 || n > max) throw new RangeError(strName);
@@ -81,9 +82,61 @@ function loadDiagnosticSnapshot(objSnapshot, objIni) {
     return objData;
 }
 
+
+// Version 2 contains only actually acquired identification and active error bytes.
+// Byte 16 of the additional response is retained but Delphi decodes bytes 1–15.
+function loadActiveDiagnosticSnapshot(d,objIni) {
+    if (!d || d.version!==2 || d.source!=="USB/COM" || d.capture!=="active" ||
+        ![6,8,9,10].includes(d.Tip_Block) || typeof d.capturedAt!=="string" ||
+        !Number.isFinite(Date.parse(d.capturedAt))) throw new RangeError("Активный снимок: формат");
+    const i=d.objIdentification;
+    if (!i || i.Tip_Block!==d.Tip_Block || ![i.KeyByte1,i.KeyByte2,i.KeyByte3].every(comByte) ||
+        (i.Plata_SKU_DUE!==undefined && typeof i.Plata_SKU_DUE!=="boolean") ||
+        (i.bFallbackProfile!==undefined && typeof i.bFallbackProfile!=="boolean") ||
+        (i.bFallbackProfile && i.Tip_Block!==6)) throw new RangeError("Активный снимок: идентификация");
+    function bytes(arr,n,str) {
+        if (!Array.isArray(arr)||arr.length!==n||!Array.from(arr).every(comByte)) throw new RangeError(str);
+        return arr.slice();
+    }
+    const objISO=new TFormISO();
+    objISO.ReadAllError([0,...bytes(d.ReadAllError,26,"ReadAllError")]);
+    objISO.ReadAddError([0,...bytes(d.ReadAddError,16,"ReadAddError")],d.Tip_Block);
+    const objIdentification={KeyByte1:i.KeyByte1,KeyByte2:i.KeyByte2,KeyByte3:i.KeyByte3,Tip_Block:i.Tip_Block,
+        bFallbackProfile:i.bFallbackProfile===true,Plata_SKU_DUE:i.Plata_SKU_DUE===true};
+    return {Tag:0,Tip_Block:d.Tip_Block,bOfflineSnapshot:true,bActiveOnly:true,Com_Connected_F:false,
+        capturedAt:d.capturedAt,objIdentification,DiagIni:objIni,objFormConfig:{},
+        Active_Errors_Array:objISO.Active_Errors_Array.slice()};
+}
+
+async function readActiveDiagnosticCapture(objISO,objIdent,fnContinue=()=>true) {
+    const check=()=>{if (!fnContinue()) throw new Error("Чтение USB/COM отменено");};
+    async function read(nCommand,nLength) {
+        check();
+        const arrIn=new Array(257);
+        if (await objISO.executeTransport(nCommand,new Uint8Array(257),arrIn)!==true)
+            throw new Error("Ошибка чтения: "+nCommand.toString(16).toUpperCase());
+        check();
+        const arr=arrIn.slice(1,nLength+1);
+        if (!Array.from(arr).every(comByte)) throw new RangeError("Неполный ответ ECU");
+        return arr;
+    }
+    const ReadAllError=await read(0x6D,26);
+    const ReadAddError=await read(0x75,16);
+    return {version:2,source:"USB/COM",capture:"active",capturedAt:new Date().toISOString(),
+        Tip_Block:objIdent.Tip_Block,objIdentification:{KeyByte1:objIdent.KeyByte1,KeyByte2:objIdent.KeyByte2,
+            KeyByte3:objIdent.KeyByte3,Tip_Block:objIdent.Tip_Block,bFallbackProfile:objIdent.bFallbackProfile===true,Plata_SKU_DUE:objIdent.Plata_SKU_DUE===true},
+        ReadAllError,ReadAddError};
+}
+
 // One queued read-only transaction. Full dump avoids presenting unread bytes as zero.
 function acquireDiagnosticSnapshot(objISO, objConfig, objIni) {
     return objISO.enqueueCommand(async () => {
+        if (objConfig.version===2) {
+            const objCapture=await readActiveDiagnosticCapture(objISO,objConfig.objIdentification);
+            const objData=loadDiagnosticSnapshot({...objCapture,capturedAt:objConfig.capturedAt},objIni);
+            objISO.Active_Errors_Array.set(objData.Active_Errors_Array);
+            return objData;
+        }
         const d = {...objConfig, objConfig: {...objConfig.objConfig},
             NumBit_ErrByte: objConfig.NumBit_ErrByte?.slice()};
         if (!Number.isInteger(d.Tip_Block) || d.Tip_Block < 0 || d.Tip_Block > 255) {
@@ -124,7 +177,7 @@ function acquireDiagnosticSnapshot(objISO, objConfig, objIni) {
 function createDiagnosticSimulator(objSnapshot) {
     const arrMain = objSnapshot.ReadAllError.slice();
     const arrAdd = objSnapshot.ReadAddError?.slice() || [];
-    const arrDump = objSnapshot.DumpEPROM.slice();
+    const arrDump = objSnapshot.DumpEPROM?.slice();
     const arrMOT = objSnapshot.DumpMOT?.slice();
     return async (Command_Name, ArrayToSend, ArrayToReceive) => {
         let arrBytes;
@@ -140,6 +193,7 @@ function createDiagnosticSimulator(objSnapshot) {
             }
             case 0x6B: {
                 const nAddress = ArrayToSend[2] * 256 + ArrayToSend[3];
+                if (!arrDump || nAddress + 8 > arrDump.length) return false;
                 arrBytes = arrDump.slice(nAddress, nAddress + 8);
                 break;
             }

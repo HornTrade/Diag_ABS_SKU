@@ -2,7 +2,7 @@
 
 // Link_Processor.pas: ReadAllError / ReadAddError.
 // ComBuf uses indices 1..256; index 0 is unused.
-// Real USB/COM transport must be injected explicitly by the bench panel.
+// Real USB/COM transport is injected explicitly by the bench or live session.
 class TFormISO {
     constructor(fnCommand = () => false, nTimeoutMs = 5000) {
         if (!Number.isInteger(nTimeoutMs) || nTimeoutMs < 1 || nTimeoutMs > 2147483647) throw new RangeError("Timeout");

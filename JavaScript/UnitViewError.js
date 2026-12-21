@@ -55,6 +55,19 @@ class TFormError {
         const fnMessage = str => [...arrRows, [str, "", ""]];
         if (!d.Com_Connected_F && !d.bOfflineSnapshot) return fnMessage("Данные отсутствуют. Необходимо установить связь.");
         if (!Number.isInteger(Tag) || !arrPassiveErrorOffsets[Tag]) throw new RangeError("Tag");
+        if (d.bActiveOnly) {
+            const nActive=d.Active_Errors_Array?.[Tag];
+            if (!Number.isInteger(nActive)||nActive<0||nActive>65535) throw new RangeError("Active_Errors_Array");
+            if (!nActive) return fnMessage("Активные биты не установлены. История и конфигурация не считаны.");
+            const B_str=(d.Tip_Block>=8?({4:"B29",16:"B31",12:"B33",15:"B34"})[Tag]:null)||`B${Tag}`;
+            for (let l=0;l<16;l++) if (nActive & (2**l)) {
+                // Tag 21 depends on a configuration selector not yet read.
+                const strDesc=Tag===21?"":d.DiagIni?.ReadString(B_str,String(l),"");
+                this.NumBit[arrRows.length]=l;
+                arrRows.push([`Активная: бит ${l}${strDesc?" — "+strDesc:""}`,"—","—"]);
+            }
+            return arrRows;
+        }
         const c = d.objConfig || {};
         if (!errorAvailability(d)[Tag]) return fnMessage("Данные отсутствуют. Нет в конфигурации.");
         const nActive = d.Active_Errors_Array?.[Tag];

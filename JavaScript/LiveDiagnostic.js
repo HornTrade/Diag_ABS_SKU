@@ -1,0 +1,94 @@
+"use strict";
+
+// Physical diagnostic session uses the same read-only transport as the bench panel.
+// UI, file selection and download are deliberately outside this controller.
+class TLiveDiagnostic {
+    constructor(objLink, fnState, fnPublish, nInterval = 1000) {
+        this.objLink = objLink;
+        this.fnState = fnState;
+        this.fnPublish = fnPublish;
+        this.nInterval = nInterval;
+        this.strState = "idle";
+        this.strError = "";
+        this.nGeneration = 0;
+        this.objCapture = null;
+        this.objIdent = null;
+        this.T1 = null;
+        this.T2 = null;
+    }
+    ViewState() {
+        return {strState:this.strState,strError:this.strError,objCapture:this.objCapture,
+            objIdent:this.objIdent,nCycle:this.T1?.ThreadCounter??0};
+    }
+    Notify() {
+        // A broken screen callback must never prevent closure of the serial port.
+        try { this.fnState(this.ViewState()); }
+        catch (err) { console.error("USB/COM UI:",err); }
+    }
+    async Start(nBaudrate, code, objIni, bAllowLegacy) {
+        const s = this.objLink.View();
+        if (this.strState !== "idle" || s.strState !== "closed" || s.bBusy || s.bOpening || s.bClosing) return false;
+        if (!arrComBaudrates.includes(nBaudrate) || !comByte(code)) throw new RangeError("Параметры USB/COM");
+        const nGeneration = ++this.nGeneration;
+        const current = () => nGeneration === this.nGeneration;
+        this.strError = ""; this.objCapture = null; this.objIdent = null;
+        this.strState = "opening"; this.Notify();
+        try {
+            if (!this.objLink.Baudrate(nBaudrate)) throw new Error("Скорость COM не установлена");
+            // Start is invoked directly by a click, preserving requestPort user activation.
+            if (!await this.objLink.Open(nBaudrate) || !current()) {
+                if (current()) throw new Error(this.objLink.View().strError || "COM не открыт");
+                return false;
+            }
+            this.strState = "initializing"; this.Notify();
+            if (!await this.objLink.Init(code,objIni,bAllowLegacy) || !current()) {
+                if (current()) throw new Error(this.objLink.View().strError || "ECU не инициализирован");
+                return false;
+            }
+            const objIdent = this.objLink.View().objIdent;
+            if (!objIdent || !this.objLink.View().Com_Connected_F) throw new Error("Идентификация отсутствует");
+            this.objIdent = {...objIdent};
+            const FormISO = new TFormISO(this.objLink.Command);
+            const active = () => current() && this.strState === "connected" && this.objLink.View().Com_Connected_F;
+            const fail = err => { if (current()) void this.Stop(err.message); };
+            this.T2 = new ScreenRefreshThread(objCapture => {
+                if (!active()) return;
+                this.objCapture = objCapture;
+                this.fnPublish(objCapture);
+                this.Notify();
+            },100,fail);
+            this.T1 = new ComThread(
+                () => readActiveDiagnosticCapture(FormISO,this.objIdent,active),
+                objCapture => { if (active()) this.T2.Publish(objCapture); },fail,this.nInterval);
+            this.strState = "connected";
+            this.T2.Start(); this.T1.Start(); this.Notify();
+            return true;
+        } catch (err) {
+            if (current()) await this.Stop(err.message);
+            return false;
+        }
+    }
+    LinkState(s) {
+        if (this.strState === "connected" && (!s.Com_Connected_F || s.strState !== "connected"))
+            void this.Stop(s.strError || "Связь с ECU потеряна");
+    }
+    async Stop(strError = "") {
+        if (this.strState === "idle" || this.strState === "stopping") return false;
+        ++this.nGeneration;
+        this.strState = "stopping"; this.strError = strError;
+        this.T1?.Terminate(); this.T2?.Terminate();
+        this.objCapture = null; this.objIdent = null;
+        this.Notify();
+        try {
+            if (!await this.objLink.Close()) {
+                const strClose=this.objLink.View().strError || "Ошибка закрытия COM";
+                this.strError=[this.strError,strClose].filter(Boolean).join("; ");
+            }
+        } catch (err) { this.strError=[this.strError,err.message].filter(Boolean).join("; "); }
+        finally {
+            this.T1 = null; this.T2 = null;
+            this.strState = "idle"; this.Notify();
+        }
+        return true;
+    }
+}

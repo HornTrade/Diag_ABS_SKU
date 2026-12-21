@@ -1,15 +1,22 @@
 <!doctype html><html lang="ru">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width">
-<title>ABS Diag — JavaScript Static 3.0.0</title>
+<title>ABS Diag — JavaScript Static 3.1.0</title>
 <link rel="stylesheet" href="styles.css">
 <body>
-<header><strong>ABS Diag v26.29 / JavaScript Static 3.0.0</strong><div class="zoom-tools"><label for="zoom">Масштаб</label><select id="zoom"><option value="auto">По ширине</option><option value="0.75">75%</option><option value="1" selected>100%</option><option value="1.25">125%</option><option value="1.5">150%</option><option value="2">200%</option></select></div><span>Офлайн / USB-COM · чтение на стенде</span>
+<header><strong>ABS Diag v26.29 / JavaScript Static 3.1.0</strong><div class="zoom-tools"><label for="zoom">Масштаб</label><select id="zoom"><option value="auto">По ширине</option><option value="0.75">75%</option><option value="1" selected>100%</option><option value="1.25">125%</option><option value="1.5">150%</option><option value="2">200%</option></select></div><span>Офлайн / USB-COM · чтение на стенде</span>
 </header>
 <main>
 <aside><label>Форма <select id="forms"></select></label><p id="status" role="status">Обработчики диагностики не реализованы.</p><details id="usbPanel" class="usb-panel">
 <summary>USB/COM (ComAdapter = 2)</summary>
-<p>Только стенд. Подключение и команды чтения запускаются вручную.</p>
+<p>Только стенд. Ручной режим и диагностический цикл используют один порт.</p>
+<div class="live-controls"><button type="button" id="liveChoice">Выбор порта (ChoicePort)</button>
+<div class="usb-actions"><button type="button" id="liveStart">Старт</button><button type="button" id="liveStop" disabled>Стоп</button></div>
+<p id="liveStatus" role="status">Диагностический цикл остановлен.</p>
+<button type="button" id="liveErrors" disabled>Активные ошибки (FormError)</button>
+<button type="button" id="liveSave" disabled>Сохранить снимок JSON</button>
+<p class="usb-note">Снимок: идентификация и активные ошибки. История, счётчики и конфигурация не считываются.</p></div>
+<hr>
 <label>Скорость <select id="usbBaud"><option>38400</option><option>57600</option><option>100000</option><option>115200</option></select></label>
 <label>codinit (DEC) <input id="usbCode" type="text" inputmode="numeric" maxlength="3" value="0"></label>
 <label><input id="usbLegacy" type="checkbox"> Подтвердить профиль 6 при неизвестном ключе (только если тип блока известен)</label>
@@ -89,6 +96,7 @@
 <script src="DiagnosticSnapshot.js"></script>
 <script src="Com_Thread.js"></script>
 <script src="Screen_Thread.js"></script>
+<script src="LiveDiagnostic.js"></script>
 <script src="OfflineModes.js"></script>
 <script src="ComponentBridge.js"></script>
 <script src="UI.js"></script>
