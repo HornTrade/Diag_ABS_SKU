@@ -72,6 +72,15 @@ class TForm1 {
         return objLabels;
     }
 
+    ViewIdentityStatus() {
+        const d=this.objData;
+        if(!d.bExtendedIdentity)return "";
+        const l=this.ViewInfo(),strNumber=d.Decimal_Number||"Нет информации.";
+        return ["Версия ПО: "+l.Label29,"Сохранённые контрольные суммы: "+(l.Label569||"Нет информации."),
+            "Децимальный номер: "+strNumber,"Пробег: "+l.Label34+" км","Моточасы: "+l.Label93+" ч",
+            "Время чтения: "+d.identityCapturedAt].join("\n");
+    }
+
     ViewInfoVisibility() {
         const d = this.objData;
         const bAvailable = Boolean(d.bOfflineSnapshot || d.Com_Connected_F);

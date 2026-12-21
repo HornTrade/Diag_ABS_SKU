@@ -16,6 +16,7 @@ class TLiveDiagnostic {
         this.T1 = null;
         this.T2 = null;
         this.bFullBusy = false;
+        this.bFullIdentity = false;
         this.bFullFrozen = false;
         this.nFullDone = 0;
         this.nFullTotal = 0;
@@ -23,7 +24,7 @@ class TLiveDiagnostic {
     ViewState() {
         return {strState:this.strState,strError:this.strError,objCapture:this.objCapture,
             objIdent:this.objIdent,nCycle:this.T1?.ThreadCounter??0,bFullBusy:this.bFullBusy,
-            bFullFrozen:this.bFullFrozen,nFullDone:this.nFullDone,nFullTotal:this.nFullTotal};
+            bFullFrozen:this.bFullFrozen,bFullIdentity:this.bFullIdentity,nFullDone:this.nFullDone,nFullTotal:this.nFullTotal};
     }
     Notify() {
         // A broken screen callback must never prevent closure of the serial port.
@@ -37,7 +38,7 @@ class TLiveDiagnostic {
         const nGeneration = ++this.nGeneration;
         const current = () => nGeneration === this.nGeneration;
         this.strError = ""; this.objCapture = null; this.objIdent = null;
-        this.bFullBusy=false;this.bFullFrozen=false;this.nFullDone=0;this.nFullTotal=0;
+        this.bFullBusy=false;this.bFullFrozen=false;this.bFullIdentity=false;this.nFullDone=0;this.nFullTotal=0;
         this.strState = "opening"; this.Notify();
         try {
             if (!this.objLink.Baudrate(nBaudrate)) throw new Error("Скорость COM не установлена");
@@ -68,7 +69,7 @@ class TLiveDiagnostic {
             },100,fail);
             this.T1 = new ComThread(
                 () => this.bFullBusy
-                    ? readFullDiagnosticCapture(FormISO,this.objIdent,active,(done,total)=>{
+                    ? (this.bFullIdentity?readExtendedFullDiagnosticCapture:readFullDiagnosticCapture)(FormISO,this.objIdent,active,(done,total)=>{
                         this.nFullDone=done;this.nFullTotal=total;this.Notify();
                     })
                     : readActiveDiagnosticCapture(FormISO,this.objIdent,active),
@@ -85,12 +86,14 @@ class TLiveDiagnostic {
             return false;
         }
     }
-    ReadFull() {
+    ReadFull(bIdentity=false) {
         if(this.strState!=="connected"||!this.objLink.View().Com_Connected_F||
             !supportsFullDiagnostic(this.objIdent?.Tip_Block)||this.bFullBusy||!this.T1)return false;
         if(this.T1.Terminated&&this.T1.objPending)return false;
-        this.bFullBusy=true;this.bFullFrozen=false;
-        this.nFullDone=0;this.nFullTotal=this.objIdent.Tip_Block===6?0:(objFullProfile.nRAMSize+objFullProfile.nEEPROMSize)/8+2;
+        this.bFullBusy=true;this.bFullFrozen=false;this.bFullIdentity=bIdentity===true;
+        this.nFullDone=0;this.nFullTotal=this.objIdent.Tip_Block===6?0:
+            (objFullProfile.nRAMSize+objFullProfile.nEEPROMSize)/8+2+
+            (this.bFullIdentity?identificationReadCount(this.objIdent.Tip_Block):0);
         this.objCapture=null;this.T2.Invalidate();
         if(this.T1.Terminated)this.T1.Start();
         this.Notify();return true;
@@ -98,7 +101,7 @@ class TLiveDiagnostic {
     ResumeActive() {
         if(this.strState!=="connected"||!this.objLink.View().Com_Connected_F||
             !this.bFullFrozen||this.bFullBusy||!this.T1?.Terminated||this.T1.objPending)return false;
-        this.objCapture=null;this.bFullFrozen=false;this.nFullDone=0;this.nFullTotal=0;
+        this.objCapture=null;this.bFullFrozen=false;this.bFullIdentity=false;this.nFullDone=0;this.nFullTotal=0;
         this.T2.Invalidate();this.T1.Start();this.Notify();return true;
     }
     LinkState(s) {
@@ -111,7 +114,7 @@ class TLiveDiagnostic {
         this.strState = "stopping"; this.strError = strError;
         this.T1?.Terminate(); this.T2?.Terminate();
         this.objCapture = null; this.objIdent = null;
-        this.bFullBusy=false;this.bFullFrozen=false;this.nFullDone=0;this.nFullTotal=0;
+        this.bFullBusy=false;this.bFullFrozen=false;this.bFullIdentity=false;this.nFullDone=0;this.nFullTotal=0;
         this.Notify();
         try {
             if (!await this.objLink.Close()) {

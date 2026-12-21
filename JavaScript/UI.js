@@ -1132,6 +1132,9 @@ const UI = (() => {
         function refreshMainDiagnostic() {
             Form1.objData = objErrorForm.objData;
             $("motoIdentStatus").textContent = Form1.ViewMoto_Ident();
+            const strIdentity=Form1.ViewIdentityStatus();
+            $("identityDetails").textContent=strIdentity;
+            $("identityDetails").hidden=!strIdentity;
             $("configCheckStatus").textContent = Form1.ViewConfig_Fail();
             $("sensorStatus").textContent = Form1.ViewSensorStatus();
             $("measurementStatus").textContent = Form1.ViewMeasurementStatus();
@@ -2397,6 +2400,7 @@ const UI = (() => {
         $("liveStop").onclick=BtnStopClick;
         $("liveErrors").onclick=()=>{if(objLive.objCapture){$("forms").value="FormError";show();}};
         $("liveFull").onclick=()=>{if(objLive.ReadFull())status("Чтение полного снимка…");};
+        $("liveFullIdentity").onclick=()=>{if(objLive.ReadFull(true))status("Чтение полного снимка и данных ЭБУ…");};
         $("liveResume").onclick=()=>{if(objLive.ResumeActive())status("Возобновлён цикл активных ошибок");};
         $("liveSave").onclick=()=>{
             if(!objLive.objCapture||objLive.strState!=="connected")return;
@@ -2413,6 +2417,8 @@ const UI = (() => {
             $("liveErrors").textContent=isFullDiagnosticSnapshot(s.objCapture)?"Активные и пассивные ошибки (FormError)":"Активные ошибки (FormError)";
             $("liveFull").disabled=s.strState!=="connected"||s.bFullBusy||!supportsFullDiagnostic(s.objIdent?.Tip_Block);
             $("liveFull").title=s.objIdent?.Tip_Block===6?"Tip_Block 6: сначала проверка Adress_Ident (Tip_CPU=21) и указателей памяти":"Считать EEPROM и конфигурацию; активный цикл будет приостановлен после снимка";
+            $("liveFullIdentity").disabled=$("liveFull").disabled;
+            $("liveFullIdentity").title="Полный снимок и дополнительные записи ЭБУ; для Tip_Block 6 — только после проверки указателей RAM";
             $("liveResume").disabled=s.strState!=="connected"||!s.bFullFrozen||s.bFullBusy;
             $("liveProgress").hidden=!s.bFullBusy;
             $("liveProgress").max=s.nFullTotal||1;
@@ -2420,8 +2426,8 @@ const UI = (() => {
             $("errorSnapshot").disabled=bOwn;
             $("ini").disabled=bOwn;
             const names={idle:"Диагностический цикл остановлен",opening:"Выбор / открытие COM…",initializing:"5-бодовая инициализация…",connected:"Связь: чтение активных ошибок",stopping:"Остановка и закрытие COM…"};
-            const str=(s.bFullBusy?(s.nFullTotal?"Полный снимок: "+s.nFullDone+"/"+s.nFullTotal+" запросов":"Проверка Adress_Ident: "+s.nFullDone+" запросов"):
-                s.bFullFrozen?"Полный снимок готов; цикл на паузе":(names[s.strState]||s.strState))+(s.objIdent?" · Tip_Block "+s.objIdent.Tip_Block:"")+
+            const str=(s.bFullBusy?(s.nFullTotal?(s.bFullIdentity?"Снимок + данные ЭБУ: ":"Полный снимок: ")+s.nFullDone+"/"+s.nFullTotal+" запросов":"Проверка Adress_Ident: "+s.nFullDone+" запросов"):
+                s.bFullFrozen?(s.objCapture?.IdentityRead?"Полный снимок + данные ЭБУ готов; цикл на паузе":"Полный снимок готов; цикл на паузе"):(names[s.strState]||s.strState))+(s.objIdent?" · Tip_Block "+s.objIdent.Tip_Block:"")+
                 (s.objCapture?" · цикл "+s.nCycle+" · "+new Date(s.objCapture.capturedAt).toLocaleTimeString():"")+
                 (s.strError?" · "+s.strError:"");
             $("liveStatus").textContent=str;

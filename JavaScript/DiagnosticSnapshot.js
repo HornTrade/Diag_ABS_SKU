@@ -3,10 +3,14 @@
 // Explicit offline format: raw response bytes, without unused ComBuf[0].
 function loadDiagnosticSnapshot(objSnapshot, objIni) {
     const d = objSnapshot;
-    if (d?.version === 2) return loadActiveDiagnosticSnapshot(d,objIni);
+    if (d?.version === 2) {
+        if(d.IdentityRead!==undefined)throw new RangeError("Данные ЭБУ: требуется полный снимок");
+        return loadActiveDiagnosticSnapshot(d,objIni);
+    }
     if (d?.version === 3) return loadFullDiagnosticSnapshot(d,objIni);
     if (d?.version === 4) return loadLegacyDiagnosticSnapshot(d,objIni);
     if (!d || d.version !== 1) throw new RangeError("Snapshot version");
+    if(d.IdentityRead!==undefined)throw new RangeError("Данные ЭБУ: требуется полный снимок");
     function integer(n, max, strName) {
         if (!Number.isInteger(n) || n < 0 || n > max) throw new RangeError(strName);
         return n;
@@ -198,6 +202,7 @@ function decodeFullDiagnosticData(d,active,arrEEPROM,DumpMOT,profile,objIni,lega
             CheckSumRom:word24(d.ROMChecksum,0),CheckSumConst:word24(d.ROMChecksum,3)};
         if(legacy.NumCh_Block!==objMasks.NumCh_Block)objData.bConfigUncertain=true;
     }
+    if(d.IdentityRead!==undefined)decodeECUIdentityRead(d,objData);
     // No invented measurements / firmware records / bytes beyond the captured EEPROM.
     for(let Tag=0;Tag<27;Tag++)new TFormError({...objData,Tag}).FormShow();
     return objData;
@@ -339,9 +344,15 @@ async function readLegacyDiagnosticCapture(objISO,objIdent,fnContinue=()=>true,f
 function acquireDiagnosticSnapshot(objISO, objConfig, objIni) {
     return objISO.enqueueCommand(async () => {
         if (isFullDiagnosticSnapshot(objConfig)) {
+            if(objConfig.IdentityRead!==undefined)validateECUIdentityRead(objConfig);
             objISO.Fl_ATTime=false;
-            const raw=await readFullDiagnosticCapture(objISO,objConfig.objIdentification);
-            const objData=loadDiagnosticSnapshot({...raw,capturedAt:objConfig.capturedAt,captureStartedAt:objConfig.captureStartedAt},objIni);
+            const raw=objConfig.IdentityRead!==undefined
+                ?await readExtendedFullDiagnosticCapture(objISO,objConfig.objIdentification)
+                :await readFullDiagnosticCapture(objISO,objConfig.objIdentification);
+            const objReplay={...raw,capturedAt:objConfig.capturedAt,captureStartedAt:objConfig.captureStartedAt};
+            if(raw.IdentityRead)objReplay.IdentityRead={...raw.IdentityRead,
+                startedAt:objConfig.IdentityRead.startedAt,capturedAt:objConfig.IdentityRead.capturedAt};
+            const objData=loadDiagnosticSnapshot(objReplay,objIni);
             objISO.Active_Errors_Array.set(objData.Active_Errors_Array);
             objISO.DumpEPROM=objData.DumpEPROM.slice();
             objISO.Fl_ATTime=true;
@@ -395,6 +406,11 @@ function createDiagnosticSimulator(objSnapshot) {
     const arrAdd = objSnapshot.ReadAddError?.slice() || [];
     const arrDump = objSnapshot.DumpEPROM?.slice();
     const arrMOT = snapshotConfigWire(objSnapshot)?.slice();
+    let identityRecords=null;
+    if(objSnapshot.IdentityRead!==undefined){
+        const {plan,objRaw}=validateECUIdentityRead(objSnapshot);
+        identityRecords=new Map(plan.map(r=>[r.nAddress,objRaw[r.strName]]));
+    }
     let legacyRegions=null;
     if(objSnapshot.version===4){
         const l=parseLegacyHeader(objSnapshot.ResetVector,objSnapshot.Adress_Ident);
@@ -415,8 +431,9 @@ function createDiagnosticSimulator(objSnapshot) {
             case 0x6D: arrBytes = arrMain; break;
             case 0x75: arrBytes = arrAdd; break;
             case 0x6F: {
+                const addr=ArrayToSend[2]*256+ArrayToSend[3];
+                if(identityRecords?.has(addr)){arrBytes=identityRecords.get(addr);break;}
                 if(legacyRegions){
-                    const addr=ArrayToSend[2]*256+ArrayToSend[3];
                     const r=legacyRegions.find(([base,a])=>addr>=base&&addr+8<=base+a.length);
                     if(!r)return false;
                     arrBytes=r[1].slice(addr-r[0],addr-r[0]+8);break;
