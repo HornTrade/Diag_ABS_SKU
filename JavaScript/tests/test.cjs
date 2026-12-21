@@ -3518,3 +3518,189 @@ console.log('2.9.0 768-line parity, byte-array and metadata validation, invalid 
         if(f.file()||f.report()||!$("skuStatus").textContent.includes("Ошибка"))throw Error("invalid text");
     })()`,objBrowserContext).then(()=>console.log('2.9.0 actual modal render, current snapshot/source search, file metadata, independent resets and stale-load guards passed')).catch(e=>{console.error(e);process.exitCode=1;});
 }
+
+// 3.0.0 — USB/COM serial protocol and real stream semantics with a fake port.
+// No actual serial device, ECU, write command or physical timing is tested.
+objBrowserContext.ReadableStream=require('node:stream/web').ReadableStream;
+objBrowserContext.WritableStream=require('node:stream/web').WritableStream;
+objBrowserContext.strUSBMock=`
+    function mockPort(fnReply,opts={}) {
+        let ctl,closed=false,opened=false;
+        const p={writes:[],signals:[],nClose:0,handlers:{},
+            addEventListener(k,f){this.handlers[k]=f;},removeEventListener(k,f){if(this.handlers[k]===f)delete this.handlers[k];},
+            get closed(){return closed;},get opened(){return opened;},
+            async open(arg){if(opts.failOpen)throw Error("open failed");this.arg=arg;opened=true;},
+            async setSignals(x){this.signals.push(x.break);},
+            async close(){if(this.readable.locked||this.writable.locked)throw Error("streams locked");closed=true;this.nClose++;},
+            emit(a){ctl.enqueue(Uint8Array.from(a));},
+            fail(){ctl.error(Error("disconnect"));}
+        };
+        p.readable=new ReadableStream({start(c){ctl=c;}});
+        p.writable=new WritableStream({write(v){const a=Array.from(v);p.writes.push(a);return fnReply?.(a,p);}});
+        return p;
+    }
+    function makeLink(p,opts={}) {
+        let time=0;
+        return new TUSBComLink({requestPort:async()=>p},38400,{nTimeout:100,fnNow:()=>time,fnDelay:async n=>{time+=n;},...opts});
+    }
+    function reply(keys=[85,70,24]) {
+        return (a,p)=>{
+            if(a[0]===0x72){p.emit([...a,...keys].slice(0,2));p.emit(keys);return;}
+            const n=({107:8,109:26,111:8,117:16})[a[0]];
+            if(!n)throw Error("unapproved request");
+            const all=[...a,...Array.from({length:n},(_,i)=>i+1),0x55];
+            // Simulate USB/COM splitting response over several read chunks.
+            p.emit(all.slice(0,1));p.emit(all.slice(1,4));p.emit(all.slice(4));
+        };
+    }
+`;
+
+vm.runInContext(`{
+    const b=new Uint8Array(257);b[2]=0x12;b[3]=0x34;b[4]=0xfa;
+    const old=comRequest(0x6F,b,6),fresh=comRequest(0x6F,b,8);
+    if(old.bufRequest.join(",")!=="111,18,52,0"||fresh.bufRequest.length!==15||fresh.bufRequest.slice(3).some(Boolean)||fresh.nReceive!==8)
+        throw Error("frame length and zero padding");
+    if(comRequest(0x6D,b,6).bufRequest.length!==2||comRequest(0x75,b,8).nReceive!==16)throw Error("error read lengths");
+    if(comResponse(old.bufRequest,Uint8Array.from([...old.bufRequest,1,2,3,4,5,6,7,8,85]),8).join(",")!=="1,2,3,4,5,6,7,8,85")throw Error("response offset");
+    for(const n of [0x60,0x61,0x62,0x63,0x64,0x65,0x66,0x67,0x68,0x69,0x6A,0x6C,0x6E,0x70,0x71,0x73,0x74,0x76,0x77,0xF1,0xEF,256,"107"]){
+        let bad=false;try{comRequest(n,b,8);}catch(e){bad=true;}if(!bad)throw Error("non-read allowed");
+    }
+    let bad=false;try{comResponse(old.bufRequest,[0],8);}catch(e){bad=true;}if(!bad)throw Error("short response");
+    bad=false;try{comRequest(0x6B,[0,0,255,255],6);}catch(e){bad=true;}if(!bad)throw Error("end address");
+    if(Com2_Init()!==false||OpenBinaryWinsock()!==false||SendBinaryWinsock()!==0||ReadBinaryWinsock()!==0)throw Error("forbidden transport");
+}`,objBrowserContext);
+console.log('3.0.0 source request/response framing, old/new lengths and allowlisted read-only commands passed');
+
+vm.runInContext(`(async()=>{
+    ${objBrowserContext.strUSBMock}
+    const p=mockPort(reply()),l=makeLink(p);
+    if(!await l.open()||l.ViewState().Com_Connected_F||p.writes.length||p.arg.baudRate!==38400||p.arg.parity!=="none"||p.arg.dataBits!==8||p.arg.stopBits!==1)throw Error("physical open must not transmit");
+    if(!await l.initBlock(42,parseIni(""))||!l.ViewState().Com_Connected_F||l.ViewState().objIdent.Tip_Block!==8)throw Error("ident");
+    if(p.signals.join(",")!=="true,true,false,true,false,true,false,true,true,false"||p.writes[0].join(",")!=="114,2")throw Error("5 baud LSB/start/stop");
+    const b=new Uint8Array(257),a=new Uint8Array(257).fill(77);
+    b[2]=0x12;b[3]=0x34;
+    if(!await l.command(0x6B,b,a)||a[0]!==77||a.slice(1,10).join(",")!=="1,2,3,4,5,6,7,8,85"||a[10]!==77||p.writes[1].length!==15)throw Error("one-based data");
+    if(!await l.command(0x6D,b,a)||a[26]!==26||a[27]!==85)throw Error("errors 26");
+    if(!await l.command(0x75,b,a)||a[16]!==16||a[17]!==85)throw Error("additive 16");
+    const before=p.writes.length;
+    if(await l.command(0x70,b,a)||p.writes.length!==before||await l.LinkWrite(0,b,3,{value:1})||!l.ViewState().Com_Connected_F)throw Error("write guards");
+    if(!await l.close()||!p.closed||p.readable.locked||p.writable.locked||l.ViewState().Com_Connected_F||p.handlers.disconnect)throw Error("close locks");
+})()`,objBrowserContext).then(()=>console.log('3.0.0 Web Serial open/8N1, 5-baud signal order, identification, fragmented reads and locked-stream cleanup passed')).catch(e=>{console.error(e);process.exitCode=1;});
+
+vm.runInContext(`(async()=>{
+    ${objBrowserContext.strUSBMock}
+    const ini=parseIni("[v9Key]\\nKeyByte2=150\\nKeyByte3=17\\n[Key]\\nKeyByte1=85\\nKeyByte2=22\\nKeyByte3=33");
+    let p=mockPort(reply([85,150,17])),l=makeLink(p);
+    await l.open();if(!await l.initBlock(0,ini)||l.ViewState().objIdent.Tip_Block!==9)throw Error("explicit key v9");await l.close();
+    p=mockPort(reply([85,22,33]));l=makeLink(p);await l.open();if(!await l.initBlock(0,ini)||l.ViewState().objIdent.Tip_Block!==6)throw Error("legacy key");
+    const a=new Uint8Array(257),b=new Uint8Array(257);
+    if(!await l.command(0x6F,a,b)||p.writes.at(-1).length!==4||!await l.command(0x6D,a,b)||p.writes.at(-1).length!==2)throw Error("legacy framing");
+    await l.close();
+    p=mockPort(reply([85,12,34]));l=makeLink(p);await l.open();if(await l.initBlock(0,ini)||!p.closed||!l.ViewState().strError.includes("неизвестный ключ"))throw Error("unknown fallback must not connect");
+    p=mockPort(reply([85,12,34]));l=makeLink(p);await l.open();if(!await l.initBlock(0,ini,true)||!l.ViewState().objIdent.bFallbackProfile||l.ViewState().objIdent.Tip_Block!==6)throw Error("explicit fallback");
+    await l.close();
+    p=mockPort(reply([169,123,0]));l=makeLink(p);await l.open();if(await l.initBlock(0,ini,true)||!p.closed)throw Error("baud fail");
+})()`,objBrowserContext).then(()=>console.log('3.0.0 original key classification, explicit legacy acceptance, legacy frame sizes and wrong baud rejection passed')).catch(e=>{console.error(e);process.exitCode=1;});
+
+vm.runInContext(`(async()=>{
+    ${objBrowserContext.strUSBMock}
+    for(const kind of ["short","echo","extra","unplug"]){
+        const p=mockPort((a,p)=>{
+            if(a[0]===0x72){reply()(a,p);return;}
+            if(kind==="unplug"){p.fail();return;}
+            const all=[...a,1,2,3,4,5,6,7,8,85];
+            if(kind==="short")all.pop();
+            if(kind==="echo")all[0]=0;
+            if(kind==="extra")all.push(0);
+            p.emit(all);
+        });
+        const l=makeLink(p,{nTimeout:60});await l.open();if(!await l.initBlock(0,parseIni("")))throw Error("init");
+        const a=new Uint8Array(257).fill(77),b=new Uint8Array(257);
+        if(await l.command(0x6F,b,a)||a.some(n=>n!==77))throw Error("invalid reply modified buffer: "+kind);
+        // Stream failure cleanup may be in progress at the time command returns.
+        await l.close();
+        if(l.ViewState().Com_Connected_F||!p.closed||p.readable.locked||p.writable.locked)throw Error("fault cleanup "+kind);
+    }
+    let p=mockPort(reply()),l=makeLink(p,{fnDelay:async()=>{},fnNow:()=>0});
+    await l.open();if(await l.initBlock(0,parseIni(""))||!p.closed||p.writes.length||p.signals.at(-1)!==false)throw Error("timing failure");
+    p=mockPort(reply(),{failOpen:true});l=makeLink(p);if(await l.open()||l.ViewState().Com_Connected_F||l.ViewState().strState!=="closed")throw Error("open error");
+    p=mockPort(reply());l=makeLink(p);await l.open();p.handlers.disconnect();await l.close();if(!p.closed||p.handlers.disconnect||!l.ViewState().strError.includes("отключён"))throw Error("disconnect event");
+})()`,objBrowserContext).then(()=>console.log('3.0.0 short/extra/bad-echo responses, timeout, physical disconnect, BREAK timing rejection and no stale data passed')).catch(e=>{console.error(e);process.exitCode=1;});
+
+vm.runInContext(`(async()=>{
+    ${objBrowserContext.strUSBMock}
+    let selectedResolve;
+    let p=mockPort(reply());
+    const l=new TUSBComLink({requestPort:()=>new Promise(r=>selectedResolve=r)},38400);
+    const opening=l.open();const closing=l.close();selectedResolve(p);
+    if(await opening||!await closing||p.opened||l.ViewState().strState!=="closed")throw Error("choose/close race");
+    p=mockPort((a,p)=>{if(a[0]===0x72)reply()(a,p);});const x=makeLink(p);await x.open();await x.initBlock(0,parseIni(""));
+    const a=new Uint8Array(257).fill(77),b=new Uint8Array(257);
+    const pending=x.command(0x6D,b,a);
+    if(await x.command(0x6F,b,a))throw Error("concurrent command");
+    await x.close();if(await pending||a.some(n=>n!==77)||!p.closed||x.ViewState().Com_Connected_F)throw Error("close/read race");
+    if(!Com_Baudrate(57600)||Com_Baudrate(9600)||
+        !await Com_Init({objSerial:{requestPort:async()=>mockPort(reply())},nBaudrate:57600,fnNow:()=>0,fnDelay:async()=>{}}))throw Error("procedure wrappers");
+    if(Com_Baudrate(38400)||await Com_Link_Command(0x6D,b,a)||!await Com_Close())throw Error("open not connected or mid-session baud");
+    const status=ViewUSBComLink();if(status.strState!=="closed"||status.Com_Connected_F)throw Error("wrapper close");
+})()`,objBrowserContext).then(()=>console.log('3.0.0 exclusive transaction, late chooser, close during pending I/O and original procedure wrappers passed')).catch(e=>{console.error(e);process.exitCode=1;});
+
+{
+    const source=fs.readFileSync(path.join(__dirname,"../UI.js"),"utf8"),html=fs.readFileSync(path.join(__dirname,"../index.html"),"utf8");
+    const link=fs.readFileSync(path.join(__dirname,"../Link_Processor.js"),"utf8");
+    for(const k of ['usbOpen','usbInit','usbClose','usbErrors','usbRead','usbBaud','usbCode','usbLegacy','usbStatus'])assert.ok(html.includes('id="'+k+'"'));
+    assert.match(source,/new TFormISO\(Com_Link_Command\)/);
+    assert.match(source,/globalThis\.isSecureContext&&globalThis\.navigator\?\.serial\?\.requestPort/);
+    assert.match(link,/constructor\(fnCommand = \(\) => false/);
+    assert.match(source,/document\.addEventListener\("visibilitychange"/);
+    assert.match(source,/new TFormISO\(createDiagnosticSimulator/);
+}
+console.log('3.0.0 bench controls separated from default/injected simulator and safe-context feature detection passed');
+
+{
+    const source=fs.readFileSync(path.join(__dirname,"../UI.js"),"utf8");
+    objBrowserContext.strUSBUI=source.slice(source.indexOf('        // USB/COM bench session'),source.indexOf('        // Local SKU configuration review'));
+    vm.runInContext(`(async()=>{
+        let events={},map=new Map(),stateFn,openCalls=0,initCalls=0,cmds=[],resolveRead;
+        let state={strState:"closed",Com_Connected_F:false,bBusy:false,strError:""};
+        const $=id=>{if(!map.has(id))map.set(id,{value:"",textContent:"",checked:false,disabled:false});return map.get(id);};
+        const doc={hidden:false,addEventListener(k,f){events[k]=f;}};
+        const glob={isSecureContext:true,navigator:{serial:{requestPort(){}}},addEventListener(k,f){events[k]=f;}};
+        const set=s=>{state={...state,...s};stateFn?.(state);};
+        const cmd=async(n,a,b)=>{
+            cmds.push(n);
+            const count=({107:8,109:26,111:8,117:16})[n];
+            if(n===111&&a[3]===0x10)await new Promise(r=>resolveRead=r);
+            for(let i=1;i<=count;i++)b[i]=i;
+            return true;
+        };
+        const setup=Function("$","document","globalThis","objIni","arrErrorNames","ViewUSBComLink","Com_Baudrate","Com_Init","Com_InitBlock","Com_Close","Com_Link_Command",strUSBUI);
+        const open=async opts=>{openCalls++;stateFn=opts.fnState;set({strState:"open"});return true;};
+        const init=async code=>{initCalls++;set({strState:"connected",Com_Connected_F:true,objIdent:{KeyByte1:85,KeyByte2:70,KeyByte3:24,Tip_Block:8}});return code===42;};
+        const close=async()=>{set({strState:"closed",Com_Connected_F:false,objIdent:null});return true;};
+        const args=[$,doc,glob,parseIni("[Serial]\\nBaudrate=115200\\n[Init]\\ncodinit=42"),Array.from({length:27},(_,i)=>"E"+i),()=>state,()=>true,open,init,close,cmd];
+        setup(...args);
+        if($("usbOpen").disabled||!$("usbInit").disabled||!$("usbErrors").disabled||!$("usbRead").disabled)throw Error("closed UI guard");
+        $("usbIni").onclick();if($("usbCode").value!=="42"||$("usbBaud").value!=="115200")throw Error("INI source");
+        await $("usbOpen").onclick();
+        if(openCalls!==1||initCalls||cmds.length||$("usbInit").disabled||!$("usbErrors").disabled)throw Error("port open must not init or read");
+        $("usbCode").value="999";await $("usbInit").onclick();if(initCalls)throw Error("bad code accepted");
+        $("usbCode").value="42";await $("usbInit").onclick();
+        if(initCalls!==1||$("usbErrors").disabled||$("usbRead").disabled||!$("usbIdent").textContent.includes("Tip_Block: 8"))throw Error("init UI");
+        await $("usbErrors").onclick();if(cmds.join(",")!=="109,117"||!$("usbResult").textContent.includes("ReadAddError (16)"))throw Error("read errors path");
+        $("usbMemKind").value="eeprom";$("usbAddress").value="0000";await $("usbRead").onclick();
+        if(cmds.at(-1)!==107||!$("usbResult").textContent.includes("01 02 03 04 05 06 07 08"))throw Error("RAM/EEPROM output");
+        $("usbAddress").value="FFFF";const count=cmds.length;await $("usbRead").onclick();
+        if(cmds.length!==count||!$("usbResult").textContent.includes("FFF8"))throw Error("address guard");
+        $("usbMemKind").value="ram";$("usbAddress").value="0010";
+        const pending=$("usbRead").onclick();await Promise.resolve();
+        while(!resolveRead)await new Promise(r=>setTimeout(r,1));
+        await $("usbClose").onclick();resolveRead();await pending;
+        if($("usbResult").textContent||$("usbIdent").textContent||!$("usbRead").disabled||$("usbOpen").disabled)throw Error("late UI reply");
+        await $("usbOpen").onclick();await $("usbInit").onclick();
+        doc.hidden=true;events.visibilitychange();await Promise.resolve();if(state.Com_Connected_F)throw Error("background cleanup");
+        // Unsupported context exposes offline app but not a physical open button.
+        map=new Map();setup(...args.map((x,i)=>i===2?{isSecureContext:false,navigator:{}}:x));
+        if(!$("usbOpen").disabled||!$("usbStatus").textContent.includes("недоступен"))throw Error("unsupported API UI");
+    })()`,objBrowserContext).then(()=>console.log('3.0.0 real bench UI handlers: explicit open/init/read, INI, invalid address, close/background and unsupported API passed')).catch(e=>{console.error(e);process.exitCode=1;});
+}

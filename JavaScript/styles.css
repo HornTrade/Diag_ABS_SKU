@@ -619,3 +619,14 @@ button[data-lamp-state="on"] { background: #ffcc54; color: #17120a; border: 1px 
 .sku-match td:last-child { color:#126032; } .sku-mismatch td:last-child { color:#a71919; font-weight:bold; }
 .sku-missing td:last-child,.sku-note { color:#5e6671; }
 .sku-note,#skuValidation { font-size:12px; }
+
+/* USB/COM test bench — independent of the offline controls. */
+.usb-panel { margin:12px 0; padding:8px; border:1px solid #9ba7b0; background:#f4f6f8; }
+.usb-panel summary { cursor:pointer; font-weight:600; }
+.usb-panel p,.usb-panel label { font-size:12px; }
+.usb-panel label { margin:6px 0; }
+.usb-actions { display:flex; flex-wrap:wrap; gap:4px; margin-top:8px; }
+.usb-panel pre { white-space:pre-wrap; overflow-wrap:anywhere; max-height:270px; overflow:auto; font-size:11px; margin:6px 0; }
+.usb-memory { margin-top:8px; border-top:1px solid #bac4cc; }
+#usbCode, #usbAddress { width:76px; }
+.usb-note { color:#555; }

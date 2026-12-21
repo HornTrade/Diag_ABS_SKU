@@ -2216,6 +2216,92 @@ const UI = (() => {
                     status(e.message);
                 }
             };
+        // USB/COM bench session. Never connect the normal diagnostic
+        // snapshot, Form1 controls, T1/T2 or any write command to real I/O.
+        let nUSBViewGeneration=0,bUSBReadBusy=false;
+        const bSerialAvailable=Boolean(globalThis.isSecureContext&&globalThis.navigator?.serial?.requestPort);
+        const usbState=s=>{
+            const closed=s.strState==="closed"&&!s.bBusy&&!s.bOpening&&!s.bClosing;
+            const connected=s.Com_Connected_F&&s.strState==="connected";
+            $("usbOpen").disabled=!bSerialAvailable||!closed||bUSBReadBusy;
+            $("usbInit").disabled=s.strState!=="open"||s.bBusy||s.bOpening||s.bClosing||bUSBReadBusy;
+            $("usbClose").disabled=closed||s.bClosing;
+            $("usbBaud").disabled=!closed;$("usbIni").disabled=!closed;
+            $("usbCode").disabled=connected||s.bBusy||s.bOpening||s.bClosing;
+            $("usbLegacy").disabled=connected||s.bBusy||s.bOpening||s.bClosing;
+            $("usbErrors").disabled=!connected||s.bBusy||bUSBReadBusy;
+            $("usbRead").disabled=!connected||s.bBusy||bUSBReadBusy;
+            $("usbAddress").disabled=!connected||bUSBReadBusy;
+            $("usbMemKind").disabled=!connected||bUSBReadBusy;
+            const names={closed:"Порт закрыт",opening:"Выбор / открытие COM…",open:"COM открыт; ECU не инициализирован",connected:"Диагностическая связь (только чтение)",closing:"Закрытие COM…",error:"Ошибка порта"};
+            $("usbStatus").textContent=!bSerialAvailable?"Web Serial API недоступен — используйте поддерживаемый Chrome/Edge и проверьте разрешения":
+                (names[s.strState]||s.strState)+(s.bBusy?" · обмен…":"")+(s.strError?" · "+s.strError:"");
+            const i=s.objIdent;
+            $("usbIdent").textContent=i?
+                "KeyByte1: "+i.KeyByte1+" · KeyByte2: "+i.KeyByte2+" · KeyByte3: "+i.KeyByte3+
+                "\nTip_Block: "+i.Tip_Block+(i.bFallbackProfile?" (явно подтверждённый fallback Delphi)":""):"";
+            if(!connected&&s.strState!=="open")$("usbResult").textContent="";
+        };
+        const usbClear=()=>{++nUSBViewGeneration;$("usbResult").textContent="";};
+        $("usbIni").onclick=()=>{
+            const baud=objIni.ReadInteger("Serial","Baudrate",38400),code=objIni.ReadInteger("Init","codinit",0);
+            if(!arrComBaudrates.includes(baud)||!comByte(code)){$("usbStatus").textContent="INI: неверная скорость или codinit";return;}
+            $("usbBaud").value=String(baud);$("usbCode").value=String(code);
+        };
+        $("usbOpen").onclick=async()=>{
+            usbClear();
+            try{
+                if(!bSerialAvailable)return;
+                const nBaudrate=Number($("usbBaud").value);
+                if(!Com_Baudrate(nBaudrate))throw new Error("Неверная скорость или порт уже открыт");
+                await Com_Init({nBaudrate,fnState:usbState});
+                usbState(ViewUSBComLink());
+            }catch(err){usbState(ViewUSBComLink());$("usbStatus").textContent="Ошибка: "+err.message;}
+        };
+        $("usbInit").onclick=async()=>{
+            usbClear();
+            const s=$("usbCode").value.trim(),code=Number(s);
+            if(!/^\d{1,3}$/.test(s)||!comByte(code)){$("usbStatus").textContent="codinit: целое 0–255";return;}
+            await Com_InitBlock(code,objIni,$("usbLegacy").checked);
+            usbState(ViewUSBComLink());
+        };
+        $("usbClose").onclick=async()=>{usbClear();await Com_Close();usbState(ViewUSBComLink());};
+        const usbRead=async fn=>{
+            if(bUSBReadBusy||!ViewUSBComLink().Com_Connected_F)return;
+            const now=++nUSBViewGeneration;
+            bUSBReadBusy=true;$("usbResult").textContent="";usbState(ViewUSBComLink());
+            try{
+                const text=await fn();
+                if(now===nUSBViewGeneration&&ViewUSBComLink().Com_Connected_F)$("usbResult").textContent=text;
+            }catch(err){
+                if(now===nUSBViewGeneration&&ViewUSBComLink().Com_Connected_F)$("usbResult").textContent="Ошибка: "+err.message;
+            }finally{bUSBReadBusy=false;usbState(ViewUSBComLink());}
+        };
+        const usbHex=a=>Array.from(a,b=>ByteToHexStr(b)).join(" ");
+        $("usbErrors").onclick=()=>usbRead(async()=>{
+            const objISO=new TFormISO(Com_Link_Command);
+            const b=new Uint8Array(257),a=new Uint8Array(257),extra=new Uint8Array(257);
+            if(!await objISO.executeTransport(0x6D,b,a))throw new Error("ReadAllError: обмен не завершён");
+            objISO.ReadAllError(a);
+            if(!ViewUSBComLink().Com_Connected_F||!await objISO.executeTransport(0x75,b,extra))throw new Error("ReadAddError: обмен не завершён");
+            objISO.ReadAddError(extra,ViewUSBComLink().objIdent.Tip_Block);
+            return "ReadAllError (26): "+usbHex(a.slice(1,27))+"\nReadAddError (16): "+usbHex(extra.slice(1,17))+
+                "\n\n"+Array.from(objISO.Active_Errors_Array,(n,i)=>arrErrorNames[i]+": "+n).join("\n");
+        });
+        $("usbRead").onclick=()=>usbRead(async()=>{
+            const n=dumpAddress($("usbAddress").value);
+            if(n>65528)throw new RangeError("Последний адрес блока из 8 байт: FFF8");
+            const objISO=new TFormISO(Com_Link_Command);
+            const a=$("usbMemKind").value==="ram"?await objISO.readRAMBlock(n):await objISO.ReadATEPROM(n);
+            return n.toString(16).toUpperCase().padStart(4,"0")+": "+usbHex(a)+"\nDEC: "+Array.from(a).join(" ");
+        });
+        // Do not keep a running physical session in a background/closed tab.
+        document.addEventListener("visibilitychange",()=>{if(document.hidden&&["open","connected"].includes(ViewUSBComLink().strState)){
+            usbClear();void Com_Close();
+        }});
+        globalThis.addEventListener?.("pagehide",()=>{void Com_Close();});
+        usbState(ViewUSBComLink());
+
         // Local SKU configuration review — independent, passive source.
         let objSKUFile=null,objSKUReport=null,nSKUGeneration=0;
         let strSKUState="Выберите файл DumpMOT";
