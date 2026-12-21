@@ -60,9 +60,9 @@ class TLiveDiagnostic {
             this.T2 = new ScreenRefreshThread(objCapture => {
                 if (!active()) return;
                 // Suppress an active pair already in flight when full acquisition was requested.
-                if(this.bFullBusy&&objCapture.version!==3)return;
+                if(this.bFullBusy&&!isFullDiagnosticSnapshot(objCapture))return;
                 this.objCapture = objCapture;
-                if(objCapture.version===3){this.bFullBusy=false;this.bFullFrozen=true;}
+                if(isFullDiagnosticSnapshot(objCapture)){this.bFullBusy=false;this.bFullFrozen=true;}
                 this.fnPublish(objCapture);
                 this.Notify();
             },100,fail);
@@ -73,8 +73,8 @@ class TLiveDiagnostic {
                     })
                     : readActiveDiagnosticCapture(FormISO,this.objIdent,active),
                 objCapture => {
-                    if(!active()|| (this.bFullBusy&&objCapture.version!==3))return;
-                    if(objCapture.version===3)this.T1.Terminate(); // immutable full capture; no mixed timestamps
+                    if(!active()|| (this.bFullBusy&&!isFullDiagnosticSnapshot(objCapture)))return;
+                    if(isFullDiagnosticSnapshot(objCapture))this.T1.Terminate(); // immutable full capture; no mixed timestamps
                     this.T2.Publish(objCapture);
                 },fail,this.nInterval);
             this.strState = "connected";
@@ -90,7 +90,7 @@ class TLiveDiagnostic {
             !supportsFullDiagnostic(this.objIdent?.Tip_Block)||this.bFullBusy||!this.T1)return false;
         if(this.T1.Terminated&&this.T1.objPending)return false;
         this.bFullBusy=true;this.bFullFrozen=false;
-        this.nFullDone=0;this.nFullTotal=(objFullProfile.nRAMSize+objFullProfile.nEEPROMSize)/8+2;
+        this.nFullDone=0;this.nFullTotal=this.objIdent.Tip_Block===6?0:(objFullProfile.nRAMSize+objFullProfile.nEEPROMSize)/8+2;
         this.objCapture=null;this.T2.Invalidate();
         if(this.T1.Terminated)this.T1.Start();
         this.Notify();return true;

@@ -41,9 +41,9 @@ class TForm1 {
         if (byte(i.Def_Config_3) && i.Def_Config_3 !== 255) objLabels.Label193 = i.Def_Config_3 & 1 ? "12V" : "24V";
         if (byte(i.ADRE_M_M) && byte(i.ADRE_Y_M) && i.ADRE_M_M >= 1 && i.ADRE_M_M <= 12 && i.ADRE_Y_M > 0 && i.ADRE_Y_M <= 99) {
             objLabels.Label28 = pad(i.ADRE_M_M) + ".20" + pad(i.ADRE_Y_M);
-            if (byte(i.ADRE_NH) && byte(i.ADRE_NL) && byte(i.ADRE_Lot_M)) {
+            if (byte(i.ADRE_NH) && byte(i.ADRE_NL) && (byte(i.ADRE_Lot_M)||d.bLegacyCaptured)) {
                 objLabels.Label26 = pad(i.ADRE_M_M) + "." + pad(i.ADRE_Y_M) + "." +
-                    (i.ADRE_Lot_M < 255 ? pad(i.ADRE_Lot_M) + "." : "") +
+                    (byte(i.ADRE_Lot_M)&&i.ADRE_Lot_M < 255 ? pad(i.ADRE_Lot_M) + "." : "") +
                     String(i.ADRE_NH * 256 + i.ADRE_NL).padStart(5, "0");
             }
         }
@@ -235,7 +235,10 @@ class TForm1 {
         const i = this.objData.objIdentification;
         if (!this.objData.bOfflineSnapshot || !i || ![i.KeyByte1, i.KeyByte2, i.KeyByte3].every(n => Number.isInteger(n) && n >= 0 && n <= 255)) return "";
         const bMatch = KeyTest(this.objData.Tip_Block, i, this.objData.DiagIni);
-        return `Moto_Ident: ${[i.KeyByte1, i.KeyByte2, i.KeyByte3].map(ByteToHexStr).join(" ")}; Tip_Block: ${this.objData.Tip_Block}` +
+        const l=this.objData.objLegacyMap;
+        const hex=n=>n.toString(16).toUpperCase().padStart(4,"0");
+        const strLegacy=l?`; Tip_CPU: ${l.Tip_CPU}; Program_Start: ${hex(l.Program_Start)}; DumpMOT: ${hex(l.DumpMOTStart)}–${hex(l.DumpMOTEnd-1)}; Суммы ROM/Const (считанные): ${this.objData.objFirmware.CheckSumRom}/${this.objData.objFirmware.CheckSumConst}`:"";
+        return `Moto_Ident: ${[i.KeyByte1, i.KeyByte2, i.KeyByte3].map(ByteToHexStr).join(" ")}; Tip_Block: ${this.objData.Tip_Block}` +strLegacy+
             (i.bFallbackProfile ? " (подтверждённый fallback)" : "") +
             (bMatch === null ? "" : bMatch ? "; KeyTest: совпадение" : "; KeyTest: несовпадение");
     }

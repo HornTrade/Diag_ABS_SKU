@@ -1473,11 +1473,11 @@ const UI = (() => {
             $("readConfig").disabled = $("startDiagnosticCycle").disabled = $("simulateErrorSnapshot").disabled = true;
             try {
                 const objISO = new TFormISO(createDiagnosticSimulator(objRawSnapshot));
-                const nBase = objRawSnapshot.Tip_Block >= 8 ? 0x8000 : 0;
+                const nBase = snapshotConfigBase(objRawSnapshot);
                 const arrMOT = Array.from(await objISO.RAMMOTLoad(nBase, nBase + snapshotConfigWire(objRawSnapshot).length));
-                const objCalibr = objRawSnapshot.version!==3&&arrMOT.length >= 230 ? await objISO.CalibrState(nBase, arrMOT) : null;
+                const objCalibr = !isFullDiagnosticSnapshot(objRawSnapshot)&&arrMOT.length >= 230 ? await objISO.CalibrState(nBase, arrMOT) : null;
                 if (nGeneration !== nSnapshotGeneration) return;
-                const objNext = objRawSnapshot.version===3?{...objRawSnapshot,RAMConfig:arrMOT}:{...objRawSnapshot,DumpMOT:arrMOT};
+                const objNext = isFullDiagnosticSnapshot(objRawSnapshot)?{...objRawSnapshot,RAMConfig:arrMOT}:{...objRawSnapshot,DumpMOT:arrMOT};
                 const objData = loadDiagnosticSnapshot(objNext, objIni);
                 synchronizeConfiguration(objData);
                 objErrorForm.objData = objData;
@@ -2329,7 +2329,7 @@ const UI = (() => {
             objErrorForm.objData=d;
             $("errorTag").disabled=false;
             $("configStatus").textContent=d.bCapturedFull?
-                "USB/COM: активные и пассивные ошибки, EEPROM 1024 и RAM 400. Конфигурация — «Конфигурация СКУ (просмотр)»; локальные параметры не изменены.":
+                "USB/COM: активные и пассивные ошибки, EEPROM "+d.DumpEPROM.length+" и RAM "+snapshotConfigWire(objCapture).length+". Конфигурация — «Конфигурация СКУ (просмотр)»; локальные параметры не изменены.":
                 "USB/COM: только активные ошибки. Конфигурация и история не считаны.";
             fnRefreshSKUReview();
             refreshMainDiagnostic();
@@ -2410,16 +2410,17 @@ const UI = (() => {
             $("liveStart").disabled=!bReady;
             $("liveStop").disabled=!bOwn||s.strState==="stopping";
             $("liveSave").disabled=$("liveErrors").disabled=s.strState!=="connected"||!s.objCapture||s.bFullBusy;
-            $("liveErrors").textContent=s.objCapture?.version===3?"Активные и пассивные ошибки (FormError)":"Активные ошибки (FormError)";
+            $("liveErrors").textContent=isFullDiagnosticSnapshot(s.objCapture)?"Активные и пассивные ошибки (FormError)":"Активные ошибки (FormError)";
             $("liveFull").disabled=s.strState!=="connected"||s.bFullBusy||!supportsFullDiagnostic(s.objIdent?.Tip_Block);
-            $("liveFull").title=s.objIdent?.Tip_Block===6?"Tip_Block 6: динамический адресный заголовок ещё не проверен":"Считать EEPROM и конфигурацию; активный цикл будет приостановлен после снимка";
+            $("liveFull").title=s.objIdent?.Tip_Block===6?"Tip_Block 6: сначала проверка Adress_Ident (Tip_CPU=21) и указателей памяти":"Считать EEPROM и конфигурацию; активный цикл будет приостановлен после снимка";
             $("liveResume").disabled=s.strState!=="connected"||!s.bFullFrozen||s.bFullBusy;
             $("liveProgress").hidden=!s.bFullBusy;
-            $("liveProgress").max=s.nFullTotal||1;$("liveProgress").value=s.nFullDone;
+            $("liveProgress").max=s.nFullTotal||1;
+            if(s.bFullBusy&&!s.nFullTotal)$("liveProgress").removeAttribute?.("value");else $("liveProgress").value=s.nFullDone;
             $("errorSnapshot").disabled=bOwn;
             $("ini").disabled=bOwn;
             const names={idle:"Диагностический цикл остановлен",opening:"Выбор / открытие COM…",initializing:"5-бодовая инициализация…",connected:"Связь: чтение активных ошибок",stopping:"Остановка и закрытие COM…"};
-            const str=(s.bFullBusy?"Полный снимок: "+s.nFullDone+"/"+s.nFullTotal+" запросов":
+            const str=(s.bFullBusy?(s.nFullTotal?"Полный снимок: "+s.nFullDone+"/"+s.nFullTotal+" запросов":"Проверка Adress_Ident: "+s.nFullDone+" запросов"):
                 s.bFullFrozen?"Полный снимок готов; цикл на паузе":(names[s.strState]||s.strState))+(s.objIdent?" · Tip_Block "+s.objIdent.Tip_Block:"")+
                 (s.objCapture?" · цикл "+s.nCycle+" · "+new Date(s.objCapture.capturedAt).toLocaleTimeString():"")+
                 (s.strError?" · "+s.strError:"");
@@ -2496,7 +2497,7 @@ const UI = (() => {
                 const raw=objLiveCaptureForReview||objRawSnapshot,arrMOT=snapshotConfigLogical(raw);
                 if(!arrMOT){skuRender(null,"Текущий снимок не содержит DumpMOT");return;}
                 try {
-                    skuRender(reviewSKU_CFG(arrMOT,raw.Tip_Block,objIni,raw.SpeedConst??0,raw.version===3?undefined:raw.objConfig),
+                    skuRender(reviewSKU_CFG(arrMOT,raw.Tip_Block,objIni,snapshotSpeedConst(raw),isFullDiagnosticSnapshot(raw)?undefined:raw.objConfig),
                         objLiveCaptureForReview?"Снимок USB/COM — "+raw.capturedAt:"Текущий принятый диагностический снимок");
                 } catch(err){skuRender(null,"Ошибка: "+err.message);}
             } else {

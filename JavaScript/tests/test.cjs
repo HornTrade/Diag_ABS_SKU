@@ -3878,7 +3878,7 @@ vm.runInContext(`(async()=>{
     try{await readFullDiagnosticCapture(new TFormISO(async(c,o,a)=>{n++;if(n===51){a[1]=1;return true;}return cmd(c,o,a);}),raw.objIdentification);}
     catch(_){rejected=true;}if(!rejected||n!==51)throw Error("incomplete EEPROM");
     rejected=false;n=0;
-    try{await readFullDiagnosticCapture(new TFormISO(async()=>{n++;return false;}),{...raw.objIdentification,Tip_Block:6});}
+    try{await readFullDiagnosticCapture(new TFormISO(async()=>{n++;return false;}),{...raw.objIdentification,Tip_Block:7});}
     catch(_){rejected=true;}if(!rejected||n!==0)throw Error("unknown address profile");
 })()`,objBrowserContext).then(()=>console.log("3.2.0 complete wire plan (180), round trip, unread address guard, cancellation, short reply and legacy restriction passed")).catch(e=>{console.error(e);process.exitCode=1;});
 
@@ -3957,3 +3957,173 @@ vm.runInContext(`(async()=>{
         if($("errorSnapshot").disabled||!$("liveSave").disabled||ret.getData().bActiveOnly||!refreshes)throw Error("reset / offline reenabled");
     })()`,objBrowserContext).then(()=>console.log("3.2.0 actual UI full button, progress, full export, FormError, resume and reset passed")).catch(e=>{console.error(e);process.exitCode=1;});
 }
+
+// 3.3.0 — legacy dynamic memory map from the source's reset vector.
+objBrowserContext.objLegacyUSB=JSON.parse(fs.readFileSync(path.join(__dirname,"../examples/diagnostic-usb-legacy6-demo.json"),"utf8"));
+vm.runInContext(`(()=>{
+    const raw=objLegacyUSB,ini=parseIni(""),d=loadDiagnosticSnapshot(raw,ini),l=d.objLegacyMap;
+    if(!d.bCapturedFull||!d.bLegacyCaptured||d.bActiveOnly||d.Tip_CPU!==21||
+        l.Program_Start!==0x2800||l.DumpMOTStart!==0x1900||l.DumpMOTEnd!==0x1c00||
+        l.adrEEPROM_ATMEGA!==0x2900||l.adrCheckSumRom!==0x2924||l.SpeedConst!==1234567||
+        d.DumpMOT.length!==768||d.DumpMOT[0]!==raw.RAMConfig[0]||d.DumpEPROM.length!==1024||
+        d.Adr_PassEr_H!==1||d.Adr_TimeErr_H!==64||d.Adr_CntErr_H!==192||d.bConfigUncertain||
+        d.objFirmware.VER_PO!==26||d.objFirmware.V_PO_DZ!==29||d.objFirmware.CheckSumRom!==66051||
+        d.objFirmware.CheckSumConst!==263430)throw Error("dynamic map / exact decoding");
+    const f=new TForm1(),e=new TFormError(d);f.objData=d;
+    let row=e.FormShow()[1];if(!row[0].includes("Активная")||row[1]!=="7"||row[2]!=="---")throw Error("active count");
+    d.Tag=1;row=e.FormShow()[1];if(!row[0].includes("бит 9")||!row[0].includes("Пассивная")||
+        row[1]!=="9"||row[2]!=="37"||f.ViewError()[1]!==3)throw Error("legacy passive high bit");
+    if(!f.ViewMoto_Ident().includes("Program_Start: 2800")||!f.ViewInfo().Label29.includes("26.29"))throw Error("identity display");
+    if(d.objIdentification.ADRE_Lot_M!==undefined||d.objMeasurements)throw Error("unread metadata");
+    if(snapshotConfigBase(raw)!==0x1900||snapshotSpeedConst(raw)!==1234567||snapshotConfigLogical(raw).length!==768)
+        throw Error("configuration UI helpers");
+    const altered={...raw,Program_Start:1,Adr_CntErr_H:2,objConfig:{CheckBox39:false}};
+    if(loadDiagnosticSnapshot(altered,ini).Adr_CntErr_H!==192)throw Error("external offset override");
+    const clone=()=>JSON.parse(JSON.stringify(raw)),reject=r=>{let ok=false;try{loadDiagnosticSnapshot(r,ini);}catch(_){ok=true;}if(!ok)throw Error("invalid legacy accepted");};
+    let x=clone();x.ResetVector[6]=0;reject(x);
+    x=clone();x.Adress_Ident[4]=1;reject(x);
+    x=clone();x.Adress_Ident[35]=2;reject(x);
+    x=clone();x.Adress_Ident[36]=7;reject(x);
+    x=clone();x.Adress_Ident[13]=0x29;reject(x);
+    x=clone();x.Adress_Ident[9]=0;x.Adress_Ident[10]=0;reject(x);
+    x=clone();x.Adress_Ident[15]=0xff;x.Adress_Ident[16]=0xfe;reject(x);
+    x=clone();x.EEPROMMap[32]=0xff;reject(x);
+    x=clone();x.RAMConfig.pop();reject(x);
+    x=clone();x.DumpEPROM.pop();reject(x);
+    x=clone();x.ROMChecksum[7]=256;reject(x);
+    x=clone();x.Adress_Ident[19]=0x28;x.Adress_Ident[20]=0;reject(x);
+})()`,objBrowserContext);
+console.log("3.3.0 legacy v4 dynamic pointers, CPU/header validation, stored sums, source history offsets and malicious overrides passed");
+
+vm.runInContext(`(async()=>{
+    const raw=objLegacyUSB,ini=parseIni(""),cmd=createDiagnosticSimulator(raw),calls=[],progress=[];
+    const x=await readFullDiagnosticCapture(new TFormISO(async(n,o,a)=>{
+        calls.push([n,o[2]*256+o[3]]);return cmd(n,o,a);
+    }),raw.objIdentification,()=>true,(a,b)=>progress.push([a,b]));
+    if(x.version!==4||calls.length!==249||calls[0].join(",")!=="111,65528"||calls[1].join(",")!=="111,10240"||
+        calls[16].join(",")!=="111,10360"||calls[17].join(",")!=="111,10496"||
+        calls[21].join(",")!=="111,10524"||calls[22].join(",")!=="111,10532"||
+        calls[23].join(",")!=="111,6400"||calls[118].join(",")!=="111,7160"||
+        calls[119].join(",")!=="107,0"||calls[246].join(",")!=="107,1016"||
+        calls[247][0]!==109||calls[248][0]!==117||progress[0].join(",")!=="1,0"||
+        progress.at(-1).join(",")!=="249,249")throw Error("dynamic request plan");
+    for(const key of ["ResetVector","Adress_Ident","EEPROMMap","ROMChecksum","RAMConfig","DumpEPROM","ReadAllError","ReadAddError"])
+        if(JSON.stringify(x[key])!==JSON.stringify(raw[key]))throw Error("wire array mismatch "+key);
+    const iso=new TFormISO(cmd),d=await acquireDiagnosticSnapshot(iso,raw,ini);
+    if(!d.bLegacyCaptured||d.capturedAt!==raw.capturedAt||iso.DumpEPROM.length!==1024)throw Error("offline replay");
+    const req=(n,a)=>cmd(n,Uint8Array.of(0,0,a>>8,a&255),new Uint8Array(257));
+    if(await req(0x6F,0xFFFE)||await req(0x6F,0x1C00)||await req(0x6F,0x2900+32)||await req(0x6B,1024))
+        throw Error("unread bytes exposed");
+    if(!await req(0x6F,0x2900+28))throw Error("overlapping tail not replayable");
+    // The configuration-only offline path uses actual dynamic address and raw logical length.
+    const a=Array.from(await new TFormISO(cmd).RAMMOTLoad(snapshotConfigBase(raw),snapshotConfigBase(raw)+snapshotConfigWire(raw).length));
+    if(JSON.stringify(a)!==JSON.stringify(raw.RAMConfig))throw Error("configuration reread");
+})()`,objBrowserContext).then(()=>console.log("3.3.0 legacy exact wire plan (249), FFF8 vector, map tail, dynamic config-only replay and offline bounds passed")).catch(e=>{console.error(e);process.exitCode=1;});
+
+vm.runInContext(`(async()=>{
+    const raw=objLegacyUSB,cmd=createDiagnosticSimulator(raw);
+    async function rejectAt(nExpected,mutate,continueFn=()=>true){
+        let n=0,rejected=false;
+        try{await readLegacyDiagnosticCapture(new TFormISO(async(c,o,a)=>{
+            n++;const ok=await cmd(c,o,a);return mutate(n,a,ok);
+        }),raw.objIdentification,()=>continueFn(n));}
+        catch(_){rejected=true;}if(!rejected||n!==nExpected)throw Error("unsafe followup read after "+n+" expected "+nExpected);
+    }
+    await rejectAt(1,(n,a,ok)=>{a[7]=0;a[8]=0;return ok;});
+    await rejectAt(3,(n,a,ok)=>{if(n===2)a[4]^=1;return ok;});
+    await rejectAt(17,(n,a,ok)=>{if(n===6)a[4]=2;return ok;}); // header[35] CPU mismatch
+    await rejectAt(17,(n,a,ok)=>{if(n===6)a[5]=7;return ok;}); // header[36] type mismatch
+    await rejectAt(22,(n,a,ok)=>{if(n===22)a[1]^=1;return ok;}); // inconsistent overlap
+    await rejectAt(22,(n,a,ok)=>{if(n===22)a[5]=255;return ok;}); // invalid count pointer
+    await rejectAt(24,(n,a,ok)=>{if(n===24){for(let i=2;i<=8;i++)delete a[i];}return ok;});
+    await rejectAt(4,(n,a,ok)=>ok,n=>n<4);
+})()`,objBrowserContext).then(()=>console.log("3.3.0 invalid vector/signature/CPU/type/table, changed overlap, partial RAM and cancellation stop before further requests passed")).catch(e=>{console.error(e);process.exitCode=1;});
+
+vm.runInContext(`(async()=>{
+    const raw=objLegacyUSB,cmd=createDiagnosticSimulator(raw),ini=parseIni("");
+    let state={strState:"closed",Com_Connected_F:false},calls=[],captures=[],busy=0,gate=null,hold=false,fail=false;
+    const link={View:()=>state,Baudrate:()=>true,Open:async()=>{state={strState:"open",Com_Connected_F:false};return true;},
+        Init:async()=>{state={strState:"connected",Com_Connected_F:true,objIdent:raw.objIdentification};return true;},
+        Close:async()=>{state={strState:"closed",Com_Connected_F:false};return true;},
+        Command:async(n,o,a)=>{if(++busy!==1)throw Error("overlap");calls.push(n);
+            try{if(hold&&n===0x6F)await new Promise(r=>gate=r);
+                if(fail&&n===0x6F){a[1]=255;return true;}
+                return await cmd(n,o,a);}finally{busy--;}}};
+    const live=new TLiveDiagnostic(link,()=>{},a=>captures.push(a),10);
+    const until=async f=>{for(let n=0;n<1500;n++){if(f())return;await new Promise(r=>setTimeout(r,2));}throw Error("wait timeout");};
+    await live.Start(38400,42,ini,false);await until(()=>live.objCapture);
+    if(!live.ReadFull()||live.nFullTotal!==0||live.objCapture)throw Error("dynamic start");
+    await until(()=>live.bFullFrozen);
+    if(live.objCapture.version!==4||!live.T1.Terminated||live.nFullDone!==249||live.nFullTotal!==249)throw Error("legacy freeze");
+    const n=calls.length;await new Promise(r=>setTimeout(r,120));if(calls.length!==n)throw Error("freeze");
+    live.ResumeActive();await until(()=>live.objCapture?.version===2);
+    hold=true;live.ReadFull();await until(()=>gate);const len=captures.length;
+    await live.Stop();gate();gate=null;await new Promise(r=>setTimeout(r,120));
+    if(live.objCapture||live.bFullBusy||captures.length!==len)throw Error("late legacy reply");
+    hold=false;fail=true;await live.Start(38400,42,ini,false);await until(()=>live.objCapture);
+    live.ReadFull();await until(()=>live.strState==="idle");if(live.objCapture||!live.strError)throw Error("failure result");
+})()`,objBrowserContext).then(()=>console.log("3.3.0 live legacy progress, immutable pause/resume, cancel during vector, fail closed and no stale data passed")).catch(e=>{console.error(e);process.exitCode=1;});
+
+{
+    vm.runInContext(`(async()=>{
+        const map=new Map(),handlers=new Map();
+        const $=id=>{if(!map.has(id))map.set(id,{value:"",disabled:false,textContent:"",checked:false,style:{}});return map.get(id);};
+        const nodes=new Map();
+        const elCurrent={querySelector:q=>{const id=q.match(/data-component="([^"]+)"/)[1];
+            if(!nodes.has(id)){const input={checked:false,disabled:false};nodes.set(id,{querySelector:()=>input,style:{},disabled:false});}
+            return nodes.get(id);}};
+        const document={hidden:false,addEventListener(){}};
+        const EventRegistry={register:(form,name,fn)=>handlers.set(form+"."+name,fn)};
+        let state={strState:"closed",Com_Connected_F:false},stateFn=()=>{},opened=0,download,refreshes=0;
+        const api=Function("$","elCurrent","document","EventRegistry","ViewUSBComLink","Com_Baudrate","Com_Init","Com_InitBlock","Com_Close","Com_Link_Command","downloadBinary","recordRefresh", 
+            'let strCurrent="Form1",objIni=parseIni(""),objRawSnapshot={},objLiveCaptureForReview=null,nSnapshotGeneration=0,objErrorForm={objData:{}},bSerialAvailable=true,bUSBReadBusy=false,fnRefreshLiveUI=()=>{},fnChoicePortShow=()=>{},fnLiveUSBState=()=>{};'+
+            'const usbState=s=>fnLiveUSBState(s),usbClear=()=>{},status=()=>{},fnRefreshSKUReview=()=>{},stopDiagnosticCycle=()=>{},refreshMainDiagnostic=()=>recordRefresh(),lifecycle=()=>{};'+
+            'function show(){strCurrent=$("forms").value;if(strCurrent==="ChoicePort")fnChoicePortShow();fnRefreshLiveUI();}'+strLiveUI+
+            ';return {objLive,show,getData:()=>objErrorForm.objData};');
+        const set=s=>{state={...state,...s};stateFn(state);};
+        $("usbBaud").value="38400";$("usbCode").value="42";$("errorTag").value="0";
+        const ret=api($,elCurrent,document,EventRegistry,()=>state,()=>true,
+            async opts=>{opened++;stateFn=opts.fnState;set({strState:"open"});return true;},
+            async()=>{set({strState:"connected",Com_Connected_F:true,objIdent:objLegacyUSB.objIdentification});return true;},
+            async()=>{set({strState:"closed",Com_Connected_F:false,objIdent:null});return true;},
+            createDiagnosticSimulator(objLegacyUSB),(name,b)=>{download={name,raw:JSON.parse(new TextDecoder().decode(b))};},()=>refreshes++);
+        handlers.get("Form1.BtnStartClick")();if(opened||$("forms").value!=="ChoicePort")throw Error("start must first show ChoicePort");
+        if(!nodes.get("RB_A2").querySelector().checked||!nodes.get("RB_A4").querySelector().disabled)throw Error("ChoicePort adapter");
+        nodes.get("RB_S1").querySelector().checked=false;nodes.get("RB_S3").querySelector().checked=true;
+        handlers.get("ChoicePort.Button1Click")();if($("usbBaud").value!=="100000"||$("forms").value!=="Form1")throw Error("ChoicePort speed");
+        handlers.get("Form1.BtnStartClick")();if(opened!==1||!$("errorSnapshot").disabled||!$("usbOpen").disabled)throw Error("physical start / exclusivity");
+        for(let n=0;n<500&&!ret.objLive.objCapture;n++)await new Promise(r=>setTimeout(r,2));
+        if(!ret.objLive.objCapture||$("liveSave").disabled||$("liveErrors").disabled||!ret.getData().bActiveOnly)throw Error("present capture");
+        $("liveSave").onclick();if(download?.raw.version!==2||!download.name.endsWith(".json"))throw Error("export");
+        if($("liveFull").disabled||!$("liveResume").disabled)throw Error("full button initial state");
+        $("liveFull").onclick();
+        if(!$("liveSave").disabled||!$("liveFull").disabled||$("liveProgress").hidden||ret.getData().bActiveOnly)throw Error("capture UI reservation");
+        for(let n=0;n<1500&&!ret.objLive.bFullFrozen;n++)await new Promise(r=>setTimeout(r,2));
+        if(!ret.objLive.bFullFrozen||$("liveSave").disabled||$("liveResume").disabled||!$("liveProgress").hidden||
+            !$("liveErrors").textContent.includes("пассивные")||!ret.getData().bCapturedFull||!ret.getData().bLegacyCaptured||ret.objLive.nFullTotal!==249)throw Error("full UI result");
+        $("liveSave").onclick();if(download.raw.version!==4||download.raw.DumpEPROM.length!==1024||download.raw.RAMConfig.length!==768||download.raw.Adress_Ident.length!==128||download.raw.ResetVector.length!==8)throw Error("full UI export");
+        $("liveErrors").onclick();if($("forms").value!=="FormError")throw Error("FormError navigation");
+        $("liveResume").onclick();if(!$("liveSave").disabled||ret.getData().bCapturedFull)throw Error("resume reset");
+        for(let n=0;n<1000&&!ret.objLive.objCapture;n++)await new Promise(r=>setTimeout(r,2));
+        if(ret.objLive.objCapture?.version!==2||!ret.getData().bActiveOnly)throw Error("active resume");
+        handlers.get("Form1.BtnStopClick")();for(let n=0;n<100&&ret.objLive.strState!=="idle";n++)await new Promise(r=>setTimeout(r,2));
+        if($("errorSnapshot").disabled||!$("liveSave").disabled||ret.getData().bActiveOnly||!refreshes)throw Error("reset / offline reenabled");
+    })()`,objBrowserContext).then(()=>console.log("3.3.0 actual legacy UI dynamic progress, v4 export, FormError, resume and reset passed")).catch(e=>{console.error(e);process.exitCode=1;});
+}
+
+vm.runInContext(`(()=>{
+    const make=()=>({value:"",textContent:"",hidden:false,children:[],open:false,className:"",
+        replaceChildren(){this.children=[];},insertRow(){const r=make();this.children.push(r);return r;},
+        insertCell(){const c=make();this.children.push(c);return c;},addEventListener(k,f){this[k+"Event"]=f;},
+        showModal(){this.open=true;},close(){this.open=false;this.closeEvent?.();}});
+    const map=new Map(),$=id=>{if(!map.has(id))map.set(id,make());return map.get(id);};
+    const f=Function('$','let objRawSnapshot=null,objLiveCaptureForReview=null,objIni=parseIni(""),fnRefreshSKUReview;'+strSKUChecksum+strSKUEvents+
+        ';return {setSnapshot:s=>{objRawSnapshot=s;fnRefreshSKUReview();},setLive:s=>{objLiveCaptureForReview=s;fnRefreshSKUReview();},report:()=>objSKUReport};')($);
+    $("skuSource").value="snapshot";$("skuOpen").onclick();
+    f.setLive(objLegacyUSB);
+    if(!f.report()||f.report().nBytes!==768||f.report().SpeedConst!==1234567||f.report().bDefaultSpeedConst||
+        f.report().objChecksum.strState!=="match"||$("skuDetails").hidden)throw Error("legacy live SKU");
+    f.setLive(null);if(f.report()||!$("skuDetails").hidden)throw Error("legacy clear");
+    f.setSnapshot(objLegacyUSB);if(f.report().nBytes!==768||f.report().SpeedConst!==1234567)throw Error("legacy offline SKU");
+})()`,objBrowserContext);
+console.log("3.3.0 actual SKU review uses dynamic legacy SpeedConst, logical RAM, checksum and source reset passed");
