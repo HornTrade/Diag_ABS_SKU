@@ -1506,7 +1506,7 @@ const UI = (() => {
             if (!objRawSnapshot || objSession) return;
             const nGeneration = ++nSnapshotGeneration;
             objSession = createDiagnosticSession(objRawSnapshot, () => objIni, objData => {
-                if (nGeneration !== nSnapshotGeneration || diagnosticPageMode(Form1.PageControl1.ActivePage.PageIndex,Boolean(objRawSnapshot?.objMeasurements||objRawSnapshot?.objSensOsc||objRawSnapshot?.objLampOsc),
+                if (nGeneration !== nSnapshotGeneration || diagnosticPageMode(Form1.PageControl1.ActivePage.PageIndex,Boolean(objRawSnapshot?.MeasurementRead||objRawSnapshot?.objMeasurements||objRawSnapshot?.objSensOsc||objRawSnapshot?.objLampOsc),
                     hasConfigOscReply(objRawSnapshot?.objMeasurements)) === "idle") return;
                 objData.DiagIni = objIni;
                 objData.Tag = Number($("errorTag").value);
@@ -2401,10 +2401,11 @@ const UI = (() => {
         $("liveErrors").onclick=()=>{if(objLive.objCapture){$("forms").value="FormError";show();}};
         $("liveFull").onclick=()=>{if(objLive.ReadFull())status("Чтение полного снимка…");};
         $("liveFullIdentity").onclick=()=>{if(objLive.ReadFull(true))status("Чтение полного снимка и данных ЭБУ…");};
+        $("liveMeasurements").onclick=()=>{if(objLive.ReadMeasurements())status("Чтение AGS/EBS и ламп…");};
         $("liveResume").onclick=()=>{if(objLive.ResumeActive())status("Возобновлён цикл активных ошибок");};
         $("liveSave").onclick=()=>{
             if(!objLive.objCapture||objLive.strState!=="connected")return;
-            downloadBinary("diagnostic-usb-"+objLive.objCapture.capturedAt.replace(/[:.]/g,"-")+".json",
+            downloadBinary("diagnostic-usb-"+(objLive.objCapture.MeasurementRead?.capturedAt||objLive.objCapture.capturedAt).replace(/[:.]/g,"-")+".json",
                 new TextEncoder().encode(JSON.stringify(objLive.objCapture,null,2)+"\n"));
         };
         fnRefreshLiveUI=()=>{
@@ -2419,6 +2420,8 @@ const UI = (() => {
             $("liveFull").title=s.objIdent?.Tip_Block===6?"Tip_Block 6: сначала проверка Adress_Ident (Tip_CPU=21) и указателей памяти":"Считать EEPROM и конфигурацию; активный цикл будет приостановлен после снимка";
             $("liveFullIdentity").disabled=$("liveFull").disabled;
             $("liveFullIdentity").title="Полный снимок и дополнительные записи ЭБУ; для Tip_Block 6 — только после проверки указателей RAM";
+            $("liveMeasurements").disabled=s.strState!=="connected"||!s.bFullFrozen||s.bFullBusy||!isFullDiagnosticSnapshot(s.objCapture);
+            $("liveMeasurements").title="Однократное чтение показаний из текущего ЭБУ после полного снимка, без повторного чтения EEPROM";
             $("liveResume").disabled=s.strState!=="connected"||!s.bFullFrozen||s.bFullBusy;
             $("liveProgress").hidden=!s.bFullBusy;
             $("liveProgress").max=s.nFullTotal||1;
@@ -2426,9 +2429,9 @@ const UI = (() => {
             $("errorSnapshot").disabled=bOwn;
             $("ini").disabled=bOwn;
             const names={idle:"Диагностический цикл остановлен",opening:"Выбор / открытие COM…",initializing:"5-бодовая инициализация…",connected:"Связь: чтение активных ошибок",stopping:"Остановка и закрытие COM…"};
-            const str=(s.bFullBusy?(s.nFullTotal?(s.bFullIdentity?"Снимок + данные ЭБУ: ":"Полный снимок: ")+s.nFullDone+"/"+s.nFullTotal+" запросов":"Проверка Adress_Ident: "+s.nFullDone+" запросов"):
-                s.bFullFrozen?(s.objCapture?.IdentityRead?"Полный снимок + данные ЭБУ готов; цикл на паузе":"Полный снимок готов; цикл на паузе"):(names[s.strState]||s.strState))+(s.objIdent?" · Tip_Block "+s.objIdent.Tip_Block:"")+
-                (s.objCapture?" · цикл "+s.nCycle+" · "+new Date(s.objCapture.capturedAt).toLocaleTimeString():"")+
+            const str=(s.bFullBusy?(s.nFullTotal?(s.bMeasurementBusy?"AGS/EBS и лампы: ":s.bFullIdentity?"Снимок + данные ЭБУ: ":"Полный снимок: ")+s.nFullDone+"/"+s.nFullTotal+" запросов":"Проверка Adress_Ident: "+s.nFullDone+" запросов"):
+                s.bFullFrozen?(s.objCapture?.MeasurementRead?"AGS/EBS и лампы: снимок; цикл на паузе":s.objCapture?.IdentityRead?"Полный снимок + данные ЭБУ готов; цикл на паузе":"Полный снимок готов; цикл на паузе"):(names[s.strState]||s.strState))+(s.objIdent?" · Tip_Block "+s.objIdent.Tip_Block:"")+
+                (s.objCapture?" · цикл "+s.nCycle+" · "+new Date(s.objCapture.MeasurementRead?.capturedAt||s.objCapture.capturedAt).toLocaleTimeString():"")+
                 (s.strError?" · "+s.strError:"");
             $("liveStatus").textContent=str;
             if(strCurrent==="Form1"){

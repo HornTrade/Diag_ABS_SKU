@@ -139,3 +139,7 @@ ViewMoto_Ident отображает ключевые байты в отдель�
 ## 3.4.0 — идентификационные записи
 
 Сверены DefConfigLoad и обработчики RunawayLoad, ECUID_Data, Test_VAR7, ReadFPROT оригинальных mainABSdiag.pas / Link_Processor.pas. Новые профили: регистры 8, 4/5, 24+2, 7. Legacy CPU21: Adress_Ident 49, 111 и +8, 103 и +16, 89, 85 и -4; только допустимые непересекающиеся RAM-окна 0080–18FF. 8 байт на запись, пробег /10, моточасы /128, ECUID первые 15 из 16 байт. CRC32_MC3 — STM (legacy) или MC1/MC2; TRIM_PA_ICS_C3 — CRC и версия PA. Суммы ROM/Const из старого прохода сохранены. Сырые CRC не проверены сравнением с образом ROM; FPROT/TRIM вне необходимых записей, периферийные номера вне прочитанных 1024 байт и запись не добавлены.
+
+## 3.5.0 — чтение показаний AGS/EBS и ламп
+
+Сверены Link_Processor.pas: ReadAGS, ReadEBS22, ReadVDCTestVAR (блоки 2, 3, 8), LampOscRead (AdrStop, AdrLamp), а также mainABSdiag.pas DefConfigLoad. Фиксированные регистры 32/33/34/21/22/27/2/1. Legacy CPU21 — Adress_Ident 73, 91, 93, 103, 51, 43 и поправки +8/+16/+24 по исходнику; консервативные границы RAM 0080–18FF, без перекрытий, включая IdentityRead. Декодирование прежними decodeMeasurements и decodeLampOsc, включая signed16 AGS, EBS, масштабирование давления /20 и скорости /256. Не считываются остальные VDCTestVAR, DSC_Flags, сырой CAN двигателя или колёсные датчики. Данные считываются последовательно, не одновременно с базовым снимком.
