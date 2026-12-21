@@ -4,6 +4,7 @@
 function loadDiagnosticSnapshot(objSnapshot, objIni) {
     const d = objSnapshot;
     if (d?.version === 2) return loadActiveDiagnosticSnapshot(d,objIni);
+    if (d?.version === 3) return loadFullDiagnosticSnapshot(d,objIni);
     if (!d || d.version !== 1) throw new RangeError("Snapshot version");
     function integer(n, max, strName) {
         if (!Number.isInteger(n) || n < 0 || n > max) throw new RangeError(strName);
@@ -128,9 +129,90 @@ async function readActiveDiagnosticCapture(objISO,objIdent,fnContinue=()=>true) 
         ReadAllError,ReadAddError};
 }
 
+// DefConfigLoad / DumpMOTLoad (Delphi): only the fixed-address profiles 8–10.
+// The 400 wire bytes occupy 8000..818F; CFG_OffSet_Dump=-1 drops wire byte 0.
+// EEPROMSize=1024, not the size of Delphi's 2048-byte local backing array.
+const objFullProfile=Object.freeze({nRAMBase:0x8000,nRAMSize:400,nEEPROMSize:1024,
+    Adr_PassEr_H:0,Adr_TimeErr_H:48,Adr_Last_Er_H:96,Adr_CntErr_H:112,Adr_CorrKdec_H:448,
+    Image_Err_Num:26,Const_Image_Err_Old:16});
+function supportsFullDiagnostic(nTip) {return [8,9,10].includes(nTip);}
+function snapshotConfigWire(d) {return d?.version===3?d.RAMConfig:d?.DumpMOT;}
+function snapshotConfigLogical(d) {return d?.version===3?d.RAMConfig.slice(1):d?.DumpMOT;}
+function canReadSnapshotConfig(d) {const a=snapshotConfigWire(d);return Boolean(a&&a.length%8===0);}
+
+function loadFullDiagnosticSnapshot(d,objIni) {
+    if(!d||d.version!==3||d.capture!=="full"||!supportsFullDiagnostic(d.Tip_Block)||
+        typeof d.captureStartedAt!=="string"||!Number.isFinite(Date.parse(d.captureStartedAt))||
+        Date.parse(d.captureStartedAt)>Date.parse(d.capturedAt))throw new RangeError("Полный снимок: формат или профиль");
+    const active=loadActiveDiagnosticSnapshot({...d,version:2,capture:"active"},objIni);
+    const bytes=(a,n,name)=>{
+        if(!Array.isArray(a)||a.length!==n||!Array.from(a).every(comByte))throw new RangeError(name);
+        return a.slice();
+    };
+    const arrEEPROM=bytes(d.DumpEPROM,objFullProfile.nEEPROMSize,"DumpEPROM (1024)");
+    const arrRAM=bytes(d.RAMConfig,objFullProfile.nRAMSize,"RAMConfig (400)");
+    // Any config/offset overrides in JSON are ignored; only source bytes are authoritative.
+    const DumpMOT=arrRAM.slice(1);
+    const objMasks=DSCConfigLoad(DumpMOT,d.Tip_Block);
+    const objFormConfig=View_SKU_CFG(DumpMOT,d.Tip_Block,undefined,objIni,0);
+    const objConfig={};
+    for(const n of [39,33,32,82,54,85,83,84,38,49]){
+        const k="CheckBox"+n;
+        if(typeof objFormConfig[k]?.Checked!=="boolean")throw new RangeError("DumpMOT: "+k);
+        objConfig[k]=objFormConfig[k].Checked;
+    }
+    for(const n of [1,9]){
+        const k="RadioGroup"+n,i=objFormConfig[k]?.ItemIndex;
+        objConfig[k]=[0,1,2].includes(i)?i:null;
+    }
+    const objConfigCheck=checkConfig_Fail(DumpMOT),objChecksum=CheckSUM_DumpMOT(DumpMOT);
+    const objData={...active,bActiveOnly:false,bCapturedFull:true,
+        captureStartedAt:d.captureStartedAt,
+        DumpEPROM:Uint8Array.from(arrEEPROM),DumpMOT,objFormConfig,objConfig,objMasks,objConfigCheck,objChecksum,
+        bConfigUncertain:objChecksum.strState!=="match"||objConfigCheck.Config_Fail!==false||objConfig.RadioGroup1===null||objConfig.RadioGroup9===null,
+        Adr_PassEr_H:objFullProfile.Adr_PassEr_H,Adr_TimeErr_H:objFullProfile.Adr_TimeErr_H,
+        Adr_Last_Er_H:objFullProfile.Adr_Last_Er_H,Adr_CntErr_H:objFullProfile.Adr_CntErr_H,
+        Adr_CorrKdec_H:objFullProfile.Adr_CorrKdec_H,Image_Err_Num:26,Const_Image_Err_Old:16,
+        objIdentification:{...active.objIdentification,...objMasks},
+        objVehicle:decodeVehicleIdentification(DumpMOT),objNumbers:ReadNumber(arrEEPROM,objIni),
+        Vehicle_StateAGS:DumpMOT[222],Vehicle_StateSAS:DumpMOT[223],nStopConfig:DumpMOT[7]};
+    // No invented measurements / firmware records / bytes beyond the captured EEPROM.
+    for(let Tag=0;Tag<27;Tag++)new TFormError({...objData,Tag}).FormShow();
+    return objData;
+}
+
+async function readFullDiagnosticCapture(objISO,objIdent,fnContinue=()=>true,fnProgress=()=>{}) {
+    if(!supportsFullDiagnostic(objIdent?.Tip_Block))throw new RangeError("Полный снимок: только Tip_Block 8/9/10");
+    const captureStartedAt=new Date().toISOString(),p=objFullProfile;
+    const check=()=>{if(!fnContinue())throw new Error("Чтение USB/COM отменено");};
+    const RAMConfig=[],DumpEPROM=[];
+    const nTotal=(p.nRAMSize+p.nEEPROMSize)/8+2;
+    let nDone=0;
+    const progress=()=>{check();fnProgress(++nDone,nTotal);};
+    // All blocks are acquired into private arrays. Never publish a partial image.
+    for(let i=0;i<p.nRAMSize;i+=8){
+        check();RAMConfig.push(...await objISO.readRAMBlock(p.nRAMBase+i));progress();
+    }
+    for(let i=0;i<p.nEEPROMSize;i+=8){
+        check();DumpEPROM.push(...await objISO.ReadATEPROM(i));progress();
+    }
+    const objActive=await readActiveDiagnosticCapture(objISO,objIdent,fnContinue);
+    check();fnProgress(nTotal,nTotal);
+    return {...objActive,version:3,capture:"full",captureStartedAt,RAMConfig,DumpEPROM};
+}
+
 // One queued read-only transaction. Full dump avoids presenting unread bytes as zero.
 function acquireDiagnosticSnapshot(objISO, objConfig, objIni) {
     return objISO.enqueueCommand(async () => {
+        if (objConfig.version===3) {
+            objISO.Fl_ATTime=false;
+            const raw=await readFullDiagnosticCapture(objISO,objConfig.objIdentification);
+            const objData=loadDiagnosticSnapshot({...raw,capturedAt:objConfig.capturedAt,captureStartedAt:objConfig.captureStartedAt},objIni);
+            objISO.Active_Errors_Array.set(objData.Active_Errors_Array);
+            objISO.DumpEPROM=objData.DumpEPROM.slice();
+            objISO.Fl_ATTime=true;
+            return objData;
+        }
         if (objConfig.version===2) {
             const objCapture=await readActiveDiagnosticCapture(objISO,objConfig.objIdentification);
             const objData=loadDiagnosticSnapshot({...objCapture,capturedAt:objConfig.capturedAt},objIni);
@@ -178,7 +260,7 @@ function createDiagnosticSimulator(objSnapshot) {
     const arrMain = objSnapshot.ReadAllError.slice();
     const arrAdd = objSnapshot.ReadAddError?.slice() || [];
     const arrDump = objSnapshot.DumpEPROM?.slice();
-    const arrMOT = objSnapshot.DumpMOT?.slice();
+    const arrMOT = snapshotConfigWire(objSnapshot)?.slice();
     return async (Command_Name, ArrayToSend, ArrayToReceive) => {
         let arrBytes;
         switch (Command_Name) {

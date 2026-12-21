@@ -226,7 +226,8 @@ class TForm1 {
         if (c?.Config_Fail == null) return "Сверка масок ABS: нет данных / неизвестный код.";
         const strResult = c.Config_Fail ? "не совпадают" : "совпадают";
         return "Сверка масок ABS: " + strResult + " с таблицей Delphi." +
-            (c.nCode === 255 ? " Особый случай 255 оригинала." : "");
+            (c.nCode === 255 ? " Особый случай 255 оригинала." : "") +
+            (d.bCapturedFull?" Контрольная сумма DumpMOT: "+(d.objChecksum?.strState==="match"?"совпадает":"требует проверки")+".":"");
     }
 
     // Separate offline identification display; do not invent Delphi label mappings.
@@ -251,7 +252,9 @@ class TForm1 {
         const objError = new TFormError(d);
         const arrAvailable = errorAvailability(d);
         for (let Tag = 0; Tag < 27; Tag++) {
-            if (arrAvailable[Tag]) arr[Tag] = d.Active_Errors_Array[Tag] ? 1 : objError.PasErr(Tag) ? 3 : 2;
+            if (d.bCapturedFull&&d.bConfigUncertain)
+                arr[Tag]=d.Active_Errors_Array[Tag]?1:objError.PasErr(Tag)?3:0;
+            else if (arrAvailable[Tag]) arr[Tag] = d.Active_Errors_Array[Tag] ? 1 : objError.PasErr(Tag) ? 3 : 2;
         }
         return arr;
     }

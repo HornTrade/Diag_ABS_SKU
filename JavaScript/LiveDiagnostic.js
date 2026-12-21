@@ -15,10 +15,15 @@ class TLiveDiagnostic {
         this.objIdent = null;
         this.T1 = null;
         this.T2 = null;
+        this.bFullBusy = false;
+        this.bFullFrozen = false;
+        this.nFullDone = 0;
+        this.nFullTotal = 0;
     }
     ViewState() {
         return {strState:this.strState,strError:this.strError,objCapture:this.objCapture,
-            objIdent:this.objIdent,nCycle:this.T1?.ThreadCounter??0};
+            objIdent:this.objIdent,nCycle:this.T1?.ThreadCounter??0,bFullBusy:this.bFullBusy,
+            bFullFrozen:this.bFullFrozen,nFullDone:this.nFullDone,nFullTotal:this.nFullTotal};
     }
     Notify() {
         // A broken screen callback must never prevent closure of the serial port.
@@ -32,6 +37,7 @@ class TLiveDiagnostic {
         const nGeneration = ++this.nGeneration;
         const current = () => nGeneration === this.nGeneration;
         this.strError = ""; this.objCapture = null; this.objIdent = null;
+        this.bFullBusy=false;this.bFullFrozen=false;this.nFullDone=0;this.nFullTotal=0;
         this.strState = "opening"; this.Notify();
         try {
             if (!this.objLink.Baudrate(nBaudrate)) throw new Error("Скорость COM не установлена");
@@ -53,13 +59,24 @@ class TLiveDiagnostic {
             const fail = err => { if (current()) void this.Stop(err.message); };
             this.T2 = new ScreenRefreshThread(objCapture => {
                 if (!active()) return;
+                // Suppress an active pair already in flight when full acquisition was requested.
+                if(this.bFullBusy&&objCapture.version!==3)return;
                 this.objCapture = objCapture;
+                if(objCapture.version===3){this.bFullBusy=false;this.bFullFrozen=true;}
                 this.fnPublish(objCapture);
                 this.Notify();
             },100,fail);
             this.T1 = new ComThread(
-                () => readActiveDiagnosticCapture(FormISO,this.objIdent,active),
-                objCapture => { if (active()) this.T2.Publish(objCapture); },fail,this.nInterval);
+                () => this.bFullBusy
+                    ? readFullDiagnosticCapture(FormISO,this.objIdent,active,(done,total)=>{
+                        this.nFullDone=done;this.nFullTotal=total;this.Notify();
+                    })
+                    : readActiveDiagnosticCapture(FormISO,this.objIdent,active),
+                objCapture => {
+                    if(!active()|| (this.bFullBusy&&objCapture.version!==3))return;
+                    if(objCapture.version===3)this.T1.Terminate(); // immutable full capture; no mixed timestamps
+                    this.T2.Publish(objCapture);
+                },fail,this.nInterval);
             this.strState = "connected";
             this.T2.Start(); this.T1.Start(); this.Notify();
             return true;
@@ -67,6 +84,22 @@ class TLiveDiagnostic {
             if (current()) await this.Stop(err.message);
             return false;
         }
+    }
+    ReadFull() {
+        if(this.strState!=="connected"||!this.objLink.View().Com_Connected_F||
+            !supportsFullDiagnostic(this.objIdent?.Tip_Block)||this.bFullBusy||!this.T1)return false;
+        if(this.T1.Terminated&&this.T1.objPending)return false;
+        this.bFullBusy=true;this.bFullFrozen=false;
+        this.nFullDone=0;this.nFullTotal=(objFullProfile.nRAMSize+objFullProfile.nEEPROMSize)/8+2;
+        this.objCapture=null;this.T2.Invalidate();
+        if(this.T1.Terminated)this.T1.Start();
+        this.Notify();return true;
+    }
+    ResumeActive() {
+        if(this.strState!=="connected"||!this.objLink.View().Com_Connected_F||
+            !this.bFullFrozen||this.bFullBusy||!this.T1?.Terminated||this.T1.objPending)return false;
+        this.objCapture=null;this.bFullFrozen=false;this.nFullDone=0;this.nFullTotal=0;
+        this.T2.Invalidate();this.T1.Start();this.Notify();return true;
     }
     LinkState(s) {
         if (this.strState === "connected" && (!s.Com_Connected_F || s.strState !== "connected"))
@@ -78,6 +111,7 @@ class TLiveDiagnostic {
         this.strState = "stopping"; this.strError = strError;
         this.T1?.Terminate(); this.T2?.Terminate();
         this.objCapture = null; this.objIdent = null;
+        this.bFullBusy=false;this.bFullFrozen=false;this.nFullDone=0;this.nFullTotal=0;
         this.Notify();
         try {
             if (!await this.objLink.Close()) {

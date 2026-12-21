@@ -69,17 +69,20 @@ class TFormError {
             return arrRows;
         }
         const c = d.objConfig || {};
-        if (!errorAvailability(d)[Tag]) return fnMessage("Данные отсутствуют. Нет в конфигурации.");
+        const bAvailable=Boolean(errorAvailability(d)[Tag]);
+        if (!bAvailable&&!d.bCapturedFull) return fnMessage("Данные отсутствуют. Нет в конфигурации.");
         const nActive = d.Active_Errors_Array?.[Tag];
         if (!Number.isInteger(nActive) || nActive < 0 || nActive > 0xffffffff) throw new RangeError("Active_Errors_Array");
         const nPassive = this.PasErr(Tag);
-        if (!nActive && !nPassive) return fnMessage("Неисправности отсутствуют.");
+        if (!nActive && !nPassive) return fnMessage(d.bCapturedFull?
+            (!bAvailable?"Биты ошибок не установлены; категория не подтверждена конфигурацией.":
+             d.bConfigUncertain?"Биты ошибок не установлены; конфигурация требует проверки.":"Активные и пассивные биты не установлены."):"Неисправности отсутствуют.");
         let B_str = `B${Tag}`;
         if (d.Tip_Block >= 8) {
             B_str = ({4:"B29",16:"B31",12:"B33",15:"B34"})[Tag] || B_str;
             if (Tag === 21 && c.RadioGroup9 === 1) B_str = "B30";
         } else if (Tag === 21 && c.RadioGroup9 === 1) B_str = "B28";
-        const strBits = d.DiagIni.ReadString(B_str, "bit", "16");
+        const strBits = d.bCapturedFull?"15":d.DiagIni.ReadString(B_str, "bit", "16");
         const Bit_Num = Number(strBits);
         if (!/^\d+$/.test(strBits) || !Number.isInteger(Bit_Num) || Bit_Num > 30) throw new RangeError("bit");
         for (let l = 0; l <= Bit_Num; l++) {
@@ -89,7 +92,10 @@ class TFormError {
             const nCount = this.readByte(d.Adr_CntErr_H + this.CntPasErr(nOffset, l) - 1);
             const strTime = bActive ? "---" : String(this.readByte(d.Adr_TimeErr_H + nOffset));
             this.NumBit[arrRows.length] = l;
-            arrRows.push([`${bActive ? "Активная" : "Пассивная"} неисправность ${arrRows.length}: ${d.DiagIni.ReadString(B_str, String(l), "Ошибка не описана")}`, String(nCount), strTime]);
+            const strDesc=d.bCapturedFull&&Tag===21&&c.RadioGroup9===null?"Ошибка не описана":
+                d.DiagIni.ReadString(B_str, String(l), "Ошибка не описана");
+            const strRaw=d.bCapturedFull?` (бит ${l}${!bAvailable?", вне подтверждённой конфигурации":""})`:"";
+            arrRows.push([`${bActive ? "Активная" : "Пассивная"} неисправность ${arrRows.length}: ${strDesc}${strRaw}`, String(nCount), strTime]);
         }
         return arrRows.length > 1 ? arrRows : [...arrRows, ["", "", ""]];
     }

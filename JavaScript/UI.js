@@ -1337,14 +1337,14 @@ const UI = (() => {
             }
             const elErrors = pageOverlays.get("ErrorSheet");
             const arr = Form1.ViewError();
-            const arrStatus = [objErrorForm.objData.bActiveOnly?"Активные биты не установлены; история не считана":"Нет данных / не в конфигурации", "Активная", "Нет неисправностей", "Пассивная"];
+            const arrStatus = [objErrorForm.objData.bCapturedFull&&objErrorForm.objData.bConfigUncertain?"Не подтверждено конфигурацией":objErrorForm.objData.bActiveOnly?"Активные биты не установлены; история не считана":"Нет данных / не в конфигурации", "Активная", "Нет неисправностей", "Пассивная"];
             arr.forEach((n, Tag) => {
                 const el = elErrors?.querySelector(`[data-component="sb${Tag + 1}"]`);
                 if (!el) return;
                 el.dataset.errorState = String(n);
                 el.title = arrStatus[n];
                 el.onclick = () => {
-                    if (!objErrorForm.objData.bOfflineSnapshot || (!n && !objErrorForm.objData.bActiveOnly)) return;
+                    if (!objErrorForm.objData.bOfflineSnapshot || (!n && !objErrorForm.objData.bActiveOnly && !objErrorForm.objData.bCapturedFull)) return;
                     elErrors.close();
                     $("errorTag").value = String(Tag);
                     $("errorTag").onchange();
@@ -1428,6 +1428,7 @@ const UI = (() => {
             refreshMainDiagnostic();
         };
         let objRawSnapshot = null;
+        let objLiveCaptureForReview=null;
         let fnRefreshSKUReview=()=>{};
         let nSnapshotGeneration = 0;
         let objRoadPlayback = null;
@@ -1467,16 +1468,16 @@ const UI = (() => {
             }
         };
         $("readConfig").onclick = async () => {
-            if (!objRawSnapshot?.DumpMOT || objSession) return;
+            if (!canReadSnapshotConfig(objRawSnapshot) || objSession) return;
             const nGeneration = ++nSnapshotGeneration;
             $("readConfig").disabled = $("startDiagnosticCycle").disabled = $("simulateErrorSnapshot").disabled = true;
             try {
                 const objISO = new TFormISO(createDiagnosticSimulator(objRawSnapshot));
                 const nBase = objRawSnapshot.Tip_Block >= 8 ? 0x8000 : 0;
-                const arrMOT = Array.from(await objISO.RAMMOTLoad(nBase, nBase + objRawSnapshot.DumpMOT.length));
-                const objCalibr = arrMOT.length >= 230 ? await objISO.CalibrState(nBase, arrMOT) : null;
+                const arrMOT = Array.from(await objISO.RAMMOTLoad(nBase, nBase + snapshotConfigWire(objRawSnapshot).length));
+                const objCalibr = objRawSnapshot.version!==3&&arrMOT.length >= 230 ? await objISO.CalibrState(nBase, arrMOT) : null;
                 if (nGeneration !== nSnapshotGeneration) return;
-                const objNext = {...objRawSnapshot, DumpMOT: arrMOT};
+                const objNext = objRawSnapshot.version===3?{...objRawSnapshot,RAMConfig:arrMOT}:{...objRawSnapshot,DumpMOT:arrMOT};
                 const objData = loadDiagnosticSnapshot(objNext, objIni);
                 synchronizeConfiguration(objData);
                 objErrorForm.objData = objData;
@@ -1494,7 +1495,7 @@ const UI = (() => {
             objSession = null;
             $("startDiagnosticCycle").disabled = !objRawSnapshot;
             $("stopDiagnosticCycle").disabled = true;
-            $("readConfig").disabled = !objRawSnapshot?.DumpMOT || objRawSnapshot.DumpMOT.length % 8 !== 0;
+            $("readConfig").disabled = !canReadSnapshotConfig(objRawSnapshot);
             $("simulateErrorSnapshot").disabled = !objRawSnapshot;
         }
         $("stopDiagnosticCycle").onclick = stopDiagnosticCycle;
@@ -1537,10 +1538,11 @@ const UI = (() => {
                 if (objData.bActiveOnly)
                     $("configStatus").textContent="Только активные ошибки. Конфигурация и история не считаны.";
                 else synchronizeConfiguration(objData);
+                if(objData.bCapturedFull)$("configStatus").textContent+=" Снимок USB/COM: "+objData.capturedAt;
                 objErrorForm.objData = objData;
                 objRawSnapshot = objRaw;
                 fnRefreshSKUReview();
-                $("readConfig").disabled = !objRaw.DumpMOT || objRaw.DumpMOT.length % 8 !== 0;
+                $("readConfig").disabled = !canReadSnapshotConfig(objRaw);
                 refreshMainDiagnostic();
                 $("startDiagnosticCycle").disabled = false;
                 $("simulateErrorSnapshot").disabled = false;
@@ -1580,7 +1582,7 @@ const UI = (() => {
                 if (nGeneration === nSnapshotGeneration) {
                     $("simulateErrorSnapshot").disabled = false;
                     $("startDiagnosticCycle").disabled = false;
-                    $("readConfig").disabled = !objRawSnapshot?.DumpMOT || objRawSnapshot.DumpMOT.length % 8 !== 0;
+                    $("readConfig").disabled = !canReadSnapshotConfig(objRawSnapshot);
                 }
             }
         };
@@ -2311,26 +2313,31 @@ const UI = (() => {
 
 
         // Live USB/COM session — original ChoicePort, BtnStart, BtnStop.
-        let bChoiceConfirmed=false;
+        let bChoiceConfirmed=false,objLastPresentedLive=null;
         const objLive=new TLiveDiagnostic({
             View:ViewUSBComLink,Baudrate:Com_Baudrate,
             Open:nBaudrate=>Com_Init({nBaudrate,fnState:usbState}),
             Init:Com_InitBlock,Command:Com_Link_Command,Close:Com_Close
         },s=>{
-            if(s.strState==="stopping") clearLiveView();
+            if(s.strState==="stopping"||(!s.objCapture&&objLastPresentedLive)) clearLiveView();
             fnRefreshLiveUI();
             usbState(ViewUSBComLink());
         },objCapture=>{
             const d=loadDiagnosticSnapshot(objCapture,objIni);
             d.Tag=Number($("errorTag").value);
+            objLastPresentedLive=objCapture;objLiveCaptureForReview=objCapture;
             objErrorForm.objData=d;
             $("errorTag").disabled=false;
-            $("configStatus").textContent="USB/COM: только активные ошибки. Конфигурация и история не считаны.";
+            $("configStatus").textContent=d.bCapturedFull?
+                "USB/COM: активные и пассивные ошибки, EEPROM 1024 и RAM 400. Конфигурация — «Конфигурация СКУ (просмотр)»; локальные параметры не изменены.":
+                "USB/COM: только активные ошибки. Конфигурация и история не считаны.";
+            fnRefreshSKUReview();
             refreshMainDiagnostic();
             if(strCurrent==="FormError")lifecycle("OnShow");
         });
         const liveOwned=()=>objLive.strState!=="idle";
         function clearLiveView(){
+            objLastPresentedLive=null;objLiveCaptureForReview=null;
             ++nSnapshotGeneration;
             objRawSnapshot=null;
             stopDiagnosticCycle();
@@ -2389,6 +2396,8 @@ const UI = (() => {
         $("liveStart").onclick=BtnStartClick;
         $("liveStop").onclick=BtnStopClick;
         $("liveErrors").onclick=()=>{if(objLive.objCapture){$("forms").value="FormError";show();}};
+        $("liveFull").onclick=()=>{if(objLive.ReadFull())status("Чтение полного снимка…");};
+        $("liveResume").onclick=()=>{if(objLive.ResumeActive())status("Возобновлён цикл активных ошибок");};
         $("liveSave").onclick=()=>{
             if(!objLive.objCapture||objLive.strState!=="connected")return;
             downloadBinary("diagnostic-usb-"+objLive.objCapture.capturedAt.replace(/[:.]/g,"-")+".json",
@@ -2400,11 +2409,18 @@ const UI = (() => {
             $("liveChoice").disabled=bOwn||l.strState!=="closed";
             $("liveStart").disabled=!bReady;
             $("liveStop").disabled=!bOwn||s.strState==="stopping";
-            $("liveSave").disabled=$("liveErrors").disabled=s.strState!=="connected"||!s.objCapture;
+            $("liveSave").disabled=$("liveErrors").disabled=s.strState!=="connected"||!s.objCapture||s.bFullBusy;
+            $("liveErrors").textContent=s.objCapture?.version===3?"Активные и пассивные ошибки (FormError)":"Активные ошибки (FormError)";
+            $("liveFull").disabled=s.strState!=="connected"||s.bFullBusy||!supportsFullDiagnostic(s.objIdent?.Tip_Block);
+            $("liveFull").title=s.objIdent?.Tip_Block===6?"Tip_Block 6: динамический адресный заголовок ещё не проверен":"Считать EEPROM и конфигурацию; активный цикл будет приостановлен после снимка";
+            $("liveResume").disabled=s.strState!=="connected"||!s.bFullFrozen||s.bFullBusy;
+            $("liveProgress").hidden=!s.bFullBusy;
+            $("liveProgress").max=s.nFullTotal||1;$("liveProgress").value=s.nFullDone;
             $("errorSnapshot").disabled=bOwn;
             $("ini").disabled=bOwn;
             const names={idle:"Диагностический цикл остановлен",opening:"Выбор / открытие COM…",initializing:"5-бодовая инициализация…",connected:"Связь: чтение активных ошибок",stopping:"Остановка и закрытие COM…"};
-            const str=(names[s.strState]||s.strState)+(s.objIdent?" · Tip_Block "+s.objIdent.Tip_Block:"")+
+            const str=(s.bFullBusy?"Полный снимок: "+s.nFullDone+"/"+s.nFullTotal+" запросов":
+                s.bFullFrozen?"Полный снимок готов; цикл на паузе":(names[s.strState]||s.strState))+(s.objIdent?" · Tip_Block "+s.objIdent.Tip_Block:"")+
                 (s.objCapture?" · цикл "+s.nCycle+" · "+new Date(s.objCapture.capturedAt).toLocaleTimeString():"")+
                 (s.strError?" · "+s.strError:"");
             $("liveStatus").textContent=str;
@@ -2477,10 +2493,11 @@ const UI = (() => {
             const bSnapshot=strSource==="snapshot";
             $("skuFileControls").hidden=bSnapshot;
             if(bSnapshot) {
-                if(!objRawSnapshot?.DumpMOT){skuRender(null,"Текущий снимок не содержит DumpMOT");return;}
+                const raw=objLiveCaptureForReview||objRawSnapshot,arrMOT=snapshotConfigLogical(raw);
+                if(!arrMOT){skuRender(null,"Текущий снимок не содержит DumpMOT");return;}
                 try {
-                    skuRender(reviewSKU_CFG(objRawSnapshot.DumpMOT,objRawSnapshot.Tip_Block,objIni,objRawSnapshot.SpeedConst??0,objRawSnapshot.objConfig),
-                        "Текущий принятый диагностический снимок");
+                    skuRender(reviewSKU_CFG(arrMOT,raw.Tip_Block,objIni,raw.SpeedConst??0,raw.version===3?undefined:raw.objConfig),
+                        objLiveCaptureForReview?"Снимок USB/COM — "+raw.capturedAt:"Текущий принятый диагностический снимок");
                 } catch(err){skuRender(null,"Ошибка: "+err.message);}
             } else {
                 if(!objSKUFile){skuRender(null,strSKUState);return;}

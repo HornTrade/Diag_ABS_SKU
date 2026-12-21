@@ -3472,7 +3472,7 @@ console.log('2.9.0 768-line parity, byte-array and metadata validation, invalid 
             insertCell(){const c=make();this.children.push(c);return c;},addEventListener(k,f){this[k+"Event"]=f;},
             showModal(){this.open=true;},close(){this.open=false;this.closeEvent?.();}});
         const map=new Map(),$=id=>{if(!map.has(id))map.set(id,make());return map.get(id);};
-        const f=Function('$','let objRawSnapshot=null,objIni=parseIni(""),fnRefreshSKUReview;'+strSKUChecksum+strSKUEvents+
+        const f=Function('$','let objRawSnapshot=null,objLiveCaptureForReview=null,objIni=parseIni(""),fnRefreshSKUReview;'+strSKUChecksum+strSKUEvents+
             ';return {setSnapshot:s=>{objRawSnapshot=s;fnRefreshSKUReview();},report:()=>objSKUReport,file:()=>objSKUFile};')($);
         $("skuSource").value="snapshot";$("skuOpen").onclick();
         if(!$("skuReview").open||!$("skuDetails").hidden||!$("skuStatus").textContent.includes("не содержит"))throw Error("empty snapshot");
@@ -3800,7 +3800,7 @@ vm.runInContext(`(async()=>{
         const EventRegistry={register:(form,name,fn)=>handlers.set(form+"."+name,fn)};
         let state={strState:"closed",Com_Connected_F:false},stateFn=()=>{},opened=0,download,refreshes=0;
         const api=Function("$","elCurrent","document","EventRegistry","ViewUSBComLink","Com_Baudrate","Com_Init","Com_InitBlock","Com_Close","Com_Link_Command","downloadBinary","recordRefresh", 
-            'let strCurrent="Form1",objIni=parseIni(""),objRawSnapshot={},nSnapshotGeneration=0,objErrorForm={objData:{}},bSerialAvailable=true,bUSBReadBusy=false,fnRefreshLiveUI=()=>{},fnChoicePortShow=()=>{},fnLiveUSBState=()=>{};'+
+            'let strCurrent="Form1",objIni=parseIni(""),objRawSnapshot={},objLiveCaptureForReview=null,nSnapshotGeneration=0,objErrorForm={objData:{}},bSerialAvailable=true,bUSBReadBusy=false,fnRefreshLiveUI=()=>{},fnChoicePortShow=()=>{},fnLiveUSBState=()=>{};'+
             'const usbState=s=>fnLiveUSBState(s),usbClear=()=>{},status=()=>{},fnRefreshSKUReview=()=>{},stopDiagnosticCycle=()=>{},refreshMainDiagnostic=()=>recordRefresh(),lifecycle=()=>{};'+
             'function show(){strCurrent=$("forms").value;if(strCurrent==="ChoicePort")fnChoicePortShow();fnRefreshLiveUI();}'+strLiveUI+
             ';return {objLive,show,getData:()=>objErrorForm.objData};');
@@ -3823,4 +3823,137 @@ vm.runInContext(`(async()=>{
         handlers.get("Form1.BtnStopClick")();for(let n=0;n<100&&ret.objLive.strState!=="idle";n++)await new Promise(r=>setTimeout(r,2));
         if($("errorSnapshot").disabled||!$("liveSave").disabled||ret.getData().bActiveOnly||!refreshes)throw Error("reset / offline reenabled");
     })()`,objBrowserContext).then(()=>console.log("3.1.0 actual ChoicePort and BtnStart/BtnStop UI handlers, bench exclusivity, FormError, export and reset passed")).catch(e=>{console.error(e);process.exitCode=1;});
+}
+
+// 3.2.0 — source-derived fixed profile snapshot, no padded EEPROM.
+objBrowserContext.objFullUSB=JSON.parse(fs.readFileSync(path.join(__dirname,"../examples/diagnostic-usb-full-demo.json"),"utf8"));
+vm.runInContext(`(()=>{
+    const raw=objFullUSB,ini=parseIni(""),d=loadDiagnosticSnapshot(raw,ini);
+    if(!d.bCapturedFull||d.bActiveOnly||d.DumpEPROM.length!==1024||d.DumpMOT.length!==399||
+        d.DumpMOT[0]!==64||d.DumpMOT[222]!==11||d.Vehicle_StateSAS!==22||
+        d.objConfig.RadioGroup1!==2||d.objConfig.RadioGroup9!==0||d.objChecksum.strState!=="match"||
+        d.bConfigUncertain||d.Adr_TimeErr_H!==48||d.Adr_CntErr_H!==112)throw Error("source offset/profile/config");
+    const f=new TForm1();f.objData=d;
+    const e=new TFormError(d);
+    let r=e.FormShow()[1];if(!r[0].includes("Активная")||r[1]!=="7"||r[2]!=="---")throw Error("active count");
+    d.Tag=1;r=e.FormShow()[1];
+    if(!r[0].includes("Пассивная")||r[1]!=="9"||r[2]!=="37"||f.ViewError()[1]!==3)throw Error("passive count/time");
+    f.ViewInfo();f.ViewSensorSummary();f.ViewMeasurementStatus();f.ViewConfig_Fail();
+    if(d.objNumbers.Model||d.objMeasurements||d.objFirmware)throw Error("unread information");
+    const bad=structuredCloneFallback(raw);
+    bad.RAMConfig[1]=255;bad.RAMConfig[37]=255;
+    const unknown=loadDiagnosticSnapshot({...bad,objConfig:{RadioGroup1:2,RadioGroup9:0}},ini);
+    if(!unknown.bConfigUncertain||unknown.objConfig.RadioGroup1!==null||unknown.objConfig.RadioGroup9!==null)throw Error("invalid config overridden");
+    f.objData=unknown;if(f.ViewError()[2]===2)throw Error("unknown configuration false green");
+    for(const b of [{...raw,DumpEPROM:raw.DumpEPROM.slice(0,1023)},
+        {...raw,RAMConfig:raw.RAMConfig.slice(0,399)},{...raw,RAMConfig:[256,...raw.RAMConfig.slice(1)]},
+        {...raw,Tip_Block:6,objIdentification:{...raw.objIdentification,Tip_Block:6}},
+        {...raw,captureStartedAt:"2001-01-01T00:00:00Z"}]){
+        let rejected=false;try{loadDiagnosticSnapshot(b,ini);}catch(_){rejected=true;}if(!rejected)throw Error("invalid capture accepted");
+    }
+    function structuredCloneFallback(x){return JSON.parse(JSON.stringify(x));}
+})()`,objBrowserContext);
+console.log("3.2.0 source offset -1, exact EEPROM, config masks/checksum, active/passive counters and strict v3 validation passed");
+
+vm.runInContext(`(async()=>{
+    const raw=objFullUSB,cmd=createDiagnosticSimulator(raw),ini=parseIni("");
+    const calls=[],progress=[];
+    const x=await readFullDiagnosticCapture(new TFormISO(async(n,o,a)=>{
+        calls.push([n,o[2]*256+o[3]]);return cmd(n,o,a);
+    }),raw.objIdentification,()=>true,(a,b)=>progress.push([a,b]));
+    if(calls.length!==180||calls[0].join(",")!=="111,32768"||calls[49].join(",")!=="111,33160"||
+        calls[50].join(",")!=="107,0"||calls[177].join(",")!=="107,1016"||
+        calls[178][0]!==109||calls[179][0]!==117||progress.at(-1).join(",")!=="180,180"||
+        JSON.stringify(x.RAMConfig)!==JSON.stringify(raw.RAMConfig)||JSON.stringify(x.DumpEPROM)!==JSON.stringify(raw.DumpEPROM))
+        throw Error("full request plan or wire content");
+    const d=await acquireDiagnosticSnapshot(new TFormISO(cmd),raw,ini);
+    if(!d.bCapturedFull||d.capturedAt!==raw.capturedAt||d.captureStartedAt!==raw.captureStartedAt||d.DumpEPROM.length!==1024)
+        throw Error("full snapshot simulator round trip");
+    if(await cmd(0x6B,Uint8Array.of(0,0,4,0),new Uint8Array(257))||await cmd(0x6F,Uint8Array.of(0,0,0x81,0x90),new Uint8Array(257)))
+        throw Error("unread data exposed");
+    let n=0,rejected=false;
+    try{await readFullDiagnosticCapture(new TFormISO(async(c,o,a)=>{n++;return cmd(c,o,a);}),raw.objIdentification,()=>n<3);}
+    catch(_){rejected=true;}if(!rejected||n!==3)throw Error("full cancellation");
+    rejected=false;n=0;
+    try{await readFullDiagnosticCapture(new TFormISO(async(c,o,a)=>{n++;if(n===51){a[1]=1;return true;}return cmd(c,o,a);}),raw.objIdentification);}
+    catch(_){rejected=true;}if(!rejected||n!==51)throw Error("incomplete EEPROM");
+    rejected=false;n=0;
+    try{await readFullDiagnosticCapture(new TFormISO(async()=>{n++;return false;}),{...raw.objIdentification,Tip_Block:6});}
+    catch(_){rejected=true;}if(!rejected||n!==0)throw Error("unknown address profile");
+})()`,objBrowserContext).then(()=>console.log("3.2.0 complete wire plan (180), round trip, unread address guard, cancellation, short reply and legacy restriction passed")).catch(e=>{console.error(e);process.exitCode=1;});
+
+vm.runInContext(`(async()=>{
+    const raw=objFullUSB,cmd=createDiagnosticSimulator(raw),ini=parseIni("");
+    let state={strState:"closed",Com_Connected_F:false},calls=[],captures=[],busy=0,gate=null,hold=false;
+    let fail=false;
+    const link={View:()=>state,Baudrate:()=>true,Open:async()=>{state={strState:"open",Com_Connected_F:false};return true;},
+        Init:async()=>{state={strState:"connected",Com_Connected_F:true,objIdent:raw.objIdentification};return true;},
+        Close:async()=>{state={strState:"closed",Com_Connected_F:false};return true;},
+        Command:async(n,o,a)=>{if(++busy!==1)throw Error("overlapping transport");calls.push(n);
+            try{if(hold&&n===0x6F){await new Promise(r=>gate=r);}
+                if(fail&&n===0x6B)return false;return await cmd(n,o,a);}finally{busy--;}}};
+    const live=new TLiveDiagnostic(link,()=>{},a=>captures.push(a),10);
+    const until=async f=>{for(let n=0;n<1500;n++){if(f())return;await new Promise(r=>setTimeout(r,2));}throw Error("wait timeout");};
+    await live.Start(38400,42,ini,false);await until(()=>live.objCapture);
+    if(!live.ReadFull()||live.ReadFull()||live.objCapture)throw Error("full request reservation");
+    await until(()=>live.bFullFrozen);
+    if(live.objCapture.version!==3||!live.T1.Terminated||live.nFullDone!==180)throw Error("full published");
+    let count=calls.length;await new Promise(r=>setTimeout(r,150));
+    if(calls.length!==count||live.objCapture.version!==3)throw Error("full snapshot overwritten");
+    if(!live.ResumeActive()||live.objCapture)throw Error("resume");
+    await until(()=>live.objCapture?.version===2);
+    hold=true;live.ReadFull();await until(()=>gate);count=captures.length;
+    await live.Stop();gate();gate=null;
+    await new Promise(r=>setTimeout(r,120));
+    if(live.objCapture||live.bFullBusy||live.bFullFrozen||captures.length!==count)throw Error("late full response");
+    hold=false;fail=true;await live.Start(38400,42,ini,false);await until(()=>live.objCapture);
+    live.ReadFull();await until(()=>live.strState==="idle");
+    if(live.objCapture||!live.strError)throw Error("failure did not clear");
+})()`,objBrowserContext).then(()=>console.log("3.2.0 full capture reservation, exclusive transport, immutable pause/resume, stop during RAM, failed EEPROM passed")).catch(e=>{console.error(e);process.exitCode=1;});
+
+{
+    vm.runInContext(`(async()=>{
+        const map=new Map(),handlers=new Map();
+        const $=id=>{if(!map.has(id))map.set(id,{value:"",disabled:false,textContent:"",checked:false,style:{}});return map.get(id);};
+        const nodes=new Map();
+        const elCurrent={querySelector:q=>{const id=q.match(/data-component="([^"]+)"/)[1];
+            if(!nodes.has(id)){const input={checked:false,disabled:false};nodes.set(id,{querySelector:()=>input,style:{},disabled:false});}
+            return nodes.get(id);}};
+        const document={hidden:false,addEventListener(){}};
+        const EventRegistry={register:(form,name,fn)=>handlers.set(form+"."+name,fn)};
+        let state={strState:"closed",Com_Connected_F:false},stateFn=()=>{},opened=0,download,refreshes=0;
+        const api=Function("$","elCurrent","document","EventRegistry","ViewUSBComLink","Com_Baudrate","Com_Init","Com_InitBlock","Com_Close","Com_Link_Command","downloadBinary","recordRefresh", 
+            'let strCurrent="Form1",objIni=parseIni(""),objRawSnapshot={},objLiveCaptureForReview=null,nSnapshotGeneration=0,objErrorForm={objData:{}},bSerialAvailable=true,bUSBReadBusy=false,fnRefreshLiveUI=()=>{},fnChoicePortShow=()=>{},fnLiveUSBState=()=>{};'+
+            'const usbState=s=>fnLiveUSBState(s),usbClear=()=>{},status=()=>{},fnRefreshSKUReview=()=>{},stopDiagnosticCycle=()=>{},refreshMainDiagnostic=()=>recordRefresh(),lifecycle=()=>{};'+
+            'function show(){strCurrent=$("forms").value;if(strCurrent==="ChoicePort")fnChoicePortShow();fnRefreshLiveUI();}'+strLiveUI+
+            ';return {objLive,show,getData:()=>objErrorForm.objData};');
+        const set=s=>{state={...state,...s};stateFn(state);};
+        $("usbBaud").value="38400";$("usbCode").value="42";$("errorTag").value="0";
+        const ret=api($,elCurrent,document,EventRegistry,()=>state,()=>true,
+            async opts=>{opened++;stateFn=opts.fnState;set({strState:"open"});return true;},
+            async()=>{set({strState:"connected",Com_Connected_F:true,objIdent:objFullUSB.objIdentification});return true;},
+            async()=>{set({strState:"closed",Com_Connected_F:false,objIdent:null});return true;},
+            createDiagnosticSimulator(objFullUSB),(name,b)=>{download={name,raw:JSON.parse(new TextDecoder().decode(b))};},()=>refreshes++);
+        handlers.get("Form1.BtnStartClick")();if(opened||$("forms").value!=="ChoicePort")throw Error("start must first show ChoicePort");
+        if(!nodes.get("RB_A2").querySelector().checked||!nodes.get("RB_A4").querySelector().disabled)throw Error("ChoicePort adapter");
+        nodes.get("RB_S1").querySelector().checked=false;nodes.get("RB_S3").querySelector().checked=true;
+        handlers.get("ChoicePort.Button1Click")();if($("usbBaud").value!=="100000"||$("forms").value!=="Form1")throw Error("ChoicePort speed");
+        handlers.get("Form1.BtnStartClick")();if(opened!==1||!$("errorSnapshot").disabled||!$("usbOpen").disabled)throw Error("physical start / exclusivity");
+        for(let n=0;n<500&&!ret.objLive.objCapture;n++)await new Promise(r=>setTimeout(r,2));
+        if(!ret.objLive.objCapture||$("liveSave").disabled||$("liveErrors").disabled||!ret.getData().bActiveOnly)throw Error("present capture");
+        $("liveSave").onclick();if(download?.raw.version!==2||!download.name.endsWith(".json"))throw Error("export");
+        if($("liveFull").disabled||!$("liveResume").disabled)throw Error("full button initial state");
+        $("liveFull").onclick();
+        if(!$("liveSave").disabled||!$("liveFull").disabled||$("liveProgress").hidden||ret.getData().bActiveOnly)throw Error("capture UI reservation");
+        for(let n=0;n<1500&&!ret.objLive.bFullFrozen;n++)await new Promise(r=>setTimeout(r,2));
+        if(!ret.objLive.bFullFrozen||$("liveSave").disabled||$("liveResume").disabled||!$("liveProgress").hidden||
+            !$("liveErrors").textContent.includes("пассивные")||!ret.getData().bCapturedFull)throw Error("full UI result");
+        $("liveSave").onclick();if(download.raw.version!==3||download.raw.DumpEPROM.length!==1024||download.raw.RAMConfig.length!==400)throw Error("full UI export");
+        $("liveErrors").onclick();if($("forms").value!=="FormError")throw Error("FormError navigation");
+        $("liveResume").onclick();if(!$("liveSave").disabled||ret.getData().bCapturedFull)throw Error("resume reset");
+        for(let n=0;n<1000&&!ret.objLive.objCapture;n++)await new Promise(r=>setTimeout(r,2));
+        if(ret.objLive.objCapture?.version!==2||!ret.getData().bActiveOnly)throw Error("active resume");
+        handlers.get("Form1.BtnStopClick")();for(let n=0;n<100&&ret.objLive.strState!=="idle";n++)await new Promise(r=>setTimeout(r,2));
+        if($("errorSnapshot").disabled||!$("liveSave").disabled||ret.getData().bActiveOnly||!refreshes)throw Error("reset / offline reenabled");
+    })()`,objBrowserContext).then(()=>console.log("3.2.0 actual UI full button, progress, full export, FormError, resume and reset passed")).catch(e=>{console.error(e);process.exitCode=1;});
 }
