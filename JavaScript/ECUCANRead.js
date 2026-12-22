@@ -76,6 +76,7 @@ async function readECUCANCapture(objISO,d,fnContinue=()=>true,fnProgress=()=>{})
     const plan=ECUCANReadPlan(d),check=()=>{if(!fnContinue())throw new Error("Чтение CAN отменено");};
     if(d.IdentityRead!==undefined)validateECUIdentityRead(d);
     if(d.MeasurementRead!==undefined)validateECUMeasurementRead(d);
+    if(d.VDCRead!==undefined)validateECUVDCRead(d,{arrCANPlan:plan});
     check();
     const CANRead={version:1,startedAt:new Date().toISOString()};
     let nDone=0;
@@ -94,7 +95,7 @@ async function readECUCANCapture(objISO,d,fnContinue=()=>true,fnProgress=()=>{})
 }
 
 function latestDiagnosticCaptureAt(d) {
-    return [d.capturedAt,d.IdentityRead?.capturedAt,d.MeasurementRead?.capturedAt,d.CANRead?.capturedAt]
+    return [d.capturedAt,d.IdentityRead?.capturedAt,d.MeasurementRead?.capturedAt,d.CANRead?.capturedAt,d.VDCRead?.capturedAt]
         .filter(t=>typeof t==="string"&&Number.isFinite(Date.parse(t)))
         .reduce((a,b)=>Date.parse(b)>Date.parse(a)?b:a,d.capturedAt);
 }

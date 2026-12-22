@@ -108,13 +108,13 @@ class TFormISO {
         });
     }
 
-    async readRAMBlock(nAddress) {
+    async readRAMBlock(nAddress,strSource) {
         if (!Number.isInteger(nAddress) || nAddress < 0 || nAddress > 65528) throw new RangeError("RAM address");
         const arrOut = new Uint8Array(257);
         const arrIn = new Array(257);
         arrOut[2] = nAddress >>> 8;
         arrOut[3] = nAddress & 255;
-        if (await this.executeTransport(0x6F, arrOut, arrIn) !== true) throw new Error("RAM: transport failure");
+        if (await this.executeTransport(0x6F, arrOut, arrIn,strSource) !== true) throw new Error("RAM: transport failure");
         const arrBlock = new Uint8Array(8);
         for (let i = 0; i < 8; i++) {
             const nByte = arrIn[i + 1];
@@ -203,11 +203,12 @@ class TFormISO {
     }
 
     // Timeout rejects the caller, but retains the transport lock until settlement.
-    async executeTransport(Command_Name, ArrayToSend, ArrayToReceive) {
+    async executeTransport(Command_Name, ArrayToSend, ArrayToReceive,strSource) {
         if (this.bTransportBusy) throw new Error("Transport busy");
         this.bTransportBusy = true;
         const objPending = Promise.resolve().then(() =>
-            this.fnCommand(Command_Name, ArrayToSend, ArrayToReceive));
+            strSource===undefined?this.fnCommand(Command_Name, ArrayToSend, ArrayToReceive):
+                this.fnCommand(Command_Name, ArrayToSend, ArrayToReceive,strSource));
         this.objTransportPending = objPending.then(() => {}, () => {}).finally(() => {
             this.bTransportBusy = false;
             this.objTransportPending = null;

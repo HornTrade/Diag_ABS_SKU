@@ -19,6 +19,7 @@ class TLiveDiagnostic {
         this.bFullIdentity = false;
         this.objMeasurementBase = null;
         this.objCANBase = null;
+        this.objVDCBase = null;
         this.bFullFrozen = false;
         this.nFullDone = 0;
         this.nFullTotal = 0;
@@ -26,7 +27,7 @@ class TLiveDiagnostic {
     ViewState() {
         return {strState:this.strState,strError:this.strError,objCapture:this.objCapture,
             objIdent:this.objIdent,nCycle:this.T1?.ThreadCounter??0,bFullBusy:this.bFullBusy,
-            bFullFrozen:this.bFullFrozen,bFullIdentity:this.bFullIdentity,bMeasurementBusy:Boolean(this.objMeasurementBase),bCANBusy:Boolean(this.objCANBase),nFullDone:this.nFullDone,nFullTotal:this.nFullTotal};
+            bFullFrozen:this.bFullFrozen,bFullIdentity:this.bFullIdentity,bMeasurementBusy:Boolean(this.objMeasurementBase),bCANBusy:Boolean(this.objCANBase),bVDCBusy:Boolean(this.objVDCBase),nFullDone:this.nFullDone,nFullTotal:this.nFullTotal};
     }
     Notify() {
         // A broken screen callback must never prevent closure of the serial port.
@@ -40,7 +41,7 @@ class TLiveDiagnostic {
         const nGeneration = ++this.nGeneration;
         const current = () => nGeneration === this.nGeneration;
         this.strError = ""; this.objCapture = null; this.objIdent = null;
-        this.bFullBusy=false;this.bFullFrozen=false;this.bFullIdentity=false;this.objMeasurementBase=null;this.objCANBase=null;this.nFullDone=0;this.nFullTotal=0;
+        this.bFullBusy=false;this.bFullFrozen=false;this.bFullIdentity=false;this.objMeasurementBase=null;this.objCANBase=null;this.objVDCBase=null;this.nFullDone=0;this.nFullTotal=0;
         this.strState = "opening"; this.Notify();
         try {
             if (!this.objLink.Baudrate(nBaudrate)) throw new Error("Скорость COM не установлена");
@@ -65,7 +66,7 @@ class TLiveDiagnostic {
                 // Suppress an active pair already in flight when full acquisition was requested.
                 if(this.bFullBusy&&!isFullDiagnosticSnapshot(objCapture))return;
                 this.objCapture = objCapture;
-                if(isFullDiagnosticSnapshot(objCapture)){this.bFullBusy=false;this.bFullFrozen=true;this.objMeasurementBase=null;this.objCANBase=null;}
+                if(isFullDiagnosticSnapshot(objCapture)){this.bFullBusy=false;this.bFullFrozen=true;this.objMeasurementBase=null;this.objCANBase=null;this.objVDCBase=null;}
                 this.fnPublish(objCapture);
                 this.Notify();
             },100,fail);
@@ -74,6 +75,7 @@ class TLiveDiagnostic {
                     const progress=(done,total)=>{this.nFullDone=done;this.nFullTotal=total;this.Notify();};
                     if(this.objMeasurementBase)return readECUMeasurementCapture(FormISO,this.objMeasurementBase,active,progress);
                     if(this.objCANBase)return readECUCANCapture(FormISO,this.objCANBase,active,progress);
+                    if(this.objVDCBase)return readECUVDCCapture(FormISO,this.objVDCBase,active,progress);
                     if(this.bFullBusy)return (this.bFullIdentity?readExtendedFullDiagnosticCapture:readFullDiagnosticCapture)(FormISO,this.objIdent,active,progress);
                     return readActiveDiagnosticCapture(FormISO,this.objIdent,active);
                 },
@@ -123,6 +125,16 @@ class TLiveDiagnostic {
         this.objCapture=null;this.T2.Invalidate();
         this.T1.Start();this.Notify();return true;
     }
+    ReadVDC() {
+        if(this.strState!=="connected"||!this.objLink.View().Com_Connected_F||
+            this.bFullBusy||!this.bFullFrozen||!isFullDiagnosticSnapshot(this.objCapture)||
+            !this.T1?.Terminated||this.T1.objPending)return false;
+        this.objVDCBase=this.objCapture;
+        this.bFullBusy=true;this.bFullFrozen=false;this.bFullIdentity=false;
+        this.nFullDone=0;this.nFullTotal=nVDCReadCount;
+        this.objCapture=null;this.T2.Invalidate();
+        this.T1.Start();this.Notify();return true;
+    }
     ResumeActive() {
         if(this.strState!=="connected"||!this.objLink.View().Com_Connected_F||
             !this.bFullFrozen||this.bFullBusy||!this.T1?.Terminated||this.T1.objPending)return false;
@@ -139,7 +151,7 @@ class TLiveDiagnostic {
         this.strState = "stopping"; this.strError = strError;
         this.T1?.Terminate(); this.T2?.Terminate();
         this.objCapture = null; this.objIdent = null;
-        this.bFullBusy=false;this.bFullFrozen=false;this.bFullIdentity=false;this.objMeasurementBase=null;this.objCANBase=null;this.nFullDone=0;this.nFullTotal=0;
+        this.bFullBusy=false;this.bFullFrozen=false;this.bFullIdentity=false;this.objMeasurementBase=null;this.objCANBase=null;this.objVDCBase=null;this.nFullDone=0;this.nFullTotal=0;
         this.Notify();
         try {
             if (!await this.objLink.Close()) {

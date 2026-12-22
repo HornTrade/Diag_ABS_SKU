@@ -1506,8 +1506,8 @@ const UI = (() => {
             if (!objRawSnapshot || objSession) return;
             const nGeneration = ++nSnapshotGeneration;
             objSession = createDiagnosticSession(objRawSnapshot, () => objIni, objData => {
-                if (nGeneration !== nSnapshotGeneration || diagnosticPageMode(Form1.PageControl1.ActivePage.PageIndex,Boolean(objRawSnapshot?.CANRead||objRawSnapshot?.MeasurementRead||objRawSnapshot?.objMeasurements||objRawSnapshot?.objSensOsc||objRawSnapshot?.objLampOsc),
-                    hasConfigOscReply(objRawSnapshot?.objMeasurements)) === "idle") return;
+                if (nGeneration !== nSnapshotGeneration || diagnosticPageMode(Form1.PageControl1.ActivePage.PageIndex,Boolean(objRawSnapshot?.VDCRead||objRawSnapshot?.CANRead||objRawSnapshot?.MeasurementRead||objRawSnapshot?.objMeasurements||objRawSnapshot?.objSensOsc||objRawSnapshot?.objLampOsc),
+                    hasConfigOscReply(objRawSnapshot?.VDCRead||objRawSnapshot?.objMeasurements)) === "idle") return;
                 objData.DiagIni = objIni;
                 objData.Tag = Number($("errorTag").value);
                 objErrorForm.objData = objData;
@@ -2403,6 +2403,7 @@ const UI = (() => {
         $("liveFullIdentity").onclick=()=>{if(objLive.ReadFull(true))status("Чтение полного снимка и данных ЭБУ…");};
         $("liveMeasurements").onclick=()=>{if(objLive.ReadMeasurements())status("Чтение AGS/EBS и ламп…");};
         $("liveCAN").onclick=()=>{if(objLive.ReadCAN())status("Чтение CAN / TCO / Body Controller…");};
+        $("liveVDC").onclick=()=>{if(objLive.ReadVDC())status("Чтение VDC / EBL / UTIL…");};
         $("liveResume").onclick=()=>{if(objLive.ResumeActive())status("Возобновлён цикл активных ошибок");};
         $("liveSave").onclick=()=>{
             if(!objLive.objCapture||objLive.strState!=="connected")return;
@@ -2425,6 +2426,8 @@ const UI = (() => {
             $("liveMeasurements").title="Однократное чтение показаний из текущего ЭБУ после полного снимка, без повторного чтения EEPROM";
             $("liveCAN").disabled=$("liveMeasurements").disabled;
             $("liveCAN").title="Считать сохранённые ЭБУ CAN-параметры, без передачи кадров CAN и повторного чтения EEPROM";
+            $("liveVDC").disabled=$("liveMeasurements").disabled;
+            $("liveVDC").title="Чтение параметров VDC, EBL, UTIL из RAM ЭБУ, без изменения настроек";
             $("liveResume").disabled=s.strState!=="connected"||!s.bFullFrozen||s.bFullBusy;
             $("liveProgress").hidden=!s.bFullBusy;
             $("liveProgress").max=s.nFullTotal||1;
@@ -2432,8 +2435,8 @@ const UI = (() => {
             $("errorSnapshot").disabled=bOwn;
             $("ini").disabled=bOwn;
             const names={idle:"Диагностический цикл остановлен",opening:"Выбор / открытие COM…",initializing:"5-бодовая инициализация…",connected:"Связь: чтение активных ошибок",stopping:"Остановка и закрытие COM…"};
-            const str=(s.bFullBusy?(s.nFullTotal?(s.bCANBusy?"CAN / TCO / Body Controller: ":s.bMeasurementBusy?"AGS/EBS и лампы: ":s.bFullIdentity?"Снимок + данные ЭБУ: ":"Полный снимок: ")+s.nFullDone+"/"+s.nFullTotal+" запросов":"Проверка Adress_Ident: "+s.nFullDone+" запросов"):
-                s.bFullFrozen?(s.objCapture?.CANRead?(s.objCapture.MeasurementRead?"CAN и AGS/EBS: снимки; цикл на паузе":"CAN / TCO: снимок; цикл на паузе"):s.objCapture?.MeasurementRead?"AGS/EBS и лампы: снимок; цикл на паузе":s.objCapture?.IdentityRead?"Полный снимок + данные ЭБУ готов; цикл на паузе":"Полный снимок готов; цикл на паузе"):(names[s.strState]||s.strState))+(s.objIdent?" · Tip_Block "+s.objIdent.Tip_Block:"")+
+            const str=(s.bFullBusy?(s.nFullTotal?(s.bVDCBusy?"VDC / EBL / UTIL: ":s.bCANBusy?"CAN / TCO / Body Controller: ":s.bMeasurementBusy?"AGS/EBS и лампы: ":s.bFullIdentity?"Снимок + данные ЭБУ: ":"Полный снимок: ")+s.nFullDone+"/"+s.nFullTotal+" запросов":"Проверка Adress_Ident: "+s.nFullDone+" запросов"):
+                s.bFullFrozen?(s.objCapture?.VDCRead?"VDC и дополнительные снимки: цикл на паузе":s.objCapture?.CANRead?(s.objCapture.MeasurementRead?"CAN и AGS/EBS: снимки; цикл на паузе":"CAN / TCO: снимок; цикл на паузе"):s.objCapture?.MeasurementRead?"AGS/EBS и лампы: снимок; цикл на паузе":s.objCapture?.IdentityRead?"Полный снимок + данные ЭБУ готов; цикл на паузе":"Полный снимок готов; цикл на паузе"):(names[s.strState]||s.strState))+(s.objIdent?" · Tip_Block "+s.objIdent.Tip_Block:"")+
                 (s.objCapture?" · цикл "+s.nCycle+" · "+new Date(latestDiagnosticCaptureAt(s.objCapture)).toLocaleTimeString():"")+
                 (s.strError?" · "+s.strError:"");
             $("liveStatus").textContent=str;

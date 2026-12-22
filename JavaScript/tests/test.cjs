@@ -4686,3 +4686,247 @@ vm.runInContext(`(async()=>{
         if($("errorSnapshot").disabled||!$("liveSave").disabled||ret.getData().bActiveOnly||!refreshes)throw Error("reset / offline reenabled");
     })()`,objBrowserContext).then(()=>console.log("3.6.0 actual CAN UI button, reservation, combined JSON export, resume and clearing passed")).catch(e=>{console.error(e);process.exitCode=1;});
 }
+
+// 3.7.0 — remaining VDC / EBL / UTIL records.
+for(const [key,file] of [["objFullVDC","diagnostic-usb-full-vdc-demo.json"],["objLegacyVDC","diagnostic-usb-legacy6-vdc-demo.json"]])
+    objBrowserContext[key]=JSON.parse(fs.readFileSync(path.join(__dirname,"../examples",file),"utf8"));
+vm.runInContext(`(()=>{
+    const ini=parseIni(""),copy=d=>JSON.parse(JSON.stringify(d));
+    const reject=d=>{let ok=false;try{loadDiagnosticSnapshot(d,ini);}catch(_){ok=true;}if(!ok)throw Error("invalid VDCRead accepted");};
+    for(const raw of [objFullVDC,objLegacyVDC]){
+        const d=loadDiagnosticSnapshot(raw,ini),f=new TForm1();f.objData=d;
+        const v=f.VDCTestVAROsc(),c=f.ConfigOsc("217"),ags=f.ViewAGS(),sas=f.ViewSAS(),r=d.objSensors.objRuntime;
+        if(!d.bCapturedVDC||!d.bCapturedCAN||!d.bCapturedMeasurements||!d.bExtendedIdentity||
+            d.vdcCapturedAt!==raw.VDCRead.capturedAt||d.canCapturedAt!==raw.CANRead.capturedAt||
+            d.measurementCapturedAt!==raw.MeasurementRead.capturedAt||d.identityCapturedAt!==raw.IdentityRead.capturedAt||
+            d.capturedAt!==raw.capturedAt||!f.ViewMeasurementStatus().includes(raw.VDCRead.capturedAt)||
+            f.AGSOsc().Edit35.Text!=="1.00"||f.CANVAROsc().Edit148.Text!=="72"||f.LampOsc().LampABS.LampState!=="on"||
+            d.objFirmware.ECU_Ver_PO!==(raw.version===3?33:undefined)||d.objMeasurements.PS_CAN_SA!==215||
+            d.objMeasurements.TCO_Gear_Koef!==undefined||v.Edit404.Text!=="0.75"||v.Edit329.Text!=="3.50"||
+            v.Edit209.Text!=="0.75"||v.Edit213.Text!=="1.50"||v.Edit212.Text!=="16000"||v.Edit208.Text!=="18000"||
+            c.Edit272.Text!=="-57.3"||c.Edit368.Text!=="0.270"||c.Edit369.Text!=="215"||c.Label570.Caption!=="PS2"||
+            c.Label583.Caption!=="PS4"||v.Edit161.Text||!v.CheckBox313.Checked||v.CheckBox314.Checked||
+            r.AGS_Err_Hi!==1||r.SAS_Err_Lo!==2||ags.Edit413.Text!=="1"||ags.Edit413.Color!=="clred"||
+            ags.Edit414.Text!=="85"||ags.Edit415.Text!=="42"||ags.Edit416.Text!=="35"||sas.Edit445.Text!=="2"||
+            sas.Edit446.Color!=="clwindow"||ags.Label640.Caption!=="Снимок RAM"||sas.Label686.Caption!=="Снимок RAM"||
+            f.ViewSensorSummary().objVisibility.GroupBox1117)throw Error("VDC source decoding and separate identity");
+        if(raw.version===3&&(v.Edit241.Text!=="1.50"||v.Edit242.Text!=="0.50"||v.Edit243.Text!=="36"||c.Label380.Caption!=="291"))
+            throw Error("fixed VDC");
+        if(raw.version===4&&(v.Edit241.Text!=="1.00"||v.Edit242.Text!=="2.00"||v.Edit243.Text!=="77"||v.Edit162.Text!=="Parking"||d.objFirmware.V_PO_STM!==11))
+            throw Error("legacy VDC");
+        const old=copy(raw);delete old.VDCRead;f.objData=loadDiagnosticSnapshot(old,ini);
+        if(f.ConfigOsc("217").Edit369.Text||f.ViewAGS().Edit413.Text||f.objData.bCapturedVDC||
+            !f.objData.bCapturedCAN||!f.objData.bCapturedMeasurements||f.CANVAROsc().Edit148.Text!=="72")
+            throw Error("older snapshot reset");
+        const only=copy(raw);delete only.MeasurementRead;delete only.CANRead;delete only.IdentityRead;f.objData=loadDiagnosticSnapshot(only,ini);
+        if(!f.objData.bCapturedVDC||f.objData.bCapturedCAN||f.objData.bCapturedMeasurements||f.AGSOsc().Edit35.Text||
+            f.CANVAROsc().Edit148.Text||f.ConfigOsc("217").Edit369.Text!=="215"||f.LampOsc().LampABS.LampState!=="unknown")
+            throw Error("VDC-only snapshot");
+        const reverse=copy(raw);reverse.CANRead.startedAt="2000-01-01T00:00:19Z";reverse.CANRead.capturedAt="2000-01-01T00:00:20Z";
+        if(!loadDiagnosticSnapshot(reverse,ini).bCapturedVDC||latestDiagnosticCaptureAt(reverse)!==reverse.CANRead.capturedAt)throw Error("reverse ordering");
+        for(const mutate of [x=>delete x.VDCRead.Test_VAR9,x=>x.VDCRead.Test_VAR7.pop(),x=>x.VDCRead.Test_VAR6[7]=256,
+            x=>x.VDCRead.address=26,x=>x.VDCRead.version=2,x=>x.VDCRead.startedAt="2000-01-01T00:00:11Z",
+            x=>x.VDCRead.capturedAt="2000-01-01T00:00:16Z",x=>x.VDCRead=null]){
+            const z=copy(raw);mutate(z);reject(z);
+        }
+    }
+    for(const [offset,addr] of [[93,0],[93,0x18f8],[93,0x400],[103,0x18e0],[103,0x500],[103,0x240]]){
+        const x=copy(objLegacyVDC);x.Adress_Ident[offset]=addr>>8;x.Adress_Ident[offset+1]=addr&255;reject(x);
+    }
+    reject({...objFullVDC,version:2,capture:"active"});reject({...objFullVDC,version:1});
+})()`,objBrowserContext);
+console.log("3.7.0 VDC/EBL/UTIL and sensor-runtime source fields, fixed/legacy formulas, independent identity, timestamps, old format reset and strict bounds passed");
+
+vm.runInContext(`(async()=>{
+    for(const [raw,addresses,total] of [[objFullVDC,[20,23,24,25,26,28],207],
+        [objLegacyVDC,[0x440,0x458,0x300,0x308,0x310,0x320],277]]){
+        const calls=[],progress=[],cmd=createDiagnosticSimulator(raw),ini=parseIni("");
+        const iso=new TFormISO(async(n,o,a,source)=>{calls.push([n,o[2]*256+o[3],source]);return cmd(n,o,a,source);});
+        const b={...raw};delete b.VDCRead;
+        const x=await readECUVDCCapture(iso,b,()=>true,(a,z)=>progress.push([a,z]));
+        if(JSON.stringify(calls)!==JSON.stringify(addresses.map(a=>[0x6f,a,"VDCRead"]))||progress.at(-1).join(",")!=="6,6"||
+            x.capturedAt!==b.capturedAt||x.IdentityRead!==b.IdentityRead||x.MeasurementRead!==b.MeasurementRead||x.CANRead!==b.CANRead)
+            throw Error("independent VDC wire plan");
+        for(const k of Object.keys(raw.VDCRead).filter(k=>Array.isArray(raw.VDCRead[k])))
+            if(JSON.stringify(x.VDCRead[k])!==JSON.stringify(raw.VDCRead[k]))throw Error("VDC raw "+k);
+        const a=addresses[4],out=Uint8Array.of(0,0,a>>8,a&255),r1=new Array(257),r2=new Array(257);
+        if(!await cmd(0x6f,out,r1)||!await cmd(0x6f,out,r2,"VDCRead")||
+            JSON.stringify(r1.slice(1,9))!==JSON.stringify(raw.IdentityRead.Test_VAR7)||
+            JSON.stringify(r2.slice(1,9))!==JSON.stringify(raw.VDCRead.Test_VAR7))throw Error("shared register phase");
+        if(await cmd(0x6f,Uint8Array.of(0,0,0,7),new Array(257),"VDCRead"))throw Error("VDC tag outside stored window");
+        calls.length=0;const d=await acquireDiagnosticSnapshot(iso,raw,ini);
+        if(calls.length!==total||d.vdcCapturedAt!==raw.VDCRead.capturedAt||d.canCapturedAt!==raw.CANRead.capturedAt||
+            d.measurementCapturedAt!==raw.MeasurementRead.capturedAt||d.identityCapturedAt!==raw.IdentityRead.capturedAt||
+            d.capturedAt!==raw.capturedAt||d.objMeasurements.PS_CAN_SA!==215||
+            (raw.version===3?d.objFirmware.ECU_Ver_PO!==33:d.objFirmware.V_PO_STM!==11))throw Error("combined round trip");
+        const only={...raw};delete only.CANRead;delete only.MeasurementRead;delete only.IdentityRead;
+        let page=7;const session=createDiagnosticSession(only,()=>ini,()=>{},()=>{},()=>page);
+        const p1=await session.T1.fnCycle();page=4;const p2=await session.T1.fnCycle();
+        if(!p1?.bCapturedVDC||!p2?.bCapturedVDC||p1.objMeasurements.PS_CAN_SA!==215||p2.objSensors.objRuntime.AGS_Err_Hi!==1)
+            throw Error("VDC-only ConfigOsc and measurement-page replay");
+        page=5;if(await session.T1.fnCycle()!==null)throw Error("unread page");
+        calls.length=0;const y=await readECUCANCapture(iso,b);
+        if(calls.length!==8||y.VDCRead!==undefined)throw Error("previous CAN read changed");
+    }
+})()`,objBrowserContext).then(()=>console.log("3.7.0 exact six passive RAM requests, separate shared-register simulator responses, combined and VDC-only replay, config-page gating passed")).catch(e=>{console.error(e);process.exitCode=1;});
+
+vm.runInContext(`(async()=>{
+    for(const raw of [objFullVDC,objLegacyVDC]){
+        const cmd=createDiagnosticSimulator(raw);
+        for(const cancel of [false,true]){
+            let n=0,ok=false;
+            const iso=new TFormISO(async(c,o,a,source)=>{n++;if(n===4&&!cancel){a[1]=1;return true;}return cmd(c,o,a,source);});
+            try{await readECUVDCCapture(iso,raw,()=>!cancel||n<4);}catch(_){ok=true;}
+            if(!ok||n!==4)throw Error("partial/cancel VDC published");
+        }
+    }
+    let n=0,ok=false;const iso=new TFormISO(async()=>{n++;return false;});
+    const invalid=JSON.parse(JSON.stringify(objLegacyCAN));invalid.Adress_Ident[93]=0;invalid.Adress_Ident[94]=0;
+    try{await readECUVDCCapture(iso,invalid);}catch(_){ok=true;}
+    if(!ok||n)throw Error("invalid VDC pointer requested");
+    ok=false;try{await acquireDiagnosticSnapshot(iso,{...objFullVDC,VDCRead:null},parseIni(""));}catch(_){ok=true;}
+    if(!ok||n)throw Error("invalid imported VDC requested");
+    // Reverse order: adding an extension which intersects an already stored
+    // VDC window must stop before even its first request.
+    const v1=JSON.parse(JSON.stringify(objLegacyVDC));delete v1.MeasurementRead;delete v1.CANRead;
+    v1.Adress_Ident[73]=4;v1.Adress_Ident[74]=0x40;validateECUVDCRead(v1);ok=false;
+    try{await readECUMeasurementCapture(iso,v1);}catch(_){ok=true;}
+    if(!ok||n)throw Error("VDC-before-AGS overlap");
+    const v2=JSON.parse(JSON.stringify(objLegacyVDC));delete v2.MeasurementRead;delete v2.CANRead;
+    v2.Adress_Ident[95]=4;v2.Adress_Ident[96]=0x40;validateECUVDCRead(v2);ok=false;
+    try{await readECUCANCapture(iso,v2);}catch(_){ok=true;}
+    if(!ok||n)throw Error("VDC-before-CAN overlap");
+})()`,objBrowserContext).then(()=>console.log("3.7.0 VDC partial/cancel, invalid import/pointers and pre-request reverse-order overlap rejection passed")).catch(e=>{console.error(e);process.exitCode=1;});
+
+vm.runInContext(`(async()=>{
+    for(const raw of [objFullVDC,objLegacyVDC]){
+        const cmd=createDiagnosticSimulator(raw),ini=parseIni("");
+        let state={strState:"closed",Com_Connected_F:false},captures=[],calls=[],gate=null,hold=false,fail=false,changed=false,nBusy=0;
+        const first=ECUVDCReadPlan(raw)[0].nAddress;
+        const link={View:()=>state,Baudrate:()=>true,Open:async()=>{state={strState:"open",Com_Connected_F:false};return true;},
+            Init:async()=>{state={strState:"connected",Com_Connected_F:true,objIdent:raw.objIdentification};return true;},
+            Close:async()=>{state={strState:"closed",Com_Connected_F:false};return true;},
+            Command:async(c,o,a,source)=>{
+                if(++nBusy!==1)throw Error("overlapped transport");const adr=o[2]*256+o[3];calls.push([c,adr,source]);
+                try{if(source==="VDCRead"){if(hold)await new Promise(r=>gate=r);if(fail){a[1]=1;return true;}}
+                    const ok=await cmd(c,o,a,source);if(changed&&source==="VDCRead"&&adr===first)a[3]=85;return ok;
+                }finally{nBusy--;}
+            }};
+        const live=new TLiveDiagnostic(link,()=>{},a=>captures.push(a),10);
+        const until=async f=>{for(let i=0;i<1500;i++){if(f())return;await new Promise(r=>setTimeout(r,2));}throw Error("wait timeout");};
+        try{
+            await live.Start(38400,42,ini,false);await until(()=>live.objCapture);
+            if(live.ReadVDC())throw Error("VDC without full");
+            if(!live.ReadFull(true))throw Error("full start");await until(()=>live.bFullFrozen);
+            const base=live.objCapture;calls=[];
+            if(!live.ReadVDC()||live.objCapture||!live.ViewState().bVDCBusy||live.ReadVDC()||
+                live.ReadMeasurements()||live.ReadCAN()||live.ReadFull()||live.ResumeActive())throw Error("VDC reservation");
+            await until(()=>live.bFullFrozen);
+            if(!live.objCapture.VDCRead||live.nFullTotal!==6||live.nFullDone!==6||calls.length!==6||
+                live.objCapture.capturedAt!==base.capturedAt||live.objCapture.IdentityRead!==base.IdentityRead||!live.T1.Terminated)
+                throw Error("VDC frozen");
+            const firstVDC=live.objCapture.VDCRead;await new Promise(r=>setTimeout(r,120));if(calls.length!==6)throw Error("polling frozen");
+            calls=[];if(!live.ReadCAN())throw Error("CAN after VDC");await until(()=>live.bFullFrozen);
+            if(calls.length!==8||live.objCapture.VDCRead!==firstVDC||!live.objCapture.CANRead)throw Error("CAN after VDC preservation");
+            calls=[];if(!live.ReadMeasurements())throw Error("AGS after VDC");await until(()=>live.bFullFrozen);
+            if(calls.length!==8||live.objCapture.VDCRead!==firstVDC||!live.objCapture.MeasurementRead)throw Error("AGS after VDC preservation");
+            const firstMeasurement=live.objCapture.MeasurementRead,firstCAN=live.objCapture.CANRead;changed=true;calls=[];
+            if(!live.ReadVDC())throw Error("repeat VDC");await until(()=>live.bFullFrozen);
+            if(calls.length!==6||live.objCapture.VDCRead.VDCTestVAR1[2]!==85||
+                firstVDC.VDCTestVAR1[2]!==raw.VDCRead.VDCTestVAR1[2]||live.objCapture.MeasurementRead!==firstMeasurement||
+                live.objCapture.CANRead!==firstCAN)throw Error("independent VDC update");
+            if(!live.ResumeActive())throw Error("resume");await until(()=>live.objCapture?.version===2);
+            if(live.ReadVDC()||live.objCapture.VDCRead||live.objCapture.CANRead||live.objCapture.MeasurementRead)throw Error("stale after resume");
+            live.ReadFull();await until(()=>live.bFullFrozen);hold=true;live.ReadVDC();await until(()=>gate);
+            const len=captures.length;await live.Stop();gate();gate=null;await new Promise(r=>setTimeout(r,120));
+            if(live.objCapture||live.objVDCBase||live.bFullBusy||captures.length!==len)throw Error("late VDC publish");
+            hold=false;fail=true;await live.Start(38400,42,ini,false);await until(()=>live.objCapture);
+            live.ReadFull();await until(()=>live.bFullFrozen);live.ReadVDC();await until(()=>live.strState==="idle");
+            if(live.objCapture||live.objVDCBase||!live.strError)throw Error("failed VDC published");
+        }finally{if(gate)gate();await live.Stop();}
+    }
+})()`,objBrowserContext).then(()=>console.log("3.7.0 live VDC reservation, independent sequence and shared identity, repeated measurement, pause/resume and stop/failure reset passed")).catch(e=>{console.error(e);process.exitCode=1;});
+
+{
+    vm.runInContext(`(async()=>{
+        const map=new Map(),handlers=new Map();
+        const $=id=>{if(!map.has(id))map.set(id,{value:"",disabled:false,textContent:"",checked:false,style:{}});return map.get(id);};
+        const nodes=new Map();
+        const elCurrent={querySelector:q=>{const id=q.match(/data-component="([^"]+)"/)[1];
+            if(!nodes.has(id)){const input={checked:false,disabled:false};nodes.set(id,{querySelector:()=>input,style:{},disabled:false});}
+            return nodes.get(id);}};
+        const document={hidden:false,addEventListener(){}};
+        const EventRegistry={register:(form,name,fn)=>handlers.set(form+"."+name,fn)};
+        let state={strState:"closed",Com_Connected_F:false},stateFn=()=>{},opened=0,download,refreshes=0;
+        const api=Function("$","elCurrent","document","EventRegistry","ViewUSBComLink","Com_Baudrate","Com_Init","Com_InitBlock","Com_Close","Com_Link_Command","downloadBinary","recordRefresh", 
+            'let strCurrent="Form1",objIni=parseIni(""),objRawSnapshot={},objLiveCaptureForReview=null,nSnapshotGeneration=0,objErrorForm={objData:{}},bSerialAvailable=true,bUSBReadBusy=false,fnRefreshLiveUI=()=>{},fnChoicePortShow=()=>{},fnLiveUSBState=()=>{};'+
+            'const usbState=s=>fnLiveUSBState(s),usbClear=()=>{},status=()=>{},fnRefreshSKUReview=()=>{},stopDiagnosticCycle=()=>{},refreshMainDiagnostic=()=>recordRefresh(),lifecycle=()=>{};'+
+            'function show(){strCurrent=$("forms").value;if(strCurrent==="ChoicePort")fnChoicePortShow();fnRefreshLiveUI();}'+strLiveUI+
+            ';return {objLive,show,getData:()=>objErrorForm.objData};');
+        const set=s=>{state={...state,...s};stateFn(state);};
+        $("usbBaud").value="38400";$("usbCode").value="42";$("errorTag").value="0";
+        const ret=api($,elCurrent,document,EventRegistry,()=>state,()=>true,
+            async opts=>{opened++;stateFn=opts.fnState;set({strState:"open"});return true;},
+            async()=>{set({strState:"connected",Com_Connected_F:true,objIdent:objLegacyVDC.objIdentification});return true;},
+            async()=>{set({strState:"closed",Com_Connected_F:false,objIdent:null});return true;},
+            createDiagnosticSimulator(objLegacyVDC),(name,b)=>{download={name,raw:JSON.parse(new TextDecoder().decode(b))};},()=>refreshes++);
+        handlers.get("Form1.BtnStartClick")();if(opened||$("forms").value!=="ChoicePort")throw Error("start must first show ChoicePort");
+        if(!nodes.get("RB_A2").querySelector().checked||!nodes.get("RB_A4").querySelector().disabled)throw Error("ChoicePort adapter");
+        nodes.get("RB_S1").querySelector().checked=false;nodes.get("RB_S3").querySelector().checked=true;
+        handlers.get("ChoicePort.Button1Click")();if($("usbBaud").value!=="100000"||$("forms").value!=="Form1")throw Error("ChoicePort speed");
+        handlers.get("Form1.BtnStartClick")();if(opened!==1||!$("errorSnapshot").disabled||!$("usbOpen").disabled)throw Error("physical start / exclusivity");
+        for(let n=0;n<500&&!ret.objLive.objCapture;n++)await new Promise(r=>setTimeout(r,2));
+        if(!ret.objLive.objCapture||$("liveSave").disabled||$("liveErrors").disabled||!ret.getData().bActiveOnly)throw Error("present capture");
+        $("liveSave").onclick();if(download?.raw.version!==2||!download.name.endsWith(".json"))throw Error("export");
+        if($("liveFullIdentity").disabled||$("liveFull").disabled||!$("liveResume").disabled||!$("liveMeasurements").disabled||!$("liveCAN").disabled||!$("liveVDC").disabled)throw Error("full button initial state");
+        $("liveFullIdentity").onclick();
+        if(!$("liveSave").disabled||!$("liveFullIdentity").disabled||!$("liveFull").disabled||$("liveProgress").hidden||ret.getData().bActiveOnly)throw Error("capture UI reservation");
+        for(let n=0;n<1500&&!ret.objLive.bFullFrozen;n++)await new Promise(r=>setTimeout(r,2));
+        if(!ret.objLive.bFullFrozen||$("liveSave").disabled||$("liveResume").disabled||!$("liveProgress").hidden||
+            !$("liveErrors").textContent.includes("пассивные")||!ret.getData().bCapturedFull||!ret.getData().bLegacyCaptured||ret.objLive.nFullTotal!==255||!ret.getData().bExtendedIdentity)throw Error("full UI result");
+        $("liveSave").onclick();if(download.raw.version!==4||!download.raw.IdentityRead||download.raw.DumpEPROM.length!==1024||download.raw.RAMConfig.length!==768||download.raw.Adress_Ident.length!==128||download.raw.ResetVector.length!==8)throw Error("full UI export");
+        if($("liveMeasurements").disabled||ret.getData().bCapturedMeasurements)throw Error("measurement button after full capture");
+        const base=ret.objLive.objCapture;
+        $("liveMeasurements").onclick();
+        if(!$("liveMeasurements").disabled||!$("liveSave").disabled||!$("liveFull").disabled||!$("liveResume").disabled||
+            $("liveProgress").hidden||$("liveProgress").max!==8||ret.objLive.objCapture||ret.getData().bCapturedFull)throw Error("sample pending UI");
+        for(let n=0;n<1500&&!ret.objLive.bFullFrozen;n++)await new Promise(r=>setTimeout(r,2));
+        if(!ret.objLive.bFullFrozen||$("liveMeasurements").disabled||$("liveSave").disabled||!$("liveProgress").hidden||
+            ret.objLive.nFullTotal!==8||!ret.getData().bCapturedMeasurements||!ret.getData().bExtendedIdentity||
+            ret.objLive.objCapture.capturedAt!==base.capturedAt||ret.objLive.objCapture.IdentityRead!==base.IdentityRead)throw Error("sample UI result");
+        $("liveSave").onclick();
+        if(!download.raw.MeasurementRead||!download.raw.IdentityRead||download.raw.version!==4||
+            !download.name.includes(download.raw.MeasurementRead.capturedAt.replace(/[:.]/g,"-")))throw Error("sample JSON export");
+        if($("liveCAN").disabled||ret.getData().bCapturedCAN)throw Error("CAN button after full and AGS");
+        const measured=ret.objLive.objCapture;
+        $("liveCAN").onclick();
+        if(!$("liveCAN").disabled||!$("liveMeasurements").disabled||!$("liveSave").disabled||!$("liveResume").disabled||
+            $("liveProgress").hidden||$("liveProgress").max!==8||ret.objLive.objCapture)throw Error("CAN pending UI");
+        for(let n=0;n<1500&&!ret.objLive.bFullFrozen;n++)await new Promise(r=>setTimeout(r,2));
+        if(!ret.objLive.bFullFrozen||$("liveCAN").disabled||$("liveMeasurements").disabled||$("liveSave").disabled||!$("liveProgress").hidden||
+            ret.objLive.nFullTotal!==8||!ret.getData().bCapturedCAN||!ret.getData().bCapturedMeasurements||
+            ret.objLive.objCapture.MeasurementRead!==measured.MeasurementRead)throw Error("CAN UI result");
+        $("liveSave").onclick();
+        if(!download.raw.CANRead||!download.raw.MeasurementRead||!download.raw.IdentityRead||
+            !download.name.includes(latestDiagnosticCaptureAt(download.raw).replace(/[:.]/g,"-")))throw Error("CAN JSON export");
+        if($("liveVDC").disabled||ret.getData().bCapturedVDC)throw Error("VDC button after other reads");
+        const recorded=ret.objLive.objCapture;
+        $("liveVDC").onclick();
+        if(!$("liveVDC").disabled||!$("liveCAN").disabled||!$("liveMeasurements").disabled||!$("liveSave").disabled||
+            !$("liveResume").disabled||$("liveProgress").hidden||$("liveProgress").max!==6||ret.objLive.objCapture)throw Error("VDC pending UI");
+        for(let n=0;n<1500&&!ret.objLive.bFullFrozen;n++)await new Promise(r=>setTimeout(r,2));
+        if(!ret.objLive.bFullFrozen||$("liveVDC").disabled||$("liveCAN").disabled||$("liveSave").disabled||!$("liveProgress").hidden||
+            ret.objLive.nFullTotal!==6||!ret.getData().bCapturedVDC||!ret.getData().bCapturedCAN||!ret.getData().bCapturedMeasurements||
+            ret.objLive.objCapture.CANRead!==recorded.CANRead||ret.objLive.objCapture.MeasurementRead!==recorded.MeasurementRead||
+            ret.getData().objMeasurements.PS_CAN_SA!==215||ret.getData().objFirmware.V_PO_STM!==11)throw Error("VDC UI result");
+        $("liveSave").onclick();
+        if(!download.raw.VDCRead||!download.raw.CANRead||!download.raw.MeasurementRead||!download.raw.IdentityRead||
+            !download.name.includes(latestDiagnosticCaptureAt(download.raw).replace(/[:.]/g,"-")))throw Error("VDC JSON export");
+        $("liveErrors").onclick();if($("forms").value!=="FormError")throw Error("FormError navigation");
+        $("liveResume").onclick();if(!$("liveSave").disabled||(ret.getData().bCapturedFull||ret.getData().bExtendedIdentity||ret.getData().bCapturedMeasurements||ret.getData().bCapturedCAN||ret.getData().bCapturedVDC)||!$("liveMeasurements").disabled||!$("liveCAN").disabled||!$("liveVDC").disabled)throw Error("resume reset");
+        for(let n=0;n<1000&&!ret.objLive.objCapture;n++)await new Promise(r=>setTimeout(r,2));
+        if(ret.objLive.objCapture?.version!==2||!ret.getData().bActiveOnly)throw Error("active resume");
+        handlers.get("Form1.BtnStopClick")();for(let n=0;n<100&&ret.objLive.strState!=="idle";n++)await new Promise(r=>setTimeout(r,2));
+        if($("errorSnapshot").disabled||!$("liveSave").disabled||ret.getData().bActiveOnly||!refreshes)throw Error("reset / offline reenabled");
+    })()`,objBrowserContext).then(()=>console.log("3.7.0 actual VDC UI button, reservation, four-section export, resume and clearing passed")).catch(e=>{console.error(e);process.exitCode=1;});
+}

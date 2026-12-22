@@ -147,3 +147,7 @@ ViewMoto_Ident отображает ключевые байты в отдель�
 ## 3.6.0 — CAN / TCO
 
 Сверены Link_Processor.pas ReadCANVAR, ReadCAN_TCO, ReadCANVAR2 и mainABSdiag.pas DefConfigLoad. Фиксированные регистры 35, 36, 14..19; legacy CPU21 — указатели Adress_Ident 95/97/99/105 и поправки +8/+16. Восемь исходных ответов. Проверка границ кандидатных RAM-окон 0080–18FF и отсутствия пересечений с уже захваченными IdentityRead и MeasurementRead; при добавлении MeasurementRead после CAN также выполняется проверка до запросов. Прежний decodeMeasurements декодирует только известные записи, CANfindOsc/CANVAROsc/CAN_TCO_Osc/VDCTestVAROsc отображают значения; Find/Tout отдельно от сырых измерений. Никаких команд прямой передачи CAN.
+
+## 3.7.0 — оставшиеся записи ReadVDCTestVAR
+
+Сверены Link_Processor.pas ReadVDCTestVAR и mainABSdiag.pas DefConfigLoad / VDCTestVAROsc / ConfigOsc / ViewAGS / ViewSAS. Фиксированные регистры 20, 23, 24, 25, 26, 28; legacy CPU21 — указатели Adress_Ident 93 и 103, поправки +24/+8/+16/+32. Только 6 ранее отсутствующих записей, без повторного чтения блоков 2/3/8. Общее окно Test_VAR7 идентификации и VDC допустимо лишь при точном совпадении; разные времена и исходные байты сохранены. В имитаторе тег VDCRead проводится как дополнительный локальный аргумент TFormISO до fnCommand, реальные команды и байты Com_Link_Command не изменены. Test_VAR9 — runtime-ошибки, CFG1_B0 и температуры, не конфигурация датчиков. Для legacy прочие пересечения во всех порядках исключены. TCO_Gear_Koef остаётся неизвестным.

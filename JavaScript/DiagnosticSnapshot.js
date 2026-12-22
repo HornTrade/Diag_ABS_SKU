@@ -4,13 +4,13 @@
 function loadDiagnosticSnapshot(objSnapshot, objIni) {
     const d = objSnapshot;
     if (d?.version === 2) {
-        if(d.IdentityRead!==undefined||d.MeasurementRead!==undefined||d.CANRead!==undefined)throw new RangeError("Данные ЭБУ: требуется полный снимок");
+        if(d.IdentityRead!==undefined||d.MeasurementRead!==undefined||d.CANRead!==undefined||d.VDCRead!==undefined)throw new RangeError("Данные ЭБУ: требуется полный снимок");
         return loadActiveDiagnosticSnapshot(d,objIni);
     }
     if (d?.version === 3) return loadFullDiagnosticSnapshot(d,objIni);
     if (d?.version === 4) return loadLegacyDiagnosticSnapshot(d,objIni);
     if (!d || d.version !== 1) throw new RangeError("Snapshot version");
-    if(d.IdentityRead!==undefined||d.MeasurementRead!==undefined||d.CANRead!==undefined)throw new RangeError("Данные ЭБУ: требуется полный снимок");
+    if(d.IdentityRead!==undefined||d.MeasurementRead!==undefined||d.CANRead!==undefined||d.VDCRead!==undefined)throw new RangeError("Данные ЭБУ: требуется полный снимок");
     function integer(n, max, strName) {
         if (!Number.isInteger(n) || n < 0 || n > max) throw new RangeError(strName);
         return n;
@@ -205,6 +205,7 @@ function decodeFullDiagnosticData(d,active,arrEEPROM,DumpMOT,profile,objIni,lega
     if(d.IdentityRead!==undefined)decodeECUIdentityRead(d,objData);
     if(d.MeasurementRead!==undefined)decodeECUMeasurementRead(d,objData);
     if(d.CANRead!==undefined)decodeECUCANRead(d,objData);
+    if(d.VDCRead!==undefined)decodeECUVDCRead(d,objData);
     // No invented measurements / firmware records / bytes beyond the captured EEPROM.
     for(let Tag=0;Tag<27;Tag++)new TFormError({...objData,Tag}).FormShow();
     return objData;
@@ -349,18 +350,21 @@ function acquireDiagnosticSnapshot(objISO, objConfig, objIni) {
             if(objConfig.IdentityRead!==undefined)validateECUIdentityRead(objConfig);
             if(objConfig.MeasurementRead!==undefined)validateECUMeasurementRead(objConfig);
             if(objConfig.CANRead!==undefined)validateECUCANRead(objConfig);
+            if(objConfig.VDCRead!==undefined)validateECUVDCRead(objConfig);
             objISO.Fl_ATTime=false;
             let raw=objConfig.IdentityRead!==undefined
                 ?await readExtendedFullDiagnosticCapture(objISO,objConfig.objIdentification)
                 :await readFullDiagnosticCapture(objISO,objConfig.objIdentification);
             if(objConfig.MeasurementRead!==undefined)raw=await readECUMeasurementCapture(objISO,raw);
             if(objConfig.CANRead!==undefined)raw=await readECUCANCapture(objISO,raw);
+            if(objConfig.VDCRead!==undefined)raw=await readECUVDCCapture(objISO,raw);
             const objReplay={...raw,capturedAt:objConfig.capturedAt,captureStartedAt:objConfig.captureStartedAt};
             if(raw.IdentityRead)objReplay.IdentityRead={...raw.IdentityRead,
                 startedAt:objConfig.IdentityRead.startedAt,capturedAt:objConfig.IdentityRead.capturedAt};
             if(raw.MeasurementRead)objReplay.MeasurementRead={...raw.MeasurementRead,
                 startedAt:objConfig.MeasurementRead.startedAt,capturedAt:objConfig.MeasurementRead.capturedAt};
             if(raw.CANRead)objReplay.CANRead={...raw.CANRead,startedAt:objConfig.CANRead.startedAt,capturedAt:objConfig.CANRead.capturedAt};
+            if(raw.VDCRead)objReplay.VDCRead={...raw.VDCRead,startedAt:objConfig.VDCRead.startedAt,capturedAt:objConfig.VDCRead.capturedAt};
             const objData=loadDiagnosticSnapshot(objReplay,objIni);
             objISO.Active_Errors_Array.set(objData.Active_Errors_Array);
             objISO.DumpEPROM=objData.DumpEPROM.slice();
@@ -430,6 +434,11 @@ function createDiagnosticSimulator(objSnapshot) {
         const {plan,objRaw}=validateECUCANRead(objSnapshot);
         canRecords=new Map(plan.map(r=>[r.nAddress,objRaw[r.strName]]));
     }
+    let vdcRecords=null;
+    if(objSnapshot.VDCRead!==undefined){
+        const {plan,objRaw}=validateECUVDCRead(objSnapshot);
+        vdcRecords=new Map(plan.map(r=>[r.nAddress,objRaw[r.strName]]));
+    }
     let legacyRegions=null;
     if(objSnapshot.version===4){
         const l=parseLegacyHeader(objSnapshot.ResetVector,objSnapshot.Adress_Ident);
@@ -443,7 +452,7 @@ function createDiagnosticSimulator(objSnapshot) {
         ];
         legacyBytes(objSnapshot.DumpEPROM,1024,"DumpEPROM");
     }
-    return async (Command_Name, ArrayToSend, ArrayToReceive) => {
+    return async (Command_Name, ArrayToSend, ArrayToReceive,strSource) => {
         let arrBytes;
         switch (Command_Name) {
             case 0x72: if (!Array.isArray(objSnapshot.Moto_Ident)) return false; arrBytes = objSnapshot.Moto_Ident.slice(); break;
@@ -451,9 +460,11 @@ function createDiagnosticSimulator(objSnapshot) {
             case 0x75: arrBytes = arrAdd; break;
             case 0x6F: {
                 const addr=ArrayToSend[2]*256+ArrayToSend[3];
+                if(strSource==="VDCRead"){if(!vdcRecords?.has(addr))return false;arrBytes=vdcRecords.get(addr);break;}
                 if(identityRecords?.has(addr)){arrBytes=identityRecords.get(addr);break;}
                 if(measurementRecords?.has(addr)){arrBytes=measurementRecords.get(addr);break;}
                 if(canRecords?.has(addr)){arrBytes=canRecords.get(addr);break;}
+                if(vdcRecords?.has(addr)){arrBytes=vdcRecords.get(addr);break;}
                 if(legacyRegions){
                     const r=legacyRegions.find(([base,a])=>addr>=base&&addr+8<=base+a.length);
                     if(!r)return false;

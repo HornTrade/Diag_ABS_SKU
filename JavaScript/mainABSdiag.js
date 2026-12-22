@@ -94,8 +94,16 @@ class TForm1 {
     }
 
     // ViewAGS/ViewSAS are presentation only. The physical Com_Connected_F remains false.
-    ViewAGS() { return sensorViewFields("AGS",this.objData.objSensors,this.objData.Active_Errors_Array); }
-    ViewSAS() { return sensorViewFields("SAS",this.objData.objSensors,this.objData.Active_Errors_Array); }
+    ViewAGS() {
+        const a=sensorViewFields("AGS",this.objData.objSensors,this.objData.Active_Errors_Array);
+        if(this.objData.bCapturedVDC)a.Label640={Caption:"Снимок RAM",Color:"clbtnface"};
+        return a;
+    }
+    ViewSAS() {
+        const a=sensorViewFields("SAS",this.objData.objSensors,this.objData.Active_Errors_Array);
+        if(this.objData.bCapturedVDC)a.Label686={Caption:"Снимок RAM",Color:"clbtnface"};
+        return a;
+    }
 
     ViewSensorSummary() {
         const s=this.objData.objSensors;
@@ -174,7 +182,8 @@ class TForm1 {
         const a=m||{};
         const strReadTimes=[
             d.bCapturedMeasurements?"AGS/EBS и лампы: отдельный снимок "+d.measurementCapturedAt:"",
-            d.bCapturedCAN?"CAN/TCO: отдельный снимок "+d.canCapturedAt:""
+            d.bCapturedCAN?"CAN/TCO: отдельный снимок "+d.canCapturedAt:"",
+            d.bCapturedVDC?"VDC/EBL/UTIL: отдельный снимок "+d.vdcCapturedAt:""
         ].filter(Boolean).join("; ");
         return (strReadTimes?strReadTimes+". Не непрерывный опрос. ":"Офлайн-измерения из снимка. ")+
             (["Omega_X","Accel_Y"].some(k=>Object.hasOwn(a,k))?"AGS/SAS: данные; ":"AGS/SAS: нет данных; ")+
@@ -303,7 +312,7 @@ function DATAE(ConstName, ATMEL_EPROM, objState) {
 function createDiagnosticSession(objSnapshot, fnIni, fnView, fnError, fnPage = () => 1, fnCommand = createDiagnosticSimulator(objSnapshot)) {
     const FormISO = new TFormISO(fnCommand);
     const T2 = new ScreenRefreshThread(fnView, 100, objError => { T1.Terminate(); fnError(objError); });
-    const fnActive = () => diagnosticPageMode(fnPage(),Boolean(objSnapshot.CANRead||objSnapshot.MeasurementRead||objSnapshot.objMeasurements||objSnapshot.objSensOsc||objSnapshot.objLampOsc),hasConfigOscReply(objSnapshot.objMeasurements)) !== "idle";
+    const fnActive = () => diagnosticPageMode(fnPage(),Boolean(objSnapshot.VDCRead||objSnapshot.CANRead||objSnapshot.MeasurementRead||objSnapshot.objMeasurements||objSnapshot.objSensOsc||objSnapshot.objLampOsc),hasConfigOscReply(objSnapshot.VDCRead||objSnapshot.objMeasurements)) !== "idle";
     const T1 = new ComThread(
         () => fnActive()
             ? acquireDiagnosticSnapshot(FormISO, objSnapshot, fnIni()) : null,
