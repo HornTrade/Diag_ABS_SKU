@@ -636,3 +636,4 @@ button[data-lamp-state="on"] { background: #ffcc54; color: #17120a; border: 1px 
 #liveStatus { overflow-wrap:anywhere; }
 
 #identityDetails { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; }
+#dscFlagsStatus { white-space:pre-wrap; overflow-wrap:anywhere; font-size:12px; max-height:340px; overflow:auto; }

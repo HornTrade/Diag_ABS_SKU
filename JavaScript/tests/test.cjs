@@ -5456,3 +5456,335 @@ vm.runInContext(`(async()=>{
         if($("errorSnapshot").disabled||!$("liveSave").disabled||ret.getData().bActiveOnly||!refreshes)throw Error("reset / offline reenabled");
     })()`,objBrowserContext).then(()=>console.log("3.9.0 actual cyclic sensor UI buttons, reservation, pause/export, resume, clearing and active-cycle reset passed")).catch(e=>{console.error(e);process.exitCode=1;});
 }
+
+// 4.0.0 — independent LampOscRead runtime flags, read-only, no actuator test.
+for(const [key,file] of [["objFullLampFlags","diagnostic-usb-full-lamp-flags-demo.json"],["objLegacyLampFlags","diagnostic-usb-legacy6-lamp-flags-demo.json"]])
+    objBrowserContext[key]=JSON.parse(fs.readFileSync(path.join(__dirname,"../examples",file),"utf8"));
+vm.runInContext(`(()=>{
+    const ini=parseIni(""),copy=d=>JSON.parse(JSON.stringify(d));
+    const reject=d=>{let ok=false;try{loadDiagnosticSnapshot(d,ini);}catch(_){ok=true;}if(!ok)throw Error("invalid LampRead accepted");};
+    for(const raw of [objFullLampFlags,objLegacyLampFlags]){
+        const d=loadDiagnosticSnapshot(raw,ini),f=new TForm1();f.objData=d;
+        const flags=DSCFlagFields(d.objDSCFlags),lamp=f.LampOsc();
+        if(!d.bCapturedLamp||!d.bCapturedSensorHistory||!d.bCapturedVDC||!d.bCapturedCAN||!d.bCapturedMeasurements||!d.bExtendedIdentity||
+            d.lampCapturedAt!==raw.LampRead.capturedAt||d.lampValuesCapturedAt!==raw.LampRead.capturedAt||
+            d.objMeasurements.StopPress!==50||d.objMeasurements.BrakeDemand!==100||d.objMeasurements.TrailerPress!==80||
+            d.objMeasurements.DSC_Flags5!==raw.CANRead.CAN_VAR4[7]||d.objDSCFlags.DSC_Flags5!==18||
+            d.objSensors.DSC_Flags6!==11||d.objSensors.objRuntime.AGS_Err_Hi!==1||d.objSensOsc.arrHistory.length!==11||
+            lamp.LampABS.LampState!=="off"||lamp.LampASR.LampState!=="on"||lamp.LampVDC.LampState!=="on"||
+            !f.ViewSensorStatus().includes("AGS: калибровка выполнена; SAS: калибровка не выполнена")||
+            !f.ViewMeasurementStatus().includes(raw.LampRead.capturedAt)||!f.ViewDSCFlags().includes("DSC_Flags6 = 0x0B")||
+            !f.ViewDSCFlags().includes("1 AGS_Calibr_Cmpl")||!f.ViewDSCFlags().includes("0 SAS_Calibr_Cmpl")||
+            flags.length!==8||flags[4].arrBits.length!==7||flags[6].arrBits.length||flags[7].arrBits.length||
+            flags[0].arrBits.filter(b=>b.bSet).map(b=>b.strBit).join(",")!=="RetarderActive,ABS_Active"||
+            flags[6].strHex!=="A5"||flags[7].strHex!=="5A"||latestDiagnosticCaptureAt(raw)!==raw.LampRead.capturedAt)
+            throw Error("LampRead source decode and independent flags");
+        const later=copy(raw);later.MeasurementRead.startedAt="2000-01-01T00:00:32Z";later.MeasurementRead.capturedAt="2000-01-01T00:00:33Z";
+        f.objData=loadDiagnosticSnapshot(later,ini);
+        if(f.LampOsc().LampABS.LampState!=="on"||f.LampOsc().LampASR.LampState!=="off"||
+            f.objData.objMeasurements.BrakeDemand!==70||f.objData.objSensors.DSC_Flags6!==11||
+            f.objData.lampValuesCapturedAt!==later.MeasurementRead.capturedAt||f.objData.lampCapturedAt!==raw.LampRead.capturedAt)
+            throw Error("latest lamp/stop pair and independent flag timestamp");
+        const old=copy(raw);delete old.LampRead;f.objData=loadDiagnosticSnapshot(old,ini);
+        if(f.objData.bCapturedLamp||f.objData.objDSCFlags||f.ViewDSCFlags()||f.objData.objSensors.DSC_Flags6!==undefined||
+            f.LampOsc().LampABS.LampState!=="on")throw Error("prior snapshot reset");
+        const only=copy(raw);for(const k of ["IdentityRead","MeasurementRead","CANRead","VDCRead","SensorRead","SensorHistory"])delete only[k];
+        f.objData=loadDiagnosticSnapshot(only,ini);
+        if(!f.objData.bCapturedLamp||f.objData.objSensors.AGS.bConfig||f.objData.objSensors.SAS.bConfig||
+            f.objData.objSensors.DSC_Flags6!==11||f.objData.objSensors.objRuntime||f.objData.objMeasurements.DSC_Flags5!==undefined||
+            f.LampOsc().LampASR.LampState!=="on")throw Error("lamp-only snapshot");
+        for(const mutate of [x=>delete x.LampRead.AdrDSC_Flags,x=>x.LampRead.AdrLamp.pop(),x=>x.LampRead.AdrStop[0]=256,
+            x=>x.LampRead.AdrDSC_Flags[0]=null,x=>x.LampRead.extra=1,x=>x.LampRead.startedAt="1999-01-01T00:00:00Z",
+            x=>x.LampRead.capturedAt="invalid",x=>x.LampRead.version=2,x=>x.LampRead=null]){
+            const x=copy(raw);mutate(x);reject(x);
+        }
+        reject({...only,version:1});reject({...only,version:2,capture:"active"});
+    }
+    for(const [offset,addr] of [[113,0],[113,0x18fc],[113,0x480],[113,0x500],[113,0x440],[113,0x600],[113,0x240],
+        [43,0x682],[51,0x490]]){
+        const x=copy(objLegacyLampFlags);x.Adress_Ident[offset]=addr>>8;x.Adress_Ident[offset+1]=addr&255;reject(x);
+    }
+})()`,objBrowserContext);
+console.log("4.0.0 lamp/stop and 8 raw DSC flag bytes, named bits, independent CAN/runtime/identity, newer sample precedence, strict import and legacy bounds passed");
+
+vm.runInContext(`(async()=>{
+    for(const [raw,addresses,total] of [[objFullLampFlags,[2,1,3],215],[objLegacyLampFlags,[0x480,0x490,0x680],286]]){
+        const cmd=createDiagnosticSimulator(raw),calls=[],progress=[],ini=parseIni("");
+        const iso=new TFormISO(async(n,o,a,source)=>{calls.push([n,o[2]*256+o[3],source]);return cmd(n,o,a,source);});
+        const b={...raw};delete b.LampRead;
+        const x=await readECULampCapture(iso,b,()=>true,(a,z)=>progress.push([a,z]));
+        if(JSON.stringify(calls)!==JSON.stringify(addresses.map(a=>[0x6f,a,"LampRead"]))||progress.at(-1).join(",")!=="3,3"||
+            x.SensorHistory!==b.SensorHistory||x.SensorRead!==b.SensorRead||x.MeasurementRead!==b.MeasurementRead||
+            x.IdentityRead!==b.IdentityRead||x.CANRead!==b.CANRead||x.VDCRead!==b.VDCRead)throw Error("exact runtime wire plan");
+        for(const [key,adr] of [["AdrStop",addresses[0]],["AdrLamp",addresses[1]]]){
+            const out=Uint8Array.of(0,0,adr>>8,adr&255),older=new Array(257),newer=new Array(257);
+            if(!await cmd(0x6f,out,older)||!await cmd(0x6f,out,newer,"LampRead")||
+                older.slice(1,9).join(",")!==raw.MeasurementRead[key].join(",")||
+                newer.slice(1,9).join(",")!==raw.LampRead[key].join(","))throw Error("shared register independent samples");
+        }
+        if(await cmd(0x6f,Uint8Array.of(0,0,0,7),new Array(257),"LampRead"))throw Error("unread source address");
+        calls.length=0;const d=await acquireDiagnosticSnapshot(iso,raw,ini);
+        if(calls.length!==total||d.lampCapturedAt!==raw.LampRead.capturedAt||d.objMeasurements.BrakeDemand!==100||
+            d.objSensOsc.arrHistory.length!==11||d.objSensors.DSC_Flags6!==11||d.measurementCapturedAt!==raw.MeasurementRead.capturedAt)
+            throw Error("combined replay "+raw.version);
+        const only={...raw};for(const k of ["IdentityRead","MeasurementRead","CANRead","VDCRead","SensorRead","SensorHistory"])delete only[k];
+        let page=4;const session=createDiagnosticSession(only,()=>ini,()=>{},()=>{},()=>page);
+        const p=await session.T1.fnCycle();
+        if(!p?.bCapturedLamp||p.objSensors.DSC_Flags6!==11||p.objMeasurements.BrakeDemand!==100)throw Error("lamp-only page");
+        page=7;if(await session.T1.fnCycle()!==null)throw Error("lamp-only ConfigOsc gate");
+        // A subsequent measurement reads its own replies; its timestamp is newer.
+        calls.length=0;const y=await readECUMeasurementCapture(iso,raw);
+        const dq=loadDiagnosticSnapshot(y,ini);
+        if(calls.length!==8||y.LampRead!==raw.LampRead||dq.objMeasurements.BrakeDemand!==70||
+            dq.objSensors.DSC_Flags6!==11||dq.lampValuesCapturedAt!==y.MeasurementRead.capturedAt)throw Error("measurement after flags");
+    }
+})()`,objBrowserContext).then(()=>console.log("4.0.0 exact 3 RAM requests, shared source records independent, combined replay, lamp-only gate and reverse read order passed")).catch(e=>{console.error(e);process.exitCode=1;});
+
+vm.runInContext(`(async()=>{
+    for(const raw of [objFullLampFlags,objLegacyLampFlags]){
+        const b={...raw};delete b.LampRead;
+        let n=0,ok=true;
+        const iso={readRAMBlock:async()=>{n++;return n===2?[1]:new Array(8).fill(0);}};
+        try{await readECULampCapture(iso,b);}catch(_){ok=false;}
+        if(ok||n!==2||b.LampRead)throw Error("partial lamp read");
+        n=0;ok=true;try{await readECULampCapture({readRAMBlock:async()=>{n++;return new Array(8).fill(0);}},b,()=>n<1);}catch(_){ok=false;}
+        if(ok||n!==1||b.LampRead)throw Error("cancel lamp read");
+    }
+    for(const [read,section,adr] of [[readECUMeasurementCapture,"MeasurementRead",0x400],
+        [readECUCANCapture,"CANRead",0x500],[readECUVDCCapture,"VDCRead",0x440],[readECUSensorCapture,"SensorRead",0x600]]){
+        const b=JSON.parse(JSON.stringify(objLegacyLampFlags));for(const k of ["MeasurementRead","CANRead","VDCRead","SensorRead","SensorHistory"])delete b[k];
+        b.Adress_Ident[113]=adr>>8;b.Adress_Ident[114]=adr&255;
+        let n=0,ok=true;try{await read({readRAMBlock:async()=>{n++;return new Array(8).fill(0);}},b);}catch(_){ok=false;}
+        if(ok||n||b[section])throw Error("reverse overlap "+section);
+    }
+})()`,objBrowserContext).then(()=>console.log("4.0.0 incomplete response, cancellation and reverse-order memory overlap rejection before requests passed")).catch(e=>{console.error(e);process.exitCode=1;});
+
+vm.runInContext(`(async()=>{
+    for(const raw of [objFullLampFlags,objLegacyLampFlags]){
+        const cmd=createDiagnosticSimulator(raw),ini=parseIni(""),plan=ECULampReadPlan(raw);
+        let state={strState:"closed",Com_Connected_F:false},captures=[],calls=[],gate=null,hold=false,fail=false,changed=false,nBusy=0;
+        const link={View:()=>state,Baudrate:()=>true,Open:async()=>{state={strState:"open",Com_Connected_F:false};return true;},
+            Init:async()=>{state={strState:"connected",Com_Connected_F:true,objIdent:raw.objIdentification};return true;},
+            Close:async()=>{state={strState:"closed",Com_Connected_F:false};return true;},
+            Command:async(c,o,a,source)=>{
+                if(++nBusy!==1)throw Error("overlapped transport");const adr=o[2]*256+o[3];calls.push([c,adr,source]);
+                try{
+                    if(source==="LampRead"){if(hold)await new Promise(r=>gate=r);if(fail){a[1]=1;return true;}}
+                    const ok=await cmd(c,o,a,source);
+                    if(changed&&source==="LampRead"&&adr===plan[2].nAddress)a[6]=15;
+                    return ok;
+                }finally{nBusy--;}
+            }};
+        const live=new TLiveDiagnostic(link,()=>{},a=>captures.push(a),10);
+        const until=async f=>{for(let i=0;i<1800;i++){if(f())return;await new Promise(r=>setTimeout(r,2));}throw Error("wait timeout");};
+        try{
+            await live.Start(38400,42,ini,false);await until(()=>live.objCapture);
+            if(live.ReadLamps())throw Error("lamps before full");
+            live.ReadFull(true);await until(()=>live.bFullFrozen);
+            const base=live.objCapture;calls=[];
+            if(!live.ReadLamps()||live.objCapture||!live.ViewState().bLampBusy||
+                live.ReadLamps()||live.ReadSensors()||live.ReadCAN()||live.ReadMeasurements()||live.ReadVDC()||live.StartSensorOsc()||live.ReadFull())
+                throw Error("lamp reservation");
+            await until(()=>live.bFullFrozen);const first=live.objCapture;
+            if(calls.length!==3||live.nFullTotal!==3||live.nFullDone!==3||first.IdentityRead!==base.IdentityRead||
+                first.LampRead.AdrDSC_Flags[5]!==11||!live.T1.Terminated)throw Error("lamp freeze");
+            await new Promise(r=>setTimeout(r,120));if(calls.length!==3)throw Error("paused wire activity");
+            live.ReadMeasurements();await until(()=>live.bFullFrozen);
+            if(live.objCapture.LampRead!==first.LampRead||loadDiagnosticSnapshot(live.objCapture,ini).objMeasurements.BrakeDemand!==70)
+                throw Error("measurement after lamp");
+            live.StartSensorOsc();await until(()=>live.objCapture?.SensorHistory);
+            if(live.ReadLamps())throw Error("lamp read during sensor stream");
+            live.PauseSensorOsc();await until(()=>live.bFullFrozen);
+            const recorded=live.objCapture;changed=true;calls=[];
+            live.ReadLamps();await until(()=>live.bFullFrozen);
+            const d=loadDiagnosticSnapshot(live.objCapture,ini);
+            if(calls.length!==3||d.objSensors.DSC_Flags6!==15||d.objMeasurements.BrakeDemand!==100||
+                first.LampRead.AdrDSC_Flags[5]!==11||live.objCapture.SensorHistory!==recorded.SensorHistory||
+                live.objCapture.MeasurementRead!==recorded.MeasurementRead)throw Error("independent repeated lamp read");
+            hold=true;live.ReadLamps();await until(()=>gate);
+            const len=captures.length;await live.Stop();gate();gate=null;await new Promise(r=>setTimeout(r,120));
+            if(live.objCapture||live.objLampBase||live.bFullBusy||captures.length!==len)throw Error("late lamp response");
+            hold=false;fail=true;await live.Start(38400,42,ini,false);await until(()=>live.objCapture);
+            live.ReadFull();await until(()=>live.bFullFrozen);live.ReadLamps();await until(()=>live.strState==="idle");
+            if(live.objCapture||live.objLampBase||!live.strError)throw Error("failed lamp read");
+        }finally{if(gate)gate();await live.Stop();}
+    }
+})()`,objBrowserContext).then(()=>console.log("4.0.0 live lamp reservation, isolated samples, measurement after lamp, sensor stream exclusion, preserved history, repeat, late/failure reset passed")).catch(e=>{console.error(e);process.exitCode=1;});
+
+
+vm.runInContext(`{
+    const Form1=new TForm1(),objErrorForm={objData:loadDiagnosticSnapshot(objFullLampFlags,parseIni(""))};
+    const pageOverlays=new Map(),testFields=new Map(),sensorFields=new Map(),rootFields=new Map(),mapStatus=new Map();
+    const calls=[];
+    const ctx={fillRect(){},fillText(t){calls.push(t);},beginPath(){},moveTo(){},lineTo(){},stroke(){}};
+    function field(map,n){
+        if(!map.has(n)){
+            const input={checked:true,disabled:false};
+            map.set(n,{hidden:false,dataset:{component:n},style:{},children:[],value:'',input,
+                matches:()=>n.startsWith('Edit'),querySelector:q=>n.startsWith('CheckBox')&&q.includes('input')?input:null,
+                hasAttribute:()=>n==='GroupBox40',setAttribute(k,v){this[k]=v;},textContent:'',
+                ...(n==='PaintBox2'?{width:652,height:220,getContext:()=>ctx}:{})});
+        }
+        return map.get(n);
+    }
+    const sensor={dataset:{component:'TabSheet6'},querySelector:q=>field(sensorFields,q.slice(17,-2))};
+    const overlay=(p,map)=>({dataset:{page:p},msg:{textContent:''},querySelector(s){
+        if(s==='.overlay-status')return this.msg;
+        if(s==='[data-component="TabSheet6"]')return sensor;
+        return field(map,s.slice(17,-2));
+    }});
+    const elRoot=overlay('Form1',rootFields);
+    const $=n=>{if(n==='view')return {querySelector:()=>elRoot};
+        if(!mapStatus.has(n))mapStatus.set(n,{textContent:''});return mapStatus.get(n);};
+    const fn=Function('Form1','objErrorForm','pageOverlays','$',strRefreshVIN+'; return refreshMainDiagnostic;')(Form1,objErrorForm,pageOverlays,$);
+    fn();
+    if(rootFields.get('LampABS').dataset.lampState!=='off'||rootFields.get('LampASR').dataset.lampState!=='on'||
+        $('dscFlagsPanel').hidden||!$('dscFlagsStatus').textContent.includes('DSC_Flags6 = 0x0B')||
+        !$('sensorStatus').textContent.includes('AGS: калибровка выполнена'))throw Error('flag DOM');
+    pageOverlays.set('TabSheet4',overlay('TabSheet4',testFields));fn();
+    if(!calls.some(t=>t.includes('12'))||sensorFields.get('Label78').textContent!=='21')throw Error('history preserved DOM');
+    objErrorForm.objData=loadDiagnosticSnapshot(objLegacyLampFlags,parseIni(""));fn();
+    if(!sensorFields.get('CheckBox46').input.disabled||$('dscFlagsPanel').hidden||!$('dscFlagsStatus').textContent.includes('DSC_Flags8 = 0x5A'))throw Error('legacy flag DOM');
+    objErrorForm.objData=loadDiagnosticSnapshot(objFullSensorOsc,parseIni(""));fn();
+    if(!$('dscFlagsPanel').hidden||$('dscFlagsStatus').textContent||rootFields.get('LampABS').dataset.lampState!=='on')throw Error('prior DOM reset');
+    objErrorForm.objData={};fn();
+    if(!$('dscFlagsPanel').hidden||$('dscFlagsStatus').textContent||rootFields.get('LampABS').dataset.lampState!=='unknown')throw Error('closed DOM reset');
+}`,objBrowserContext);
+console.log('4.0.0 actual Form1 flags panel, lamps, sensor history, legacy and cleared states passed');
+
+{
+    vm.runInContext(`(async()=>{
+        const map=new Map(),handlers=new Map();
+        const $=id=>{if(!map.has(id))map.set(id,{value:"",disabled:false,textContent:"",checked:false,style:{}});return map.get(id);};
+        const nodes=new Map();
+        const elCurrent={querySelector:q=>{const id=q.match(/data-component="([^"]+)"/)[1];
+            if(!nodes.has(id)){const input={checked:false,disabled:false};nodes.set(id,{querySelector:()=>input,style:{},disabled:false});}
+            return nodes.get(id);}};
+        const document={hidden:false,addEventListener(){}};
+        const EventRegistry={register:(form,name,fn)=>handlers.set(form+"."+name,fn)};
+        let state={strState:"closed",Com_Connected_F:false},stateFn=()=>{},opened=0,download,refreshes=0;
+        const api=Function("$","elCurrent","document","EventRegistry","ViewUSBComLink","Com_Baudrate","Com_Init","Com_InitBlock","Com_Close","Com_Link_Command","downloadBinary","recordRefresh", 
+            'let strCurrent="Form1",objIni=parseIni(""),objRawSnapshot={},objLiveCaptureForReview=null,nSnapshotGeneration=0,objErrorForm={objData:{}},bSerialAvailable=true,bUSBReadBusy=false,fnRefreshLiveUI=()=>{},fnChoicePortShow=()=>{},fnLiveUSBState=()=>{};'+
+            'const usbState=s=>fnLiveUSBState(s),usbClear=()=>{},status=()=>{},fnRefreshSKUReview=()=>{},stopDiagnosticCycle=()=>{},refreshMainDiagnostic=()=>recordRefresh(),lifecycle=()=>{};'+
+            'function show(){strCurrent=$("forms").value;if(strCurrent==="ChoicePort")fnChoicePortShow();fnRefreshLiveUI();}'+strLiveUI+
+            ';return {objLive,show,getData:()=>objErrorForm.objData};');
+        const set=s=>{state={...state,...s};stateFn(state);};
+        $("usbBaud").value="38400";$("usbCode").value="42";$("errorTag").value="0";
+        const ret=api($,elCurrent,document,EventRegistry,()=>state,()=>true,
+            async opts=>{opened++;stateFn=opts.fnState;set({strState:"open"});return true;},
+            async()=>{set({strState:"connected",Com_Connected_F:true,objIdent:objLegacyLampFlags.objIdentification});return true;},
+            async()=>{set({strState:"closed",Com_Connected_F:false,objIdent:null});return true;},
+            createDiagnosticSimulator(objLegacyLampFlags),(name,b)=>{download={name,raw:JSON.parse(new TextDecoder().decode(b))};},()=>refreshes++);
+        ret.objLive.nInterval=10;
+        handlers.get("Form1.BtnStartClick")();if(opened||$("forms").value!=="ChoicePort")throw Error("start must first show ChoicePort");
+        if(!nodes.get("RB_A2").querySelector().checked||!nodes.get("RB_A4").querySelector().disabled)throw Error("ChoicePort adapter");
+        nodes.get("RB_S1").querySelector().checked=false;nodes.get("RB_S3").querySelector().checked=true;
+        handlers.get("ChoicePort.Button1Click")();if($("usbBaud").value!=="100000"||$("forms").value!=="Form1")throw Error("ChoicePort speed");
+        handlers.get("Form1.BtnStartClick")();if(opened!==1||!$("errorSnapshot").disabled||!$("usbOpen").disabled)throw Error("physical start / exclusivity");
+        for(let n=0;n<500&&!ret.objLive.objCapture;n++)await new Promise(r=>setTimeout(r,2));
+        if(!ret.objLive.objCapture||$("liveSave").disabled||$("liveErrors").disabled||!ret.getData().bActiveOnly)throw Error("present capture");
+        $("liveSave").onclick();if(download?.raw.version!==2||!download.name.endsWith(".json"))throw Error("export");
+        if($("liveFullIdentity").disabled||$("liveFull").disabled||!$("liveResume").disabled||!$("liveMeasurements").disabled||!$("liveCAN").disabled||!$("liveVDC").disabled)throw Error("full button initial state");
+        $("liveFullIdentity").onclick();
+        if(!$("liveSave").disabled||!$("liveFullIdentity").disabled||!$("liveFull").disabled||$("liveProgress").hidden||ret.getData().bActiveOnly)throw Error("capture UI reservation");
+        for(let n=0;n<1500&&!ret.objLive.bFullFrozen;n++)await new Promise(r=>setTimeout(r,2));
+        if(!ret.objLive.bFullFrozen||$("liveSave").disabled||$("liveResume").disabled||!$("liveProgress").hidden||
+            !$("liveErrors").textContent.includes("пассивные")||!ret.getData().bCapturedFull||!ret.getData().bLegacyCaptured||ret.objLive.nFullTotal!==255||!ret.getData().bExtendedIdentity)throw Error("full UI result");
+        $("liveSave").onclick();if(download.raw.version!==4||!download.raw.IdentityRead||download.raw.DumpEPROM.length!==1024||download.raw.RAMConfig.length!==768||download.raw.Adress_Ident.length!==128||download.raw.ResetVector.length!==8)throw Error("full UI export");
+        if($("liveMeasurements").disabled||ret.getData().bCapturedMeasurements)throw Error("measurement button after full capture");
+        const base=ret.objLive.objCapture;
+        $("liveMeasurements").onclick();
+        if(!$("liveMeasurements").disabled||!$("liveSave").disabled||!$("liveFull").disabled||!$("liveResume").disabled||
+            $("liveProgress").hidden||$("liveProgress").max!==8||ret.objLive.objCapture||ret.getData().bCapturedFull)throw Error("sample pending UI");
+        for(let n=0;n<1500&&!ret.objLive.bFullFrozen;n++)await new Promise(r=>setTimeout(r,2));
+        if(!ret.objLive.bFullFrozen||$("liveMeasurements").disabled||$("liveSave").disabled||!$("liveProgress").hidden||
+            ret.objLive.nFullTotal!==8||!ret.getData().bCapturedMeasurements||!ret.getData().bExtendedIdentity||
+            ret.objLive.objCapture.capturedAt!==base.capturedAt||ret.objLive.objCapture.IdentityRead!==base.IdentityRead)throw Error("sample UI result");
+        $("liveSave").onclick();
+        if(!download.raw.MeasurementRead||!download.raw.IdentityRead||download.raw.version!==4||
+            !download.name.includes(download.raw.MeasurementRead.capturedAt.replace(/[:.]/g,"-")))throw Error("sample JSON export");
+        if($("liveCAN").disabled||ret.getData().bCapturedCAN)throw Error("CAN button after full and AGS");
+        const measured=ret.objLive.objCapture;
+        $("liveCAN").onclick();
+        if(!$("liveCAN").disabled||!$("liveMeasurements").disabled||!$("liveSave").disabled||!$("liveResume").disabled||
+            $("liveProgress").hidden||$("liveProgress").max!==8||ret.objLive.objCapture)throw Error("CAN pending UI");
+        for(let n=0;n<1500&&!ret.objLive.bFullFrozen;n++)await new Promise(r=>setTimeout(r,2));
+        if(!ret.objLive.bFullFrozen||$("liveCAN").disabled||$("liveMeasurements").disabled||$("liveSave").disabled||!$("liveProgress").hidden||
+            ret.objLive.nFullTotal!==8||!ret.getData().bCapturedCAN||!ret.getData().bCapturedMeasurements||
+            ret.objLive.objCapture.MeasurementRead!==measured.MeasurementRead)throw Error("CAN UI result");
+        $("liveSave").onclick();
+        if(!download.raw.CANRead||!download.raw.MeasurementRead||!download.raw.IdentityRead||
+            !download.name.includes(latestDiagnosticCaptureAt(download.raw).replace(/[:.]/g,"-")))throw Error("CAN JSON export");
+        if($("liveSensors").disabled||$("liveVDC").disabled||ret.getData().bCapturedVDC)throw Error("VDC button after other reads");
+        const recorded=ret.objLive.objCapture;
+        $("liveVDC").onclick();
+        if(!$("liveVDC").disabled||!$("liveCAN").disabled||!$("liveMeasurements").disabled||!$("liveSave").disabled||
+            !$("liveResume").disabled||$("liveProgress").hidden||$("liveProgress").max!==6||ret.objLive.objCapture)throw Error("VDC pending UI");
+        for(let n=0;n<1500&&!ret.objLive.bFullFrozen;n++)await new Promise(r=>setTimeout(r,2));
+        if(!ret.objLive.bFullFrozen||$("liveVDC").disabled||$("liveCAN").disabled||$("liveSave").disabled||!$("liveProgress").hidden||
+            ret.objLive.nFullTotal!==6||!ret.getData().bCapturedVDC||!ret.getData().bCapturedCAN||!ret.getData().bCapturedMeasurements||
+            ret.objLive.objCapture.CANRead!==recorded.CANRead||ret.objLive.objCapture.MeasurementRead!==recorded.MeasurementRead||
+            ret.getData().objMeasurements.PS_CAN_SA!==215||ret.getData().objFirmware.V_PO_STM!==11)throw Error("VDC UI result");
+        $("liveSave").onclick();
+        if(!download.raw.VDCRead||!download.raw.CANRead||!download.raw.MeasurementRead||!download.raw.IdentityRead||
+            !download.name.includes(latestDiagnosticCaptureAt(download.raw).replace(/[:.]/g,"-")))throw Error("VDC JSON export");
+        const vdc=ret.objLive.objCapture;
+        $("liveSensors").onclick();
+        if(!$("liveSensors").disabled||!$("liveVDC").disabled||!$("liveSave").disabled||
+            $("liveProgress").hidden||$("liveProgress").max!==6)throw Error("sensor pending UI");
+        for(let n=0;n<1500&&!ret.objLive.bFullFrozen;n++)await new Promise(r=>setTimeout(r,2));
+        if(!ret.objLive.bFullFrozen||$("liveSensors").disabled||$("liveSave").disabled||
+            !ret.getData().bCapturedSensors||ret.getData().objSensOsc.SenOscData[4]!==42||
+            ret.objLive.objCapture.VDCRead!==vdc.VDCRead)throw Error("sensor UI result");
+        $("liveSave").onclick();
+        if(!download.raw.SensorRead||!download.raw.VDCRead||!download.raw.CANRead||!download.raw.MeasurementRead||!download.raw.IdentityRead)
+            throw Error("sensor JSON export");
+        if($("liveSensorStart").disabled||!$("liveSensorPause").disabled||$("liveSensorClear").disabled)throw Error("stream initial controls");
+        $("liveSensorStart").onclick();
+        if(!$("liveSensorStart").disabled||$("liveSensorPause").disabled||!$("liveSensorClear").disabled||
+            !$("liveSave").disabled||!$("liveFull").disabled||!$("liveFullIdentity").disabled||!$("liveResume").disabled||
+            !$("liveLamps").disabled||!$("liveCAN").disabled||!$("liveVDC").disabled||!$("liveSensors").disabled||$("liveProgress").hidden)
+            throw Error("running controls");
+        const oldDownload=download;
+        $("liveSave").onclick();if(download!==oldDownload)throw Error("export during stream");
+        for(let n=0;n<1000&&(ret.getData().objSensOsc?.arrHistory.length??0)<2;n++)await new Promise(r=>setTimeout(r,2));
+        if(!ret.getData().bCapturedSensorHistory||ret.getData().objSensOsc.arrHistory.length<2)throw Error("screen history");
+        $("liveSensorPause").onclick();
+        if(!$("liveSensorPause").disabled||!$("liveSave").disabled||!$("liveSensorStart").disabled)throw Error("pause pending controls");
+        for(let n=0;n<1000&&!ret.objLive.bFullFrozen;n++)await new Promise(r=>setTimeout(r,2));
+        if(!ret.objLive.bFullFrozen||$("liveSensorStart").disabled||$("liveSensorClear").disabled||$("liveSave").disabled||
+            !$("liveProgress").hidden||!$("liveSensorStart").textContent.includes("Продолжить"))throw Error("paused controls");
+        if($("liveLamps").disabled)throw Error("lamp button paused");
+        const beforeLamp=ret.objLive.objCapture;
+        $("liveLamps").onclick();
+        if(!$("liveLamps").disabled||!$("liveSave").disabled||!$("liveSensorStart").disabled||
+            $("liveProgress").hidden||$("liveProgress").max!==3)throw Error("lamp pending UI");
+        for(let n=0;n<1000&&!ret.objLive.bFullFrozen;n++)await new Promise(r=>setTimeout(r,2));
+        if(!ret.objLive.bFullFrozen||$("liveLamps").disabled||$("liveSave").disabled||$("liveProgress").hidden===false||
+            !ret.getData().bCapturedLamp||ret.getData().objSensors.DSC_Flags6!==11||
+            ret.objLive.objCapture.SensorHistory!==beforeLamp.SensorHistory)throw Error("lamp UI result");
+        $("liveSave").onclick();
+        const count=download.raw.SensorHistory.arrFrames.length;
+        if(count<2||!download.raw.LampRead||!download.raw.VDCRead||!download.raw.CANRead||!download.raw.MeasurementRead||!download.raw.IdentityRead||
+            !download.name.includes(latestDiagnosticCaptureAt(download.raw).replace(/[:.]/g,"-")))throw Error("history JSON export");
+        $("liveSensorStart").onclick();
+        for(let n=0;n<1000&&(ret.getData().objSensOsc?.arrHistory.length??0)<=count;n++)await new Promise(r=>setTimeout(r,2));
+        if(ret.getData().objSensOsc.arrHistory.length<=count)throw Error("resume history");
+        $("liveSensorPause").onclick();
+        for(let n=0;n<1000&&!ret.objLive.bFullFrozen;n++)await new Promise(r=>setTimeout(r,2));
+        $("liveSensorClear").onclick();
+        for(let n=0;n<200&&ret.getData().objSensOsc;n++)await new Promise(r=>setTimeout(r,2));
+        if(ret.getData().objSensOsc||ret.getData().bCapturedSensorHistory||!ret.getData().bCapturedVDC||!$("liveSensorClear").disabled||
+            $("liveSensorStart").textContent.includes("Продолжить")||$("liveSensorStart").disabled)throw Error("clear only sensor UI");
+        $("liveSensorStart").onclick();
+        for(let n=0;n<1000&&!ret.getData().bCapturedSensorHistory;n++)await new Promise(r=>setTimeout(r,2));
+        $("liveSensorPause").onclick();
+        for(let n=0;n<1000&&!ret.objLive.bFullFrozen;n++)await new Promise(r=>setTimeout(r,2));
+        $("liveErrors").onclick();if($("forms").value!=="FormError")throw Error("FormError navigation");
+        $("liveResume").onclick();if(!$("liveSave").disabled||(ret.getData().bCapturedFull||ret.getData().bExtendedIdentity||ret.getData().bCapturedMeasurements||ret.getData().bCapturedCAN||ret.getData().bCapturedVDC||ret.getData().bCapturedSensors||ret.getData().bCapturedSensorHistory||ret.getData().bCapturedLamp)||!$("liveLamps").disabled||!$("liveSensorStart").disabled||!$("liveSensorPause").disabled||!$("liveSensorClear").disabled||!$("liveSensors").disabled||!$("liveMeasurements").disabled||!$("liveCAN").disabled||!$("liveVDC").disabled)throw Error("resume reset");
+        for(let n=0;n<1000&&!ret.objLive.objCapture;n++)await new Promise(r=>setTimeout(r,2));
+        if(ret.objLive.objCapture?.version!==2||!ret.getData().bActiveOnly)throw Error("active resume");
+        handlers.get("Form1.BtnStopClick")();for(let n=0;n<100&&ret.objLive.strState!=="idle";n++)await new Promise(r=>setTimeout(r,2));
+        if($("errorSnapshot").disabled||!$("liveSave").disabled||ret.getData().bActiveOnly||!refreshes)throw Error("reset / offline reenabled");
+    })()`,objBrowserContext).then(()=>console.log("4.0.0 actual lamp UI action, reserve, export, history and reset passed")).catch(e=>{console.error(e);process.exitCode=1;});
+}

@@ -1173,3 +1173,8 @@ Label69DblClick зарегистрирован как локальный выб�
 
 - liveSensorStart → StartSensorOsc(), liveSensorPause → PauseSensorOsc(), liveSensorClear → ClearSensorOsc(). Пауза ждёт полного текущего кадра или останавливает таймер между кадрами; сохранение разрешено только после заморозки.
 - ViewMeasurementStatus и liveStatus показывают количество сохранённых/вытесненных отсчётов; PaintBox2 строит исходные значения по порядку чтения. liveSave хранит SensorRead и SensorHistory, одноразовое чтение начинает новый независимый снимок без истории.
+
+## 4.0.0 — лампы и флаги СКУ
+
+- liveLamps → ReadLamps(): три RAM-запроса, блокировка остальных операций; после заморозки JSON содержит LampRead. Повтор сохраняет предыдущие секции и SensorHistory.
+- ViewDSCFlags, ViewSensorStatus, ViewMeasurementStatus и прежний LampOsc отображают исходные флаги, признаки и время чтения. Панель dscFlagsPanel скрывается при отсутствии данных. Стоп/возобновление активного цикла/закрытие снимка очищают представление.

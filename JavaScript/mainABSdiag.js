@@ -128,7 +128,15 @@ class TForm1 {
         const raw=n=>Number.isInteger(n)?String(n):"нет данных";
         return "AGS: калибровка "+state(8)+"; SAS: калибровка "+state(4)+
             ". Vehicle_StateAGS/SAS: "+raw(d.Vehicle_StateAGS)+"/"+raw(d.Vehicle_StateSAS)+
-            ". Данные снимка, не физическая связь.";
+            (d.bCapturedLamp?". DSC_Flags6: "+d.lampCapturedAt:"")+". Данные снимка, не физическая связь.";
+    }
+
+    ViewDSCFlags() {
+        const d=this.objData;
+        if(!d.bCapturedLamp)return "";
+        return ["Снимок: "+d.lampCapturedAt,
+            ...DSCFlagFields(d.objDSCFlags).map(r=>r.strName+" = 0x"+r.strHex+
+                (r.arrBits.length?"\n"+r.arrBits.map(b=>(b.bSet?"1 ":"0 ")+b.strBit).join("\n"):" (биты не описаны)"))].join("\n\n");
     }
 
     // Offline oscilloscope. These original method names delegate to a
@@ -184,6 +192,7 @@ class TForm1 {
             d.bCapturedMeasurements?"AGS/EBS и лампы: отдельный снимок "+d.measurementCapturedAt:"",
             d.bCapturedCAN?"CAN/TCO: отдельный снимок "+d.canCapturedAt:"",
             d.bCapturedVDC?"VDC/EBL/UTIL: отдельный снимок "+d.vdcCapturedAt:"",
+            d.bCapturedLamp?"Флаги СКУ: "+d.lampCapturedAt+"; лампы/торможение: "+d.lampValuesCapturedAt:"",
             d.bCapturedSensors?(d.bCapturedSensorHistory?"Датчики колёс: последний отсчёт ":"Датчики колёс: отдельный снимок ")+d.sensorCapturedAt:""
         ].filter(Boolean).join("; ");
         return (strReadTimes?strReadTimes+(d.bCapturedSensorHistory?". Отсчёты датчиков в порядке чтения; другие секции не обновляются. ":". Не непрерывный опрос. "):"Офлайн-измерения из снимка. ")+
@@ -313,7 +322,7 @@ function DATAE(ConstName, ATMEL_EPROM, objState) {
 function createDiagnosticSession(objSnapshot, fnIni, fnView, fnError, fnPage = () => 1, fnCommand = createDiagnosticSimulator(objSnapshot)) {
     const FormISO = new TFormISO(fnCommand);
     const T2 = new ScreenRefreshThread(fnView, 100, objError => { T1.Terminate(); fnError(objError); });
-    const fnActive = () => diagnosticPageMode(fnPage(),Boolean(objSnapshot.SensorRead||objSnapshot.VDCRead||objSnapshot.CANRead||objSnapshot.MeasurementRead||objSnapshot.objMeasurements||objSnapshot.objSensOsc||objSnapshot.objLampOsc),hasConfigOscReply(objSnapshot.VDCRead||objSnapshot.objMeasurements)) !== "idle";
+    const fnActive = () => diagnosticPageMode(fnPage(),Boolean(objSnapshot.LampRead||objSnapshot.SensorRead||objSnapshot.VDCRead||objSnapshot.CANRead||objSnapshot.MeasurementRead||objSnapshot.objMeasurements||objSnapshot.objSensOsc||objSnapshot.objLampOsc),hasConfigOscReply(objSnapshot.VDCRead||objSnapshot.objMeasurements)) !== "idle";
     const T1 = new ComThread(
         () => fnActive()
             ? acquireDiagnosticSnapshot(FormISO, objSnapshot, fnIni()) : null,
