@@ -4930,3 +4930,241 @@ vm.runInContext(`(async()=>{
         if($("errorSnapshot").disabled||!$("liveSave").disabled||ret.getData().bActiveOnly||!refreshes)throw Error("reset / offline reenabled");
     })()`,objBrowserContext).then(()=>console.log("3.7.0 actual VDC UI button, reservation, four-section export, resume and clearing passed")).catch(e=>{console.error(e);process.exitCode=1;});
 }
+
+// 3.8.0 — original SenOscRead in fixed and dynamic memory maps.
+for(const [key,file] of [["objFullSensors","diagnostic-usb-full-sensors-demo.json"],["objLegacySensors","diagnostic-usb-legacy6-sensors-demo.json"]])
+    objBrowserContext[key]=JSON.parse(fs.readFileSync(path.join(__dirname,"../examples",file),"utf8"));
+vm.runInContext(`(()=>{
+    const ini=parseIni(""),copy=d=>JSON.parse(JSON.stringify(d));
+    const expected=[10,20,30,40,20,40,60,80,11,21,31,41,50,60,70,80,12,22,32,42,100,120,90,100,51,61,52,62,53,63];
+    const reject=d=>{let ok=false;try{loadDiagnosticSnapshot(d,ini);}catch(_){ok=true;}if(!ok)throw Error("invalid SensorRead");};
+    for(const raw of [objFullSensors,objLegacySensors]){
+        const d=loadDiagnosticSnapshot(raw,ini),f=new TForm1();f.objData=d;
+        const n=raw.version===3?6:4,osc=f.SensOsc();
+        if(!d.bCapturedSensors||!d.bCapturedVDC||!d.bCapturedCAN||!d.bCapturedMeasurements||!d.bExtendedIdentity||
+            d.sensorCapturedAt!==raw.SensorRead.capturedAt||d.capturedAt!==raw.capturedAt||
+            !f.ViewMeasurementStatus().includes(raw.SensorRead.capturedAt)||latestDiagnosticCaptureAt(raw)!==raw.SensorRead.capturedAt||
+            d.objSensOsc.SenOscData.join(",")!==expected.slice(0,n*5).join(",")||
+            d.objSensOsc.arrHistory.length||osc.nFrames!==1||osc.nChannels!==n||
+            osc.objFields.Label71.Caption!=="0.20"||osc.objFields.Label78.Caption!=="10"||
+            osc.objFields.Label215.Visible!==(n===6)||f.SensOsc([false,true,true,true,true,true]).objFields.Label71.Caption)
+            throw Error("SenOscRead decode / visible fields "+raw.version);
+        if(d.objConfigCheck.Config_Fail!==false||d.objChecksum.strState!=="match")throw Error("synthetic config");
+        const thresholds=parseIni("[PcbSS_Test_Result]\\n"+d.objSensOsc.SenOscData.map((v,i)=>(i+1)+"="+SenOscValue(i+1,v,d.Tip_Block,true)).join("\\n"));
+        const check=SensOsc_CheckFields(d.objSensOsc,d.Tip_Block,thresholds,true);
+        if(check.objFields.Edit425.Text!=="Ok"||!check.SenOscTest_Result.every(v=>v===1)||
+            SensOsc_CheckFields(d.objSensOsc,d.Tip_Block,ini,true).objFields.Edit425.Text!=="Нет данных")
+            throw Error("SS_Check sample / missing thresholds");
+        const x=copy(raw);delete x.SensorRead;
+        f.objData=loadDiagnosticSnapshot(x,ini);
+        if(f.objData.objSensOsc||f.SensOsc().nFrames||f.SensOsc().objFields.Label71.Caption)throw Error("sensor reset");
+        const z=copy(raw);
+        if(z.version===4)z.Adress_Ident[37]=6;else z.RAMConfig[32]=15;
+        const altered=loadDiagnosticSnapshot(z,ini).objSensOsc;
+        if(altered.SenOscData.join(",")!==expected.slice(0,z.version===4?30:20).join(","))throw Error("channel variations");
+        for(const mutate of [x=>delete x.SensorRead.Wheel0_Speed,x=>x.SensorRead.Wheel0_Speed.pop(),
+            x=>x.SensorRead.Wheel0_Speed[0]=256,x=>x.SensorRead.Wheel0_Speed[0]=null,x=>x.SensorRead.extra=[],
+            x=>x.SensorRead.startedAt=x.capturedAt.replace("2000","1999"),x=>x.SensorRead.capturedAt="invalid",
+            x=>x.SensorRead.version=2,x=>x.SensorRead=null]){
+            const z=copy(raw);mutate(z);reject(z);
+        }
+    }
+    for(const [offset,addr] of [[61,0],[63,0x18f8],[61,0x600],[61,0x440],[63,0x500],[63,0x240],[63,0x400]]){
+        const x=copy(objLegacySensors);x.Adress_Ident[offset]=addr>>8;x.Adress_Ident[offset+1]=addr&255;reject(x);
+    }
+    const x=copy(objFullSensors);delete x.IdentityRead;delete x.MeasurementRead;delete x.CANRead;delete x.VDCRead;
+    reject({...x,version:1});reject({...x,version:2,capture:"active"});
+})()`,objBrowserContext);
+console.log("3.8.0 SenOscRead fixed/legacy byte mapping, six/four channels, one genuine sample, reset, timestamps and strict bounds passed");
+
+vm.runInContext(`(async()=>{
+    for(const [raw,addresses,total] of [[objFullSensors,[29,30,31,51,52],212],
+        [objLegacySensors,[0x600,0x608,0x640,0x646,0x64c,0x652],283]]){
+        const calls=[],progress=[],cmd=createDiagnosticSimulator(raw),ini=parseIni("");
+        const iso=new TFormISO(async(n,o,a,source)=>{calls.push([n,o[2]*256+o[3],source]);return cmd(n,o,a,source);});
+        const b={...raw};delete b.SensorRead;
+        const x=await readECUSensorCapture(iso,b,()=>true,(a,z)=>progress.push([a,z]));
+        if(JSON.stringify(calls)!==JSON.stringify(addresses.map(a=>[0x6f,a,"SensorRead"]))||
+            progress.at(-1).join(",")!==addresses.length+","+addresses.length||
+            x.capturedAt!==b.capturedAt||x.IdentityRead!==b.IdentityRead||x.MeasurementRead!==b.MeasurementRead||x.CANRead!==b.CANRead||x.VDCRead!==b.VDCRead)
+            throw Error("SenOscRead exact wire plan");
+        for(const k of Object.keys(raw.SensorRead).filter(k=>Array.isArray(raw.SensorRead[k])))
+            if(JSON.stringify(x.SensorRead[k])!==JSON.stringify(raw.SensorRead[k]))throw Error("SensorRead raw "+k);
+        if(await cmd(0x6f,Uint8Array.of(0,0,0,7),new Array(257),"SensorRead"))throw Error("unread address");
+        calls.length=0;const d=await acquireDiagnosticSnapshot(iso,raw,ini);
+        if(calls.length!==total||d.sensorCapturedAt!==raw.SensorRead.capturedAt||d.vdcCapturedAt!==raw.VDCRead.capturedAt||
+            d.capturedAt!==raw.capturedAt||d.objSensOsc.SenOscData[4]!==20)throw Error("combined replay");
+        const only={...raw};delete only.VDCRead;delete only.CANRead;delete only.MeasurementRead;delete only.IdentityRead;
+        let page=4;const session=createDiagnosticSession(only,()=>ini,()=>{},()=>{},()=>page);
+        const p=await session.T1.fnCycle();if(!p?.bCapturedSensors||p.objSensOsc.SenOscData[4]!==20)throw Error("sensor-only replay");
+        page=7;if(await session.T1.fnCycle()!==null)throw Error("sensor-only ConfigOsc must not run");
+    }
+})()`,objBrowserContext).then(()=>console.log("3.8.0 exact passive 5/6 RAM requests, simulator raw replies, combined replay, measurement-page gating passed")).catch(e=>{console.error(e);process.exitCode=1;});
+
+vm.runInContext(`(async()=>{
+    for(const raw of [objFullSensors,objLegacySensors]){
+        const b={...raw};delete b.SensorRead;
+        let n=0,ok=true;
+        const iso={readRAMBlock:async()=>{n++;return n===2?[1]:new Array(8).fill(0);}};
+        try{await readECUSensorCapture(iso,b);}catch(_){ok=false;}
+        if(ok||n!==2||b.SensorRead)throw Error("partial sensor read");
+        n=0;ok=true;
+        try{await readECUSensorCapture({readRAMBlock:async()=>{n++;return new Array(8).fill(0);}},b,()=>n<1);}catch(_){ok=false;}
+        if(ok||n!==1||b.SensorRead)throw Error("cancel sensor read");
+    }
+    for(const [read,section,adr] of [[readECUMeasurementCapture,"MeasurementRead",0x400],
+        [readECUCANCapture,"CANRead",0x500],[readECUVDCCapture,"VDCRead",0x440]]){
+        const b=JSON.parse(JSON.stringify(objLegacySensors));delete b.MeasurementRead;delete b.CANRead;delete b.VDCRead;
+        b.Adress_Ident[63]=adr>>8;b.Adress_Ident[64]=adr&255;
+        let n=0,ok=true;try{await read({readRAMBlock:async()=>{n++;return new Array(8).fill(0);}},b);}catch(_){ok=false;}
+        if(ok||n||b[section])throw Error("reverse-order overlap "+section);
+    }
+})()`,objBrowserContext).then(()=>console.log("3.8.0 partial/cancel, immutable base and reverse-order overlap guards passed")).catch(e=>{console.error(e);process.exitCode=1;});
+
+
+vm.runInContext(`(async()=>{
+    for(const raw of [objFullSensors,objLegacySensors]){
+        const cmd=createDiagnosticSimulator(raw),ini=parseIni("");
+        let state={strState:"closed",Com_Connected_F:false},captures=[],calls=[],gate=null,hold=false,fail=false,changed=false,nBusy=0;
+        const first=ECUSensorReadPlan(raw)[0].nAddress;
+        const link={View:()=>state,Baudrate:()=>true,Open:async()=>{state={strState:"open",Com_Connected_F:false};return true;},
+            Init:async()=>{state={strState:"connected",Com_Connected_F:true,objIdent:raw.objIdentification};return true;},
+            Close:async()=>{state={strState:"closed",Com_Connected_F:false};return true;},
+            Command:async(c,o,a,source)=>{
+                if(++nBusy!==1)throw Error("overlapped transport");const adr=o[2]*256+o[3];calls.push([c,adr,source]);
+                try{if(source==="SensorRead"){if(hold)await new Promise(r=>gate=r);if(fail){a[1]=1;return true;}}
+                    const ok=await cmd(c,o,a,source);if(changed&&source==="SensorRead"&&adr===first)a[3]=85;return ok;
+                }finally{nBusy--;}
+            }};
+        const live=new TLiveDiagnostic(link,()=>{},a=>captures.push(a),10);
+        const until=async f=>{for(let i=0;i<1500;i++){if(f())return;await new Promise(r=>setTimeout(r,2));}throw Error("wait timeout");};
+        try{
+            await live.Start(38400,42,ini,false);await until(()=>live.objCapture);
+            if(live.ReadSensors())throw Error("VDC without full");
+            if(!live.ReadFull(true))throw Error("full start");await until(()=>live.bFullFrozen);
+            const base=live.objCapture;calls=[];
+            if(!live.ReadSensors()||live.objCapture||!live.ViewState().bSensorBusy||live.ReadSensors()||
+                live.ReadVDC()||live.ReadMeasurements()||live.ReadCAN()||live.ReadFull()||live.ResumeActive())throw Error("VDC reservation");
+            await until(()=>live.bFullFrozen);
+            if(!live.objCapture.SensorRead||live.nFullTotal!==ECUSensorReadPlan(raw).length||live.nFullDone!==ECUSensorReadPlan(raw).length||calls.length!==ECUSensorReadPlan(raw).length||
+                live.objCapture.capturedAt!==base.capturedAt||live.objCapture.IdentityRead!==base.IdentityRead||!live.T1.Terminated)
+                throw Error("VDC frozen");
+            const firstSensor=live.objCapture.SensorRead;await new Promise(r=>setTimeout(r,120));if(calls.length!==ECUSensorReadPlan(raw).length)throw Error("polling frozen");
+            calls=[];if(!live.ReadCAN())throw Error("CAN after VDC");await until(()=>live.bFullFrozen);
+            if(calls.length!==8||live.objCapture.SensorRead!==firstSensor||!live.objCapture.CANRead)throw Error("CAN after VDC preservation");
+            calls=[];if(!live.ReadMeasurements())throw Error("AGS after VDC");await until(()=>live.bFullFrozen);
+            if(calls.length!==8||live.objCapture.SensorRead!==firstSensor||!live.objCapture.MeasurementRead)throw Error("AGS after VDC preservation");
+            calls=[];if(!live.ReadVDC())throw Error("VDC after sensors");await until(()=>live.bFullFrozen);
+            if(calls.length!==6||live.objCapture.SensorRead!==firstSensor||!live.objCapture.VDCRead)throw Error("VDC after sensors preservation");
+            const firstVDC=live.objCapture.VDCRead;
+            const firstMeasurement=live.objCapture.MeasurementRead,firstCAN=live.objCapture.CANRead;changed=true;calls=[];
+            if(!live.ReadSensors())throw Error("repeat VDC");await until(()=>live.bFullFrozen);
+            if(calls.length!==ECUSensorReadPlan(raw).length||live.objCapture.SensorRead.Wheel0_Speed[2]!==85||
+                firstSensor.Wheel0_Speed[2]!==raw.SensorRead.Wheel0_Speed[2]||live.objCapture.MeasurementRead!==firstMeasurement||
+                live.objCapture.CANRead!==firstCAN||live.objCapture.VDCRead!==firstVDC)throw Error("independent VDC update");
+            if(!live.ResumeActive())throw Error("resume");await until(()=>live.objCapture?.version===2);
+            if(live.ReadSensors()||live.objCapture.SensorRead||live.objCapture.CANRead||live.objCapture.MeasurementRead)throw Error("stale after resume");
+            live.ReadFull();await until(()=>live.bFullFrozen);hold=true;live.ReadSensors();await until(()=>gate);
+            const len=captures.length;await live.Stop();gate();gate=null;await new Promise(r=>setTimeout(r,120));
+            if(live.objCapture||live.objSensorBase||live.bFullBusy||captures.length!==len)throw Error("late VDC publish");
+            hold=false;fail=true;await live.Start(38400,42,ini,false);await until(()=>live.objCapture);
+            live.ReadFull();await until(()=>live.bFullFrozen);live.ReadSensors();await until(()=>live.strState==="idle");
+            if(live.objCapture||live.objSensorBase||!live.strError)throw Error("failed VDC published");
+        }finally{if(gate)gate();await live.Stop();}
+    }
+})()`,objBrowserContext).then(()=>console.log("3.8.0 live SensorRead reservation, independent sequence and shared identity, repeated measurement, pause/resume and stop/failure reset passed")).catch(e=>{console.error(e);process.exitCode=1;});
+
+{
+    vm.runInContext(`(async()=>{
+        const map=new Map(),handlers=new Map();
+        const $=id=>{if(!map.has(id))map.set(id,{value:"",disabled:false,textContent:"",checked:false,style:{}});return map.get(id);};
+        const nodes=new Map();
+        const elCurrent={querySelector:q=>{const id=q.match(/data-component="([^"]+)"/)[1];
+            if(!nodes.has(id)){const input={checked:false,disabled:false};nodes.set(id,{querySelector:()=>input,style:{},disabled:false});}
+            return nodes.get(id);}};
+        const document={hidden:false,addEventListener(){}};
+        const EventRegistry={register:(form,name,fn)=>handlers.set(form+"."+name,fn)};
+        let state={strState:"closed",Com_Connected_F:false},stateFn=()=>{},opened=0,download,refreshes=0;
+        const api=Function("$","elCurrent","document","EventRegistry","ViewUSBComLink","Com_Baudrate","Com_Init","Com_InitBlock","Com_Close","Com_Link_Command","downloadBinary","recordRefresh", 
+            'let strCurrent="Form1",objIni=parseIni(""),objRawSnapshot={},objLiveCaptureForReview=null,nSnapshotGeneration=0,objErrorForm={objData:{}},bSerialAvailable=true,bUSBReadBusy=false,fnRefreshLiveUI=()=>{},fnChoicePortShow=()=>{},fnLiveUSBState=()=>{};'+
+            'const usbState=s=>fnLiveUSBState(s),usbClear=()=>{},status=()=>{},fnRefreshSKUReview=()=>{},stopDiagnosticCycle=()=>{},refreshMainDiagnostic=()=>recordRefresh(),lifecycle=()=>{};'+
+            'function show(){strCurrent=$("forms").value;if(strCurrent==="ChoicePort")fnChoicePortShow();fnRefreshLiveUI();}'+strLiveUI+
+            ';return {objLive,show,getData:()=>objErrorForm.objData};');
+        const set=s=>{state={...state,...s};stateFn(state);};
+        $("usbBaud").value="38400";$("usbCode").value="42";$("errorTag").value="0";
+        const ret=api($,elCurrent,document,EventRegistry,()=>state,()=>true,
+            async opts=>{opened++;stateFn=opts.fnState;set({strState:"open"});return true;},
+            async()=>{set({strState:"connected",Com_Connected_F:true,objIdent:objLegacySensors.objIdentification});return true;},
+            async()=>{set({strState:"closed",Com_Connected_F:false,objIdent:null});return true;},
+            createDiagnosticSimulator(objLegacySensors),(name,b)=>{download={name,raw:JSON.parse(new TextDecoder().decode(b))};},()=>refreshes++);
+        handlers.get("Form1.BtnStartClick")();if(opened||$("forms").value!=="ChoicePort")throw Error("start must first show ChoicePort");
+        if(!nodes.get("RB_A2").querySelector().checked||!nodes.get("RB_A4").querySelector().disabled)throw Error("ChoicePort adapter");
+        nodes.get("RB_S1").querySelector().checked=false;nodes.get("RB_S3").querySelector().checked=true;
+        handlers.get("ChoicePort.Button1Click")();if($("usbBaud").value!=="100000"||$("forms").value!=="Form1")throw Error("ChoicePort speed");
+        handlers.get("Form1.BtnStartClick")();if(opened!==1||!$("errorSnapshot").disabled||!$("usbOpen").disabled)throw Error("physical start / exclusivity");
+        for(let n=0;n<500&&!ret.objLive.objCapture;n++)await new Promise(r=>setTimeout(r,2));
+        if(!ret.objLive.objCapture||$("liveSave").disabled||$("liveErrors").disabled||!ret.getData().bActiveOnly)throw Error("present capture");
+        $("liveSave").onclick();if(download?.raw.version!==2||!download.name.endsWith(".json"))throw Error("export");
+        if($("liveFullIdentity").disabled||$("liveFull").disabled||!$("liveResume").disabled||!$("liveMeasurements").disabled||!$("liveCAN").disabled||!$("liveVDC").disabled)throw Error("full button initial state");
+        $("liveFullIdentity").onclick();
+        if(!$("liveSave").disabled||!$("liveFullIdentity").disabled||!$("liveFull").disabled||$("liveProgress").hidden||ret.getData().bActiveOnly)throw Error("capture UI reservation");
+        for(let n=0;n<1500&&!ret.objLive.bFullFrozen;n++)await new Promise(r=>setTimeout(r,2));
+        if(!ret.objLive.bFullFrozen||$("liveSave").disabled||$("liveResume").disabled||!$("liveProgress").hidden||
+            !$("liveErrors").textContent.includes("пассивные")||!ret.getData().bCapturedFull||!ret.getData().bLegacyCaptured||ret.objLive.nFullTotal!==255||!ret.getData().bExtendedIdentity)throw Error("full UI result");
+        $("liveSave").onclick();if(download.raw.version!==4||!download.raw.IdentityRead||download.raw.DumpEPROM.length!==1024||download.raw.RAMConfig.length!==768||download.raw.Adress_Ident.length!==128||download.raw.ResetVector.length!==8)throw Error("full UI export");
+        if($("liveMeasurements").disabled||ret.getData().bCapturedMeasurements)throw Error("measurement button after full capture");
+        const base=ret.objLive.objCapture;
+        $("liveMeasurements").onclick();
+        if(!$("liveMeasurements").disabled||!$("liveSave").disabled||!$("liveFull").disabled||!$("liveResume").disabled||
+            $("liveProgress").hidden||$("liveProgress").max!==8||ret.objLive.objCapture||ret.getData().bCapturedFull)throw Error("sample pending UI");
+        for(let n=0;n<1500&&!ret.objLive.bFullFrozen;n++)await new Promise(r=>setTimeout(r,2));
+        if(!ret.objLive.bFullFrozen||$("liveMeasurements").disabled||$("liveSave").disabled||!$("liveProgress").hidden||
+            ret.objLive.nFullTotal!==8||!ret.getData().bCapturedMeasurements||!ret.getData().bExtendedIdentity||
+            ret.objLive.objCapture.capturedAt!==base.capturedAt||ret.objLive.objCapture.IdentityRead!==base.IdentityRead)throw Error("sample UI result");
+        $("liveSave").onclick();
+        if(!download.raw.MeasurementRead||!download.raw.IdentityRead||download.raw.version!==4||
+            !download.name.includes(download.raw.MeasurementRead.capturedAt.replace(/[:.]/g,"-")))throw Error("sample JSON export");
+        if($("liveCAN").disabled||ret.getData().bCapturedCAN)throw Error("CAN button after full and AGS");
+        const measured=ret.objLive.objCapture;
+        $("liveCAN").onclick();
+        if(!$("liveCAN").disabled||!$("liveMeasurements").disabled||!$("liveSave").disabled||!$("liveResume").disabled||
+            $("liveProgress").hidden||$("liveProgress").max!==8||ret.objLive.objCapture)throw Error("CAN pending UI");
+        for(let n=0;n<1500&&!ret.objLive.bFullFrozen;n++)await new Promise(r=>setTimeout(r,2));
+        if(!ret.objLive.bFullFrozen||$("liveCAN").disabled||$("liveMeasurements").disabled||$("liveSave").disabled||!$("liveProgress").hidden||
+            ret.objLive.nFullTotal!==8||!ret.getData().bCapturedCAN||!ret.getData().bCapturedMeasurements||
+            ret.objLive.objCapture.MeasurementRead!==measured.MeasurementRead)throw Error("CAN UI result");
+        $("liveSave").onclick();
+        if(!download.raw.CANRead||!download.raw.MeasurementRead||!download.raw.IdentityRead||
+            !download.name.includes(latestDiagnosticCaptureAt(download.raw).replace(/[:.]/g,"-")))throw Error("CAN JSON export");
+        if($("liveSensors").disabled||$("liveVDC").disabled||ret.getData().bCapturedVDC)throw Error("VDC button after other reads");
+        const recorded=ret.objLive.objCapture;
+        $("liveVDC").onclick();
+        if(!$("liveVDC").disabled||!$("liveCAN").disabled||!$("liveMeasurements").disabled||!$("liveSave").disabled||
+            !$("liveResume").disabled||$("liveProgress").hidden||$("liveProgress").max!==6||ret.objLive.objCapture)throw Error("VDC pending UI");
+        for(let n=0;n<1500&&!ret.objLive.bFullFrozen;n++)await new Promise(r=>setTimeout(r,2));
+        if(!ret.objLive.bFullFrozen||$("liveVDC").disabled||$("liveCAN").disabled||$("liveSave").disabled||!$("liveProgress").hidden||
+            ret.objLive.nFullTotal!==6||!ret.getData().bCapturedVDC||!ret.getData().bCapturedCAN||!ret.getData().bCapturedMeasurements||
+            ret.objLive.objCapture.CANRead!==recorded.CANRead||ret.objLive.objCapture.MeasurementRead!==recorded.MeasurementRead||
+            ret.getData().objMeasurements.PS_CAN_SA!==215||ret.getData().objFirmware.V_PO_STM!==11)throw Error("VDC UI result");
+        $("liveSave").onclick();
+        if(!download.raw.VDCRead||!download.raw.CANRead||!download.raw.MeasurementRead||!download.raw.IdentityRead||
+            !download.name.includes(latestDiagnosticCaptureAt(download.raw).replace(/[:.]/g,"-")))throw Error("VDC JSON export");
+        const vdc=ret.objLive.objCapture;
+        $("liveSensors").onclick();
+        if(!$("liveSensors").disabled||!$("liveVDC").disabled||!$("liveSave").disabled||
+            $("liveProgress").hidden||$("liveProgress").max!==6)throw Error("sensor pending UI");
+        for(let n=0;n<1500&&!ret.objLive.bFullFrozen;n++)await new Promise(r=>setTimeout(r,2));
+        if(!ret.objLive.bFullFrozen||$("liveSensors").disabled||$("liveSave").disabled||
+            !ret.getData().bCapturedSensors||ret.getData().objSensOsc.SenOscData[4]!==20||
+            ret.objLive.objCapture.VDCRead!==vdc.VDCRead)throw Error("sensor UI result");
+        $("liveSave").onclick();
+        if(!download.raw.SensorRead||!download.raw.VDCRead||!download.raw.CANRead||!download.raw.MeasurementRead||!download.raw.IdentityRead)
+            throw Error("sensor JSON export");
+        $("liveErrors").onclick();if($("forms").value!=="FormError")throw Error("FormError navigation");
+        $("liveResume").onclick();if(!$("liveSave").disabled||(ret.getData().bCapturedFull||ret.getData().bExtendedIdentity||ret.getData().bCapturedMeasurements||ret.getData().bCapturedCAN||ret.getData().bCapturedVDC||ret.getData().bCapturedSensors)||!$("liveSensors").disabled||!$("liveMeasurements").disabled||!$("liveCAN").disabled||!$("liveVDC").disabled)throw Error("resume reset");
+        for(let n=0;n<1000&&!ret.objLive.objCapture;n++)await new Promise(r=>setTimeout(r,2));
+        if(ret.objLive.objCapture?.version!==2||!ret.getData().bActiveOnly)throw Error("active resume");
+        handlers.get("Form1.BtnStopClick")();for(let n=0;n<100&&ret.objLive.strState!=="idle";n++)await new Promise(r=>setTimeout(r,2));
+        if($("errorSnapshot").disabled||!$("liveSave").disabled||ret.getData().bActiveOnly||!refreshes)throw Error("reset / offline reenabled");
+    })()`,objBrowserContext).then(()=>console.log("3.8.0 actual sensor UI button, reservation, five-section export, resume and clearing passed")).catch(e=>{console.error(e);process.exitCode=1;});
+}

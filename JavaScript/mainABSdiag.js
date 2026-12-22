@@ -183,7 +183,8 @@ class TForm1 {
         const strReadTimes=[
             d.bCapturedMeasurements?"AGS/EBS и лампы: отдельный снимок "+d.measurementCapturedAt:"",
             d.bCapturedCAN?"CAN/TCO: отдельный снимок "+d.canCapturedAt:"",
-            d.bCapturedVDC?"VDC/EBL/UTIL: отдельный снимок "+d.vdcCapturedAt:""
+            d.bCapturedVDC?"VDC/EBL/UTIL: отдельный снимок "+d.vdcCapturedAt:"",
+            d.bCapturedSensors?"Датчики колёс: отдельный снимок "+d.sensorCapturedAt:""
         ].filter(Boolean).join("; ");
         return (strReadTimes?strReadTimes+". Не непрерывный опрос. ":"Офлайн-измерения из снимка. ")+
             (["Omega_X","Accel_Y"].some(k=>Object.hasOwn(a,k))?"AGS/SAS: данные; ":"AGS/SAS: нет данных; ")+
@@ -312,7 +313,7 @@ function DATAE(ConstName, ATMEL_EPROM, objState) {
 function createDiagnosticSession(objSnapshot, fnIni, fnView, fnError, fnPage = () => 1, fnCommand = createDiagnosticSimulator(objSnapshot)) {
     const FormISO = new TFormISO(fnCommand);
     const T2 = new ScreenRefreshThread(fnView, 100, objError => { T1.Terminate(); fnError(objError); });
-    const fnActive = () => diagnosticPageMode(fnPage(),Boolean(objSnapshot.VDCRead||objSnapshot.CANRead||objSnapshot.MeasurementRead||objSnapshot.objMeasurements||objSnapshot.objSensOsc||objSnapshot.objLampOsc),hasConfigOscReply(objSnapshot.VDCRead||objSnapshot.objMeasurements)) !== "idle";
+    const fnActive = () => diagnosticPageMode(fnPage(),Boolean(objSnapshot.SensorRead||objSnapshot.VDCRead||objSnapshot.CANRead||objSnapshot.MeasurementRead||objSnapshot.objMeasurements||objSnapshot.objSensOsc||objSnapshot.objLampOsc),hasConfigOscReply(objSnapshot.VDCRead||objSnapshot.objMeasurements)) !== "idle";
     const T1 = new ComThread(
         () => fnActive()
             ? acquireDiagnosticSnapshot(FormISO, objSnapshot, fnIni()) : null,
