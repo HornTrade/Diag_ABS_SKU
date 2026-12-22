@@ -4,13 +4,13 @@
 function loadDiagnosticSnapshot(objSnapshot, objIni) {
     const d = objSnapshot;
     if (d?.version === 2) {
-        if(d.IdentityRead!==undefined||d.MeasurementRead!==undefined||d.CANRead!==undefined||d.VDCRead!==undefined||d.SensorRead!==undefined)throw new RangeError("Данные ЭБУ: требуется полный снимок");
+        if(d.IdentityRead!==undefined||d.MeasurementRead!==undefined||d.CANRead!==undefined||d.VDCRead!==undefined||d.SensorRead!==undefined||d.SensorHistory!==undefined)throw new RangeError("Данные ЭБУ: требуется полный снимок");
         return loadActiveDiagnosticSnapshot(d,objIni);
     }
     if (d?.version === 3) return loadFullDiagnosticSnapshot(d,objIni);
     if (d?.version === 4) return loadLegacyDiagnosticSnapshot(d,objIni);
     if (!d || d.version !== 1) throw new RangeError("Snapshot version");
-    if(d.IdentityRead!==undefined||d.MeasurementRead!==undefined||d.CANRead!==undefined||d.VDCRead!==undefined||d.SensorRead!==undefined)throw new RangeError("Данные ЭБУ: требуется полный снимок");
+    if(d.IdentityRead!==undefined||d.MeasurementRead!==undefined||d.CANRead!==undefined||d.VDCRead!==undefined||d.SensorRead!==undefined||d.SensorHistory!==undefined)throw new RangeError("Данные ЭБУ: требуется полный снимок");
     function integer(n, max, strName) {
         if (!Number.isInteger(n) || n < 0 || n > max) throw new RangeError(strName);
         return n;
@@ -206,6 +206,7 @@ function decodeFullDiagnosticData(d,active,arrEEPROM,DumpMOT,profile,objIni,lega
     if(d.MeasurementRead!==undefined)decodeECUMeasurementRead(d,objData);
     if(d.CANRead!==undefined)decodeECUCANRead(d,objData);
     if(d.VDCRead!==undefined)decodeECUVDCRead(d,objData);
+    if(d.SensorHistory!==undefined&&d.SensorRead===undefined)throw new RangeError("SensorHistory: отсутствует SensorRead");
     if(d.SensorRead!==undefined)decodeECUSensorRead(d,objData);
     // No invented measurements / firmware records / bytes beyond the captured EEPROM.
     for(let Tag=0;Tag<27;Tag++)new TFormError({...objData,Tag}).FormShow();
@@ -353,6 +354,7 @@ function acquireDiagnosticSnapshot(objISO, objConfig, objIni) {
             if(objConfig.CANRead!==undefined)validateECUCANRead(objConfig);
             if(objConfig.VDCRead!==undefined)validateECUVDCRead(objConfig);
             if(objConfig.SensorRead!==undefined)validateECUSensorRead(objConfig);
+            const sensorHistory=objConfig.SensorHistory!==undefined?validateECUSensorHistory(objConfig):null;
             objISO.Fl_ATTime=false;
             let raw=objConfig.IdentityRead!==undefined
                 ?await readExtendedFullDiagnosticCapture(objISO,objConfig.objIdentification)
@@ -369,6 +371,8 @@ function acquireDiagnosticSnapshot(objISO, objConfig, objIni) {
             if(raw.CANRead)objReplay.CANRead={...raw.CANRead,startedAt:objConfig.CANRead.startedAt,capturedAt:objConfig.CANRead.capturedAt};
             if(raw.VDCRead)objReplay.VDCRead={...raw.VDCRead,startedAt:objConfig.VDCRead.startedAt,capturedAt:objConfig.VDCRead.capturedAt};
             if(raw.SensorRead)objReplay.SensorRead={...raw.SensorRead,startedAt:objConfig.SensorRead.startedAt,capturedAt:objConfig.SensorRead.capturedAt};
+            // Historical frames were already captured; replay re-reads only the latest frame.
+            if(sensorHistory)objReplay.SensorHistory=sensorHistory;
             const objData=loadDiagnosticSnapshot(objReplay,objIni);
             objISO.Active_Errors_Array.set(objData.Active_Errors_Array);
             objISO.DumpEPROM=objData.DumpEPROM.slice();
@@ -443,6 +447,7 @@ function createDiagnosticSimulator(objSnapshot) {
         const {plan,objRaw}=validateECUVDCRead(objSnapshot);
         vdcRecords=new Map(plan.map(r=>[r.nAddress,objRaw[r.strName]]));
     }
+    if(objSnapshot.SensorHistory!==undefined)validateECUSensorHistory(objSnapshot);
     let sensorRecords=null;
     if(objSnapshot.SensorRead!==undefined){
         const {plan,objRaw}=validateECUSensorRead(objSnapshot);

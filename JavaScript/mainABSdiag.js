@@ -184,9 +184,9 @@ class TForm1 {
             d.bCapturedMeasurements?"AGS/EBS и лампы: отдельный снимок "+d.measurementCapturedAt:"",
             d.bCapturedCAN?"CAN/TCO: отдельный снимок "+d.canCapturedAt:"",
             d.bCapturedVDC?"VDC/EBL/UTIL: отдельный снимок "+d.vdcCapturedAt:"",
-            d.bCapturedSensors?"Датчики колёс: отдельный снимок "+d.sensorCapturedAt:""
+            d.bCapturedSensors?(d.bCapturedSensorHistory?"Датчики колёс: последний отсчёт ":"Датчики колёс: отдельный снимок ")+d.sensorCapturedAt:""
         ].filter(Boolean).join("; ");
-        return (strReadTimes?strReadTimes+". Не непрерывный опрос. ":"Офлайн-измерения из снимка. ")+
+        return (strReadTimes?strReadTimes+(d.bCapturedSensorHistory?". Отсчёты датчиков в порядке чтения; другие секции не обновляются. ":". Не непрерывный опрос. "):"Офлайн-измерения из снимка. ")+
             (["Omega_X","Accel_Y"].some(k=>Object.hasOwn(a,k))?"AGS/SAS: данные; ":"AGS/SAS: нет данных; ")+
             (!d.objConfig?.CheckBox84?"CAN прицепа отключён в снимке.":Object.hasOwn(a,"Trailer_Num")||
                 ["EBS25_Status5","Trailer_Speed","EBS21_Status1","TrailerPress"].some(k=>Object.hasOwn(a,k))?
@@ -196,7 +196,7 @@ class TForm1 {
             (["Gear_Num","TCO_KoefRear","TCO_KoefFront","BrakeDemand","FrontInPress","TrainMass","Brake_Deccel1",
                 "Mass_Break_Est","SAS_Zero_Angle","DSC_Flags1s","CAN_Gear_State","BellowPress","EC1_RefTorque","FrontAxle_Load","CAN_Flags7"]
                 .some(k=>Object.hasOwn(a,k))?" VDC: данные.":" VDC: нет данных.")+
-            (d.objSensOsc?" Датчики: "+(d.objSensOsc.arrHistory.length+1)+" отсч.":"")+
+            (d.objSensOsc?" Датчики: "+(d.objSensOsc.arrHistory.length+1)+" отсч."+(d.nSensorDropped?" (вытеснено "+d.nSensorDropped+")":""):"")+
             (d.objLampOsc?" Лампы: снимок.":"");
     }
 

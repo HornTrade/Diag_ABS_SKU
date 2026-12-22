@@ -45,29 +45,58 @@ function sensorReadBytes(a,strName) {
     return a.slice();
 }
 
-function validateECUSensorRead(d,objPlans) {
-    const x=d.SensorRead,plan=ECUSensorReadPlan(d,objPlans),nBase=Date.parse(d.capturedAt);
+// Bounded rolling window includes the current SensorRead frame.
+const nSensorHistoryLimit=256;
+
+function sensorReadMinTime(d) {
+    const nBase=Date.parse(d.capturedAt);
     const nIdentity=d.IdentityRead!==undefined?Date.parse(validateECUIdentityRead(d).objRaw.capturedAt):nBase;
+    return Math.max(nBase,nIdentity);
+}
+function validateSensorFrame(x,plan,nMinTime) {
     if(!x||typeof x!=="object"||Array.isArray(x)||x.version!==1||
         typeof x.startedAt!=="string"||typeof x.capturedAt!=="string"||
-        ![nBase,nIdentity,Date.parse(x.startedAt),Date.parse(x.capturedAt)].every(Number.isFinite)||
-        Date.parse(x.startedAt)<Math.max(nBase,nIdentity)||Date.parse(x.capturedAt)<Date.parse(x.startedAt))
+        ![nMinTime,Date.parse(x.startedAt),Date.parse(x.capturedAt)].every(Number.isFinite)||
+        Date.parse(x.startedAt)<nMinTime||Date.parse(x.capturedAt)<Date.parse(x.startedAt))
         throw new RangeError("SensorRead: формат или время");
     const keys=new Set(["version","startedAt","capturedAt",...plan.map(r=>r.strName)]);
     for(const k of Object.keys(x))if(!keys.has(k))throw new RangeError("SensorRead: лишнее поле "+k);
     const objRaw={version:1,startedAt:x.startedAt,capturedAt:x.capturedAt};
     for(const r of plan)objRaw[r.strName]=sensorReadBytes(x[r.strName],r.strName);
-    return {plan,objRaw};
+    return objRaw;
+}
+function validateECUSensorRead(d,objPlans) {
+    const plan=ECUSensorReadPlan(d,objPlans);
+    return {plan,objRaw:validateSensorFrame(d.SensorRead,plan,sensorReadMinTime(d))};
 }
 
-function decodeECUSensorRead(d,objData) {
-    const {objRaw:x}=validateECUSensorRead(d),a=new Array(30);
-    const nChannels=objData.objIdentification.NumCh_Block;
+// SensorHistory contains only preceding complete raw frames. The latest
+// frame stays in the backward-compatible single-shot SensorRead record.
+function validateECUSensorHistory(d,validated=validateECUSensorRead(d)) {
+    const h=d.SensorHistory;
+    if(!h||typeof h!=="object"||Array.isArray(h)||h.version!==1||
+        !Array.isArray(h.arrFrames)||h.arrFrames.length>=nSensorHistoryLimit||
+        !Number.isSafeInteger(h.nDropped)||h.nDropped<0||
+        (h.nDropped>0&&h.arrFrames.length!==nSensorHistoryLimit-1)||
+        Object.keys(h).some(k=>!["version","arrFrames","nDropped"].includes(k)))
+        throw new RangeError("SensorHistory: формат или размер");
+    let nMinTime=sensorReadMinTime(d);
+    const arrFrames=Array.from(h.arrFrames,x=>{
+        const frame=validateSensorFrame(x,validated.plan,nMinTime);
+        nMinTime=Date.parse(frame.capturedAt);
+        return frame;
+    });
+    if(Date.parse(validated.objRaw.startedAt)<nMinTime)throw new RangeError("SensorHistory: порядок времени");
+    return {version:1,nDropped:h.nDropped,arrFrames};
+}
+
+function decodeSensorFrame(x,Tip_Block,nChannels) {
+    const a=new Array(30);
     const copy=(nIndex,b,nStart,nCount)=>{for(let i=0;i<nCount;i++)a[nIndex+i-1]=b[nStart+i];};
     for(let i=0;i<4;i++)a[4+i]=word16(x.Wheel0_Speed,i*2)>>>7;
     for(let i=0;i<2;i++)a[20+i]=word16(x.Wheel5_Speed,i*2)>>>7;
     copy(1,x.W0_Gap_Value,0,4);
-    if(d.Tip_Block>=8){
+    if(Tip_Block>=8){
         copy(9,x.W0_Gap_Value,4,4);
         copy(17,x.W0_Gap_Value1,0,4);
         copy(13,x.W0_Gap_Value1,4,4);
@@ -79,9 +108,18 @@ function decodeECUSensorRead(d,objData) {
         copy(17,x.W0_Gap_Value2,0,4);copy(27,x.W0_Gap_Value2,4,2);
         copy(13,x.W0_Gap_Value3,0,4);copy(29,x.W0_Gap_Value3,4,2);
     }
-    // A one-shot capture has no preceding samples. Four-channel ECU
-    // configuration does not expose data for unconfigured wheels 5 and 6.
-    objData.objSensOsc=decodeSensOsc({SenOscData:a.slice(0,nChannels*5),arrHistory:[]},nChannels);
+    return a.slice(0,nChannels*5);
+}
+function decodeECUSensorRead(d,objData) {
+    const validated=validateECUSensorRead(d),x=validated.objRaw,nChannels=objData.objIdentification.NumCh_Block;
+    const history=d.SensorHistory!==undefined?validateECUSensorHistory(d,validated):null;
+    const arrHistory=history?history.arrFrames.map(frame=>decodeSensorFrame(frame,d.Tip_Block,nChannels)):[];
+    objData.objSensOsc=decodeSensOsc({SenOscData:decodeSensorFrame(x,d.Tip_Block,nChannels),arrHistory},nChannels);
+    if(history){
+        objData.bCapturedSensorHistory=true;
+        objData.nSensorDropped=history.nDropped;
+        objData.sensorHistoryStartedAt=history.arrFrames[0]?.startedAt??x.startedAt;
+    }
     objData.bCapturedSensors=true;objData.sensorStartedAt=x.startedAt;objData.sensorCapturedAt=x.capturedAt;
     return objData;
 }
@@ -105,6 +143,20 @@ async function readECUSensorCapture(objISO,d,fnContinue=()=>true,fnProgress=()=>
     check();
     SensorRead.capturedAt=new Date().toISOString();
     const result={...d,SensorRead};
+    delete result.SensorHistory; // an explicit single-shot read starts no history
     validateECUSensorRead(result);
+    return result;
+}
+
+// Capture one complete SenOscRead while retaining a bounded history. Never
+// use the screen refresh queue as the source of preceding frames.
+async function readECUSensorStreamCapture(objISO,d,fnContinue=()=>true,fnProgress=()=>{}) {
+    const previous=d.SensorHistory!==undefined?validateECUSensorHistory(d):null;
+    const result=await readECUSensorCapture(objISO,d,fnContinue,fnProgress);
+    const arrFrames=previous?[...previous.arrFrames,validateECUSensorRead(d).objRaw]:[];
+    const nDiscarded=Math.max(0,arrFrames.length-(nSensorHistoryLimit-1));
+    result.SensorHistory={version:1,nDropped:(previous?.nDropped??0)+nDiscarded,
+        arrFrames:arrFrames.slice(nDiscarded)};
+    validateECUSensorHistory(result);
     return result;
 }

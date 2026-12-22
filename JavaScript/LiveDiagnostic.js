@@ -21,6 +21,8 @@ class TLiveDiagnostic {
         this.objCANBase = null;
         this.objVDCBase = null;
         this.objSensorBase = null;
+        this.strSensorState = "idle";
+        this.objSensorStream = null;
         this.bFullFrozen = false;
         this.nFullDone = 0;
         this.nFullTotal = 0;
@@ -28,7 +30,7 @@ class TLiveDiagnostic {
     ViewState() {
         return {strState:this.strState,strError:this.strError,objCapture:this.objCapture,
             objIdent:this.objIdent,nCycle:this.T1?.ThreadCounter??0,bFullBusy:this.bFullBusy,
-            bFullFrozen:this.bFullFrozen,bFullIdentity:this.bFullIdentity,bMeasurementBusy:Boolean(this.objMeasurementBase),bCANBusy:Boolean(this.objCANBase),bVDCBusy:Boolean(this.objVDCBase),bSensorBusy:Boolean(this.objSensorBase),nFullDone:this.nFullDone,nFullTotal:this.nFullTotal};
+            bFullFrozen:this.bFullFrozen,bFullIdentity:this.bFullIdentity,bMeasurementBusy:Boolean(this.objMeasurementBase),bCANBusy:Boolean(this.objCANBase),bVDCBusy:Boolean(this.objVDCBase),bSensorBusy:Boolean(this.objSensorBase),strSensorState:this.strSensorState,nFullDone:this.nFullDone,nFullTotal:this.nFullTotal};
     }
     Notify() {
         // A broken screen callback must never prevent closure of the serial port.
@@ -42,7 +44,7 @@ class TLiveDiagnostic {
         const nGeneration = ++this.nGeneration;
         const current = () => nGeneration === this.nGeneration;
         this.strError = ""; this.objCapture = null; this.objIdent = null;
-        this.bFullBusy=false;this.bFullFrozen=false;this.bFullIdentity=false;this.objMeasurementBase=null;this.objCANBase=null;this.objVDCBase=null;this.objSensorBase=null;this.nFullDone=0;this.nFullTotal=0;
+        this.bFullBusy=false;this.bFullFrozen=false;this.bFullIdentity=false;this.objMeasurementBase=null;this.objCANBase=null;this.objVDCBase=null;this.objSensorBase=null;this.strSensorState="idle";this.objSensorStream=null;this.nFullDone=0;this.nFullTotal=0;
         this.strState = "opening"; this.Notify();
         try {
             if (!this.objLink.Baudrate(nBaudrate)) throw new Error("Скорость COM не установлена");
@@ -67,6 +69,13 @@ class TLiveDiagnostic {
                 // Suppress an active pair already in flight when full acquisition was requested.
                 if(this.bFullBusy&&!isFullDiagnosticSnapshot(objCapture))return;
                 this.objCapture = objCapture;
+                if(this.strSensorState!=="idle"){
+                    // Only the final complete frame of a pause can freeze the cycle.
+                    if(this.strSensorState==="pausing"&&this.T1.Terminated&&objCapture===this.objSensorStream){
+                        this.strSensorState="idle";this.objSensorStream=null;this.bFullFrozen=true;
+                    }
+                    this.fnPublish(objCapture);this.Notify();return;
+                }
                 if(isFullDiagnosticSnapshot(objCapture)){this.bFullBusy=false;this.bFullFrozen=true;this.objMeasurementBase=null;this.objCANBase=null;this.objVDCBase=null;this.objSensorBase=null;}
                 this.fnPublish(objCapture);
                 this.Notify();
@@ -74,6 +83,10 @@ class TLiveDiagnostic {
             this.T1 = new ComThread(
                 () => {
                     const progress=(done,total)=>{this.nFullDone=done;this.nFullTotal=total;this.Notify();};
+                    if(this.strSensorState!=="idle"){
+                        this.nFullDone=0;this.Notify();
+                        return readECUSensorStreamCapture(FormISO,this.objSensorStream,active,progress);
+                    }
                     if(this.objMeasurementBase)return readECUMeasurementCapture(FormISO,this.objMeasurementBase,active,progress);
                     if(this.objCANBase)return readECUCANCapture(FormISO,this.objCANBase,active,progress);
                     if(this.objSensorBase)return readECUSensorCapture(FormISO,this.objSensorBase,active,progress);
@@ -83,6 +96,12 @@ class TLiveDiagnostic {
                 },
                 objCapture => {
                     if(!active()|| (this.bFullBusy&&!isFullDiagnosticSnapshot(objCapture)))return;
+                    if(this.strSensorState!=="idle"){
+                        // T1 owns the complete history even if T2 drops intermediate screen refreshes.
+                        this.objSensorStream=objCapture;
+                        if(this.strSensorState==="pausing")this.T1.Terminate();
+                        this.T2.Publish(objCapture);return;
+                    }
                     if(isFullDiagnosticSnapshot(objCapture))this.T1.Terminate(); // immutable full capture; no mixed timestamps
                     this.T2.Publish(objCapture);
                 },fail,this.nInterval);
@@ -96,7 +115,7 @@ class TLiveDiagnostic {
     }
     ReadFull(bIdentity=false) {
         if(this.strState!=="connected"||!this.objLink.View().Com_Connected_F||
-            !supportsFullDiagnostic(this.objIdent?.Tip_Block)||this.bFullBusy||!this.T1)return false;
+            !supportsFullDiagnostic(this.objIdent?.Tip_Block)||this.bFullBusy||this.strSensorState!=="idle"||!this.T1)return false;
         if(this.T1.Terminated&&this.T1.objPending)return false;
         this.bFullBusy=true;this.bFullFrozen=false;this.bFullIdentity=bIdentity===true;
         this.nFullDone=0;this.nFullTotal=this.objIdent.Tip_Block===6?0:
@@ -147,6 +166,36 @@ class TLiveDiagnostic {
         this.objCapture=null;this.T2.Invalidate();
         this.T1.Start();this.Notify();return true;
     }
+    StartSensorOsc() {
+        if(this.strState!=="connected"||!this.objLink.View().Com_Connected_F||
+            this.bFullBusy||!this.bFullFrozen||this.strSensorState!=="idle"||
+            !isFullDiagnosticSnapshot(this.objCapture)||!this.T1?.Terminated||this.T1.objPending)return false;
+        const base={...this.objCapture};
+        // Resume a paused recording; a previous one-shot capture is not part of it.
+        if(base.SensorHistory===undefined)delete base.SensorRead;
+        this.objSensorStream=base;
+        this.objCapture=base;
+        this.bFullFrozen=false;this.bFullIdentity=false;this.strSensorState="running";
+        this.nFullDone=0;this.nFullTotal=this.objIdent.Tip_Block===6?6:5;
+        this.T2.Invalidate();this.T2.Publish(base);
+        this.T1.Start();this.Notify();return true;
+    }
+    PauseSensorOsc() {
+        if(this.strState!=="connected"||this.strSensorState!=="running"||!this.T1)return false;
+        this.strSensorState="pausing";
+        // During a request let exactly this complete sample finish. Between
+        // samples stop immediately and publish the last complete snapshot.
+        if(!this.T1.objPending){this.T1.Terminate();this.T2.Publish(this.objSensorStream);}
+        this.Notify();return true;
+    }
+    ClearSensorOsc() {
+        if(this.strState!=="connected"||!this.objLink.View().Com_Connected_F||!this.bFullFrozen||this.bFullBusy||this.strSensorState!=="idle"||
+            !this.T1?.Terminated||this.T1.objPending||!this.objCapture?.SensorRead)return false;
+        const base={...this.objCapture};
+        delete base.SensorRead;delete base.SensorHistory;
+        this.objCapture=base;this.nFullDone=0;this.nFullTotal=0;
+        this.T2.Invalidate();this.T2.Publish(base);this.Notify();return true;
+    }
     ResumeActive() {
         if(this.strState!=="connected"||!this.objLink.View().Com_Connected_F||
             !this.bFullFrozen||this.bFullBusy||!this.T1?.Terminated||this.T1.objPending)return false;
@@ -163,7 +212,7 @@ class TLiveDiagnostic {
         this.strState = "stopping"; this.strError = strError;
         this.T1?.Terminate(); this.T2?.Terminate();
         this.objCapture = null; this.objIdent = null;
-        this.bFullBusy=false;this.bFullFrozen=false;this.bFullIdentity=false;this.objMeasurementBase=null;this.objCANBase=null;this.objVDCBase=null;this.objSensorBase=null;this.nFullDone=0;this.nFullTotal=0;
+        this.bFullBusy=false;this.bFullFrozen=false;this.bFullIdentity=false;this.objMeasurementBase=null;this.objCANBase=null;this.objVDCBase=null;this.objSensorBase=null;this.strSensorState="idle";this.objSensorStream=null;this.nFullDone=0;this.nFullTotal=0;
         this.Notify();
         try {
             if (!await this.objLink.Close()) {

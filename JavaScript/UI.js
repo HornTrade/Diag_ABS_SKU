@@ -1335,7 +1335,7 @@ const UI = (() => {
                     ctx.lineWidth=1;ctx.textAlign="left";ctx.fillStyle="#444";
                     ctx.fillText(objOsc.nFrames?"Отсчёты: "+objOsc.nFrames+" · исходные значения":"Нет данных датчиков",x0,h-7);
                     if (!bAny) ctx.fillText("Нет отображаемых отсчётов",x0+12,h/2);
-                    elCanvas.title="PaintBox2: сохранённые отсчёты, не поток ECU";
+                    elCanvas.title="PaintBox2: исходные отсчёты в порядке чтения; горизонталь — номер отсчёта, не шкала времени";
                 }
             }
             const elErrors = pageOverlays.get("ErrorSheet");
@@ -2404,10 +2404,13 @@ const UI = (() => {
         $("liveMeasurements").onclick=()=>{if(objLive.ReadMeasurements())status("Чтение AGS/EBS и ламп…");};
         $("liveCAN").onclick=()=>{if(objLive.ReadCAN())status("Чтение CAN / TCO / Body Controller…");};
         $("liveSensors").onclick=()=>{if(objLive.ReadSensors())status("Чтение датчиков колёс…");};
+        $("liveSensorStart").onclick=()=>{if(objLive.StartSensorOsc())status("Опрос датчиков колёс…");};
+        $("liveSensorPause").onclick=()=>{if(objLive.PauseSensorOsc())status("Пауза после завершения текущего отсчёта…");};
+        $("liveSensorClear").onclick=()=>{if(objLive.ClearSensorOsc())status("История датчиков очищена");};
         $("liveVDC").onclick=()=>{if(objLive.ReadVDC())status("Чтение VDC / EBL / UTIL…");};
         $("liveResume").onclick=()=>{if(objLive.ResumeActive())status("Возобновлён цикл активных ошибок");};
         $("liveSave").onclick=()=>{
-            if(!objLive.objCapture||objLive.strState!=="connected")return;
+            if(!objLive.objCapture||objLive.strState!=="connected"||objLive.bFullBusy||objLive.strSensorState!=="idle")return;
             downloadBinary("diagnostic-usb-"+latestDiagnosticCaptureAt(objLive.objCapture).replace(/[:.]/g,"-")+".json",
                 new TextEncoder().encode(JSON.stringify(objLive.objCapture,null,2)+"\n"));
         };
@@ -2417,9 +2420,10 @@ const UI = (() => {
             $("liveChoice").disabled=bOwn||l.strState!=="closed";
             $("liveStart").disabled=!bReady;
             $("liveStop").disabled=!bOwn||s.strState==="stopping";
-            $("liveSave").disabled=$("liveErrors").disabled=s.strState!=="connected"||!s.objCapture||s.bFullBusy;
+            const bSensorCycle=s.strSensorState!=="idle";
+            $("liveSave").disabled=$("liveErrors").disabled=s.strState!=="connected"||!s.objCapture||s.bFullBusy||bSensorCycle;
             $("liveErrors").textContent=isFullDiagnosticSnapshot(s.objCapture)?"Активные и пассивные ошибки (FormError)":"Активные ошибки (FormError)";
-            $("liveFull").disabled=s.strState!=="connected"||s.bFullBusy||!supportsFullDiagnostic(s.objIdent?.Tip_Block);
+            $("liveFull").disabled=s.strState!=="connected"||s.bFullBusy||bSensorCycle||!supportsFullDiagnostic(s.objIdent?.Tip_Block);
             $("liveFull").title=s.objIdent?.Tip_Block===6?"Tip_Block 6: сначала проверка Adress_Ident (Tip_CPU=21) и указателей памяти":"Считать EEPROM и конфигурацию; активный цикл будет приостановлен после снимка";
             $("liveFullIdentity").disabled=$("liveFull").disabled;
             $("liveFullIdentity").title="Полный снимок и дополнительные записи ЭБУ; для Tip_Block 6 — только после проверки указателей RAM";
@@ -2428,19 +2432,26 @@ const UI = (() => {
             $("liveCAN").disabled=$("liveMeasurements").disabled;
             $("liveCAN").title="Считать сохранённые ЭБУ CAN-параметры, без передачи кадров CAN и повторного чтения EEPROM";
             $("liveSensors").disabled=$("liveMeasurements").disabled;
-            $("liveSensors").title="Один снимок датчиков колёс из RAM ЭБУ, без включения тестов";
+            $("liveSensors").title="Один снимок датчиков колёс из RAM ЭБУ; предыдущая история очищается";
+            $("liveSensorStart").disabled=$("liveMeasurements").disabled;
+            $("liveSensorStart").textContent=s.objCapture?.SensorHistory?"Продолжить опрос датчиков":"Начать опрос датчиков";
+            $("liveSensorPause").disabled=s.strSensorState!=="running";
+            $("liveSensorClear").disabled=$("liveMeasurements").disabled||!s.objCapture?.SensorRead;
+            $("liveSensorStart").title="Циклическое чтение датчиков с паузой 1 с между полными отсчётами; без аппаратного теста";
+            $("liveSensorClear").title="Удалить только данные датчиков из текущего снимка";
             $("liveVDC").disabled=$("liveMeasurements").disabled;
             $("liveVDC").title="Чтение параметров VDC, EBL, UTIL из RAM ЭБУ, без изменения настроек";
             $("liveResume").disabled=s.strState!=="connected"||!s.bFullFrozen||s.bFullBusy;
-            $("liveProgress").hidden=!s.bFullBusy;
+            $("liveProgress").hidden=!s.bFullBusy&&!bSensorCycle;
             $("liveProgress").max=s.nFullTotal||1;
             if(s.bFullBusy&&!s.nFullTotal)$("liveProgress").removeAttribute?.("value");else $("liveProgress").value=s.nFullDone;
             $("errorSnapshot").disabled=bOwn;
             $("ini").disabled=bOwn;
             const names={idle:"Диагностический цикл остановлен",opening:"Выбор / открытие COM…",initializing:"5-бодовая инициализация…",connected:"Связь: чтение активных ошибок",stopping:"Остановка и закрытие COM…"};
-            const str=(s.bFullBusy?(s.nFullTotal?(s.bSensorBusy?"Датчики колёс: ":s.bVDCBusy?"VDC / EBL / UTIL: ":s.bCANBusy?"CAN / TCO / Body Controller: ":s.bMeasurementBusy?"AGS/EBS и лампы: ":s.bFullIdentity?"Снимок + данные ЭБУ: ":"Полный снимок: ")+s.nFullDone+"/"+s.nFullTotal+" запросов":"Проверка Adress_Ident: "+s.nFullDone+" запросов"):
-                s.bFullFrozen?(s.objCapture?.SensorRead?"Датчики колёс и сохранённые снимки: цикл на паузе":s.objCapture?.VDCRead?"VDC и дополнительные снимки: цикл на паузе":s.objCapture?.CANRead?(s.objCapture.MeasurementRead?"CAN и AGS/EBS: снимки; цикл на паузе":"CAN / TCO: снимок; цикл на паузе"):s.objCapture?.MeasurementRead?"AGS/EBS и лампы: снимок; цикл на паузе":s.objCapture?.IdentityRead?"Полный снимок + данные ЭБУ готов; цикл на паузе":"Полный снимок готов; цикл на паузе"):(names[s.strState]||s.strState))+(s.objIdent?" · Tip_Block "+s.objIdent.Tip_Block:"")+
+            const str=(bSensorCycle?(s.strSensorState==="pausing"?"Пауза после текущего отсчёта":"Опрос датчиков колёс")+": "+s.nFullDone+"/"+s.nFullTotal+" запросов · отсчёты "+(s.objCapture?.SensorRead?(s.objCapture.SensorHistory?.arrFrames.length??0)+1:0)+"/"+nSensorHistoryLimit:s.bFullBusy?(s.nFullTotal?(s.bSensorBusy?"Датчики колёс: ":s.bVDCBusy?"VDC / EBL / UTIL: ":s.bCANBusy?"CAN / TCO / Body Controller: ":s.bMeasurementBusy?"AGS/EBS и лампы: ":s.bFullIdentity?"Снимок + данные ЭБУ: ":"Полный снимок: ")+s.nFullDone+"/"+s.nFullTotal+" запросов":"Проверка Adress_Ident: "+s.nFullDone+" запросов"):
+                s.bFullFrozen?(s.objCapture?.SensorHistory?"Опрос датчиков на паузе · отсчёты "+(s.objCapture.SensorHistory.arrFrames.length+1)+"/"+nSensorHistoryLimit:s.objCapture?.SensorRead?"Датчики колёс и сохранённые снимки: цикл на паузе":s.objCapture?.VDCRead?"VDC и дополнительные снимки: цикл на паузе":s.objCapture?.CANRead?(s.objCapture.MeasurementRead?"CAN и AGS/EBS: снимки; цикл на паузе":"CAN / TCO: снимок; цикл на паузе"):s.objCapture?.MeasurementRead?"AGS/EBS и лампы: снимок; цикл на паузе":s.objCapture?.IdentityRead?"Полный снимок + данные ЭБУ готов; цикл на паузе":"Полный снимок готов; цикл на паузе"):(names[s.strState]||s.strState))+(s.objIdent?" · Tip_Block "+s.objIdent.Tip_Block:"")+
                 (s.objCapture?" · цикл "+s.nCycle+" · "+new Date(latestDiagnosticCaptureAt(s.objCapture)).toLocaleTimeString():"")+
+                (s.objCapture?.SensorHistory?.nDropped?" · вытеснено "+s.objCapture.SensorHistory.nDropped+" отсч.":"")+
                 (s.strError?" · "+s.strError:"");
             $("liveStatus").textContent=str;
             if(strCurrent==="Form1"){
