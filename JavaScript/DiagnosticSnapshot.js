@@ -4,13 +4,13 @@
 function loadDiagnosticSnapshot(objSnapshot, objIni) {
     const d = objSnapshot;
     if (d?.version === 2) {
-        if(d.IdentityRead!==undefined||d.MeasurementRead!==undefined||d.CANRead!==undefined||d.VDCRead!==undefined||d.SensorRead!==undefined||d.SensorHistory!==undefined||d.LampRead!==undefined||d.PcbRead!==undefined)throw new RangeError("Данные ЭБУ: требуется полный снимок");
+        if(d.IdentityRead!==undefined||d.MeasurementRead!==undefined||d.CANRead!==undefined||d.VDCRead!==undefined||d.SensorRead!==undefined||d.SensorHistory!==undefined||d.LampRead!==undefined||d.PcbRead!==undefined||d.MDTRead!==undefined)throw new RangeError("Данные ЭБУ: требуется полный снимок");
         return loadActiveDiagnosticSnapshot(d,objIni);
     }
     if (d?.version === 3) return loadFullDiagnosticSnapshot(d,objIni);
     if (d?.version === 4) return loadLegacyDiagnosticSnapshot(d,objIni);
     if (!d || d.version !== 1) throw new RangeError("Snapshot version");
-    if(d.IdentityRead!==undefined||d.MeasurementRead!==undefined||d.CANRead!==undefined||d.VDCRead!==undefined||d.SensorRead!==undefined||d.SensorHistory!==undefined||d.LampRead!==undefined||d.PcbRead!==undefined)throw new RangeError("Данные ЭБУ: требуется полный снимок");
+    if(d.IdentityRead!==undefined||d.MeasurementRead!==undefined||d.CANRead!==undefined||d.VDCRead!==undefined||d.SensorRead!==undefined||d.SensorHistory!==undefined||d.LampRead!==undefined||d.PcbRead!==undefined||d.MDTRead!==undefined)throw new RangeError("Данные ЭБУ: требуется полный снимок");
     function integer(n, max, strName) {
         if (!Number.isInteger(n) || n < 0 || n > max) throw new RangeError(strName);
         return n;
@@ -210,6 +210,7 @@ function decodeFullDiagnosticData(d,active,arrEEPROM,DumpMOT,profile,objIni,lega
     if(d.SensorRead!==undefined)decodeECUSensorRead(d,objData);
     if(d.LampRead!==undefined)decodeECULampRead(d,objData);
     if(d.PcbRead!==undefined)decodeECUPcbRead(d,objData);
+    if(d.MDTRead!==undefined)decodeECUMDTRead(d,objData);
     // No invented measurements / firmware records / bytes beyond the captured EEPROM.
     for(let Tag=0;Tag<27;Tag++)new TFormError({...objData,Tag}).FormShow();
     return objData;
@@ -358,6 +359,7 @@ function acquireDiagnosticSnapshot(objISO, objConfig, objIni) {
             if(objConfig.SensorRead!==undefined)validateECUSensorRead(objConfig);
             if(objConfig.LampRead!==undefined)validateECULampRead(objConfig);
             if(objConfig.PcbRead!==undefined)validateECUPcbRead(objConfig);
+            if(objConfig.MDTRead!==undefined)validateECUMDTRead(objConfig);
             const sensorHistory=objConfig.SensorHistory!==undefined?validateECUSensorHistory(objConfig):null;
             objISO.Fl_ATTime=false;
             let raw=objConfig.IdentityRead!==undefined
@@ -369,6 +371,7 @@ function acquireDiagnosticSnapshot(objISO, objConfig, objIni) {
             if(objConfig.SensorRead!==undefined)raw=await readECUSensorCapture(objISO,raw);
             if(objConfig.LampRead!==undefined)raw=await readECULampCapture(objISO,raw);
             if(objConfig.PcbRead!==undefined)raw=await readECUPcbCapture(objISO,raw);
+            if(objConfig.MDTRead!==undefined)raw=await readECUMDTCapture(objISO,raw);
             const objReplay={...raw,capturedAt:objConfig.capturedAt,captureStartedAt:objConfig.captureStartedAt};
             if(raw.IdentityRead)objReplay.IdentityRead={...raw.IdentityRead,
                 startedAt:objConfig.IdentityRead.startedAt,capturedAt:objConfig.IdentityRead.capturedAt};
@@ -381,6 +384,7 @@ function acquireDiagnosticSnapshot(objISO, objConfig, objIni) {
             if(sensorHistory)objReplay.SensorHistory=sensorHistory;
             if(raw.LampRead)objReplay.LampRead={...raw.LampRead,startedAt:objConfig.LampRead.startedAt,capturedAt:objConfig.LampRead.capturedAt};
             if(raw.PcbRead)objReplay.PcbRead={...raw.PcbRead,startedAt:objConfig.PcbRead.startedAt,capturedAt:objConfig.PcbRead.capturedAt};
+            if(raw.MDTRead)objReplay.MDTRead={...raw.MDTRead,startedAt:objConfig.MDTRead.startedAt,capturedAt:objConfig.MDTRead.capturedAt};
             const objData=loadDiagnosticSnapshot(objReplay,objIni);
             objISO.Active_Errors_Array.set(objData.Active_Errors_Array);
             objISO.DumpEPROM=objData.DumpEPROM.slice();
@@ -471,6 +475,11 @@ function createDiagnosticSimulator(objSnapshot) {
         const {plan,objRaw}=validateECUPcbRead(objSnapshot);
         pcbRecords=new Map(plan.map(r=>[r.nAddress,objRaw[r.strName]]));
     }
+    let mdtRecords=null;
+    if(objSnapshot.MDTRead!==undefined){
+        const {plan,objRaw}=validateECUMDTRead(objSnapshot);
+        mdtRecords=new Map(plan.map(r=>[r.nAddress,objRaw[r.strName]]));
+    }
     let legacyRegions=null;
     if(objSnapshot.version===4){
         const l=parseLegacyHeader(objSnapshot.ResetVector,objSnapshot.Adress_Ident);
@@ -492,6 +501,7 @@ function createDiagnosticSimulator(objSnapshot) {
             case 0x75: arrBytes = arrAdd; break;
             case 0x6F: {
                 const addr=ArrayToSend[2]*256+ArrayToSend[3];
+                if(strSource==="MDTRead"){if(!mdtRecords?.has(addr))return false;arrBytes=mdtRecords.get(addr);break;}
                 if(strSource==="PcbRead"){if(!pcbRecords?.has(addr))return false;arrBytes=pcbRecords.get(addr);break;}
                 if(strSource==="LampRead"){if(!lampRecords?.has(addr))return false;arrBytes=lampRecords.get(addr);break;}
                 if(strSource==="SensorRead"){if(!sensorRecords?.has(addr))return false;arrBytes=sensorRecords.get(addr);break;}
@@ -503,6 +513,7 @@ function createDiagnosticSimulator(objSnapshot) {
                 if(sensorRecords?.has(addr)){arrBytes=sensorRecords.get(addr);break;}
                 if(lampRecords?.has(addr)){arrBytes=lampRecords.get(addr);break;}
                 if(pcbRecords?.has(addr)){arrBytes=pcbRecords.get(addr);break;}
+                if(mdtRecords?.has(addr)){arrBytes=mdtRecords.get(addr);break;}
                 if(legacyRegions){
                     const r=legacyRegions.find(([base,a])=>addr>=base&&addr+8<=base+a.length);
                     if(!r)return false;

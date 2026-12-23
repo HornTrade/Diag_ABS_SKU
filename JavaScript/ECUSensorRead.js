@@ -132,6 +132,7 @@ async function readECUSensorCapture(objISO,d,fnContinue=()=>true,fnProgress=()=>
     if(d.VDCRead!==undefined)validateECUVDCRead(d);
     if(d.LampRead!==undefined)validateECULampRead(d,{arrSensorPlan:plan});
     if(d.PcbRead!==undefined)validateECUPcbRead(d,{arrSensorPlan:plan});
+    if(d.MDTRead!==undefined)validateECUMDTRead(d,{arrSensorPlan:plan});
     check();
     const SensorRead={version:1,startedAt:new Date().toISOString()};
     let nDone=0;

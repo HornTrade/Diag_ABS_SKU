@@ -6133,3 +6133,349 @@ console.log('4.1.0 actual Form1 PCB panel, profile-specific values, previous fla
         if($("errorSnapshot").disabled||!$("liveSave").disabled||ret.getData().bActiveOnly||!refreshes)throw Error("reset / offline reenabled");
     })()`,objBrowserContext).then(()=>console.log("4.1.0 actual PCB UI action, progress, export, prior history/lamps, reset passed")).catch(e=>{console.error(e);process.exitCode=1;});
 }
+
+// 4.2.0 — Read_MDT_Var: complete independent RAM sequence.
+for(const [key,file] of [["objFullMDT","diagnostic-usb-full-mdt-demo.json"],["objLegacyMDT","diagnostic-usb-legacy6-mdt-demo.json"]])
+    objBrowserContext[key]=JSON.parse(fs.readFileSync(path.join(__dirname,"../examples",file),"utf8"));
+vm.runInContext(`(()=>{
+    const ini=parseIni(""),copy=d=>JSON.parse(JSON.stringify(d));
+    const reject=d=>{let ok=false;try{loadDiagnosticSnapshot(d,ini);}catch(_){ok=true;}if(!ok)throw Error("invalid MDTRead accepted");};
+    for(const raw of [objFullMDT,objLegacyMDT]){
+        const d=loadDiagnosticSnapshot(raw,ini),f=new TForm1();f.objData=d;
+        const expected=Array.from({length:32},(_,i)=>i===0?255:raw.version===4&&i>=16&&i<24?null:i);
+        const rows=MDTVarFields(d.VarMDT);
+        if(!d.bCapturedMDT||!d.Fl_VarMDT||!d.bCapturedPcb||!d.bCapturedLamp||!d.bCapturedSensorHistory||
+            !d.bCapturedVDC||!d.bCapturedCAN||!d.bCapturedMeasurements||!d.bExtendedIdentity||d.Runaway!==12345.6||
+            d.mdtCapturedAt!==raw.MDTRead.capturedAt||latestDiagnosticCaptureAt(raw)!==raw.MDTRead.capturedAt||
+            JSON.stringify(d.VarMDT)!==JSON.stringify(expected)||rows[0].strHex!=="FF"||rows[31].strHex!=="1F"||
+            rows[16].strHex!==(raw.version===4?null:"10")||rows[16].strName!=="VarMDT[17]"||
+            !f.ViewMDTVar().includes("VarMDT[1] = 255 (0xFF)")||
+            !f.ViewMDTVar().includes(raw.version===4?"VarMDT[17] = нет данных":"VarMDT[17] = 16 (0x10)")||
+            !f.ViewMeasurementStatus().includes(raw.MDTRead.capturedAt))throw Error("MDT byte/index mapping");
+        const old=copy(raw);delete old.MDTRead;f.objData=loadDiagnosticSnapshot(old,ini);
+        if(f.objData.bCapturedMDT||f.objData.Fl_VarMDT||f.objData.VarMDT||f.ViewMDTVar()||
+            !f.objData.bCapturedPcb||!f.objData.bCapturedSensorHistory)throw Error("MDT reset");
+        const only=copy(raw);for(const k of ["IdentityRead","MeasurementRead","CANRead","VDCRead","SensorRead","SensorHistory","LampRead","PcbRead"])delete only[k];
+        f.objData=loadDiagnosticSnapshot(only,ini);
+        if(!f.objData.bCapturedMDT||!f.ViewMDTVar()||!f.ViewMeasurementStatus().includes(only.MDTRead.capturedAt)||f.objData.objPcbTest)
+            throw Error("MDT only capture");
+        for(const mutate of [x=>delete x.MDTRead.VarMDT_0,x=>x.MDTRead.VarMDT_1.pop(),x=>x.MDTRead.VarMDT_3[0]=256,
+            x=>x.MDTRead.VarMDT_0[0]=null,x=>delete x.MDTRead.VarMDT_3[1],x=>x.MDTRead.extra=1,
+            x=>x.MDTRead.startedAt="1999-01-01T00:00:00Z",x=>x.MDTRead.capturedAt="invalid",x=>x.MDTRead.version=2,
+            x=>x.MDTRead=null,x=>raw.version===4?x.MDTRead.VarMDT_2=Array(8).fill(0):delete x.MDTRead.VarMDT_2]){
+            const x=copy(raw);mutate(x);reject(x);
+        }
+        reject({...only,version:1});reject({...only,version:2,capture:"active"});
+    }
+    for(const addr of [0,0x80,0x1900,0x354,0x42e,0x52e,0x46e,0x62e,0x4ae,0x6ee]){
+        const x=copy(objLegacyMDT);x.Adress_Ident[85]=addr>>8;x.Adress_Ident[86]=addr&255;reject(x);
+    }
+    for(const Tip_Block of [8,9,10])if(ECUMDTReadPlan({...objFullMDT,Tip_Block}).map(r=>r.nAddress).join(",")!=="40,41,42,43"||
+        mdtReadCount(Tip_Block)!==4)throw Error("fixed MDT profiles");
+})()`,objBrowserContext);
+console.log("4.2.0 MDT raw 32 positions, legacy missing 17–24, strict import, isolation and reset passed");
+
+vm.runInContext(`(async()=>{
+    for(const [raw,addresses,total] of [[objFullMDT,[40,41,42,43],221],[objLegacyMDT,[0x7a2,0x7aa,0x7ba],292]]){
+        const cmd=createDiagnosticSimulator(raw),calls=[],progress=[],ini=parseIni("");
+        const iso=new TFormISO(async(n,o,a,source)=>{calls.push([n,o[2]*256+o[3],source]);return cmd(n,o,a,source);});
+        const b={...raw};delete b.MDTRead;
+        const x=await readECUMDTCapture(iso,b,()=>true,(a,z)=>progress.push([a,z]));
+        if(JSON.stringify(calls)!==JSON.stringify(addresses.map(a=>[0x6f,a,"MDTRead"]))||
+            progress.at(-1).join(",")!==addresses.length+","+addresses.length)throw Error("exact MDT wire plan");
+        for(const k of Object.keys(b))if(x[k]!==b[k])throw Error("prior data altered "+k);
+        for(const {strName} of ECUMDTReadPlan(raw))if(x.MDTRead[strName].join(",")!==raw.MDTRead[strName].join(","))throw Error("MDT raw reply");
+        const missing=raw.version===3?44:0x7b2;
+        if(await cmd(0x6f,Uint8Array.of(0,0,missing>>8,missing&255),new Array(257),"MDTRead"))throw Error("unread MDT address");
+        calls.length=0;const d=await acquireDiagnosticSnapshot(iso,raw,ini);
+        if(calls.length!==total||d.mdtCapturedAt!==raw.MDTRead.capturedAt||d.VarMDT[0]!==255||
+            d.Runaway!==12345.6||d.objSensOsc.arrHistory.length!==11||!d.bCapturedPcb||!d.bCapturedLamp||
+            d.VarMDT[16]!==(raw.version===4?null:16))throw Error("combined MDT replay");
+        const only={...raw};for(const k of ["IdentityRead","MeasurementRead","CANRead","VDCRead","SensorRead","SensorHistory","LampRead","PcbRead"])delete only[k];
+        let page=4;const session=createDiagnosticSession(only,()=>ini,()=>{},()=>{},()=>page);
+        const p=await session.T1.fnCycle();
+        if(!p?.bCapturedMDT||!p.Fl_VarMDT||p.VarMDT[0]!==255||p.objPcbTest)throw Error("MDT-only page");
+        page=7;if(await session.T1.fnCycle()!==null)throw Error("MDT-only ConfigOsc gate");
+    }
+})()`,objBrowserContext).then(()=>console.log("4.2.0 exact four/three RAM reads, skipped group and combined replay passed")).catch(e=>{console.error(e);process.exitCode=1;});
+
+vm.runInContext(`(async()=>{
+    for(const raw of [objFullMDT,objLegacyMDT]){
+        const b={...raw};delete b.MDTRead;
+        let n=0,ok=true;
+        try{await readECUMDTCapture({readRAMBlock:async()=>{n++;return n===2?[1]:Array(8).fill(0);}},b);}catch(_){ok=false;}
+        if(ok||n!==2||b.MDTRead)throw Error("partial MDT read");
+        n=0;ok=true;try{await readECUMDTCapture({readRAMBlock:async()=>{n++;return Array(8).fill(0);}},b,()=>n<1);}catch(_){ok=false;}
+        if(ok||n!==1||b.MDTRead)throw Error("cancel MDT read");
+        const invalid=JSON.parse(JSON.stringify(raw));invalid.MDTRead.VarMDT_0.pop();
+        n=0;ok=true;try{await acquireDiagnosticSnapshot(new TFormISO(async()=>{n++;return false;}),invalid,parseIni(""));}catch(_){ok=false;}
+        if(ok||n)throw Error("invalid MDT import requested data");
+    }
+    // Create just MDT first; each forthcoming section would overlap it.
+    for(const [read,section,adr] of [[readECUMeasurementCapture,"MeasurementRead",0x400],
+        [readECUCANCapture,"CANRead",0x500],[readECUVDCCapture,"VDCRead",0x440],[readECUSensorCapture,"SensorRead",0x600],
+        [readECULampCapture,"LampRead",0x680],[readECUPcbCapture,"PcbRead",0x6c0]]){
+        const b=JSON.parse(JSON.stringify(objLegacyMDT));
+        for(const k of ["IdentityRead","MeasurementRead","CANRead","VDCRead","SensorRead","SensorHistory","LampRead","PcbRead"])delete b[k];
+        const ptr=adr+46;b.Adress_Ident[85]=ptr>>8;b.Adress_Ident[86]=ptr&255;
+        validateECUMDTRead(b);
+        let n=0,ok=true;try{await read({readRAMBlock:async()=>{n++;return Array(8).fill(0);}},b);}catch(_){ok=false;}
+        if(ok||n||b[section])throw Error("reverse MDT overlap "+section);
+    }
+})()`,objBrowserContext).then(()=>console.log("4.2.0 partial/cancel, invalid MDT import and reverse legacy overlap guards passed")).catch(e=>{console.error(e);process.exitCode=1;});
+
+vm.runInContext(`(async()=>{
+    for(const raw of [objFullMDT,objLegacyMDT]){
+        const cmd=createDiagnosticSimulator(raw),ini=parseIni(""),plan=ECUMDTReadPlan(raw);
+        let state={strState:"closed",Com_Connected_F:false},captures=[],calls=[],gate=null,hold=false,fail=false,changed=false,nBusy=0;
+        const link={View:()=>state,Baudrate:()=>true,Open:async()=>{state={strState:"open",Com_Connected_F:false};return true;},
+            Init:async()=>{state={strState:"connected",Com_Connected_F:true,objIdent:raw.objIdentification};return true;},
+            Close:async()=>{state={strState:"closed",Com_Connected_F:false};return true;},
+            Command:async(c,o,a,source)=>{
+                if(++nBusy!==1)throw Error("overlapped transport");const adr=o[2]*256+o[3];calls.push([c,adr,source]);
+                try{
+                    if(source==="MDTRead"){if(hold)await new Promise(r=>gate=r);if(fail){a[1]=1;return true;}}
+                    const ok=await cmd(c,o,a,source);
+                    if(changed&&source==="MDTRead"&&adr===plan[0].nAddress)a[1]=99;
+                    return ok;
+                }finally{nBusy--;}
+            }};
+        const live=new TLiveDiagnostic(link,()=>{},a=>captures.push(a),10);
+        const until=async f=>{for(let i=0;i<1800;i++){if(f())return;await new Promise(r=>setTimeout(r,2));}throw Error("wait timeout");};
+        try{
+            await live.Start(38400,42,ini,false);await until(()=>live.objCapture);
+            if(live.Read_MDT_Var())throw Error("MDT before full");
+            live.ReadFull(true);await until(()=>live.bFullFrozen);
+            const base=live.objCapture;calls=[];
+            if(!live.Read_MDT_Var()||live.objCapture||!live.ViewState().bMDTBusy||
+                live.Read_MDT_Var()||live.Read_PcbTest()||live.ReadLamps()||live.ReadSensors()||live.ReadCAN()||live.ReadMeasurements()||
+                live.ReadVDC()||live.StartSensorOsc()||live.ReadFull()||live.ResumeActive())
+                throw Error("MDT reservation");
+            await until(()=>live.bFullFrozen);const first=live.objCapture;
+            if(calls.length!==plan.length||live.nFullTotal!==plan.length||live.nFullDone!==plan.length||
+                first.IdentityRead!==base.IdentityRead||first.MDTRead.VarMDT_0[0]!==255||!live.T1.Terminated)
+                throw Error("MDT freeze");
+            await new Promise(r=>setTimeout(r,120));if(calls.length!==plan.length)throw Error("paused wire activity");
+            live.ReadLamps();await until(()=>live.bFullFrozen);
+            live.Read_PcbTest();await until(()=>live.bFullFrozen);
+            if(live.objCapture.MDTRead!==first.MDTRead||!loadDiagnosticSnapshot(live.objCapture,ini).bCapturedLamp||!live.objCapture.PcbRead)
+                throw Error("lamp after MDT");
+            live.StartSensorOsc();await until(()=>live.objCapture?.SensorHistory);
+            if(live.Read_MDT_Var())throw Error("MDT read during sensor stream");
+            live.PauseSensorOsc();await until(()=>live.bFullFrozen);
+            const recorded=live.objCapture;changed=true;calls=[];
+            live.Read_MDT_Var();await until(()=>live.bFullFrozen);
+            const d=loadDiagnosticSnapshot(live.objCapture,ini);
+            if(calls.length!==plan.length||d.VarMDT[0]!==99||d.Runaway!==12345.6||
+                first.MDTRead.VarMDT_0[0]!==255||live.objCapture.SensorHistory!==recorded.SensorHistory||
+                live.objCapture.LampRead!==recorded.LampRead||live.objCapture.PcbRead!==recorded.PcbRead||!d.Fl_VarMDT)throw Error("independent repeated MDT read");
+            hold=true;live.Read_MDT_Var();await until(()=>gate);
+            const len=captures.length;await live.Stop();gate();gate=null;await new Promise(r=>setTimeout(r,120));
+            if(live.objCapture||live.objMDTBase||live.bFullBusy||captures.length!==len)throw Error("late MDT response");
+            hold=false;fail=true;await live.Start(38400,42,ini,false);await until(()=>live.objCapture);
+            live.ReadFull();await until(()=>live.bFullFrozen);live.Read_MDT_Var();await until(()=>live.strState==="idle");
+            if(live.objCapture||live.objMDTBase||!live.strError)throw Error("failed MDT read");
+        }finally{if(gate)gate();await live.Stop();}
+    }
+})()`,objBrowserContext).then(()=>console.log("4.2.0 live MDT exclusive read, four/three counts, prior and repeated data, sensor stream exclusion, late/failure reset passed")).catch(e=>{console.error(e);process.exitCode=1;});
+
+vm.runInContext(`{
+    const Form1=new TForm1(),objErrorForm={objData:loadDiagnosticSnapshot(objFullMDT,parseIni(""))};
+    const pageOverlays=new Map(),testFields=new Map(),sensorFields=new Map(),rootFields=new Map(),mapStatus=new Map();
+    const calls=[];
+    const ctx={fillRect(){},fillText(t){calls.push(t);},beginPath(){},moveTo(){},lineTo(){},stroke(){}};
+    function field(map,n){
+        if(!map.has(n)){
+            const input={checked:true,disabled:false};
+            map.set(n,{hidden:false,dataset:{component:n},style:{},children:[],value:'',input,
+                matches:()=>n.startsWith('Edit'),querySelector:q=>n.startsWith('CheckBox')&&q.includes('input')?input:null,
+                hasAttribute:()=>n==='GroupBox40',setAttribute(k,v){this[k]=v;},textContent:'',
+                ...(n==='PaintBox2'?{width:652,height:220,getContext:()=>ctx}:{})});
+        }
+        return map.get(n);
+    }
+    const sensor={dataset:{component:'TabSheet6'},querySelector:q=>field(sensorFields,q.slice(17,-2))};
+    const overlay=(p,map)=>({dataset:{page:p},msg:{textContent:''},querySelector(s){
+        if(s==='.overlay-status')return this.msg;
+        if(s==='[data-component="TabSheet6"]')return sensor;
+        return field(map,s.slice(17,-2));
+    }});
+    const elRoot=overlay('Form1',rootFields);
+    const $=n=>{if(n==='view')return {querySelector:()=>elRoot};
+        if(!mapStatus.has(n))mapStatus.set(n,{textContent:''});return mapStatus.get(n);};
+    const fn=Function('Form1','objErrorForm','pageOverlays','$',strRefreshVIN+'; return refreshMainDiagnostic;')(Form1,objErrorForm,pageOverlays,$);
+    fn();
+    if($('mdtVarPanel').hidden||!$('mdtVarStatus').textContent.includes('VarMDT[17] = 16 (0x10)')||
+        $('dscFlagsPanel').hidden||$('pcbTestPanel').hidden||rootFields.get('LampABS').dataset.lampState!=='off')throw Error('MDT fixed DOM');
+    pageOverlays.set('TabSheet4',overlay('TabSheet4',testFields));fn();
+    if(!calls.some(t=>t.includes('12'))||sensorFields.get('Label78').textContent!=='21')throw Error('history preserved DOM');
+    objErrorForm.objData=loadDiagnosticSnapshot(objLegacyMDT,parseIni(""));fn();
+    if(!sensorFields.get('CheckBox46').input.disabled||$('mdtVarPanel').hidden||
+        $('mdtVarStatus').textContent.includes('VarMDT[17] = 16 (0x10)')||!$('mdtVarStatus').textContent.includes('VarMDT[17] = нет данных'))
+        throw Error('legacy MDT DOM');
+    objErrorForm.objData=loadDiagnosticSnapshot(objFullPcb,parseIni(""));fn();
+    if(!$('mdtVarPanel').hidden||$('mdtVarStatus').textContent||$('dscFlagsPanel').hidden)throw Error('prior MDT reset');
+    objErrorForm.objData={};fn();
+    if(!$('mdtVarPanel').hidden||$('mdtVarStatus').textContent||!$('dscFlagsPanel').hidden||
+        rootFields.get('LampABS').dataset.lampState!=='unknown')throw Error('closed MDT reset');
+}`,objBrowserContext);
+console.log('4.2.0 actual Form1 MDT panel, profile-specific values, previous flags/history, reset passed');
+
+{
+    vm.runInContext(`(async()=>{
+        const map=new Map(),handlers=new Map();
+        const $=id=>{if(!map.has(id))map.set(id,{value:"",disabled:false,textContent:"",checked:false,style:{}});return map.get(id);};
+        const nodes=new Map();
+        const elCurrent={querySelector:q=>{const id=q.match(/data-component="([^"]+)"/)[1];
+            if(!nodes.has(id)){const input={checked:false,disabled:false};nodes.set(id,{querySelector:()=>input,style:{},disabled:false});}
+            return nodes.get(id);}};
+        const document={hidden:false,addEventListener(){}};
+        const EventRegistry={register:(form,name,fn)=>handlers.set(form+"."+name,fn)};
+        let state={strState:"closed",Com_Connected_F:false},stateFn=()=>{},opened=0,download,refreshes=0;
+        const api=Function("$","elCurrent","document","EventRegistry","ViewUSBComLink","Com_Baudrate","Com_Init","Com_InitBlock","Com_Close","Com_Link_Command","downloadBinary","recordRefresh", 
+            'let strCurrent="Form1",objIni=parseIni(""),objRawSnapshot={},objLiveCaptureForReview=null,nSnapshotGeneration=0,objErrorForm={objData:{}},bSerialAvailable=true,bUSBReadBusy=false,fnRefreshLiveUI=()=>{},fnChoicePortShow=()=>{},fnLiveUSBState=()=>{};'+
+            'const usbState=s=>fnLiveUSBState(s),usbClear=()=>{},status=()=>{},fnRefreshSKUReview=()=>{},stopDiagnosticCycle=()=>{},refreshMainDiagnostic=()=>recordRefresh(),lifecycle=()=>{};'+
+            'function show(){strCurrent=$("forms").value;if(strCurrent==="ChoicePort")fnChoicePortShow();fnRefreshLiveUI();}'+strLiveUI+
+            ';return {objLive,show,getData:()=>objErrorForm.objData};');
+        const set=s=>{state={...state,...s};stateFn(state);};
+        $("usbBaud").value="38400";$("usbCode").value="42";$("errorTag").value="0";
+        const ret=api($,elCurrent,document,EventRegistry,()=>state,()=>true,
+            async opts=>{opened++;stateFn=opts.fnState;set({strState:"open"});return true;},
+            async()=>{set({strState:"connected",Com_Connected_F:true,objIdent:objLegacyMDT.objIdentification});return true;},
+            async()=>{set({strState:"closed",Com_Connected_F:false,objIdent:null});return true;},
+            createDiagnosticSimulator(objLegacyMDT),(name,b)=>{download={name,raw:JSON.parse(new TextDecoder().decode(b))};},()=>refreshes++);
+        ret.objLive.nInterval=10;
+        handlers.get("Form1.BtnStartClick")();if(opened||$("forms").value!=="ChoicePort")throw Error("start must first show ChoicePort");
+        if(!nodes.get("RB_A2").querySelector().checked||!nodes.get("RB_A4").querySelector().disabled)throw Error("ChoicePort adapter");
+        nodes.get("RB_S1").querySelector().checked=false;nodes.get("RB_S3").querySelector().checked=true;
+        handlers.get("ChoicePort.Button1Click")();if($("usbBaud").value!=="100000"||$("forms").value!=="Form1")throw Error("ChoicePort speed");
+        handlers.get("Form1.BtnStartClick")();if(opened!==1||!$("errorSnapshot").disabled||!$("usbOpen").disabled)throw Error("physical start / exclusivity");
+        for(let n=0;n<500&&!ret.objLive.objCapture;n++)await new Promise(r=>setTimeout(r,2));
+        if(!ret.objLive.objCapture||$("liveSave").disabled||$("liveErrors").disabled||!ret.getData().bActiveOnly)throw Error("present capture");
+        $("liveSave").onclick();if(download?.raw.version!==2||!download.name.endsWith(".json"))throw Error("export");
+        if($("liveFullIdentity").disabled||$("liveFull").disabled||!$("liveResume").disabled||!$("liveMeasurements").disabled||!$("liveCAN").disabled||!$("liveVDC").disabled)throw Error("full button initial state");
+        $("liveFullIdentity").onclick();
+        if(!$("liveSave").disabled||!$("liveFullIdentity").disabled||!$("liveFull").disabled||$("liveProgress").hidden||ret.getData().bActiveOnly)throw Error("capture UI reservation");
+        for(let n=0;n<1500&&!ret.objLive.bFullFrozen;n++)await new Promise(r=>setTimeout(r,2));
+        if(!ret.objLive.bFullFrozen||$("liveSave").disabled||$("liveResume").disabled||!$("liveProgress").hidden||
+            !$("liveErrors").textContent.includes("пассивные")||!ret.getData().bCapturedFull||!ret.getData().bLegacyCaptured||ret.objLive.nFullTotal!==255||!ret.getData().bExtendedIdentity)throw Error("full UI result");
+        $("liveSave").onclick();if(download.raw.version!==4||!download.raw.IdentityRead||download.raw.DumpEPROM.length!==1024||download.raw.RAMConfig.length!==768||download.raw.Adress_Ident.length!==128||download.raw.ResetVector.length!==8)throw Error("full UI export");
+        if($("liveMeasurements").disabled||ret.getData().bCapturedMeasurements)throw Error("measurement button after full capture");
+        const base=ret.objLive.objCapture;
+        $("liveMeasurements").onclick();
+        if(!$("liveMeasurements").disabled||!$("liveSave").disabled||!$("liveFull").disabled||!$("liveResume").disabled||
+            $("liveProgress").hidden||$("liveProgress").max!==8||ret.objLive.objCapture||ret.getData().bCapturedFull)throw Error("sample pending UI");
+        for(let n=0;n<1500&&!ret.objLive.bFullFrozen;n++)await new Promise(r=>setTimeout(r,2));
+        if(!ret.objLive.bFullFrozen||$("liveMeasurements").disabled||$("liveSave").disabled||!$("liveProgress").hidden||
+            ret.objLive.nFullTotal!==8||!ret.getData().bCapturedMeasurements||!ret.getData().bExtendedIdentity||
+            ret.objLive.objCapture.capturedAt!==base.capturedAt||ret.objLive.objCapture.IdentityRead!==base.IdentityRead)throw Error("sample UI result");
+        $("liveSave").onclick();
+        if(!download.raw.MeasurementRead||!download.raw.IdentityRead||download.raw.version!==4||
+            !download.name.includes(download.raw.MeasurementRead.capturedAt.replace(/[:.]/g,"-")))throw Error("sample JSON export");
+        if($("liveCAN").disabled||ret.getData().bCapturedCAN)throw Error("CAN button after full and AGS");
+        const measured=ret.objLive.objCapture;
+        $("liveCAN").onclick();
+        if(!$("liveCAN").disabled||!$("liveMeasurements").disabled||!$("liveSave").disabled||!$("liveResume").disabled||
+            $("liveProgress").hidden||$("liveProgress").max!==8||ret.objLive.objCapture)throw Error("CAN pending UI");
+        for(let n=0;n<1500&&!ret.objLive.bFullFrozen;n++)await new Promise(r=>setTimeout(r,2));
+        if(!ret.objLive.bFullFrozen||$("liveCAN").disabled||$("liveMeasurements").disabled||$("liveSave").disabled||!$("liveProgress").hidden||
+            ret.objLive.nFullTotal!==8||!ret.getData().bCapturedCAN||!ret.getData().bCapturedMeasurements||
+            ret.objLive.objCapture.MeasurementRead!==measured.MeasurementRead)throw Error("CAN UI result");
+        $("liveSave").onclick();
+        if(!download.raw.CANRead||!download.raw.MeasurementRead||!download.raw.IdentityRead||
+            !download.name.includes(latestDiagnosticCaptureAt(download.raw).replace(/[:.]/g,"-")))throw Error("CAN JSON export");
+        if($("liveSensors").disabled||$("liveVDC").disabled||ret.getData().bCapturedVDC)throw Error("VDC button after other reads");
+        const recorded=ret.objLive.objCapture;
+        $("liveVDC").onclick();
+        if(!$("liveVDC").disabled||!$("liveCAN").disabled||!$("liveMeasurements").disabled||!$("liveSave").disabled||
+            !$("liveResume").disabled||$("liveProgress").hidden||$("liveProgress").max!==6||ret.objLive.objCapture)throw Error("VDC pending UI");
+        for(let n=0;n<1500&&!ret.objLive.bFullFrozen;n++)await new Promise(r=>setTimeout(r,2));
+        if(!ret.objLive.bFullFrozen||$("liveVDC").disabled||$("liveCAN").disabled||$("liveSave").disabled||!$("liveProgress").hidden||
+            ret.objLive.nFullTotal!==6||!ret.getData().bCapturedVDC||!ret.getData().bCapturedCAN||!ret.getData().bCapturedMeasurements||
+            ret.objLive.objCapture.CANRead!==recorded.CANRead||ret.objLive.objCapture.MeasurementRead!==recorded.MeasurementRead||
+            ret.getData().objMeasurements.PS_CAN_SA!==215||ret.getData().objFirmware.V_PO_STM!==11)throw Error("VDC UI result");
+        $("liveSave").onclick();
+        if(!download.raw.VDCRead||!download.raw.CANRead||!download.raw.MeasurementRead||!download.raw.IdentityRead||
+            !download.name.includes(latestDiagnosticCaptureAt(download.raw).replace(/[:.]/g,"-")))throw Error("VDC JSON export");
+        const vdc=ret.objLive.objCapture;
+        $("liveSensors").onclick();
+        if(!$("liveSensors").disabled||!$("liveVDC").disabled||!$("liveSave").disabled||
+            $("liveProgress").hidden||$("liveProgress").max!==6)throw Error("sensor pending UI");
+        for(let n=0;n<1500&&!ret.objLive.bFullFrozen;n++)await new Promise(r=>setTimeout(r,2));
+        if(!ret.objLive.bFullFrozen||$("liveSensors").disabled||$("liveSave").disabled||
+            !ret.getData().bCapturedSensors||ret.getData().objSensOsc.SenOscData[4]!==42||
+            ret.objLive.objCapture.VDCRead!==vdc.VDCRead)throw Error("sensor UI result");
+        $("liveSave").onclick();
+        if(!download.raw.SensorRead||!download.raw.VDCRead||!download.raw.CANRead||!download.raw.MeasurementRead||!download.raw.IdentityRead)
+            throw Error("sensor JSON export");
+        if($("liveSensorStart").disabled||!$("liveSensorPause").disabled||$("liveSensorClear").disabled)throw Error("stream initial controls");
+        $("liveSensorStart").onclick();
+        if(!$("liveSensorStart").disabled||$("liveSensorPause").disabled||!$("liveSensorClear").disabled||
+            !$("liveSave").disabled||!$("liveFull").disabled||!$("liveFullIdentity").disabled||!$("liveResume").disabled||
+            !$("liveMDT").disabled||!$("livePcb").disabled||!$("liveLamps").disabled||!$("liveCAN").disabled||!$("liveVDC").disabled||!$("liveSensors").disabled||$("liveProgress").hidden)
+            throw Error("running controls");
+        const oldDownload=download;
+        $("liveSave").onclick();if(download!==oldDownload)throw Error("export during stream");
+        for(let n=0;n<1000&&(ret.getData().objSensOsc?.arrHistory.length??0)<2;n++)await new Promise(r=>setTimeout(r,2));
+        if(!ret.getData().bCapturedSensorHistory||ret.getData().objSensOsc.arrHistory.length<2)throw Error("screen history");
+        $("liveSensorPause").onclick();
+        if(!$("liveSensorPause").disabled||!$("liveSave").disabled||!$("liveSensorStart").disabled)throw Error("pause pending controls");
+        for(let n=0;n<1000&&!ret.objLive.bFullFrozen;n++)await new Promise(r=>setTimeout(r,2));
+        if(!ret.objLive.bFullFrozen||$("liveSensorStart").disabled||$("liveSensorClear").disabled||$("liveSave").disabled||
+            !$("liveProgress").hidden||!$("liveSensorStart").textContent.includes("Продолжить"))throw Error("paused controls");
+        if($("liveLamps").disabled)throw Error("lamp button paused");
+        const beforeLamp=ret.objLive.objCapture;
+        $("liveLamps").onclick();
+        if(!$("liveLamps").disabled||!$("liveSave").disabled||!$("liveSensorStart").disabled||
+            $("liveProgress").hidden||$("liveProgress").max!==3)throw Error("lamp pending UI");
+        for(let n=0;n<1000&&!ret.objLive.bFullFrozen;n++)await new Promise(r=>setTimeout(r,2));
+        if(!ret.objLive.bFullFrozen||$("liveLamps").disabled||$("liveSave").disabled||$("liveProgress").hidden===false||
+            !ret.getData().bCapturedLamp||ret.getData().objSensors.DSC_Flags6!==11||
+            ret.objLive.objCapture.SensorHistory!==beforeLamp.SensorHistory)throw Error("lamp UI result");
+        if($("livePcb").disabled)throw Error("PCB button paused");
+        const beforePcb=ret.objLive.objCapture;
+        $("livePcb").onclick();
+        if(!$("livePcb").disabled||!$("liveSave").disabled||!$("liveSensorStart").disabled||
+            !$("liveLamps").disabled||$("liveProgress").hidden||$("liveProgress").max!==3)
+            throw Error("PCB pending UI");
+        for(let n=0;n<1000&&!ret.objLive.bFullFrozen;n++)await new Promise(r=>setTimeout(r,2));
+        if(!ret.objLive.bFullFrozen||$("livePcb").disabled||$("liveSave").disabled||$("liveProgress").hidden===false||
+            !ret.getData().bCapturedPcb||ret.getData().objPcbTest.DBR_Off_Val!==234||
+            ret.objLive.objCapture.SensorHistory!==beforePcb.SensorHistory||ret.objLive.objCapture.LampRead!==beforePcb.LampRead)
+            throw Error("PCB UI result");
+        if($("liveMDT").disabled)throw Error("MDT button paused");
+        const beforeMDT=ret.objLive.objCapture;
+        $("liveMDT").onclick();
+        if(!$("liveMDT").disabled||!$("livePcb").disabled||!$("liveSave").disabled||!$("liveSensorStart").disabled||
+            $("liveProgress").hidden||$("liveProgress").max!==3)throw Error("MDT pending UI");
+        for(let n=0;n<1000&&!ret.objLive.bFullFrozen;n++)await new Promise(r=>setTimeout(r,2));
+        if(!ret.objLive.bFullFrozen||$("liveMDT").disabled||$("liveSave").disabled||!$("liveProgress").hidden||
+            !ret.getData().bCapturedMDT||ret.getData().VarMDT[0]!==255||ret.getData().VarMDT[16]!==null||
+            ret.objLive.objCapture.SensorHistory!==beforeMDT.SensorHistory||ret.objLive.objCapture.PcbRead!==beforeMDT.PcbRead||
+            ret.objLive.objCapture.LampRead!==beforeMDT.LampRead)throw Error("MDT UI result");
+        $("liveSave").onclick();
+        const count=download.raw.SensorHistory.arrFrames.length;
+        if(count<2||!download.raw.MDTRead||!download.raw.PcbRead||!download.raw.LampRead||!download.raw.VDCRead||!download.raw.CANRead||!download.raw.MeasurementRead||!download.raw.IdentityRead||
+            !download.name.includes(latestDiagnosticCaptureAt(download.raw).replace(/[:.]/g,"-")))throw Error("history JSON export");
+        $("liveSensorStart").onclick();
+        for(let n=0;n<1000&&(ret.getData().objSensOsc?.arrHistory.length??0)<=count;n++)await new Promise(r=>setTimeout(r,2));
+        if(ret.getData().objSensOsc.arrHistory.length<=count)throw Error("resume history");
+        $("liveSensorPause").onclick();
+        for(let n=0;n<1000&&!ret.objLive.bFullFrozen;n++)await new Promise(r=>setTimeout(r,2));
+        $("liveSensorClear").onclick();
+        for(let n=0;n<200&&ret.getData().objSensOsc;n++)await new Promise(r=>setTimeout(r,2));
+        if(ret.getData().objSensOsc||ret.getData().bCapturedSensorHistory||!ret.getData().bCapturedVDC||!$("liveSensorClear").disabled||
+            $("liveSensorStart").textContent.includes("Продолжить")||$("liveSensorStart").disabled)throw Error("clear only sensor UI");
+        $("liveSensorStart").onclick();
+        for(let n=0;n<1000&&!ret.getData().bCapturedSensorHistory;n++)await new Promise(r=>setTimeout(r,2));
+        $("liveSensorPause").onclick();
+        for(let n=0;n<1000&&!ret.objLive.bFullFrozen;n++)await new Promise(r=>setTimeout(r,2));
+        $("liveErrors").onclick();if($("forms").value!=="FormError")throw Error("FormError navigation");
+        $("liveResume").onclick();if(!$("liveSave").disabled||(ret.getData().bCapturedFull||ret.getData().bExtendedIdentity||ret.getData().bCapturedMeasurements||ret.getData().bCapturedCAN||ret.getData().bCapturedVDC||ret.getData().bCapturedSensors||ret.getData().bCapturedSensorHistory||ret.getData().bCapturedLamp||ret.getData().bCapturedPcb||ret.getData().bCapturedMDT)||!$("liveMDT").disabled||!$("livePcb").disabled||!$("liveLamps").disabled||!$("liveSensorStart").disabled||!$("liveSensorPause").disabled||!$("liveSensorClear").disabled||!$("liveSensors").disabled||!$("liveMeasurements").disabled||!$("liveCAN").disabled||!$("liveVDC").disabled)throw Error("resume reset");
+        for(let n=0;n<1000&&!ret.objLive.objCapture;n++)await new Promise(r=>setTimeout(r,2));
+        if(ret.objLive.objCapture?.version!==2||!ret.getData().bActiveOnly)throw Error("active resume");
+        handlers.get("Form1.BtnStopClick")();for(let n=0;n<100&&ret.objLive.strState!=="idle";n++)await new Promise(r=>setTimeout(r,2));
+        if($("errorSnapshot").disabled||!$("liveSave").disabled||ret.getData().bActiveOnly||!refreshes)throw Error("reset / offline reenabled");
+    })()`,objBrowserContext).then(()=>console.log("4.2.0 actual MDT UI action, progress, export, prior history/PCB/lamps, reset passed")).catch(e=>{console.error(e);process.exitCode=1;});
+}
+
