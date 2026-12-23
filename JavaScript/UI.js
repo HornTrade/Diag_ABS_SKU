@@ -750,6 +750,7 @@ const UI = (() => {
         }
         e.title = n.name + " : " + t;
         if(strForm==="Form1"&&n.name==="Button39")e.title="Button39: загрузить и сравнить CFG (только просмотр)";
+        if(strForm==="Form1"&&n.name==="Button26")e.title="Button26: просмотр памяти принятого снимка (не чтение Flash)";
         e.style.position = root ? "relative" : "absolute";
         if (!root) {
             e.style.left = (+p.Left || 0) + "px";
@@ -874,10 +875,13 @@ const UI = (() => {
         if (strForm==="Form1" && n.name==="TabSheet2") {
             const get=n=>e.querySelector(`[data-component="${n}"]`);
             // No connection, programming or protection actions in this mode.
-            for(const strName of ["Button5","Button32","Button26","Button11","Button57","Button58"]) {
+            for(const strName of ["Button5","Button32","Button11","Button57","Button58"]) {
                 const el=get(strName);
                 if(el){componentProperties(el).Enabled=false;el.title="Аппаратная функция недоступна офлайн";}
             }
+            // Button26 is now a local, read-only dialog, not a hardware action.
+            componentProperties(get("Button26")).Enabled=true;
+            get("Button26").title="Button26: просмотр памяти принятого снимка (не чтение Flash)";
             get("Memo1").readOnly=true;
             get("Button14").title="Открыть локальный Abs_Const.asm для просмотра";
             get("Button15").title="Скачать исходный файл без изменений";
@@ -2980,6 +2984,143 @@ const UI = (() => {
             fnProtocolBeforeCompare();
             if(elCmp.open&&(cmpSyncSnapshot()||objCmpIni!==objIni))cmpRefresh();
         };
+
+        // Passive Motdump: original Form1.Button26Click opens captured bytes.
+        // It deliberately does not invoke the original Form6 live Flash read.
+        const elMem=$("memReview");
+        let objMemory=null,objMemRaw=undefined,objMemIni,strMemSource="",objMemRegion=null,nMemPage=0,nMemSelected=-1;
+        const mapMemCells=new Map();
+        const memOption=(el,value,caption)=>{
+            const o=document.createElement("option");o.value=value;o.textContent=caption;el.append(o);
+        };
+        const memClearPage=()=>{
+            mapMemCells.clear();$("memRows").replaceChildren();
+            $("memPage").textContent="";$("memByteInfo").textContent="";$("memOffsetStatus").textContent="";
+            $("memOffset").value="";$("memPrev").disabled=$("memNext").disabled=true;
+        };
+        const memClearRegion=()=>{
+            objMemRegion=null;nMemPage=0;nMemSelected=-1;
+            $("memRegionPanel").hidden=true;$("memSaveBin").disabled=true;
+            $("memRegionInfo").textContent="";memClearPage();
+        };
+        const memClear=()=>{
+            objMemory=null;objMemRaw=undefined;objMemIni=undefined;strMemSource="";
+            $("memData").hidden=true;$("memSaveJSON").disabled=true;
+            $("memStatus").textContent="Нет принятого снимка.";
+            $("memGroup").replaceChildren();$("memRegion").replaceChildren();
+            $("memFilter").value="";$("memRadix").value="hex";$("memCount").textContent="";
+            memClearRegion();
+        };
+        const memSelect=nOffset=>{
+            if(!objMemRegion||nOffset<0||nOffset>=objMemRegion.arrBytes.length)return;
+            mapMemCells.get(nMemSelected)?.classList.remove("mem-selected");
+            nMemSelected=nOffset;
+            mapMemCells.get(nOffset)?.classList.add("mem-selected");
+            const r=objMemRegion,b=r.arrBytes[nOffset];
+            $("memOffset").value=snapshotMemoryHex(nOffset);$("memOffsetStatus").textContent="";
+            $("memByteInfo").textContent="Смещение "+snapshotMemoryHex(nOffset)+
+                (r.strKind==="address"?" · адрес "+snapshotMemoryByteLocation(r,nOffset):
+                r.strKind==="selector"?" · селектор "+snapshotMemoryHex(r.nBase):"")+
+                " · HEX "+ByteToHexStr(b)+" · DEC "+b;
+        };
+        const memDraw=()=>{
+            memClearPage();if(!objMemRegion)return;
+            const r=objMemRegion,p=snapshotMemoryPage(r,nMemPage),bDec=$("memRadix").value==="dec";
+            $("memAxisHead").textContent=r.strKind==="address"?"Адрес HEX":"Смещение HEX";
+            for(const a of p.arrRows){
+                const row=$("memRows").insertRow();row.insertCell().textContent=a.strLocation;
+                for(const x of a.arrCells){
+                    const cell=row.insertCell();
+                    if(!x){cell.textContent="—";cell.className="mem-empty";continue;}
+                    cell.textContent=bDec?String(x.nValue):x.strHex;
+                    cell.className="mem-byte";cell.tabIndex=0;
+                    cell.title=(r.strKind==="address"?"Адрес ":"Смещение ")+x.strLocation+" · HEX "+x.strHex+" · DEC "+x.nValue;
+                    cell.onclick=()=>memSelect(x.nOffset);
+                    cell.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();memSelect(x.nOffset);}};
+                    mapMemCells.set(x.nOffset,cell);
+                }
+            }
+            $("memPage").textContent=(p.nPage+1)+" / "+p.nPages+" · смещения "+snapshotMemoryHex(p.nStart)+"–"+snapshotMemoryHex(p.nEnd-1);
+            $("memPrev").disabled=p.nPage===0;$("memNext").disabled=p.nPage+1>=p.nPages;
+            memSelect(nMemSelected>=p.nStart&&nMemSelected<p.nEnd?nMemSelected:p.nStart);
+        };
+        const memChoose=()=>{
+            memClearRegion();
+            if(!objMemory)return;
+            const r=objMemory.arrRegions.find(q=>q.strId===$("memRegion").value);
+            if(!r)return;
+            objMemRegion=r;$("memRegionPanel").hidden=false;$("memSaveBin").disabled=false;
+            $("memRegionInfo").textContent=r.strId+" · "+r.arrBytes.length+" байт\n"+
+                r.strSpace+" · "+snapshotMemoryLocation(r)+(r.bDerived?" · производное представление (не отдельное чтение)":"")+
+                "\nНачало группы: "+(r.strStartedAt??"не указано")+" · окончание: "+(r.strCapturedAt??"не указано");
+            memDraw();
+        };
+        const memRegions=()=>{
+            const el=$("memRegion"),old=el.value;
+            el.replaceChildren();
+            if(!objMemory){memClearRegion();return;}
+            const a=snapshotMemoryFind(objMemory,$("memGroup").value,$("memFilter").value);
+            for(const r of a)memOption(el,r.strId,r.strId+" · "+snapshotMemoryLocation(r)+" · "+r.arrBytes.length+" Б"+(r.bDerived?" (логический)":""));
+            $("memCount").textContent="Областей: "+a.length+" из "+objMemory.arrRegions.length;
+            if(a.length)el.value=a.some(r=>r.strId===old)?old:a[0].strId;
+            else el.value="";
+            memChoose();
+        };
+        // Rebuild only for a different accepted capture or INI. A lost source,
+        // pending file import or resumed live cycle clears all old bytes.
+        const memSync=()=>{
+            const src=protocolSource(),raw=src?.raw??null,str=src?.strSource??"";
+            if(objMemRaw===raw&&strMemSource===str&&objMemIni===objIni)return false;
+            memClear();objMemRaw=raw;strMemSource=str;objMemIni=objIni;
+            if(!raw){$("memStatus").textContent="Нет актуального принятого снимка. Загрузите JSON или завершите полный сеанс чтения и поставьте цикл на паузу.";return true;}
+            try{
+                const c=BuildSnapshotMemory(raw,objIni,str);objMemory=c;
+                $("memData").hidden=false;$("memSaveJSON").disabled=false;
+                $("memStatus").textContent=c.strSource+" · JSON v"+c.nSnapshotVersion+" · Tip_Block="+c.Tip_Block+
+                    " · "+c.arrRegions.length+" областей · сохранено "+c.nStoredBytes+" байт (без производных)"+
+                    (c.nHistory||c.nDropped?" · предшествующих кадров: "+c.nHistory+", вытеснено: "+c.nDropped:"");
+                const groups=[...new Set(c.arrRegions.map(r=>r.strGroup))],el=$("memGroup");
+                memOption(el,"","Все группы");for(const g of groups)memOption(el,g,g);
+                el.value=groups.includes("Configuration")?"Configuration":groups[0]||"";
+                memRegions();
+            }catch(e){memClear();objMemRaw=raw;strMemSource=str;objMemIni=objIni;$("memStatus").textContent="Ошибка: "+e.message;}
+            return true;
+        };
+        function Button26Click(Sender){
+            if(elMem.open)return;
+            Sender?.closest?.("dialog")?.close();
+            elMem.showModal();memClear();memSync();
+        }
+        EventRegistry.register("Form1","Button26Click",Button26Click);
+        $("memOpen").onclick=Button26Click;
+        $("memClose").onclick=()=>{elMem.close();memClear();};
+        elMem.addEventListener("cancel",e=>{e?.preventDefault?.();elMem.close();memClear();});
+        elMem.addEventListener("close",()=>{if(!elMem.open)memClear();});
+        $("memGroup").onchange=$("memFilter").oninput=memRegions;
+        $("memRegion").onchange=memChoose;
+        $("memRadix").onchange=memDraw;
+        $("memPrev").onclick=()=>{if(objMemRegion&&nMemPage>0){--nMemPage;nMemSelected=-1;memDraw();}};
+        $("memNext").onclick=()=>{if(objMemRegion&&(nMemPage+1)*256<objMemRegion.arrBytes.length){++nMemPage;nMemSelected=-1;memDraw();}};
+        const memGo=()=>{
+            if(!objMemRegion)return;
+            const s=$("memOffset").value.trim();
+            if(!/^[0-9a-fA-F]{1,4}$/.test(s)||parseInt(s,16)>=objMemRegion.arrBytes.length){
+                $("memOffsetStatus").textContent="Смещение вне сохранённой области.";return;
+            }
+            nMemSelected=parseInt(s,16);nMemPage=Math.floor(nMemSelected/256);memDraw();
+        };
+        $("memGo").onclick=memGo;
+        $("memOffset").onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();memGo();}};
+        $("memSaveBin").onclick=()=>{
+            if(!elMem.open||memSync()||!objMemRegion||!objMemory)return;
+            downloadBinary(snapshotMemoryFileName(objMemRegion,objMemory),snapshotMemoryBinary(objMemRegion));
+        };
+        $("memSaveJSON").onclick=()=>{
+            if(!elMem.open||memSync()||!objMemory)return;
+            downloadBinary("ABS_Diag_SnapshotMemory_v"+objMemory.nSnapshotVersion+".json",new TextEncoder().encode(snapshotMemoryJSON(objMemory)));
+        };
+        const fnProtocolBeforeMemory=fnRefreshProtocol;
+        fnRefreshProtocol=()=>{fnProtocolBeforeMemory();if(elMem.open)memSync();};
     }
 
     return { initialize };

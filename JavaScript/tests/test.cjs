@@ -3205,7 +3205,8 @@ console.log('2.7.0 Motorola Const literal db, markers, CP1251 comments, checksum
             get('MotoGrid').children[0].children[1].children[1].textContent!=='1000')throw Error('const DOM');
         f.constFile(null);f.renderConstReview(dialog);if(!get('Button15').disabled||get('Label116').textContent!=='—')throw Error('const reset');
     }`,objBrowserContext);
-    assert.match(source,/\["Button5","Button32","Button26","Button11","Button57","Button58"\]/);
+    assert.match(source,/\["Button5","Button32","Button11","Button57","Button58"\]/);
+    assert.match(source,/componentProperties\(get\("Button26"\)\)\.Enabled=true/);
     assert.match(source,/\["Button12","Button16"\]/);
     assert.match(source,/if \(n.name==="TabSheet1"\) \{renderConstReview\(dialog,fnROMView\(\)\);renderATMELReview\(dialog\)/);
 }
@@ -7569,7 +7570,7 @@ console.log("4.8.0 safe standalone comparison HTML, missing byte notation, sourc
 
 {
     const src=fs.readFileSync(path.join(__dirname,'../UI.js'),'utf8');
-    objBrowserContext.strCompareUI=src.slice(src.indexOf('        // Local configuration comparison — original Form1.Button39Click.'),src.lastIndexOf('\n    }\n\n    return { initialize };'));
+    objBrowserContext.strCompareUI=src.slice(src.indexOf('        // Local configuration comparison — original Form1.Button39Click.'),src.indexOf('        // Passive Motdump: original Form1.Button26Click opens captured bytes.'));
     objBrowserContext.strCompareNumber=src.slice(src.indexOf('        const skuNumber='),src.indexOf('        const skuRefresh='));
     const html=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8');
     for(const id of ["cmpOpen","cmpReview","cmpModeA","cmpModeB","cmpFileA","cmpFileB","cmpExport","cmpBytes","cmpParams"])
@@ -7638,4 +7639,142 @@ console.log("4.8.0 safe standalone comparison HTML, missing byte notation, sourc
         $("cmpOpen").onclick();if(!$("cmpReview").open||$("cmpModeA").value!=="snapshot"||f.result())throw Error("reopen reset");
         $("cmpReview").cancelEvent();if($("cmpReview").open||f.result())throw Error("cancel");
     })()`,objBrowserContext).then(()=>console.log("4.8.0 original Button39 UI, accepted snapshot gating, file modes, raw / profile, filter, export, malformed/late files and reset passed")).catch(e=>{console.error(e);process.exitCode=1;});
+}
+
+// 4.9.0 — captured memory catalog / local Motdump, not a new read command.
+{
+    const names=fs.readdirSync(path.join(__dirname,'../examples')).filter(n=>n.startsWith("diagnostic-")&&n.endsWith(".json"));
+    objBrowserContext.arrMemoryFixtures=names.map(n=>[n,JSON.parse(fs.readFileSync(path.join(__dirname,"../examples",n),"utf8"))]);
+    vm.runInContext(`(()=>{
+        const ini=parseIni("");
+        for(const [name,d] of arrMemoryFixtures){
+            const before=JSON.stringify(d),c=BuildSnapshotMemory(d,ini,name);
+            if(c.nSnapshotVersion!==d.version||c.Tip_Block!==d.Tip_Block||c.strSource!==name||
+                c.nStoredBytes!==c.arrRegions.filter(r=>!r.bDerived).reduce((n,r)=>n+r.arrBytes.length,0)||
+                !Object.isFrozen(c)||!Object.isFrozen(c.arrRegions)||JSON.stringify(d)!==before)throw Error("catalog provenance "+name);
+            const row=id=>c.arrRegions.find(r=>r.strId===id);
+            const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+            for(const r of c.arrRegions){
+                if(!Object.isFrozen(r)||!Object.isFrozen(r.arrBytes))throw Error("mutable window");
+                if(r.strGroup==="SensorHistory"){
+                    const m=r.strName.match(/^Frame(\\d+)\\.(.+)$/);
+                    if(!m||!equal(r.arrBytes,d.SensorHistory.arrFrames[Number(m[1])-1][m[2]]))throw Error("history byte mismatch");
+                }else if(r.strGroup.endsWith("Read")){
+                    if(!equal(r.arrBytes,d[r.strGroup][r.strName]))throw Error("response bytes "+r.strId);
+                }
+                if(r.strKind==="selector"&&r.arrBytes.length!==8)throw Error("selector size");
+            }
+            if(!equal(row("ReadAllError").arrBytes,d.ReadAllError)||row("ReadAllError").strKind!=="offset")throw Error("active reply");
+            if(d.version===2){
+                if(c.arrRegions.length!==2||row("DumpEPROM")||row("RAMConfig"))throw Error("active-only invented memory");
+            }else{
+                if(!equal(row("DumpEPROM").arrBytes,d.DumpEPROM))throw Error("EEPROM parity");
+                if(d.version===1){
+                    if(row("DumpEPROM").strKind!=="offset"||row("DumpEPROM").nBase!==null||row("RAMConfig")||
+                      (d.DumpMOT!==undefined&&(!equal(row("DumpMOT").arrBytes,d.DumpMOT)||row("DumpMOT").nBase!==null)))throw Error("v1 offset");
+                }else{
+                    if(!equal(row("RAMConfig").arrBytes,d.RAMConfig)||row("DumpEPROM").nBase!==0||row("DumpEPROM").arrBytes.length!==1024)throw Error("full source");
+                    if(d.version===3){
+                        if(row("RAMConfig").nBase!==0x8000||!row("DumpMOT").bDerived||row("DumpMOT").strKind!=="offset"||
+                           !equal(row("DumpMOT").arrBytes,d.RAMConfig.slice(1))||
+                           c.arrRegions.some(r=>r.strGroup.endsWith("Read")&&r.strKind!=="selector"))throw Error("v3 wire vs logical");
+                    }else{
+                        const l=parseLegacyHeader(d.ResetVector,d.Adress_Ident);
+                        if(row("RAMConfig").nBase!==l.DumpMOTStart||row("DumpMOT")||row("ResetVector").nBase!==0xFFF8||
+                           row("Adress_Ident").nBase!==l.Program_Start||row("EEPROMMap").nBase!==l.adrEEPROM_ATMEGA||
+                           row("ROMChecksum").nBase!==l.adrCheckSumRom||!equal(row("EEPROMMap").arrBytes,d.EEPROMMap)||
+                           c.arrRegions.some(r=>r.strGroup.endsWith("Read")&&r.strKind!=="address"))throw Error("legacy header");
+                    }
+                }
+            }
+            if(c.nHistory!==(d.SensorHistory?.arrFrames.length??0)||c.nDropped!==(d.SensorHistory?.nDropped??0))throw Error("history count");
+        }
+        if(arrMemoryFixtures.length<45)throw Error("missing demo fixtures");
+    })()`,objBrowserContext);
+    console.log("4.9.0 all "+names.length+" accepted snapshot fixtures, v1/v2/v3/v4, exact raw bytes, wire/logical offsets, selector/address and history passed");
+}
+
+vm.runInContext(`(()=>{
+    const d=JSON.parse(JSON.stringify(objFullFirmware));
+    d.VDCRead.Test_VAR7[0]^=1;
+    const c=BuildSnapshotMemory(d,parseIni(""),"<source>");
+    const at=id=>c.arrRegions.find(q=>q.strId===id);
+    const i=at("IdentityRead.Test_VAR7"),v=at("VDCRead.Test_VAR7");
+    if(i===v||i.nBase!==v.nBase||i.strKind!=="selector"||v.strKind!=="selector"||
+        snapshotMemoryByteLocation(i,7)!=="0007"||!snapshotMemoryLocation(i).includes("Селектор")||
+        JSON.stringify(i.arrBytes)!==JSON.stringify(d.IdentityRead.Test_VAR7)||JSON.stringify(v.arrBytes)!==JSON.stringify(d.VDCRead.Test_VAR7))
+        throw Error("independent overlapping records");
+    const a=at("RAMConfig"),p=snapshotMemoryPage(a,1);
+    if(p.nStart!==256||p.nEnd!==400||p.nPages!==2||p.arrRows.length!==9||p.arrRows[0].strLocation!=="8100"||
+        p.arrRows.at(-1).arrCells.at(-1).strLocation!=="818F")throw Error("page grid");
+    const q=snapshotMemoryPage(at("DumpMOT"),1);
+    if(q.arrRows.at(-1).arrCells.at(-1)!==null||q.arrRows.at(-1).arrCells.at(-2).nOffset!==398)throw Error("incomplete row must not fill");
+    const bin=snapshotMemoryBinary(i);bin[0]^=255;
+    if(i.arrBytes[0]!==d.IdentityRead.Test_VAR7[0]||snapshotMemoryBinary(i).length!==8||!snapshotMemoryFileName(i,c).includes("selector_"))throw Error("immutable export");
+    const j=JSON.parse(snapshotMemoryJSON(c));
+    if(j.strFormat!=="ABS-Diag-SnapshotMemory-v1"||j.version!==undefined||j.strSource!=="<source>"||
+        JSON.stringify(j.arrRegions)!==JSON.stringify(c.arrRegions)||snapshotMemoryFind(c,"Configuration","RAMConfig").length!==2||
+        snapshotMemoryFind(c,"","nonexistent").length!==0)throw Error("catalog export/filter");
+    const reject=f=>{let b=false;try{f();}catch(_){b=true;}if(!b)throw Error("invalid source accepted");};
+    reject(()=>snapshotMemoryPage(a,2));reject(()=>snapshotMemoryPage(a,-1));reject(()=>snapshotMemoryByteLocation(a,400));
+    reject(()=>BuildSnapshotMemory({...d,ReadAllError:new Array(26)},parseIni("")));
+    reject(()=>BuildSnapshotMemory({...d,FirmwareRead:{...d.FirmwareRead,CRC32_MC3:[0]}},parseIni("")));
+    reject(()=>BuildSnapshotMemory({...d,SensorHistory:{...d.SensorHistory,nDropped:-1}},parseIni("")));
+    const v4=BuildSnapshotMemory(objLegacyFirmware,parseIni(""));
+    const h=v4.arrRegions.find(r=>r.strId==="SensorHistory.Frame001.Wheel0_Speed");
+    if(!h||h.strKind!=="address"||h.strCapturedAt!==objLegacyFirmware.SensorHistory.arrFrames[0].capturedAt||
+        snapshotMemoryByteLocation(h,7)!==snapshotMemoryHex(h.nBase+7))throw Error("history address and time");
+})()`,objBrowserContext);
+console.log("4.9.0 independent overlapping response records, page and partial cells, BIN exact copy, catalog JSON/filter, invalid source and history passed");
+
+{
+    const src=fs.readFileSync(path.join(__dirname,'../UI.js'),'utf8');
+    objBrowserContext.strMemUI=src.slice(src.indexOf('        // Passive Motdump: original Form1.Button26Click opens captured bytes.'),src.lastIndexOf('\n    }\n\n    return { initialize };'));
+    const html=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8');
+    for(const id of ["memOpen","memReview","memGroup","memFilter","memRegion","memRows","memSaveBin","memSaveJSON"])
+        assert.match(html,new RegExp('id="'+id+'"'));
+    vm.runInContext(`(()=>{
+        const make=()=>({value:"",textContent:"",children:[],open:false,hidden:false,disabled:false,checked:false,
+            classList:{s:new Set(),add(x){this.s.add(x);},remove(x){this.s.delete(x);}},
+            replaceChildren(){this.children=[];this.value="";},append(x){this.children.push(x);if(this.children.length===1)this.value=x.value;},
+            insertRow(){const r=make();this.children.push(r);return r;},insertCell(){const c=make();this.children.push(c);return c;},
+            addEventListener(k,f){this[k+"Event"]=f;},showModal(){this.open=true;},close(){this.open=false;this.closeEvent?.();}});
+        const map=new Map(),$=id=>{if(!map.has(id))map.set(id,make());return map.get(id);},saved=[];
+        const doc={createElement:()=>make()};
+        const f=Function('$','document','downloadBinary','let objIni=parseIni(""),src=null,fnRefreshProtocol=()=>{};const protocolSource=()=>src;'+strMemUI+
+            ';return {source:(raw,name,notify=true)=>{src=raw?{raw,strSource:name}:null;if(notify)fnRefreshProtocol();},catalog:()=>objMemory,region:()=>objMemRegion,page:()=>nMemPage,selected:()=>nMemSelected};')($,doc,(n,b)=>saved.push([n,Array.from(b)]));
+        let closed=false;
+        if(!EventRegistry.dispatch("Form1","Button26Click",{closest:()=>({close(){closed=true;}})})||
+            !closed||!$("memReview").open||!$("memData").hidden||!$("memSaveJSON").disabled)throw Error("original Button26 without source");
+        f.source(objFullFirmware,"accepted.json");
+        if(!f.catalog()||$("memData").hidden||$("memGroup").value!=="Configuration"||f.region().strId!=="RAMConfig"||
+            $("memRows").children.length!==16||$("memAxisHead").textContent!=="Адрес HEX")throw Error("snapshot preview");
+        $("memNext").onclick();if(f.page()!==1||$("memRows").children.length!==9||!$("memNext").disabled||f.selected()!==256)throw Error("next page");
+        $("memOffset").value="018F";$("memGo").onclick();if(f.selected()!==399||!$("memByteInfo").textContent.includes("818F"))throw Error("goto");
+        $("memOffset").value="0190";$("memGo").onclick();if(!$("memOffsetStatus").textContent||f.selected()!==399)throw Error("outside region");
+        $("memRadix").value="dec";$("memRadix").onchange();if($("memRows").children[0].children[1].textContent!==String(objFullFirmware.RAMConfig[256]))throw Error("DEC display");
+        $("memRows").children[0].children[2].onclick();if(f.selected()!==257)throw Error("byte select");
+        $("memSaveBin").onclick();$("memSaveJSON").onclick();
+        if(saved.length!==2||JSON.stringify(saved[0][1])!==JSON.stringify(objFullFirmware.RAMConfig)||
+            JSON.parse(new TextDecoder().decode(new Uint8Array(saved[1][1]))).strFormat!=="ABS-Diag-SnapshotMemory-v1")throw Error("exact exports");
+        $("memGroup").value="IdentityRead";$("memGroup").onchange();
+        $("memFilter").value="Test_VAR7";$("memFilter").oninput();
+        if(f.region().strId!=="IdentityRead.Test_VAR7"||$("memAxisHead").textContent!=="Смещение HEX"||
+            !$("memRegionInfo").textContent.includes("Селектор")||$("memRows").children.length!==1||
+            $("memRows").children[0].children[9].textContent!=="—")throw Error("selector and filter");
+        $("memFilter").value="NOTFOUND";$("memFilter").oninput();
+        if(f.region()||!$("memSaveBin").disabled||$("memRows").children.length)throw Error("no results reset");
+        f.source(objLegacyFirmware,"legacy.json");
+        if(f.region().strId!=="RAMConfig"||f.region().nBase!==parseLegacyHeader(objLegacyFirmware.ResetVector,objLegacyFirmware.Adress_Ident).DumpMOTStart||
+            $("memFilter").value!=="")throw Error("switch source");
+        f.source(null,"",false);$("memSaveBin").onclick();$("memSaveJSON").onclick();
+        if(saved.length!==2||f.catalog()||!$("memData").hidden||$("memRows").children.length)throw Error("stale export guarded");
+        f.source({...objFullFirmware,DumpEPROM:[0]},"bad");
+        if(f.catalog()||!$("memData").hidden||!$("memStatus").textContent.includes("Ошибка"))throw Error("invalid source reset");
+        f.source(objFullFirmware,"new");$("memClose").onclick();
+        if($("memReview").open||f.catalog()||$("memRows").children.length||!$("memSaveBin").disabled)throw Error("close reset");
+        $("memOpen").onclick();if(!$("memReview").open||!f.catalog())throw Error("reopen current");
+        $("memReview").cancelEvent();if($("memReview").open||f.catalog())throw Error("cancel reset");
+    })()`,objBrowserContext);
+    console.log("4.9.0 original Button26 UI, Motdump paging/goto/DEC/cell selection, exact exports, filtering, source refresh and stale export/reset passed");
 }

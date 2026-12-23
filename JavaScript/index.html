@@ -1,10 +1,10 @@
 <!doctype html><html lang="ru">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width">
-<title>ABS Diag — JavaScript Static 4.8.0</title>
+<title>ABS Diag — JavaScript Static 4.9.0</title>
 <link rel="stylesheet" href="styles.css">
 <body>
-<header><strong>ABS Diag v26.29 / JavaScript Static 4.8.0</strong><div class="zoom-tools"><label for="zoom">Масштаб</label><select id="zoom"><option value="auto">По ширине</option><option value="0.75">75%</option><option value="1" selected>100%</option><option value="1.25">125%</option><option value="1.5">150%</option><option value="2">200%</option></select></div><span>Офлайн / USB-COM · чтение на стенде</span>
+<header><strong>ABS Diag v26.29 / JavaScript Static 4.9.0</strong><div class="zoom-tools"><label for="zoom">Масштаб</label><select id="zoom"><option value="auto">По ширине</option><option value="0.75">75%</option><option value="1" selected>100%</option><option value="1.25">125%</option><option value="1.5">150%</option><option value="2">200%</option></select></div><span>Офлайн / USB-COM · чтение на стенде</span>
 </header>
 <main>
 <aside><label>Форма <select id="forms"></select></label><p id="status" role="status">Обработчики диагностики не реализованы.</p><details id="usbPanel" class="usb-panel">
@@ -45,7 +45,7 @@
 <button type="button" id="usbRead" disabled>Прочитать 8 байт</button>
 </div><pre id="usbResult" aria-label="Данные USB/COM"></pre>
 <p class="usb-note">Запись, сброс ECU, калибровка, программирование и WiFiAdapter исключены.</p>
-</details><h3>Офлайн-инструменты</h3><label>INI <input id="ini" type="file" accept=".ini"></label><button id="saveIni">Сохранить INI (Windows-1251)</button><label>Параметры автомобиля <input id="car" type="file" accept=".car"></label><label>Диагностический снимок (JSON) <input id="errorSnapshot" type="file" accept=".json"></label><p id="motoIdentStatus" role="status"></p><pre id="identityDetails" hidden aria-label="Данные ЭБУ"></pre><p id="configStatus" role="status"></p><p id="configCheckStatus" role="status"></p><button id="skuOpen" type="button">Конфигурация СКУ (просмотр)</button><button id="cmpOpen" type="button">Сравнить конфигурации СКУ</button><button id="reportOpen" type="button" disabled>Создать диагностический отчёт</button><p id="sensorStatus" role="status"></p><p id="measurementStatus" role="status"></p><details id="dscFlagsPanel" hidden><summary>Флаги СКУ (DSC_Flags1–8)</summary><pre id="dscFlagsStatus"></pre></details><details id="pcbTestPanel" hidden><summary>Данные платы (Read_PcbTest)</summary><pre id="pcbTestStatus"></pre></details><details id="mdtVarPanel" hidden><summary>Данные MDT (Read_MDT_Var)</summary><pre id="mdtVarStatus"></pre></details><details id="canRawPanel" hidden><summary>Буферы CAN/ADC/Test (CANRead)</summary><pre id="canRawStatus"></pre></details><details id="firmwareReadPanel" hidden><summary>Данные ПО (ReadFPROT / PGM_Osc)</summary><pre id="firmwareReadStatus"></pre></details><button id="simulateErrorSnapshot" disabled>Повторить чтение (имитатор)</button><button id="readConfig" disabled>Читать конфигурацию (имитатор)</button><button id="startDiagnosticCycle" disabled>Запустить цикл (имитатор)</button><button id="stopDiagnosticCycle" disabled>Остановить цикл</button><label>Категория ошибок <select id="errorTag" disabled></select></label><button id="clearErrorSnapshot" disabled>Закрыть снимок</button><label>Тип дампа <select id="dumpKind"><option value="raw">Обычный (редактор)</option><option value="ram">RAM (просмотр)</option><option value="eeprom">EEPROM Const (24-битная сумма)</option><option value="mot">DumpMOT (BIN)</option><option value="motText">DumpMOT (768 строк)</option></select></label><label>База адресов (HEX) <input id="dumpBase" title="Если реальный адрес неизвестен, 0000 означает смещение" value="0000" maxlength="6" disabled></label><label>Дамп <input id="dump" type="file"></label><label>Карта RAM (Abs_Regs.inc) <input id="dumpMap" type="file" accept=".inc" disabled></label><p id="dumpMapState" role="status"></p><p id="dumpState" role="status">Выберите режим и файл дампа.</p><button id="clearDump">Закрыть дамп</button><label>Запись CAN (28 байт) <input id="can" type="file"></label><label>Формат CAN <select id="osc"><option>24</option><option>20</option></select></label><p id="canState" role="status">Выберите формат и запись CAN.</p><pre id="canSummary"></pre><label>Дорожная запись <input id="road" type="file"></label><label>Каналов в файле <select id="roadOsc"><option>12</option><option>16</option><option>20</option><option selected>24</option></select></label><button id="playRoad" disabled>Воспроизвести запись</button><button id="stopRoad" disabled>Остановить запись</button><p id="roadState" role="status">Выберите число каналов, затем файл дорожной записи.</p><pre id="roadPlayback"></pre><button id="saveRoad" disabled>Сохранить дорожную запись</button><button id="saveDump" disabled>Сохранить дамп</button><pre id="output"></pre>
+</details><h3>Офлайн-инструменты</h3><label>INI <input id="ini" type="file" accept=".ini"></label><button id="saveIni">Сохранить INI (Windows-1251)</button><label>Параметры автомобиля <input id="car" type="file" accept=".car"></label><label>Диагностический снимок (JSON) <input id="errorSnapshot" type="file" accept=".json"></label><p id="motoIdentStatus" role="status"></p><pre id="identityDetails" hidden aria-label="Данные ЭБУ"></pre><p id="configStatus" role="status"></p><p id="configCheckStatus" role="status"></p><button id="skuOpen" type="button">Конфигурация СКУ (просмотр)</button><button id="cmpOpen" type="button">Сравнить конфигурации СКУ</button><button id="memOpen" type="button">Память снимка (DUMP)</button><button id="reportOpen" type="button" disabled>Создать диагностический отчёт</button><p id="sensorStatus" role="status"></p><p id="measurementStatus" role="status"></p><details id="dscFlagsPanel" hidden><summary>Флаги СКУ (DSC_Flags1–8)</summary><pre id="dscFlagsStatus"></pre></details><details id="pcbTestPanel" hidden><summary>Данные платы (Read_PcbTest)</summary><pre id="pcbTestStatus"></pre></details><details id="mdtVarPanel" hidden><summary>Данные MDT (Read_MDT_Var)</summary><pre id="mdtVarStatus"></pre></details><details id="canRawPanel" hidden><summary>Буферы CAN/ADC/Test (CANRead)</summary><pre id="canRawStatus"></pre></details><details id="firmwareReadPanel" hidden><summary>Данные ПО (ReadFPROT / PGM_Osc)</summary><pre id="firmwareReadStatus"></pre></details><button id="simulateErrorSnapshot" disabled>Повторить чтение (имитатор)</button><button id="readConfig" disabled>Читать конфигурацию (имитатор)</button><button id="startDiagnosticCycle" disabled>Запустить цикл (имитатор)</button><button id="stopDiagnosticCycle" disabled>Остановить цикл</button><label>Категория ошибок <select id="errorTag" disabled></select></label><button id="clearErrorSnapshot" disabled>Закрыть снимок</button><label>Тип дампа <select id="dumpKind"><option value="raw">Обычный (редактор)</option><option value="ram">RAM (просмотр)</option><option value="eeprom">EEPROM Const (24-битная сумма)</option><option value="mot">DumpMOT (BIN)</option><option value="motText">DumpMOT (768 строк)</option></select></label><label>База адресов (HEX) <input id="dumpBase" title="Если реальный адрес неизвестен, 0000 означает смещение" value="0000" maxlength="6" disabled></label><label>Дамп <input id="dump" type="file"></label><label>Карта RAM (Abs_Regs.inc) <input id="dumpMap" type="file" accept=".inc" disabled></label><p id="dumpMapState" role="status"></p><p id="dumpState" role="status">Выберите режим и файл дампа.</p><button id="clearDump">Закрыть дамп</button><label>Запись CAN (28 байт) <input id="can" type="file"></label><label>Формат CAN <select id="osc"><option>24</option><option>20</option></select></label><p id="canState" role="status">Выберите формат и запись CAN.</p><pre id="canSummary"></pre><label>Дорожная запись <input id="road" type="file"></label><label>Каналов в файле <select id="roadOsc"><option>12</option><option>16</option><option>20</option><option selected>24</option></select></label><button id="playRoad" disabled>Воспроизвести запись</button><button id="stopRoad" disabled>Остановить запись</button><p id="roadState" role="status">Выберите число каналов, затем файл дорожной записи.</p><pre id="roadPlayback"></pre><button id="saveRoad" disabled>Сохранить дорожную запись</button><button id="saveDump" disabled>Сохранить дамп</button><pre id="output"></pre>
 </aside>
 <section><div id="view"></div>
 <section id="protocolPanel" hidden aria-label="Предварительный просмотр отчёта"><p id="protocolStatus" role="status"></p><div class="protocol-actions"><button id="reportBack" type="button">Вернуться к Form1</button><button id="reportExport" type="button" disabled>Сохранить HTML</button><button id="reportPrint" type="button" disabled>Печать / PDF</button></div><div id="protocolPreview"></div></section>
@@ -130,6 +130,32 @@
     </div>
     <p class="sku-note">Один профиль Tip_Block / SpeedConst и текущий INI применяются к обеим сторонам. При сравнении с принятым снимком его профиль используется также для B. Только чтение сохранённых данных; явные переопределения снимка и изменения формы не учитываются. HTML содержит различия и строки с отсутствующими данными.</p>
 </dialog>
+<dialog id="memReview" class="sku-review mem-review" aria-labelledby="memTitle">
+    <div class="sku-bar"><h2 id="memTitle">Память диагностического снимка — Motdump</h2><button id="memClose" type="button" data-component="bQuit">Закрыть</button></div>
+    <p id="memStatus" role="status">Нет принятого снимка.</p>
+    <div id="memData" hidden>
+        <div class="mem-controls">
+            <label>Группа <select id="memGroup"></select></label>
+            <label>Поиск <input id="memFilter" type="search" placeholder="Имя, адрес, номер кадра"></label>
+            <label>Область <select id="memRegion"></select></label>
+        </div>
+        <p id="memCount"></p>
+        <div id="memRegionPanel" hidden>
+            <p id="memRegionInfo" class="sku-summary"></p>
+            <div class="mem-controls">
+                <label>Формат <select id="memRadix"><option value="hex">HEX</option><option value="dec">DEC</option></select></label>
+                <button id="memPrev" type="button">Предыдущая</button><span id="memPage" aria-live="polite"></span><button id="memNext" type="button">Следующая</button>
+                <label>Смещение HEX <input id="memOffset" type="text" maxlength="4" inputmode="text"></label><button id="memGo" type="button">Перейти</button>
+            </div>
+            <p id="memOffsetStatus" role="status"></p>
+            <div class="mem-grid-scroll"><table id="memGrid" class="sku-table mem-grid" data-component="Motdump"><thead><tr><th id="memAxisHead" scope="col">Смещение</th><th scope="col">0</th><th scope="col">1</th><th scope="col">2</th><th scope="col">3</th><th scope="col">4</th><th scope="col">5</th><th scope="col">6</th><th scope="col">7</th><th scope="col">8</th><th scope="col">9</th><th scope="col">A</th><th scope="col">B</th><th scope="col">C</th><th scope="col">D</th><th scope="col">E</th><th scope="col">F</th></tr></thead><tbody id="memRows"></tbody></table></div>
+            <p id="memByteInfo" aria-live="polite"></p>
+            <button id="memSaveBin" type="button" disabled>Сохранить область BIN</button>
+        </div>
+        <button id="memSaveJSON" type="button" disabled>Сохранить каталог JSON</button>
+    </div>
+    <p class="sku-note">Только сохранённые байты. Селекторы фиксированных профилей — не физические адреса. Отсутствующие ответы не дополняются нулями. Время относится к группе чтения или снимку; каталог JSON отличается от формата диагностического снимка. Чтение Flash или других областей на ЭБУ не запускается.</p>
+</dialog>
 <div id="protocolPrintHost" aria-hidden="true"></div>
 <script src="Delphi.js"></script>
 <script src="Trash_Unit.js"></script>
@@ -169,6 +195,7 @@
 <script src="ComponentBridge.js"></script>
 <script src="SKUReport.js"></script>
 <script src="SKUCompare.js"></script>
+<script src="SnapshotMemory.js"></script>
 <script src="UI.js"></script>
 <script src="app.js"></script>
 </body>

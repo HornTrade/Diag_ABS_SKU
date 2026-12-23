@@ -432,7 +432,7 @@ Static inventory; explicit registry matches only, direct DOM bindings not counte
 | Form1 | Edit19 | OnClick | Edit14Click | not found |
 | Form1 | Edit18 | OnClick | Edit14Click | not found |
 | Form1 | Button32 | OnClick | Button32Click | not found |
-| Form1 | Button26 | OnClick | Button26Click | not found |
+| Form1 | Button26 | OnClick | Button26Click | partial (4.9.0: saved snapshot memory dialog only) |
 | Form1 | Button11 | OnClick | Button11Click | not found |
 | Form1 | Button5 | OnClick | Button5Click | not found |
 | Form1 | Button14 | OnClick | Button14Click | present (2.7.0, local Const file picker) |
@@ -1214,3 +1214,7 @@ Form1.BtnOtchetClick / mOtchetClick / Wr1Click → открытие FormProtocol
 ## 4.8.0 — Form1.Button39
 
 Button39Click открывает отдельный пассивный диалог A/B. DumpMOT_to_DumpMOTcopy вынесен в SKUCompare.js и возвращает независимую неизменяемую копию. Оригинальная перезапись DumpMOT и TabSheet8Show не выполняются, другие команды сохранения и программирования не подключены.
+
+## 4.9.0 — Form1.Button26
+
+Button26Click открывает локальное окно памяти снимка (Motdump, 16 столбцов). Оригинальный Button26 разблокирован только для этой функции; bReadClick Form6 и остальные аппаратные обработчики не подключены. Смена источника или закрытие очищает каталог и выбранный байт.

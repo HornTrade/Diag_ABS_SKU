@@ -675,3 +675,21 @@ button[data-lamp-state="on"] { background: #ffcc54; color: #17120a; border: 1px 
 .cmp-row-onlyA,.cmp-row-onlyB{background:#eef1f4;color:#5e6671}
 .cmp-review .sku-table-scroll{height:min(32vh,320px)}
 .cmp-sources label[hidden]{display:none}
+
+/* Captured memory inspector: original Motdump 16-byte rows, passive only. */
+.mem-review{width:min(1000px,95vw)}
+.mem-controls{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:8px 0}
+.mem-controls label{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+#memRegion{max-width:min(490px,75vw)} #memOffset{width:66px}
+#memFilter{max-width:210px}
+.mem-grid-scroll{overflow:auto;border:1px solid #bdc7d0;background:white}
+.mem-grid{font:12px/1.25 monospace;table-layout:fixed;min-width:680px}
+.mem-grid th,.mem-grid td{text-align:center;padding:5px 2px;white-space:nowrap}
+.mem-grid th:first-child,.mem-grid td:first-child{width:75px}
+.mem-grid td.mem-byte{cursor:pointer}
+.mem-grid td.mem-byte:hover{background:#eaf3ff}
+.mem-grid td.mem-byte:focus-visible{outline:2px solid #1b64ab;outline-offset:-2px}
+.mem-grid td.mem-selected{background:#c7e0fa;font-weight:bold;outline:1px solid #1b64ab;outline-offset:-1px}
+.mem-grid td.mem-empty{color:#9aa4ad;background:#f5f7f9}
+#memRegionInfo{white-space:pre-wrap;overflow-wrap:anywhere}
+#memByteInfo,#memCount{font-size:12px}

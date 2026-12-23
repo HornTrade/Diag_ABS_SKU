@@ -32,7 +32,7 @@ Name occurrence in JS is not proof of implementation. Pascal comments removed le
 | Button17Click | not found |
 | Button18Click | not found |
 | Button1Click | not found |
-| Button26Click | not found |
+| Button26Click | partial (4.9.0: local Motdump viewer of an accepted capture; no Flash read) |
 | Button27Click | present (2.5.0, local Graph/Raw switch) |
 | Button28Click | present (2.5.0, local CAN playback/pause) |
 | Button29Click | present (2.5.0, original file download) |
@@ -508,3 +508,9 @@ Form1.ButtonXBR1Click: 320 декларативных строк Word_Row, ор�
 Form1.Button39Click — локальная адаптация первоначального копирования/загрузки DumpMOT. Сравнение A/B, 1–768 байт, 768 строк ASM, явные пропуски, общий профиль, checksum/Config_Fail, HTML. Ни принятый снимок, ни форма, ни INI не перезаписываются. DumpMOTcopy_to_DumpMOT, аппаратная запись и генерация изменённого дампа не реализованы.
 
 База 4.7.0: 240 групп; 243/243 успешных (3 новые). Синтаксис, HTML, неизменность Link_Unit.js и ZIP проверены; реальный браузер/стенд не проверены.
+
+## 4.9.0
+
+Button26Click — пассивная адаптация исходного Form6 Dump Flash. Сохранённая память, адресные области и селекторы проверяются существующими декодерами. Motdump отображает только имеющиеся данные; 16 байт в строке, 256 в странице. Экспорт BIN и отдельного каталога JSON. Не запускается Form6.bReadClick, не производится Flash/RAM/EEPROM-чтение или запись, не открываются произвольные адреса. Другие аппаратные кнопки закрыты.
+
+База 4.8.0: 243 группы; 246/246 успешных (3 новые), 45 файлов снимков. Синтаксис, HTML, неизменность Link_Unit.js и ZIP проверены; реальный браузер/стенд не проверены.
