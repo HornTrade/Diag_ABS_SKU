@@ -580,7 +580,7 @@ const UI = (() => {
         const make = tag => doc.createElement(tag);
         if (/^(TButton|TBitBtn|TSpeedButton|TToolButton)$/.test(t)) {
             e = make("button");
-            e.textContent = text(p.Caption) || n.name;
+            e.textContent = strForm==="Form1"&&n.name==="BtnOtchet"?"Отчёт":text(p.Caption) || n.name;
             e.onclick = objEvent => {
                 if (EventRegistry.dispatch(strForm, p.OnClick, e, objEvent)) return;
                 const msg = `${n.name}: ${p.OnClick || "нет обработчика"} — не перенесён`;
@@ -756,6 +756,7 @@ const UI = (() => {
         }
         e.style.width = (+(p.ClientWidth || p.Width) || 100) + "px";
         e.style.height = (+(p.ClientHeight || p.Height) || 22) + "px";
+        if(strForm==="Form1"&&t==="TToolButton"){e.style.width="39px";e.style.height="38px";e.style.padding="1px";e.style.fontSize="10px";e.style.overflow="hidden";e.style.textOverflow="ellipsis";e.title=n.name+": "+text(p.Hint||p.Caption||"");if(n.name==="btnParametr")e.textContent="Настр.";if(n.name==="KeyButton")e.textContent="Ключ";}
         if (p.Visible === "False")
             e.hidden = true;
         if (p.Enabled === "False") {
@@ -1063,7 +1064,7 @@ const UI = (() => {
         let elCurrent = null;
         let strCurrent = "";
         const setCreated = new Set();
-        let fnRefreshLiveUI=()=>{}, fnChoicePortShow=()=>{}, fnLiveUSBState=()=>{};
+        let fnRefreshLiveUI=()=>{}, fnChoicePortShow=()=>{}, fnLiveUSBState=()=>{}, fnRefreshProtocol=()=>{};
 
         function lifecycle(strEvent) {
             if (elCurrent) {
@@ -1464,6 +1465,7 @@ const UI = (() => {
             refreshMainDiagnostic();
         };
         let objRawSnapshot = null;
+        let strSnapshotFileName="",nProtocolLoadGeneration=-1;
         let objLiveCaptureForReview=null;
         let fnRefreshSKUReview=()=>{};
         let nSnapshotGeneration = 0;
@@ -1565,6 +1567,7 @@ const UI = (() => {
             if (!f) return;
             stopDiagnosticCycle();
             const nGeneration = ++nSnapshotGeneration;
+            nProtocolLoadGeneration=nGeneration;fnRefreshProtocol();
             try {
                 if (f.size > 1000000) throw new RangeError("Снимок слишком большой");
                 const strJSON = await f.text();
@@ -1576,7 +1579,7 @@ const UI = (() => {
                 else synchronizeConfiguration(objData);
                 if(objData.bCapturedFull)$("configStatus").textContent+=" Снимок USB/COM: "+objData.capturedAt;
                 objErrorForm.objData = objData;
-                objRawSnapshot = objRaw;
+                objRawSnapshot = objRaw;strSnapshotFileName=f.name;nProtocolLoadGeneration=-1;
                 fnRefreshSKUReview();
                 $("readConfig").disabled = !canReadSnapshotConfig(objRaw);
                 refreshMainDiagnostic();
@@ -1593,7 +1596,7 @@ const UI = (() => {
                     $("simulateErrorSnapshot").disabled = !objRawSnapshot;
                     status(e.message);
                 }
-            }
+            } finally {if(nProtocolLoadGeneration===nGeneration){nProtocolLoadGeneration=-1;fnRefreshProtocol();}}
         };
         $("simulateErrorSnapshot").onclick = async () => {
             if (!objRawSnapshot || objSession) return;
@@ -1629,7 +1632,7 @@ const UI = (() => {
         };
         $("clearErrorSnapshot").onclick = () => {
             ++nSnapshotGeneration;
-            objRawSnapshot = null;
+            objRawSnapshot = null;strSnapshotFileName="";nProtocolLoadGeneration=-1;
             fnRefreshSKUReview();
             stopDiagnosticCycle();
             $("simulateErrorSnapshot").disabled = true;
@@ -2594,7 +2597,7 @@ const UI = (() => {
             $("skuFile").value="";$("skuTip").value="";$("skuSpeed").value="";$("skuFilter").value="";
             if(bRefresh)skuRefresh();else skuRender(null,"Нет данных");
         };
-        fnRefreshSKUReview=()=>{if(elSKU.open)skuRefresh();};
+        fnRefreshSKUReview=()=>{if(elSKU.open)skuRefresh();fnRefreshProtocol();};
         $("skuOpen").onclick=()=>{
             if(!elSKU.open){skuRefresh();elSKU.showModal();}
         };
@@ -2675,6 +2678,133 @@ const UI = (() => {
         fnSaveATMELFile=()=>{if(objATMELFile)downloadBinary(objATMELFile.strFileName,objATMELFile.bufData);};
         fnClearATMELFile=()=>{++nATMELGeneration;objATMELFile=null;strATMELState="Файл закрыт";refreshATMEL();};
         EventRegistry.register("Form1","Label69DblClick",Sender=>Sender.closest("dialog")?.querySelector("[data-atmel-file]")?.click());
+
+
+        // Local diagnostic report — PrepRep. The existing FormProtocol
+        // components remain original; report content is rebuilt from a raw
+        // accepted source, never local edits or a partially active acquisition.
+        const objProtocol=new TFormProtocol();
+        let objProtocolRaw=null,objProtocolIni=null,strProtocolSource="";
+        const protocolSource=()=>{
+            if(objLive.strState!=="idle"){
+                const s=objLive.ViewState();
+                return s.strState==="connected"&&s.bFullFrozen&&!s.bFullBusy&&s.strSensorState==="idle"&&
+                    s.objCapture===objLiveCaptureForReview&&isFullDiagnosticSnapshot(s.objCapture)?
+                    {raw:s.objCapture,strSource:"USB/COM — завершённый снимок на паузе"}:null;
+            }
+            return nProtocolLoadGeneration!==nSnapshotGeneration&&objRawSnapshot?{raw:objRawSnapshot,
+                strSource:"Офлайн — принятый файл "+(strSnapshotFileName||"JSON")}:null;
+        };
+        const protocolField=(root,n)=>root?.querySelector('[data-component="'+n+'"]');
+        const protocolButton=(el,b)=>{if(el){el.disabled=b;el.inert=b;el.style.opacity=b?".55":"1";}};
+        const protocolInvalidate=()=>{
+            objProtocol.FormClose();objProtocolRaw=null;objProtocolIni=null;strProtocolSource="";
+            $("protocolPreview").innerHTML="";
+            $("reportExport").disabled=$("reportPrint").disabled=true;
+        };
+        const protocolPreview=()=>{
+            try{
+                const objSource=protocolSource();
+                if(!objSource||objSource.raw!==objProtocolRaw||objProtocolIni!==objIni||!objProtocol.objReport)throw new Error("Нет актуального принятого снимка");
+                const r=objProtocol.Make_Report(protocolField(elCurrent,"Edit1")?.value);
+                $("protocolPreview").innerHTML=protocolBody(r);
+                $("protocolStatus").textContent="Предварительный просмотр · "+objSource.strSource;
+                $("reportExport").disabled=$("reportPrint").disabled=false;
+                for(const n of ["Print","Exp","PrnSetup"])protocolButton(protocolField(elCurrent,n),false);
+                return r;
+            }catch(e){
+                $("protocolPreview").innerHTML="";$("protocolStatus").textContent=e.message;
+                $("reportExport").disabled=$("reportPrint").disabled=true;
+                for(const n of ["Print","Exp","PrnSetup"])protocolButton(protocolField(elCurrent,n),true);
+                return null;
+            }
+        };
+        fnRefreshProtocol=()=>{
+            const objSource=protocolSource();
+            $("reportOpen").disabled=!objSource;
+            if(strCurrent==="Form1"){
+                for(const n of ["BtnOtchet","mOtchet"])protocolButton(protocolField(elCurrent,n),!objSource);
+            }
+            $("protocolPanel").hidden=strCurrent!=="FormProtocol";
+            if(strCurrent!=="FormProtocol"){
+                if(objProtocolRaw)protocolInvalidate();
+                return;
+            }
+            const root=elCurrent;
+            for(const [n,k] of arrProtocolFields){
+                const e=protocolField(root,n);
+                if(e){e.readOnly=n!=="Edit1";e.maxLength=n==="Edit1"?180:1024;
+                    if(n==="Edit1"){e.oninput=protocolPreview;e.disabled=!objSource;}
+                    e.title=n+" — "+arrProtocolFields.find(a=>a[0]===n)[2];}
+            }
+            const label=protocolField(root,"Label23");
+            if(label){label.textContent="Дата отчёта";label.title="Дата формирования отчёта, не дата ввода в эксплуатацию";}
+            for(const n of ["CB0","CB1","CB2","CB3","CB5","CB6","CB7","CheckBox4","CheckBox5"]){
+                const e=protocolField(root,n),i=e?.querySelector("input");
+                if(i){i.checked=false;i.disabled=true;}
+                if(e)e.title="Не оценивалось: пассивный диагностический отчёт";
+            }
+            for(const n of ["GroupBox4","GroupBox5"]){
+                const e=protocolField(root,n);
+                if(e)e.setAttribute("data-caption","Не оценивалось — "+(n==="GroupBox4"?"предпроверочные условия":"проверка ABS SKU"));
+            }
+            if(!objSource){
+                protocolInvalidate();
+                for(const [n] of arrProtocolFields){const e=protocolField(root,n);if(e)e.value="";}
+                $("protocolStatus").textContent="Нет принятого снимка. Загрузите JSON или завершите полный сеанс чтения и поставьте цикл на паузу.";
+                for(const n of ["Print","Exp","PrnSetup"])protocolButton(protocolField(root,n),true);
+                return;
+            }
+            if(objSource.raw!==objProtocolRaw||objProtocolIni!==objIni||objSource.strSource!==strProtocolSource){
+                protocolInvalidate();
+                try{
+                    const r=objProtocol.FormShow(objSource.raw,objIni,objSource.strSource);
+                    objProtocolRaw=objSource.raw;objProtocolIni=objIni;strProtocolSource=objSource.strSource;
+                    for(const [n,k] of arrProtocolFields){const e=protocolField(root,n);if(e)e.value=r.Report[k]??"";}
+                }catch(e){
+                    for(const [n] of arrProtocolFields){const input=protocolField(root,n);if(input)input.value="";}
+                    $("protocolStatus").textContent="Ошибка отчёта: "+e.message;
+                    for(const n of ["Print","Exp","PrnSetup"])protocolButton(protocolField(root,n),true);
+                    return;
+                }
+            }
+            protocolPreview();
+        };
+        function Wr1Click(Sender){
+            if(!protocolSource()){status("Для отчёта требуется принятый JSON или полный снимок USB/COM на паузе.");return;}
+            Sender?.closest?.("dialog")?.close();
+            $("forms").value="FormProtocol";show();
+        }
+        const protocolPrintClear=()=>{document.body.classList.remove("protocol-printing");$("protocolPrintHost").innerHTML="";};
+        globalThis.addEventListener?.("afterprint",protocolPrintClear);
+        function PrintClick(Sender){
+            const r=protocolPreview();if(!r)return;
+            if(Sender?.dataset?.component==="Exp"||Sender===$("reportExport")){
+                downloadBinary(protocolFileName(r),new TextEncoder().encode(objProtocol.Make_DocFile(r.Report.Report_Name)));
+                status("HTML-отчёт сформирован из принятого снимка.");
+            }else{
+                // The original separate printer setup maps to the browser
+                // print dialog. The print host is independent of live reset.
+                $("protocolPrintHost").innerHTML=protocolBody(r);
+                document.body.classList.add("protocol-printing");
+                try{globalThis.print();}
+                catch(e){protocolPrintClear();status("Печать: "+e.message);}
+            }
+        }
+        EventRegistry.register("Form1","BtnOtchetClick",Wr1Click);
+        EventRegistry.register("Form1","mOtchetClick",Wr1Click);
+        EventRegistry.register("Form1","Wr1Click",Wr1Click);
+        EventRegistry.register("FormProtocol","FormShow",()=>{protocolInvalidate();fnRefreshProtocol();});
+        EventRegistry.register("FormProtocol","FormClose",()=>{protocolInvalidate();$("protocolPanel").hidden=true;});
+        EventRegistry.register("FormProtocol","PrintClick",PrintClick);
+        EventRegistry.register("FormProtocol","PrnSetupClick",PrintClick);
+        $("reportOpen").onclick=Wr1Click;
+        $("reportBack").onclick=()=>{$("forms").value="Form1";show();};
+        $("reportExport").onclick=()=>PrintClick($("reportExport"));
+        $("reportPrint").onclick=()=>PrintClick($("reportPrint"));
+        const fnPreviousLiveUI=fnRefreshLiveUI;
+        fnRefreshLiveUI=()=>{fnPreviousLiveUI();fnRefreshProtocol();};
+        fnRefreshProtocol();
     }
 
     return { initialize };

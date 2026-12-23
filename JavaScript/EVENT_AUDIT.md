@@ -22,11 +22,11 @@ Static inventory; explicit registry matches only, direct DOM bindings not counte
 | Form3 | Form3 | OnPaint | FormPaint | not found |
 | Form3 | BitBtn1 | OnClick | BitBtn1Click | not found |
 | FormModification | ModelGrid | OnSelectCell | ModelGridSelectCell | not found |
-| FormProtocol | FormProtocol | OnClose | FormClose | not found |
-| FormProtocol | FormProtocol | OnShow | FormShow | not found |
-| FormProtocol | Print | OnClick | PrintClick | not found |
-| FormProtocol | Exp | OnClick | PrintClick | not found |
-| FormProtocol | PrnSetup | OnClick | PrnSetupClick | not found |
+| FormProtocol | FormProtocol | OnClose | FormClose | partial (4.6.0: local HTML report / browser print) |
+| FormProtocol | FormProtocol | OnShow | FormShow | partial (4.6.0: local HTML report / browser print) |
+| FormProtocol | Print | OnClick | PrintClick | partial (4.6.0: local HTML report / browser print) |
+| FormProtocol | Exp | OnClick | PrintClick | partial (4.6.0: local HTML report / browser print) |
+| FormProtocol | PrnSetup | OnClick | PrnSetupClick | partial (4.6.0: local HTML report / browser print) |
 | FormStend | FormStend | OnActivate | FormActivate | not found |
 | FormStend | FormStend | OnDeactivate | FormDeactivate | not found |
 | FormStend | FormStend | OnShow | FormShow | not found |
@@ -161,7 +161,7 @@ Static inventory; explicit registry matches only, direct DOM bindings not counte
 | Form1 | BtnStart | OnClick | BtnStartClick | not found |
 | Form1 | BtnStop | OnClick | BtnStopClick | not found |
 | Form1 | btnParametr | OnClick | btnParametrClick | not found |
-| Form1 | BtnOtchet | OnClick | BtnOtchetClick | not found |
+| Form1 | BtnOtchet | OnClick | BtnOtchetClick | partial (4.6.0: local HTML report / browser print) |
 | Form1 | KeyButton | OnClick | KeyButtonClick | not found |
 | Form1 | PageControl1 | OnChange | PageControl1Change | not found |
 | Form1 | LProbeg | OnClick | LProbegClick | not found |
@@ -927,7 +927,7 @@ Static inventory; explicit registry matches only, direct DOM bindings not counte
 | Form1 | ELMbut | OnClick | ELMbutClick | not found |
 | Form1 | Button77 | OnClick | Button77Click | not found |
 | Form1 | ButtonXBR1 | OnClick | ButtonXBR1Click | not found |
-| Form1 | Wr1 | OnClick | Wr1Click | not found |
+| Form1 | Wr1 | OnClick | Wr1Click | partial (4.6.0: local HTML report / browser print) |
 | Form1 | Wr2 | OnClick | Button69Click | not found |
 | Form1 | Wr3 | OnClick | Button69Click | not found |
 | Form1 | Wr4 | OnClick | Button69Click | not found |
@@ -1030,7 +1030,7 @@ Static inventory; explicit registry matches only, direct DOM bindings not counte
 | Form1 | Edit242 | OnChange | ParamChange | not found |
 | Form1 | mStart | OnClick | BtnStartClick | not found |
 | Form1 | mStop | OnClick | BtnStopClick | not found |
-| Form1 | mOtchet | OnClick | mOtchetClick | not found |
+| Form1 | mOtchet | OnClick | mOtchetClick | partial (4.6.0: local HTML report / browser print) |
 | Form1 | mQuit | OnClick | mQuitClick | not found |
 | Form1 | N3 | OnClick | N3Click | not found |
 | Form1 | N4 | OnClick | N4Click | not found |
@@ -1202,3 +1202,7 @@ Label69DblClick зарегистрирован как локальный выб�
 ## 4.5.0 — расширенный снимок
 
 liveComplete — дополнительная кнопка панели USB/COM (не Delphi-компонент), вызывает TLiveDiagnostic.ReadComplete. Статус, прогресс, блокировка параллельных чтений и экспорт через существующие элементы панели. Обычные BtnStartClick/BtnStopClick и отдельные кнопки чтения сохранены.
+
+## 4.6.0 — PrepRep
+
+Form1.BtnOtchetClick / mOtchetClick / Wr1Click → открытие FormProtocol при наличии принятого источника. FormProtocol.FormShow / FormClose → заполнение и очистка исходных компонентов. PrintClick (Print / Exp) / PrnSetupClick → печать браузером либо экспорт HTML; системное окно настройки принтера Delphi отдельно не реализовано. CB0–CB7 (имеющиеся в DFM) и CheckBox4/5 отключены, оценка предпросмотровых условий и проверок не производится. Предварительный просмотр и кнопка в панели JS дополняют исходную форму.

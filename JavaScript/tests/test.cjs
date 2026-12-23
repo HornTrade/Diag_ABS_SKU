@@ -3350,7 +3350,7 @@ console.log('2.8.0 actual read-only ATMEL table, RAM HEX/DEC, S19 label/Const co
 
 {
     const source=fs.readFileSync(path.join(__dirname,'../UI.js'),'utf8');
-    objBrowserContext.strEvents280=source.slice(source.indexOf('        // Local ATMEL and S19 review'),source.indexOf('    }\n\n    return { initialize };'));
+    objBrowserContext.strEvents280=source.slice(source.indexOf('        // Local ATMEL and S19 review'),source.indexOf('        // Local diagnostic report — PrepRep.'));
     vm.runInContext(`(async()=>{
         let saved,latest,atm,clicked=0,resolveROM,resolveINC,rejectOld;
         const pageOverlays=new Map([['TabSheet1',{}]]);
@@ -3472,7 +3472,7 @@ console.log('2.9.0 768-line parity, byte-array and metadata validation, invalid 
             insertCell(){const c=make();this.children.push(c);return c;},addEventListener(k,f){this[k+"Event"]=f;},
             showModal(){this.open=true;},close(){this.open=false;this.closeEvent?.();}});
         const map=new Map(),$=id=>{if(!map.has(id))map.set(id,make());return map.get(id);};
-        const f=Function('$','let objRawSnapshot=null,objLiveCaptureForReview=null,objIni=parseIni(""),fnRefreshSKUReview;'+strSKUChecksum+strSKUEvents+
+        const f=Function('$','let objRawSnapshot=null,objLiveCaptureForReview=null,objIni=parseIni(""),fnRefreshSKUReview,fnRefreshProtocol=()=>{};'+strSKUChecksum+strSKUEvents+
             ';return {setSnapshot:s=>{objRawSnapshot=s;fnRefreshSKUReview();},report:()=>objSKUReport,file:()=>objSKUFile};')($);
         $("skuSource").value="snapshot";$("skuOpen").onclick();
         if(!$("skuReview").open||!$("skuDetails").hidden||!$("skuStatus").textContent.includes("не содержит"))throw Error("empty snapshot");
@@ -4117,7 +4117,7 @@ vm.runInContext(`(()=>{
         insertCell(){const c=make();this.children.push(c);return c;},addEventListener(k,f){this[k+"Event"]=f;},
         showModal(){this.open=true;},close(){this.open=false;this.closeEvent?.();}});
     const map=new Map(),$=id=>{if(!map.has(id))map.set(id,make());return map.get(id);};
-    const f=Function('$','let objRawSnapshot=null,objLiveCaptureForReview=null,objIni=parseIni(""),fnRefreshSKUReview;'+strSKUChecksum+strSKUEvents+
+    const f=Function('$','let objRawSnapshot=null,objLiveCaptureForReview=null,objIni=parseIni(""),fnRefreshSKUReview,fnRefreshProtocol=()=>{};'+strSKUChecksum+strSKUEvents+
         ';return {setSnapshot:s=>{objRawSnapshot=s;fnRefreshSKUReview();},setLive:s=>{objLiveCaptureForReview=s;fnRefreshSKUReview();},report:()=>objSKUReport};')($);
     $("skuSource").value="snapshot";$("skuOpen").onclick();
     f.setLive(objLegacyUSB);
@@ -7331,3 +7331,119 @@ vm.runInContext(`(async()=>{
         }finally{if(gate)gate();await live.Stop();}
     }
 })()`,objBrowserContext).then(()=>console.log("4.5.0 live exclusive bundle, single publication, freeze, fresh read, sensor exclusion and late/failure reset passed")).catch(e=>{console.error(e);process.exitCode=1;});
+
+// PrepRep: the actual Delphi form component names and handlers are retained.
+{
+    const files=fs.readdirSync(path.join(__dirname,'../examples')).filter(n=>/^diagnostic.*\.json$/.test(n));
+    objBrowserContext.arrReportFixtures=files.map(n=>[n,JSON.parse(fs.readFileSync(path.join(__dirname,'../examples',n),'utf8'))]);
+    vm.runInContext(`{
+        const ini=parseIni("[Report]\\nNumber=42\\n[Authorized]\\n7=Test <Name>");
+        const dt=new Date("2026-01-02T03:04:05.000Z");
+        const p=new TFormProtocol();let nAccepted=0;
+        for(const [name,raw] of arrReportFixtures){
+            const before=JSON.stringify(raw),strIni=ini.exportText();
+            // Only fixtures accepted by the existing decoder are reportable.
+            try{loadDiagnosticSnapshot(raw,ini);}catch(_){continue;}nAccepted++;
+            const r=p.FormShow(raw,ini,name,dt),html=p.Make_DocFile("Отчёт "+name);
+            if(r.arrErrors.length!==27||r.arrMeta[1][1]!==raw.version||r.Report.Commissioning_Date!=="2026-01-02"||
+                !html.startsWith("<!doctype html>")||!html.includes("Диагностический отчёт ABS Diag")||
+                !html.includes("Не протокол проверки исправности")||!html.includes("Предпроверочные условия")||
+                JSON.stringify(raw)!==before||ini.exportText()!==strIni)throw Error("report fixture "+name);
+            if(raw.version===2){
+                if(!r.bActiveOnly||r.arrErrors.some(e=>e[2]!=="—")||r.Report.Vehicle_VIN!==undefined||
+                    r.arrConfig[0][1]!==undefined||!html.includes("Только активные ошибки"))throw Error("active-only report");
+            }
+            if(raw.version===3||raw.version===4){
+                if(r.arrMeta[5][1]!==raw.capturedAt||r.arrConfig[1][1]!==1024||
+                    (raw.FirmwareRead&&!r.arrReadings.some(([s])=>s==="CRC/PA")))throw Error("full report");
+                if(raw.SensorHistory&&!r.arrSections.some(a=>a[0]==="История датчиков"))throw Error("history report");
+            }
+        }
+        if(nAccepted<35)throw Error("insufficient fixture coverage "+nAccepted);
+        const d=p.FormShow(objFullFirmware,ini,"full",dt),legacy=new TFormProtocol().FormShow(objLegacyFirmware,ini,"legacy",dt);
+        if(d.Report.ECU_DN!==loadDiagnosticSnapshot(objFullFirmware,ini).Decimal_Number||
+            d.Report.ECU_CRC!=="12345678  9ABCDEF0"||d.arrErrors[0][1]!=="0x0001"||d.arrErrors[1][2]!=="0x0004"||!d.arrReadings.find(a=>a[0]==="CRC/PA")[1].includes("ABCD1234")||
+            !legacy.arrSections.find(a=>a[0]==="Буферы CAN/ADC/Test")[2]||
+            d.arrSections.find(a=>a[0]==="Буферы CAN/ADC/Test")[1]!=="Не предусмотрено для профиля")
+            throw Error("identity/fresh CRC separation");
+        const form=forms.FormProtocol,flatten=n=>[n,...n.children.flatMap(flatten)];
+        const names=new Set(flatten(form).map(n=>n.name));
+        for(const [n] of arrProtocolFields)if(!names.has(n))throw Error("original report field "+n);
+        for(const n of ["Print","Exp","PrnSetup","CB0","CB7","CheckBox4","CheckBox5"])if(!names.has(n))throw Error("original component "+n);
+        p.FormClose();let failed=false;try{p.Make_DocFile();}catch(_){failed=true;}
+        if(!failed||p.objReport)throw Error("report close");
+    }`,objBrowserContext);
+    console.log("4.6.0 original PrepRep fields, all accepted snapshot fixtures, active-only/full/legacy, CRC/source timestamps and immutable state passed");
+}
+
+vm.runInContext(`{
+    const p=new TFormProtocol(),raw=JSON.parse(JSON.stringify(objFullFirmware)),ini=parseIni("[B0]\\n0=<img src=x onerror=alert(1)>\\n[Report]\\nNumber=9");
+    const r=p.FormShow(raw,ini,'<script>bad</script>',new Date("2026-01-02T03:04:05.000Z"));
+    const html=p.Make_DocFile('x</title><script>alert("x")</script>&../\\\\');
+    if(/<script|<img/.test(html)||!html.includes("&lt;script&gt;")||
+        !html.includes("Content-Security-Policy")||!html.includes("&amp;")||!html.includes("&lt;img src=x onerror=alert(1)&gt;"))throw Error("unsafe report markup");
+    const f=protocolFileName(p.Make_Report("..\\\\evil:/file?"));
+    if(/[\\\\/:?]/.test(f)||!f.endsWith(".html"))throw Error("unsafe filename "+f);
+    for(const name of ["","  ","x\\nY","x".repeat(181)]){let failed=false;try{p.Make_DocFile(name);}catch(_){failed=true;}if(!failed)throw Error("invalid name");}
+    const initial=p.objReport.Report.Report_Name;
+    p.Make_DocFile("Local");if(p.objReport.Report.Report_Name!==initial)throw Error("report name changes captured data");
+    const invalid={...raw,DumpEPROM:[1]};
+    let failed=false;try{p.FormShow(invalid,ini,"bad");}catch(_){failed=true;}
+    if(!failed||p.objReport)throw Error("stale invalid report");
+}`,objBrowserContext);
+console.log("4.6.0 escaped standalone HTML, safe download filename, local name and invalid source reset passed");
+
+// Test the real UI wiring independently of browser serial or DOM rendering.
+{
+    const src=fs.readFileSync(path.join(__dirname,'../UI.js'),'utf8');
+    objBrowserContext.strProtocolUI=src.slice(src.indexOf('        // Local diagnostic report — PrepRep.'),src.indexOf('\n    }\n\n    return { initialize };',src.indexOf('        // Local diagnostic report — PrepRep.')));
+    vm.runInContext(`{
+        const nodes=new Map(),controls=new Map(),handlers=new Map(),events=new Map();
+        const make=()=>({value:"",textContent:"",innerHTML:"",disabled:false,style:{},dataset:{},hidden:false,checked:true,
+            querySelector(){return this.input??=make();},setAttribute(k,v){this[k]=v;}});
+        const $=n=>{if(!nodes.has(n))nodes.set(n,make());return nodes.get(n);};
+        const root={querySelector(q){const n=q.match(/data-component="([^"]+)"/)[1];if(!controls.has(n)){const e=make();e.dataset.component=n;controls.set(n,e);}return controls.get(n);}};
+        const EventRegistry={register:(f,h,fn)=>handlers.set(f+"."+h,fn)};
+        const doc={body:{classList:{add(){this.active=true;},remove(){this.active=false;}}}};
+        let download=null,printed=0,lastPrint="";
+        globalThis.print=()=>{printed++;lastPrint=$("protocolPrintHost").innerHTML;};
+        globalThis.addEventListener=(k,f)=>events.set(k,f);
+        const api=Function("$","root","EventRegistry","document","downloadBinary","status",
+            'let elCurrent=root,strCurrent="Form1",objRawSnapshot=null,objLiveCaptureForReview=null,strSnapshotFileName="",objIni=parseIni(""),nProtocolLoadGeneration=-1,nSnapshotGeneration=0,fnRefreshProtocol=()=>{},fnRefreshLiveUI=()=>{};'+
+            'let state={strState:"idle"},objLive={get strState(){return state.strState},ViewState:()=>state};'+
+            'function show(){handlersBridge("FormProtocol.FormClose");strCurrent=$("forms").value; if(strCurrent==="FormProtocol")handlersBridge("FormProtocol.FormShow");fnRefreshProtocol();}'+
+            'function handlersBridge(k){const [f,h]=k.split(".");return EventRegistry.run(f,h);}'+strProtocolUI+
+            ';return {setOffline:(raw,name)=>{objRawSnapshot=raw;strSnapshotFileName=name;fnRefreshProtocol();},setLive:(s,raw)=>{state=s;objLiveCaptureForReview=raw;fnRefreshLiveUI();},setLoading:b=>{nProtocolLoadGeneration=b?nSnapshotGeneration:-1;fnRefreshProtocol();},report:()=>objProtocol.objReport};');
+        EventRegistry.run=(f,h)=>handlers.get(f+"."+h)?.();
+        const ret=api($,root,EventRegistry,doc,(name,b)=>{download={name,text:new TextDecoder().decode(b)};},()=>{});
+        if(!$("reportOpen").disabled)throw Error("report initially available");
+        ret.setOffline(objFullFirmware,"current.json");
+        if($("reportOpen").disabled)throw Error("valid report not enabled");
+        handlers.get("Form1.BtnOtchetClick")();
+        if($("forms").value!=="FormProtocol"||$("protocolPanel").hidden||$("reportExport").disabled||
+            !controls.get("Edit6").readOnly||!controls.get("CB0").input.disabled||controls.get("CB0").input.checked||
+            controls.get("Edit9").value!=="12345678  9ABCDEF0"||!$("protocolPreview").innerHTML.includes("current.json"))throw Error("form render");
+        controls.get("Edit1").value="Custom <Report>";controls.get("Edit1").oninput();
+        $("reportExport").onclick();
+        if(!download?.text.includes("Custom &lt;Report&gt;")||!download.name.endsWith(".html"))throw Error("report export");
+        $("reportPrint").onclick();
+        if(printed!==1||!lastPrint.includes("Custom &lt;Report&gt;")||!doc.body.classList.active)throw Error("print");
+        events.get("afterprint")();
+        if(doc.body.classList.active||$("protocolPrintHost").innerHTML)throw Error("afterprint reset");
+        const old=download;ret.setLoading(true);$("reportExport").onclick();
+        if(download!==old||!$("reportExport").disabled||$("protocolPreview").innerHTML||controls.get("Edit9").value)throw Error("pending load report reset");
+        ret.setLoading(false);ret.setOffline(objLegacyFirmware,"legacy.json");
+        if($("reportExport").disabled||!$("protocolPreview").innerHTML.includes("legacy.json")||controls.get("Edit1").value==="Custom <Report>")throw Error("new source");
+        ret.setLive({strState:"connected",bFullBusy:true,bFullFrozen:false,strSensorState:"idle",objCapture:null},null);
+        if(!$("reportExport").disabled||!$("reportOpen").disabled||$("protocolPreview").innerHTML)throw Error("partial live report");
+        ret.setLive({strState:"connected",bFullFrozen:true,bFullBusy:false,strSensorState:"idle",objCapture:objFullFirmware},objFullFirmware);
+        if($("reportExport").disabled||!$("protocolPreview").innerHTML.includes("USB/COM")||$("protocolPreview").innerHTML.includes("legacy.json"))throw Error("frozen report");
+        ret.setLive({strState:"connected",bFullFrozen:false,bFullBusy:false,strSensorState:"running",objCapture:objFullFirmware},objFullFirmware);
+        if(!$("reportExport").disabled||$("protocolPreview").innerHTML)throw Error("stream report suppression");
+        ret.setOffline(null,"");ret.setLive({strState:"idle"},null);
+        if(!$("reportOpen").disabled||ret.report()||controls.get("Edit6").value)throw Error("close report");
+        $("reportBack").onclick();if($("forms").value!=="Form1"||!$("protocolPanel").hidden)throw Error("back");
+        delete globalThis.print;delete globalThis.addEventListener;
+    }`,objBrowserContext);
+    console.log("4.6.0 actual FormProtocol handlers, original fields and checkboxes, HTML export, print, pending/live/closed source gating passed");
+}

@@ -637,3 +637,27 @@ button[data-lamp-state="on"] { background: #ffcc54; color: #17120a; border: 1px 
 
 #identityDetails { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; }
 #dscFlagsStatus, #pcbTestStatus, #mdtVarStatus, #canRawStatus, #firmwareReadStatus { white-space:pre-wrap; overflow-wrap:anywhere; font-size:12px; max-height:340px; overflow:auto; }
+
+/* PrepRep: original form and independent report preview. */
+#protocolPanel:not([hidden]) {display:block; margin:12px 0; background:#f4f6f8; padding:12px; border:1px solid #b7c3ce;}
+#protocolPanel[hidden] {display:none;}
+.protocol-actions {display:flex; flex-wrap:wrap; gap:8px; margin:8px 0;}
+#protocolPrintHost {display:none;}
+.protocol-report {font:14px/1.4 system-ui,sans-serif; color:#17212b; background:white; padding:20px; overflow-wrap:anywhere;}
+.protocol-report h1 {font-size:22px; margin:0 0 10px;}
+.protocol-report h2 {font-size:17px; margin:18px 0 8px;}
+.protocol-report h3 {font-size:14px; margin:12px 0 4px;}
+.protocol-report table {width:100%; border-collapse:collapse; margin:0 0 14px;}
+.protocol-report th,.protocol-report td {border:1px solid #b7c3ce; vertical-align:top; text-align:left; padding:5px; white-space:pre-wrap;}
+.protocol-report th {background:#e7edf2;}
+.protocol-report pre {font:12px/1.35 ui-monospace,monospace; white-space:pre-wrap; overflow-wrap:anywhere;}
+.protocol-report tr {break-inside:avoid;}
+.protocol-report thead {display:table-header-group;}
+@media print {
+    body.protocol-printing {background:white;}
+    body.protocol-printing > :not(#protocolPrintHost) {display:none!important;}
+    body.protocol-printing > #protocolPrintHost {display:block!important;}
+    .protocol-report {font-size:10pt; padding:0;}
+    .protocol-report h2,.protocol-report h3 {break-after:avoid;}
+    .protocol-report th,.protocol-report td {padding:3px;}
+}

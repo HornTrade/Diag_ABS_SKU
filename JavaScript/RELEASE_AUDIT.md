@@ -17,7 +17,7 @@ Name occurrence in JS is not proof of implementation. Pascal comments removed le
 | btn_GD1Click | not found |
 | btn_GD2Click | not found |
 | btnDelAllClick | not found |
-| BtnOtchetClick | not found |
+| BtnOtchetClick | partial (4.6.0: read-only report preparation, no MS Word/OLE) |
 | btnParametrClick | not found |
 | BtnQuitClick | not found |
 | BtnStartClick | not found |
@@ -173,7 +173,7 @@ Name occurrence in JS is not proof of implementation. Pascal comments removed le
 | LoadMotoEEPROM | present (2.7.0, literal db Const file read-only; no device access) |
 | LoadMotoRAM | present (2.7.0, literal RamStart/org/ds map, no device read) |
 | LProbegClick | not found |
-| mOtchetClick | not found |
+| mOtchetClick | partial (4.6.0: read-only report preparation, no MS Word/OLE) |
 | MotoGridOssClick | not found |
 | MotoGridOssKeyPress | not found |
 | mParametrClick | not found |
@@ -254,7 +254,7 @@ Name occurrence in JS is not proof of implementation. Pascal comments removed le
 | ViewInfo | present (1.8.0: active information fields) |
 | ViewSAS | present (1.9.0, offline information only) |
 | ViewVIN | present (1.7.0, offline display only) |
-| Wr1Click | not found |
+| Wr1Click | partial (4.6.0: read-only report preparation, no MS Word/OLE) |
 | WrCFGClick | not found |
 | WrNumClick | not found |
 
@@ -493,3 +493,8 @@ Node tests and classic script syntax checked. Chromium file:// attempt timed out
 
 - База 4.4.0, 231 группы; 234/234 автоматических групп (3 новые: полный последовательный проход/точные запросы/фазы/байты/времена/офлайн-повтор, legacy-проверка до дополнительных запросов и отмена/ошибка, исключительное T1/T2 чтение и сброс; расширен существующий UI-тест для liveComplete и экспорта).
 - Координатор не добавляет новых адресов, транспортных команд, схемы JSON или аппаратных действий. Link_Unit.js неизменён. Реальный браузер, физический USB/COM и стенд не проверены.
+
+## 4.6.0
+
+- База 4.5.0, 234 группы; 237/237 автоматических групп (3 новые: исходные поля PrepRep и принятые примеры, активные/полные/legacy, маски и отдельные CRC/времена; безопасный HTML и имя файла, неизменность источника; реальные обработчики формы, экспорт/принтер mock и сброс/ограничение источников).
+- FormProtocol — пассивный HTML-отчёт, адаптация Word/OLE к file://. Не выполняются первичная/окончательная проверка и авторизация. INI не изменяется. Link_Unit.js побайтно неизменён; никаких новых транспортных команд и исключённых модулей. Реальные браузер, принтер и стенд не проверены.
