@@ -81,6 +81,7 @@ async function readECUMDTCapture(objISO,d,fnContinue=()=>true,fnProgress=()=>{})
     if(d.SensorHistory!==undefined)validateECUSensorHistory(d);
     if(d.LampRead!==undefined)validateECULampRead(d);
     if(d.PcbRead!==undefined)validateECUPcbRead(d);
+    if(d.CANRawRead!==undefined)validateECUCANRawRead(d,{arrMDTPlan:plan});
     check();
     const MDTRead={version:1,startedAt:new Date().toISOString()};
     let nDone=0;

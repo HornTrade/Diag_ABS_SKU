@@ -86,6 +86,7 @@ async function readECUMeasurementCapture(objISO,d,fnContinue=()=>true,fnProgress
     if(d.LampRead!==undefined)validateECULampRead(d,{arrMeasurementPlan:plan});
     if(d.PcbRead!==undefined)validateECUPcbRead(d,{arrMeasurementPlan:plan});
     if(d.MDTRead!==undefined)validateECUMDTRead(d,{arrMeasurementPlan:plan});
+    if(d.CANRawRead!==undefined)validateECUCANRawRead(d,{arrMeasurementPlan:plan});
     check();
     const MeasurementRead={version:1,startedAt:new Date().toISOString()};
     let nDone=0;
