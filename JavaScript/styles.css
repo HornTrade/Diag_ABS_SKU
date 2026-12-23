@@ -661,3 +661,17 @@ button[data-lamp-state="on"] { background: #ffcc54; color: #17120a; border: 1px 
     .protocol-report h2,.protocol-report h3 {break-after:avoid;}
     .protocol-report th,.protocol-report td {padding:3px;}
 }
+
+/* Offline comparison of two saved DumpMOT sources. */
+.cmp-sources{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(290px,100%),1fr));gap:10px;margin:12px 0}
+.cmp-sources fieldset{min-width:0;border:1px solid #bdc7d0;background:white;padding:10px}
+.cmp-sources legend{font-weight:600}
+.cmp-sources label,.cmp-profile label{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:4px 0}
+.cmp-sources input[type=file]{max-width:100%}
+.cmp-sources p{margin:8px 0 0;font-size:12px;overflow-wrap:anywhere}
+.cmp-profile{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+#cmpTip{width:58px} #cmpSpeed{width:116px}
+.cmp-row-different{background:#fff2d6}
+.cmp-row-onlyA,.cmp-row-onlyB{background:#eef1f4;color:#5e6671}
+.cmp-review .sku-table-scroll{height:min(32vh,320px)}
+.cmp-sources label[hidden]{display:none}

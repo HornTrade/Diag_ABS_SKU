@@ -7396,7 +7396,7 @@ console.log("4.6.0 escaped standalone HTML, safe download filename, local name a
 // Test the real UI wiring independently of browser serial or DOM rendering.
 {
     const src=fs.readFileSync(path.join(__dirname,'../UI.js'),'utf8');
-    objBrowserContext.strProtocolUI=src.slice(src.indexOf('        // Local diagnostic report — PrepRep.'),src.indexOf('\n    }\n\n    return { initialize };',src.indexOf('        // Local diagnostic report — PrepRep.')));
+    objBrowserContext.strProtocolUI=src.slice(src.indexOf('        // Local diagnostic report — PrepRep.'),src.indexOf('        // Local configuration comparison — original Form1.Button39Click.'));
     vm.runInContext(`{
         const nodes=new Map(),controls=new Map(),handlers=new Map(),events=new Map();
         const make=()=>({value:"",textContent:"",innerHTML:"",disabled:false,style:{},dataset:{},hidden:false,checked:true,
@@ -7515,4 +7515,127 @@ console.log("4.7.0 standalone escaped HTML, metadata, missing state and safe fil
         $("skuClose").onclick();
         if($("skuReview").open||f.report())throw Error("close");
     })()`,objBrowserContext).then(()=>console.log("4.7.0 original Form1 button and actual report preview/export, source switch, invalid metadata and close reset passed")).catch(e=>{console.error(e);process.exitCode=1;});
+}
+
+// 4.8.0 — passive Button39Click / DumpMOT_to_DumpMOTcopy comparison.
+vm.runInContext(`(()=>{
+    const data=[0,255,42],copy=DumpMOT_to_DumpMOTcopy(data);
+    data[0]=99;if(copy[0]!==0||!Object.isFrozen(copy))throw Error("independent copy");
+    const reject=f=>{let b=false;try{f();}catch(e){b=true;}if(!b)throw Error("invalid data accepted");};
+    for(const a of [[],[256],[-1],[null],[1.5],new Array(3),new Uint8Array(769),new DataView(new ArrayBuffer(1))])
+        reject(()=>DumpMOT_to_DumpMOTcopy(a));
+    const a=skuCompareSource(sku290_full,"A"),b=skuCompareFile(sku290_text,"motText","B");
+    if(a.arrMOT.length!==368||b.arrMOT.length!==768)throw Error("strict import");
+    reject(()=>skuCompareFile([49],"motText","bad.asm"));
+    reject(()=>skuCompareFile([0],"ram","bad"));
+    reject(()=>skuCompareFile(new Uint8Array(32769),"motText","large"));
+    const prior=JSON.stringify([a,b]);
+    const raw=BuildSKUComparison(a,b,parseIni(""));
+    if(raw.objDecoded||raw.objByteCounts.same!==368||raw.objByteCounts.onlyB!==400||raw.objByteCounts.different||
+       raw.arrBytes[368].ValueA!==undefined||raw.arrBytes[368].ValueB!==0||raw.nAbsentBoth||JSON.stringify([a,b])!==prior)
+        throw Error("raw byte parity / absent not zero");
+    const same=BuildSKUComparison(a,a,parseIni(""),8,1000000);
+    if(same.objByteCounts.same!==368||same.objDecoded.objCounts.same!==498||same.nAbsentBoth!==400||
+       same.objA.nCovered!==365||same.objB.objChecksum.strState!=="match")throw Error("same actual bytes and parameters");
+    const full=BuildSKUComparison(a,b,parseIni(""),8,1000000);
+    if(full.objDecoded.objCounts.same!==498||full.objDecoded.objCounts.different||full.objDecoded.objCounts.onlyB||
+       full.objDecoded.objCounts.onlyA)throw Error("BIN 368 / ASM 768 decoded parity");
+    const bad=BuildSKUComparison(a,skuCompareSource(sku290_bad,"bad"),parseIni(""),8,1000000);
+    if(bad.objByteCounts.different!==1||bad.objDecoded.objCounts.different!==2||bad.objB.objChecksum.strState!=="mismatch"||
+       bad.objA.objChecksum.strState!=="match"||bad.objDecoded.objValidationB.nInvalid<1)throw Error("bad config");
+    const partial=skuCompareSource(sku290_partial,"partial"),p=BuildSKUComparison(a,partial,parseIni(""),8);
+    if(p.objByteCounts.same!==59||p.objByteCounts.onlyA!==309||p.objDecoded.objCounts.onlyA!==390||
+       p.objB.objChecksum.strState!=="missing"||p.objB.nCovered!==59||!p.objDecoded.bDefaultSpeedConst||
+       p.objDecoded.arrRows.find(q=>q.strName==="Edit175").ValueB!==undefined)throw Error("partial not default");
+    const reverse=BuildSKUComparison(partial,a,parseIni(""),8);
+    if(reverse.objByteCounts.onlyB!==309||reverse.objDecoded.objCounts.onlyB!==390)throw Error("symmetric missing");
+    const invalid=skuCompareSource([0],"short");
+    if(BuildSKUComparison(invalid,invalid,parseIni(""),8).objA.objConfigCheck.Config_Fail!==null)throw Error("unknown Config_Fail");
+    for(const [tip,speed] of [[-1,0],[256,0],[8,-1],[8,0x1000000]])reject(()=>BuildSKUComparison(a,b,parseIni(""),tip,speed));
+    if(BuildSKUComparison(a,b,parseIni(""),3,2000000).objDecoded.arrRows.some(q=>q.strName==="Edit49"))throw Error("Tip_Block branch");
+})()`,objBrowserContext);
+console.log("4.8.0 independent immutable DumpMOT copy, strict files, raw / decoded parity, changes, partial both ways, profile and checksum passed");
+
+vm.runInContext(`(()=>{
+    const a=skuCompareSource([0,255],"<img src=x onerror=alert(1)>"),b=skuCompareSource([255,255,0],"&<script>bad</script>");
+    const r=BuildSKUComparison(a,b,parseIni(""),undefined,0,new Date(0));
+    const before=JSON.stringify(r),s=skuCompareDocument(r);
+    if(!s.startsWith("<!doctype html>")||!s.includes("&lt;img")||!s.includes("&lt;script&gt;")||s.includes("<img")||s.includes("<script")||
+       !s.includes("Content-Security-Policy")||!s.includes("0002")||!s.includes("Нет данных A")||
+       !s.includes("Декодирование не выполнено")||!s.includes("Сравниваются только предоставленные байты")||
+       skuCompareFileName(r)!=="ABS_Diag-SKU-Compare-1970-01-01T00-00-00-000Z.html"||JSON.stringify(r)!==before)throw Error("secure compare export");
+})()`,objBrowserContext);
+console.log("4.8.0 safe standalone comparison HTML, missing byte notation, source escaping and filename passed");
+
+{
+    const src=fs.readFileSync(path.join(__dirname,'../UI.js'),'utf8');
+    objBrowserContext.strCompareUI=src.slice(src.indexOf('        // Local configuration comparison — original Form1.Button39Click.'),src.lastIndexOf('\n    }\n\n    return { initialize };'));
+    objBrowserContext.strCompareNumber=src.slice(src.indexOf('        const skuNumber='),src.indexOf('        const skuRefresh='));
+    const html=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8');
+    for(const id of ["cmpOpen","cmpReview","cmpModeA","cmpModeB","cmpFileA","cmpFileB","cmpExport","cmpBytes","cmpParams"])
+        assert.match(html,new RegExp('id="'+id+'"'));
+    vm.runInContext(`(async()=>{
+        const make=()=>({value:"",textContent:"",children:[],files:[],open:false,hidden:false,disabled:false,checked:false,
+            replaceChildren(){this.children=[];},insertRow(){const r=make();this.children.push(r);return r;},
+            insertCell(){const c=make();this.children.push(c);return c;},addEventListener(k,f){this[k+"Event"]=f;},
+            showModal(){this.open=true;},close(){this.open=false;this.closeEvent?.();}});
+        const map=new Map(),$=id=>{if(!map.has(id))map.set(id,make());return map.get(id);},saved=[];
+        const f=Function('$','downloadBinary','let objIni=parseIni(""),source=null,fnRefreshProtocol=()=>{};const protocolSource=()=>source;'+strCompareNumber+strCompareUI+
+            ';return {source:(raw,name)=>{source=raw?{raw,strSource:name}:null;fnRefreshProtocol();},setIni:()=>{objIni=parseIni("[x]");fnRefreshProtocol();},result:()=>objCmpResult,getSource:side=>objCmpSources[side]};')($,(n,b)=>saved.push([n,new TextDecoder().decode(b)]));
+        const file=(name,data)=>({name,size:data.length,arrayBuffer:async()=>new Uint8Array(data).buffer});
+        const before=JSON.stringify(sku290_snap);
+        f.source(sku290_snap,"accepted.json");
+        let closed=false;
+        if(!EventRegistry.dispatch("Form1","Button39Click",{closest:()=>({close(){closed=true;}})})||
+            !closed||!$("cmpReview").open||$("cmpModeA").value!=="snapshot"||$("cmpModeB").value!=="motText"||
+            !$("cmpTip").readOnly||$("cmpTip").value!=="8"||!$("cmpFileLabelA").hidden||
+            !f.getSource("A").strName.includes("accepted.json")||!$("cmpExport").disabled)throw Error("original Button39 entry");
+        $("cmpFileB").files=[file("compare.asm",sku290_text)];await $("cmpFileB").onchange();
+        if(!f.result()||$("cmpDetails").hidden||$("cmpExport").disabled||$("cmpParamsPanel").hidden||
+           !$("cmpStatusB").textContent.includes("compare.asm")||JSON.stringify(sku290_snap)!==before)throw Error("snapshot vs CFG compare");
+        $("cmpExport").onclick();
+        if(saved.length!==1||!saved[0][1].includes("accepted.json")||!saved[0][1].includes("compare.asm"))throw Error("HTML export");
+        f.source(null,"");$("cmpExport").onclick();
+        if(f.result()||!$("cmpDetails").hidden||!$("cmpExport").disabled||$("cmpBytes").children.length||saved.length!==1)throw Error("snapshot removed / pending");
+        f.source(sku290_snap,"new.json");
+        if(!f.result()||!f.result().objA.strName.includes("new.json"))throw Error("new snapshot refresh");
+        f.setIni();if(!f.result())throw Error("INI refresh");
+        for(const raw of [objFullUSB,objLegacyUSB]){
+            f.source(raw,"USB/COM frozen");
+            const logical=snapshotConfigLogical(raw);
+            if(!f.result()||f.result().objA.nBytes!==logical.length||
+                JSON.stringify(f.getSource("A").arrMOT)!==JSON.stringify(logical)||
+                f.result().objDecoded.Tip_Block!==raw.Tip_Block||
+                f.result().objDecoded.SpeedConst!==(snapshotSpeedConst(raw)||1000000))throw Error("v3/v4 logical snapshot profile");
+        }
+        f.source({version:2,capture:"active",Tip_Block:8},"active-only");
+        if(f.result()||!$("cmpExport").disabled||f.getSource("A"))throw Error("active-only missing config");
+        $("cmpModeA").value="mot";$("cmpModeA").onchange();
+        if(f.result()||$("cmpTip").readOnly||$("cmpTip").value||$("cmpFileLabelA").hidden)throw Error("file mode");
+        $("cmpFileA").files=[file("base.bin",sku290_full)];await $("cmpFileA").onchange();
+        if(!f.result()||f.result().objDecoded||!$("cmpParamsPanel").hidden||$("cmpExport").disabled||$("cmpBytes").children.length!==400)throw Error("raw without profile");
+        $("cmpTip").value="8";$("cmpSpeed").value="1000000";$("cmpSpeed").oninput();
+        if(!f.result().objDecoded||$("cmpParamsPanel").hidden||$("cmpParams").children.length)throw Error("decode and equal hidden");
+        $("cmpShowEqual").checked=true;$("cmpShowEqual").onchange();
+        if($("cmpBytes").children.length!==768||$("cmpParams").children.length!==498)throw Error("show equal");
+        $("cmpFilter").value="Edit26";$("cmpFilter").oninput();
+        if(!$("cmpParams").children.length||$("cmpParams").children.some(r=>!r.children[0].textContent.startsWith("Edit26")))throw Error("filter");
+        $("cmpTip").value="bad";$("cmpTip").oninput();
+        if(!f.result()||f.result().objDecoded||!$("cmpParamsPanel").hidden||!$("cmpProfileStatus").textContent.includes("Tip_Block"))throw Error("invalid profile clears decoded only");
+        // Late completion of an old file read cannot resurrect a comparison.
+        let resolve;
+        $("cmpFileB").files=[{name:"old.asm",size:sku290_text.length,arrayBuffer:()=>new Promise(r=>resolve=r)}];
+        const pending=$("cmpFileB").onchange();
+        if(f.result()||!$("cmpExport").disabled)throw Error("old comparison during load");
+        $("cmpModeB").value="mot";$("cmpModeB").onchange();
+        $("cmpFileB").files=[file("bad.bin",sku290_bad)];await $("cmpFileB").onchange();
+        resolve(new Uint8Array(sku290_text).buffer);await pending;
+        if(f.result().objB.strName!=="bad.bin"||f.result().objByteCounts.different!==1)throw Error("late file overwrite");
+        $("cmpModeB").value="motText";$("cmpModeB").onchange();$("cmpFileB").files=[file("broken.asm",[49])];await $("cmpFileB").onchange();
+        if(f.result()||!$("cmpStatusB").textContent.includes("768")||!$("cmpExport").disabled)throw Error("malformed file");
+        $("cmpClear").onclick();if(f.result()||f.getSource("A")||f.getSource("B"))throw Error("clear");
+        $("cmpClose").onclick();if($("cmpReview").open||f.result())throw Error("close");
+        $("cmpOpen").onclick();if(!$("cmpReview").open||$("cmpModeA").value!=="snapshot"||f.result())throw Error("reopen reset");
+        $("cmpReview").cancelEvent();if($("cmpReview").open||f.result())throw Error("cancel");
+    })()`,objBrowserContext).then(()=>console.log("4.8.0 original Button39 UI, accepted snapshot gating, file modes, raw / profile, filter, export, malformed/late files and reset passed")).catch(e=>{console.error(e);process.exitCode=1;});
 }

@@ -448,7 +448,7 @@ Static inventory; explicit registry matches only, direct DOM bindings not counte
 | Form1 | TabSheet8 | OnExit | TabSheet8Exit | registered (1.5.0) |
 | Form1 | TabSheet8 | OnShow | TabSheet8Show | not found |
 | Form1 | Button4 | OnClick | Button4Click | not found |
-| Form1 | Button39 | OnClick | Button39Click | not found |
+| Form1 | Button39 | OnClick | Button39Click | partial (4.8.0: passive CFG comparison, no configuration replacement) |
 | Form1 | Button2 | OnClick | Button2Click | not found |
 | Form1 | PageControl2 | OnChange | PageControl2Change | registered (1.5.0) |
 | Form1 | RadioGroup1 | OnClick | ParamChange | not found |
@@ -1210,3 +1210,7 @@ Form1.BtnOtchetClick / mOtchetClick / Wr1Click → открытие FormProtocol
 ## 4.7.0 — Form1.ButtonXBR1
 
 Оригинальный обработчик ButtonXBR1Click открывает локальный обзор DumpMOT (768 строк); HTML-отчёт доступен и в окне обзора BIN/принятого снимка. Обработка Word_Row вынесена в SKUReport.js. Другие одноимённые обработчики не зарегистрированы.
+
+## 4.8.0 — Form1.Button39
+
+Button39Click открывает отдельный пассивный диалог A/B. DumpMOT_to_DumpMOTcopy вынесен в SKUCompare.js и возвращает независимую неизменяемую копию. Оригинальная перезапись DumpMOT и TabSheet8Show не выполняются, другие команды сохранения и программирования не подключены.

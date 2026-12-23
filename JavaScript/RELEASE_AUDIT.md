@@ -42,7 +42,7 @@ Name occurrence in JS is not proof of implementation. Pascal comments removed le
 | Button32Click | not found |
 | Button33Click | present |
 | Button35Click | not found |
-| Button39Click | not found |
+| Button39Click | partial (4.8.0: compare saved configuration instead of overwriting DumpMOT) |
 | Button3Click | not found |
 | Button40Click | not found |
 | Button41Click | not found |
@@ -119,7 +119,7 @@ Name occurrence in JS is not proof of implementation. Pascal comments removed le
 | DSC_TestEnd | not found |
 | DSCConfigLoad | present |
 | Dump_SKU_CFG | ECUConfig.js: partial, validation-only; no generated dump or device write |
-| DumpMOT_to_DumpMOTcopy | not found |
+| DumpMOT_to_DumpMOTcopy | present (4.8.0: independent immutable local byte copy, no ECU or security state) |
 | DumpMOTcopy_to_DumpMOT | not found |
 | Edit14Click | not found |
 | Edit175Click | not found |
@@ -502,3 +502,9 @@ Node tests and classic script syntax checked. Chromium file:// attempt timed out
 ## 4.7.0
 
 Form1.ButtonXBR1Click: 320 декларативных строк Word_Row, оригинальные имена, подписи, единицы и последовательность. HTML вместо Word/OLE/CFG.docx; другой ButtonXBR1Click не перенесён. Отсутствующие данные и неверный ItemIndex не заменяются DFM-значениями. Двойная строка 232 сохранена, Edit65 не подставляется из формы. Только анализ DumpMOT, без новых команд или операций записи. Автоматический тест в Node VM; ручная браузерная проверка требуется.
+
+## 4.8.0
+
+Form1.Button39Click — локальная адаптация первоначального копирования/загрузки DumpMOT. Сравнение A/B, 1–768 байт, 768 строк ASM, явные пропуски, общий профиль, checksum/Config_Fail, HTML. Ни принятый снимок, ни форма, ни INI не перезаписываются. DumpMOTcopy_to_DumpMOT, аппаратная запись и генерация изменённого дампа не реализованы.
+
+База 4.7.0: 240 групп; 243/243 успешных (3 новые). Синтаксис, HTML, неизменность Link_Unit.js и ZIP проверены; реальный браузер/стенд не проверены.

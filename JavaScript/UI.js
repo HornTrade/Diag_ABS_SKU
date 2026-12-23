@@ -749,6 +749,7 @@ const UI = (() => {
                 e.style.fontSize = size + "px";
         }
         e.title = n.name + " : " + t;
+        if(strForm==="Form1"&&n.name==="Button39")e.title="Button39: загрузить и сравнить CFG (только просмотр)";
         e.style.position = root ? "relative" : "absolute";
         if (!root) {
             e.style.left = (+p.Left || 0) + "px";
@@ -2834,6 +2835,151 @@ const UI = (() => {
         const fnPreviousLiveUI=fnRefreshLiveUI;
         fnRefreshLiveUI=()=>{fnPreviousLiveUI();fnRefreshProtocol();};
         fnRefreshProtocol();
+
+        // Local configuration comparison — original Form1.Button39Click.
+        // A is an independent saved copy, B is a second local file. No writes.
+        const elCmp=$("cmpReview"),objCmpSources={A:null,B:null},objCmpGeneration={A:0,B:0};
+        let objCmpResult=null,objCmpRaw=undefined,strCmpSnapshotSource="",objCmpIni;
+        const cmpRow=(id,cells,strClass="")=>{
+            const row=$(id).insertRow();
+            if(strClass)row.className=strClass;
+            for(const v of cells)row.insertCell().textContent=String(v);
+        };
+        const cmpClearRows=()=>{
+            objCmpResult=null;$("cmpDetails").hidden=true;$("cmpParamsPanel").hidden=true;$("cmpExport").disabled=true;
+            for(const id of ["cmpMeta","cmpBytes","cmpParams"])$(id).replaceChildren();
+            for(const id of ["cmpByteCount","cmpParamCount","cmpProfileStatus"])$(id).textContent="";
+        };
+        const cmpRows=()=>{
+            $("cmpBytes").replaceChildren();$("cmpParams").replaceChildren();
+            if(!objCmpResult)return;
+            const r=objCmpResult,bEqual=$("cmpShowEqual").checked;
+            const match=q=>bEqual||q.strState!=="same";
+            const a=r.arrBytes.filter(match);
+            for(const q of a)cmpRow("cmpBytes",skuCompareByteCells(q),"cmp-row-"+q.strState);
+            $("cmpByteCount").textContent=skuCompareCountText(r.objByteCounts)+" · отображено "+a.length+" · отсутствуют у обеих сторон до 768 байт: "+r.nAbsentBoth;
+            const d=r.objDecoded;
+            $("cmpParamsPanel").hidden=!d;
+            if(!d){$("cmpParamCount").textContent="";return;}
+            const strSearch=$("cmpFilter").value.trim().toLowerCase();
+            const p=d.arrRows.filter(q=>match(q)&&(q.strName+" "+q.strProp).toLowerCase().includes(strSearch));
+            for(const q of p)cmpRow("cmpParams",skuCompareParamCells(q),"cmp-row-"+q.strState);
+            $("cmpParamCount").textContent=skuCompareCountText(d.objCounts)+" · отображено "+p.length;
+        };
+        const cmpSetSource=(side,obj,strStatus)=>{
+            objCmpSources[side]=obj;
+            $("cmpStatus"+side).textContent=obj?obj.strName+" · "+obj.arrMOT.length+" байт":strStatus;
+        };
+        // Only a current accepted source, with the same gating as PrepRep.
+        // New, cleared, in-progress or resumed captures invalidate old baseline.
+        const cmpSyncSnapshot=()=>{
+            if($("cmpModeA").value!=="snapshot")return false;
+            const src=protocolSource(),raw=src?.raw??null,str=src?.strSource??"";
+            if(objCmpRaw===raw&&strCmpSnapshotSource===str)return false;
+            objCmpRaw=raw;strCmpSnapshotSource=str;
+            $("cmpTip").value="";$("cmpSpeed").value="";
+            try{
+                const arrMOT=snapshotConfigLogical(raw);
+                if(!arrMOT)throw new Error("Нет принятого снимка с DumpMOT");
+                const tip=raw.Tip_Block,speed=snapshotSpeedConst(raw);
+                if(!Number.isInteger(tip)||tip<0||tip>255||!Number.isInteger(speed)||speed<0||speed>0xffffff)
+                    throw new Error("Некорректный профиль снимка");
+                $("cmpTip").value=String(tip);$("cmpSpeed").value=speed?String(speed):"";
+                cmpSetSource("A",skuCompareSource(arrMOT,str+(raw.capturedAt?" · "+raw.capturedAt:"")),"");
+            }catch(e){cmpSetSource("A",null,e.message);}
+            return true;
+        };
+        const cmpRefresh=()=>{
+            cmpSyncSnapshot();objCmpIni=objIni;cmpClearRows();
+            if(!objCmpSources.A||!objCmpSources.B){$("cmpStatus").textContent="Выберите две конфигурации.";return;}
+            let tip,speed=0,strProfileError="";
+            try {
+                tip=skuNumber($("cmpTip").value,255,"Tip_Block");
+                speed=skuNumber($("cmpSpeed").value,0xffffff,"SpeedConst",true);
+            }catch(e){tip=undefined;strProfileError=e.message;}
+            try{
+                const r=BuildSKUComparison(objCmpSources.A,objCmpSources.B,objIni,tip,speed);
+                objCmpResult=r;$("cmpDetails").hidden=false;$("cmpExport").disabled=false;
+                $("cmpStatus").textContent="Сравнение сохранённых данных A и B. Не запись конфигурации.";
+                for(const a of skuCompareMetaRows(r))cmpRow("cmpMeta",a);
+                $("cmpProfileStatus").textContent=(strProfileError?strProfileError+" · ":"")+skuCompareProfile(r);
+                cmpRows();
+            } catch(e){cmpClearRows();$("cmpStatus").textContent="Ошибка: "+e.message;}
+        };
+        const cmpMode=side=>{
+            ++objCmpGeneration[side];
+            $("cmpFile"+side).value="";
+            cmpSetSource(side,null,"Выберите файл DumpMOT.");
+            if(side==="A"){
+                const bSnapshot=$("cmpModeA").value==="snapshot";
+                $("cmpFileLabelA").hidden=bSnapshot;
+                $("cmpTip").readOnly=$("cmpSpeed").readOnly=bSnapshot;
+                $("cmpTip").value="";$("cmpSpeed").value="";
+                objCmpRaw=undefined;strCmpSnapshotSource="";
+            }
+            cmpRefresh();
+        };
+        const cmpReset=(bOpening=false)=>{
+            ++objCmpGeneration.A;++objCmpGeneration.B;
+            objCmpRaw=undefined;strCmpSnapshotSource="";
+            for(const side of ["A","B"]){
+                $("cmpFile"+side).value="";cmpSetSource(side,null,"");
+            }
+            $("cmpTip").value="";$("cmpSpeed").value="";$("cmpFilter").value="";
+            $("cmpShowEqual").checked=false;
+            cmpClearRows();$("cmpStatus").textContent="Выберите две конфигурации.";
+            if(bOpening){$("cmpModeA").value="snapshot";$("cmpModeB").value="motText";}
+            if(elCmp.open){
+                $("cmpFileLabelA").hidden=$("cmpModeA").value==="snapshot";
+                $("cmpTip").readOnly=$("cmpSpeed").readOnly=$("cmpModeA").value==="snapshot";
+                cmpSetSource("A",null,"Выберите файл DumpMOT.");cmpSetSource("B",null,"Выберите файл DumpMOT.");
+                cmpRefresh();
+            }
+        };
+        const cmpReadFile=async side=>{
+            const e=$("cmpFile"+side),f=e.files?.[0],strMode=$("cmpMode"+side).value;
+            if(!elCmp.open||!f||!["mot","motText"].includes(strMode))return;
+            const nGeneration=++objCmpGeneration[side];
+            cmpSetSource(side,null,"Загрузка…");cmpRefresh();
+            try{
+                if(f.size>(strMode==="mot"?768:32768))throw new RangeError("Недопустимый размер DumpMOT");
+                const b=new Uint8Array(await f.arrayBuffer());
+                if(nGeneration!==objCmpGeneration[side]||!elCmp.open)return;
+                cmpSetSource(side,skuCompareFile(b,strMode,f.name),"");cmpRefresh();
+            } catch(e){
+                if(nGeneration!==objCmpGeneration[side]||!elCmp.open)return;
+                cmpSetSource(side,null,"Ошибка: "+e.message);cmpRefresh();
+            } finally{if(nGeneration===objCmpGeneration[side])e.value="";}
+        };
+        function Button39Click(Sender){
+            if(elCmp.open)return;
+            Sender?.closest?.("dialog")?.close();
+            elCmp.showModal();cmpReset(true);
+        }
+        EventRegistry.register("Form1","Button39Click",Button39Click);
+        $("cmpOpen").onclick=Button39Click;
+        $("cmpClose").onclick=()=>{elCmp.close();cmpReset();};
+        elCmp.addEventListener("cancel",e=>{e?.preventDefault?.();elCmp.close();cmpReset();});
+        elCmp.addEventListener("close",()=>{if(!elCmp.open)cmpReset();});
+        $("cmpClear").onclick=()=>cmpReset();
+        for(const side of ["A","B"]){
+            $("cmpMode"+side).onchange=()=>cmpMode(side);
+            $("cmpFile"+side).onchange=()=>cmpReadFile(side);
+        }
+        $("cmpTip").oninput=$("cmpSpeed").oninput=cmpRefresh;
+        $("cmpFilter").oninput=$("cmpShowEqual").onchange=cmpRows;
+        $("cmpExport").onclick=()=>{
+            if(!elCmp.open)return;
+            cmpRefresh();
+            if(objCmpResult)downloadBinary(skuCompareFileName(objCmpResult),new TextEncoder().encode(skuCompareDocument(objCmpResult)));
+        };
+        // Refresh on accepted snapshot or INI changes, including pending loads
+        // and live connection state. Do not rebuild tables on unrelated ticks.
+        const fnProtocolBeforeCompare=fnRefreshProtocol;
+        fnRefreshProtocol=()=>{
+            fnProtocolBeforeCompare();
+            if(elCmp.open&&(cmpSyncSnapshot()||objCmpIni!==objIni))cmpRefresh();
+        };
     }
 
     return { initialize };
