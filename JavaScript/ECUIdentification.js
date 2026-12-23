@@ -92,6 +92,7 @@ function decodeECUIdentityRead(d,objData) {
 }
 
 async function readECUIdentityCapture(objISO,d,fnContinue=()=>true,fnProgress=()=>{}) {
+    if(d.PcbRead!==undefined)throw new Error("Данные ЭБУ: начните новый полный снимок");
     const plan=ECUIdentityReadPlan(d),check=()=>{if(!fnContinue())throw new Error("Чтение данных ЭБУ отменено");};
     check();
     const IdentityRead={version:1,startedAt:new Date().toISOString()};
