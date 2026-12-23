@@ -487,7 +487,8 @@ main {
 
 .model-panel { margin: 12px; padding: 12px; background: white; }
 .model-panel label { display: inline-block; margin: 6px; }
-.model-panel input[type=number] { width: 90px; }
+.model-panel input[type=number], #modelSpeed { width: 90px; }
+.model-panel select { max-width: 100%; }
 #Chart1 { display: block; width: 100%; height: 320px; }
 .polygon-canvas { display: block; width: 100%; height: 100%; }
 [data-page="pol"] [data-component="StatusBar1"] { font-size: 11px; white-space: nowrap; overflow: auto; }

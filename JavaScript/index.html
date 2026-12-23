@@ -53,7 +53,10 @@
     <summary>Офлайн-модель — Chart1</summary>
     <label>Автомобиль <select id="modelCar" disabled><option>Загрузите .car</option></select></label>
     <label>Режим <select id="modelMode"><option>ABS</option><option>ASR</option></select></label>
-    <label>Скорость, км/ч <input id="modelSpeed" type="number" min="1" value="36"></label>
+    <label>Скорость, км/ч <input id="modelSpeed" type="text" inputmode="decimal" value="36"></label>
+    <label>Левое покрытие <select id="modelRoadL"></select></label>
+    <label>Правое покрытие <select id="modelRoadR"></select></label>
+    <p id="polygonIniState" role="status" hidden></p>
     <label>Давление, атм <input id="modelPressure" type="number" min="0" value="5"></label>
     <label>Meng <input id="modelMeng" type="number" value="2"></label>
     <button id="runModel" disabled>Расчёт по загруженному .car</button>
@@ -175,6 +178,7 @@
 <script src="EventRegistry.js"></script>
 <script src="UnitPath.js"></script>
 <script src="Chart.js"></script>
+<script src="PolygonIni.js"></script>
 <script src="UnitViewError.js"></script>
 <script src="Link_Processor.js"></script>
 <script src="ECUIdentification.js"></script>

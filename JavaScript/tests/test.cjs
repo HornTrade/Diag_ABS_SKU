@@ -738,19 +738,21 @@ vm.runInContext(`(async()=>{
 // Polygon road selectors: actual UI initializer with mock DOM controls.
 {
     const strUI = fs.readFileSync(path.join(__dirname, '..', 'UI.js'), 'utf8');
-    const strInit = strUI.match(/function initializePolygonRoads\(elDialog, bReload = false\) \{[\s\S]*?\n        \}/)[0];
-    const arrRoads = [{selectedIndex:-1,options:Array(6)}, {selectedIndex:-1,options:Array(6)}];
+    const strInit = strUI.match(/function initializePolygonRoads\(elDialog\) \{[\s\S]*?\n        \}/)[0];
+    const arrRoads = [{selectedIndex:-1}, {selectedIndex:-1}], elSpeed={value:""};
+    const main={modelRoadL:{selectedIndex:0}, modelRoadR:{selectedIndex:0}, modelSpeed:{value:"36"}};
     const arrCaptured = [];
-    const objContext = vm.createContext({objIni:{ReadInteger:()=>0}, objComponentState:{capture:(...args)=>arrCaptured.push(args)}, elDialog:{querySelector:s=>arrRoads[s.includes('ComboBox1')?0:1]}});
+    const objContext = vm.createContext({$: id=>main[id], objComponentState:{capture:(...args)=>arrCaptured.push(args)},
+        elDialog:{querySelector:s=>s.includes("Edit32")?elSpeed:arrRoads[s.includes("ComboBox1")?0:1]}});
     vm.runInContext(strInit+';initializePolygonRoads(elDialog)',objContext);
     assert.deepEqual(arrRoads.map(r=>r.selectedIndex),[0,0]);
-    arrRoads[0].selectedIndex=4;
+    arrRoads[0].selectedIndex=4;arrRoads[0].onchange();
     vm.runInContext('initializePolygonRoads(elDialog)',objContext);
     assert.equal(arrRoads[0].selectedIndex,4);
-    objContext.objIni.ReadInteger=(_s,k)=>k==='DorogaL'?2:99;
-    vm.runInContext('initializePolygonRoads(elDialog,true)',objContext);
+    main.modelRoadL.selectedIndex=2;main.modelRoadR.selectedIndex=0;
+    vm.runInContext('initializePolygonRoads(elDialog)',objContext);
     assert.deepEqual(arrRoads.map(r=>r.selectedIndex),[2,0]);
-    assert.equal(arrCaptured.length,4);
+    assert.equal(arrCaptured.length,9);
     assert.match(strUI,/fnConnectPolygon = elDialog => \{\s*initializePolygonRoads\(elDialog\)/);
     console.log('1.2.1 polygon road initialization regression passed');
 }
@@ -7782,7 +7784,7 @@ console.log("4.9.0 independent overlapping response records, page and partial ce
 // 5.0.0: actual files, original LoadFileCar name, parsing and UI generations.
 {
     const objCarContext = vm.createContext({TextDecoder, TextEncoder, setTimeout, clearTimeout});
-    for (const strFile of ["Delphi.js", "Ini.js", "Poly_Unit.js", "OfflineModes.js", "CarProfiles.js"])
+    for (const strFile of ["Delphi.js", "Ini.js", "Poly_Unit.js", "OfflineModes.js", "CarProfiles.js", "Chart.js", "PolygonIni.js"])
         vm.runInContext(fs.readFileSync(path.join(__dirname,"..",strFile),"utf8"),objCarContext);
     const names = ["car-model-demo-a.car","car-model-demo-b.car","car-model-invalid-demo.car"];
     objCarContext.arrFixture = names.map(name=>({name,bytes:Array.from(fs.readFileSync(path.join(__dirname,"..","examples",name)))}));
@@ -7852,6 +7854,11 @@ console.log("4.9.0 independent overlapping response records, page and partial ce
         const elPolyCar=$("polyCombo"), elPolyStart=$("polyStart"), elOverlayStatus=$("overlayStatus");
         const pageOverlays=new Map([["pol",{querySelector(s){return s.includes("ComboBox3")?elPolyCar:s.includes("PolyBtn")?elPolyStart:elOverlayStatus;}}]]);
         let objIni=parseIni("[Poly]\\nFileCar=car-model-demo-b");
+        let objPolygonIni=LoadABSIniFile(objIni);
+        const setHiddenSeries=new Set(objPolygonIni.arrHiddenSeries);
+        $("modelSpeed").value=String(objPolygonIni.V0);
+        $("modelRoadL").selectedIndex=objPolygonIni.DorogaL;
+        $("modelRoadR").selectedIndex=objPolygonIni.DorogaR;
         let objCarIni=null,FileCarName="",arrCarProfiles=[],nCarSelected=-1,nCarGeneration=0,bCarLoading=false;
         let nModelGeneration=0,bModelRunning=false,objLastModel={old:true},arrModelSeries=[1];
         const mapChartViews=new Map([[1,2]]),mapChartBounds=new Map([[1,2]]);
@@ -8115,7 +8122,7 @@ vm.runInContext(`(async()=>{
     const ui=fs.readFileSync(path.join(__dirname,"..","UI.js"),"utf8");
     const slice=(start,end)=>ui.slice(ui.indexOf(start),ui.indexOf(end,ui.indexOf(start)));
     const block=slice("        function setModelResult(","        function renderSeriesChoices()")+
-        slice('        $("runModel").onclick','        function syncCarSelectors()')+
+        slice('        $("runModel").onclick','        initializePolygonIniControls();')+
         slice("        function resetCarModel()","        function selectCarProfile(");
     // The renderer uses the registered original events, not a second ad-hoc onclick.
     assert.match(ui,/EventRegistry\.register\("Form1", "PolyBtnClick"/);
@@ -8134,7 +8141,7 @@ vm.runInContext(`(async()=>{
             return byName(s.match(/data-component="([^"]+)"/)[1]);}};
         const pageOverlays=new Map([["pol",dialog]]);
         const btn=byName("PolyBtn"),mode=byName("Button33"),status=byName("StatusBar1");
-        $("modelMode").value="ABS";$("modelSpeed").value="36";$("modelPressure").value="5";$("modelMeng").value="2";
+        $("modelMode").value="ABS";$("modelSpeed").value="36";$("modelPressure").value="5";$("modelMeng").value="2";$("modelRoadL").selectedIndex=0;$("modelRoadR").selectedIndex=0;
         byName("Edit32").value="40,5";byName("Edit44").value="8";byName("Edit45").value="1";
         byName("Edit46").value="-1,5";byName("Edit47").value="2";byName("ComboBox1").selectedIndex=2;byName("ComboBox2").selectedIndex=3;
         const old=new Map(),objMeasure={A:1},mapChartViews=new Map([["V",1]]),mapChartBounds=new Map([["V",1]]);
@@ -8213,4 +8220,158 @@ vm.runInContext(`(async()=>{
            !("false"===btn.attrs["aria-pressed"])||!$("exportModelCSV").disabled)throw Error("current failure cleanup");
         if(nRedraw<9)throw Error("redraw/reset");
     })()`,c).then(()=>console.log("5.2.0 actual PolyBtnClick/Button33Click, synchronized controls, progress, cancellation, restart, stale callbacks and failure reset passed")).catch(e=>{console.error(e);process.exitCode=1;});
+}
+
+// 5.3.0: original Delphi [Poly] and [Poly_Enable] subset.
+{
+    const c=vm.createContext({TextDecoder,TextEncoder});
+    for(const f of ["Ini.js","Chart.js","PolygonIni.js"])
+        vm.runInContext(fs.readFileSync(path.join(__dirname,"..",f),"utf8"),c);
+    c.arrFixture=Array.from(fs.readFileSync(path.join(__dirname,"..","examples","polygon-settings-demo.ini")));
+    vm.runInContext(`(()=>{
+        const source=decodeIni(Uint8Array.from(arrFixture));
+        const before=source.exportText();
+        const p=LoadABSIniFile(source), visible=[0,2,5,8,13,17,21,24,29].map(n=>"Series"+n);
+        if(p.FileCarName!=="car-model-demo-b"||p.V0!==36.5||p.DorogaL!==2||p.DorogaR!==4||
+            p.MaxSizeOnRun!==true||p.arrWarnings.length||p.arrHiddenSeries.length!==15||
+            arrChartLegendNames.filter(s=>!p.arrHiddenSeries.includes(s)).join()!==visible.join())
+            throw Error("original INI fields");
+        if(!Object.isFrozen(p)||!Object.isFrozen(p.arrHiddenSeries)||!Object.isFrozen(p.arrWarnings))throw Error("immutable settings");
+        const q={...p,V0:"42,25",DorogaL:5,DorogaR:1,FileCarName:"Демо",arrHiddenSeries:["Series13","Series29"]};
+        const saved=SaveABSIniFile(source,q), again=decodeIni(encodeIni(saved)), r=LoadABSIniFile(again);
+        if(saved===source||before!==source.exportText()||r.V0!==42.25||r.DorogaL!==5||r.DorogaR!==1||
+            r.FileCarName!=="Демо"||r.MaxSizeOnRun!==true||r.arrHiddenSeries.join()!=="Series13,Series29"||
+            again.ReadString("Проверка","Пример")!=="Сохранить"||
+            again.sections.get("poly_enable").size!==24)throw Error("round trip / source independence");
+        for(const name of arrChartLegendNames)
+            if(again.ReadString("Poly_Enable",name)!==(q.arrHiddenSeries.includes(name)?"0":"1"))throw Error("bool "+name);
+        const extra=parseIni("[Poly]\\nUnknown=YES\\n[Poly_Enable]\\nSeries9=42\\n[Other]\\nX=1");
+        const updated=SaveABSIniFile(extra,q);
+        if(updated.ReadString("Poly","Unknown")!=="YES"||updated.ReadString("Poly_Enable","Series9")!=="42"||
+            updated.ReadString("Other","X")!=="1")throw Error("unknown keys preserved");
+    })()`,c);
+    console.log("5.3.0 original Poly and exact 24 Poly_Enable keys, CP1251, decimal comma and immutable round-trip preservation passed");
+
+    vm.runInContext(`(()=>{
+        const def=LoadABSIniFile(parseIni("[Other]\\nX=1"));
+        if(def.V0!==36||def.DorogaL!==0||def.DorogaR!==0||def.MaxSizeOnRun||def.arrHiddenSeries.length||def.arrWarnings.length)
+            throw Error("legacy JS defaults");
+        const partial=LoadABSIniFile(parseIni("[poly]\\nV0=0\\nMaxSizeOnRun=false\\n[POLY_ENABLE]\\nSeries13=true\\nSeries29=-1"));
+        if(partial.V0!==0||partial.MaxSizeOnRun||partial.arrHiddenSeries.length!==22||
+            partial.arrHiddenSeries.includes("Series13")||partial.arrHiddenSeries.includes("Series29"))throw Error("partial Delphi visibility");
+        const bad=LoadABSIniFile(parseIni("[Poly]\\nV0=-1\\nDorogaL=6\\nDorogaR=abc\\nMaxSizeOnRun=bad\\n[Poly_Enable]\\nSeries0=wrong"));
+        if(bad.V0!==36||bad.DorogaL||bad.DorogaR||bad.MaxSizeOnRun||bad.arrHiddenSeries.length!==24||
+            bad.arrWarnings.length!==5)throw Error("invalid fallback warnings");
+        const input=parseIni("[Other]\\na=b"),before=input.exportText();
+        for(const [key,val] of [["V0",""],["V0","0x22"],["V0",1e100],["V0",-1],["DorogaL",6],["DorogaR","2"],
+            ["MaxSizeOnRun",1],["arrHiddenSeries",["Series9"]],["FileCarName","line\\nbreak"]]){
+            let caught=false;try{SaveABSIniFile(input,{...def,[key]:val});}catch{caught=true;}
+            if(!caught||input.exportText()!==before)throw Error("invalid save "+key);
+        }
+        const copy=SaveABSIniFile(input,{...def,FileCarName:"😀"});
+        let caught=false;try{encodeIni(copy);}catch{caught=true;}
+        if(!caught||input.exportText()!==before)throw Error("encoding failure leaves original");
+    })()`,c);
+    console.log("5.3.0 missing/partial/invalid INI, warnings, default visibility, strict save and failed-encoding source preservation passed");
+
+    const ui=fs.readFileSync(path.join(__dirname,"..","UI.js"),"utf8");
+    const slice=(a,b)=>ui.slice(ui.indexOf(a),ui.indexOf(b,ui.indexOf(a)));
+    const block=slice("        function initializePolygonRoads(","        fnConnectPolygon =")+
+        slice('        $("saveIni").onclick','        // Separate passive memory viewer')+
+        slice('        $("runModel").onclick','        initializePolygonIniControls();')+
+        slice("        function readPolygonOptions(","        EventRegistry.register(\"Form1\", \"PolyBtnClick\"")+
+        slice('        for (const id of ["ini"])','        // USB/COM bench session.');
+    // The original form's opening and INI loading share this state.
+    assert.match(ui,/fnConnectPolygon = elDialog => \{\s*initializePolygonRoads\(elDialog\)/);
+    vm.runInContext(`(async()=>{
+        const values=new Map(),poly=new Map();
+        function make(){return {value:"",selectedIndex:-1,files:[],hidden:false,disabled:false,textContent:"",
+            replaceChildren(...options){this.options=options;this.selectedIndex=options.length?0:-1;}};}
+        function $(id){if(!values.has(id))values.set(id,make());return values.get(id);}
+        function byName(id){if(!poly.has(id))poly.set(id,make());return poly.get(id);}
+        const dialog={querySelector:s=>byName(s.match(/data-component="([^"]+)"/)[1])};
+        const pageOverlays=new Map();
+        function Option(text,value){this.text=text;this.value=value;}
+        const captured=[];
+        const objComponentState={capture(f,n,e){captured.push([f,n,e.value,e.selectedIndex]);}};
+        let objIni=parseIni("[Other]\\nKey=Original"),objPolygonIni=LoadABSIniFile(objIni);
+        const setHiddenSeries=new Set();
+        let objCarIni={car:1},FileCarName="car-model-demo-a",objLastModel=null,bModelRunning=false;
+        let nReset=0,nRedraw=0,nSync=0,output=null,strStatus="",strResult="",runInput=null;
+        let objPath=null,strCurrent="Form1";
+        const objErrorForm={objData:{bOfflineSnapshot:false}};
+        function TFormPath(ini){this.ini=ini;}
+        function fnRefreshSKUReview(){}function refreshMainDiagnostic(){}function lifecycle(){}
+        function resetCarModel(){nReset++;bModelRunning=false;objLastModel=null;}
+        function redrawModelChart(){nRedraw++;}
+        function syncModelRunControls(){nSync++;}
+        function setModelResult(s){strResult=s;}
+        function runOfflineModel(fn){runInput=fn();}
+        function downloadBinary(n,b){output=decodeIni(b);}
+        function status(s){strStatus=s;}
+        const arrCarProfiles=[{strName:"car-model-demo-a"},{strName:"car-model-demo-b"}];
+        function findCarProfile(arr,n){return arr.findIndex(p=>p.strName===n);}
+        function selectCarProfile(n){FileCarName=arrCarProfiles[n].strName;}
+        ${block}
+        initializePolygonIniControls();
+        if($("modelSpeed").value!=="36"||$("modelRoadL").options.length!==6||$("modelRoadL").selectedIndex!==0||
+           $("modelRoadR").selectedIndex!==0)throw Error("startup defaults");
+        const f={arrayBuffer:async()=>Uint8Array.from(arrFixture).buffer};
+        $("ini").files=[f];await $("ini").onchange();
+        if(FileCarName!=="car-model-demo-b"||$("modelSpeed").value!=="36.5"||
+           $("modelRoadL").selectedIndex!==2||$("modelRoadR").selectedIndex!==4||
+           !setHiddenSeries.has("Series1")||setHiddenSeries.has("Series0")||
+           $("polygonIniState").hidden||nReset!==0)throw Error("load before overlay");
+        pageOverlays.set("pol",dialog);
+        initializePolygonRoads(dialog);
+        if(byName("Edit32").value!=="36.5"||byName("ComboBox1").selectedIndex!==2||byName("ComboBox2").selectedIndex!==4)
+            throw Error("late overlay creation");
+        byName("Edit32").value="40,5";byName("Edit32").oninput();
+        byName("ComboBox1").selectedIndex=5;byName("ComboBox1").onchange();
+        if($("modelSpeed").value!=="40,5"||$("modelRoadL").selectedIndex!==5)throw Error("overlay to Chart1");
+        $("modelRoadR").selectedIndex=1;$("modelRoadR").onchange();
+        $("modelSpeed").value="42,25";$("modelSpeed").oninput();
+        if(byName("Edit32").value!=="42,25"||byName("ComboBox2").selectedIndex!==1)throw Error("Chart1 to overlay");
+        setHiddenSeries.add("Series0");setHiddenSeries.delete("Series1");
+        $("modelMode").value="ABS";$("modelPressure").value="5";$("modelMeng").value="2";
+        $("runModel").onclick();
+        if(runInput.V0!=="42,25"||runInput.nRoadL!==5||runInput.nRoadR!==1)throw Error("Chart1 is using road settings");
+        for(const n of ["Edit44","Edit45","Edit46","Edit47"])byName(n).value="0";
+        byName("CheckBox48").querySelector=()=>({checked:true});
+        const po=readPolygonOptions(dialog);
+        if(po.V0!==runInput.V0||po.nRoadL!==runInput.nRoadL||po.nRoadR!==runInput.nRoadR)
+            throw Error("same actual Polygon inputs");
+        const srcBefore=objIni.exportText();
+        $("saveIni").onclick();
+        if(!output||objIni.exportText()!==srcBefore||output.ReadFloat("Poly","V0")!==42.25||
+           output.ReadInteger("Poly","DorogaL")!==5||output.ReadInteger("Poly","DorogaR")!==1||
+           output.ReadString("Poly","MaxSizeOnRun")!=="1"||
+           output.ReadString("Poly_Enable","Series0")!=="0"||output.ReadString("Poly_Enable","Series1")!=="1"||
+           output.ReadString("Проверка","Пример")!=="Сохранить")throw Error("save");
+        const previous=output;
+        $("modelSpeed").value="";$("saveIni").onclick();
+        if(output!==previous||!$("polygonIniState").textContent.includes("Ошибка")||objIni.exportText()!==srcBefore)
+            throw Error("invalid save guarded");
+        $("modelSpeed").value="42.25";
+        objLastModel={old:true};
+        applyPolygonIniSettings({...LoadABSIniFile(previous),arrHiddenSeries:[]});
+        if(nReset!==0||!objLastModel||setHiddenSeries.size)throw Error("visibility-only preserves result");
+        bModelRunning=true;
+        $("ini").files=[f];await $("ini").onchange();
+        if(nReset!==1||bModelRunning||objLastModel||!strResult.includes("новый расчёт")||
+           $("modelRoadL").selectedIndex!==2||byName("ComboBox2").selectedIndex!==4)throw Error("INI change invalidates old model");
+        const bad={arrayBuffer:async()=>encodeIni(parseIni("[Poly]\\nV0=bad\\nDorogaL=99")).buffer};
+        $("ini").files=[bad];await $("ini").onchange();
+        if(!$("polygonIniState").textContent.includes("Poly.V0")||!$("polygonIniState").textContent.includes("Poly.DorogaL")||
+            $("modelSpeed").value!=="36"||$("modelRoadL").selectedIndex!==0||setHiddenSeries.size)
+            throw Error("warning status/reset defaults");
+        let release;
+        const pending={arrayBuffer:()=>new Promise(r=>{release=r;})};
+        $("ini").files=[pending];const p=$("ini").onchange();
+        $("ini").files=[f];await $("ini").onchange();
+        release(await bad.arrayBuffer());await p;
+        if($("modelSpeed").value!=="36.5"||$("modelRoadL").selectedIndex!==2||$("polygonIniState").textContent.includes("по умолчанию"))
+            throw Error("late INI ignored");
+        if(captured.length<9||nRedraw<3||nSync<3)throw Error("sync coverage");
+    })()`,c).then(()=>console.log("5.3.0 actual INI load/save, unopened/open Polygon synchronization, common road inputs, visibility, invalid/racing loads and model reset passed")).catch(e=>{console.error(e);process.exitCode=1;});
 }

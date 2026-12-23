@@ -1683,7 +1683,8 @@ const UI = (() => {
         let nCarSelected = -1;
         let nCarGeneration = 0;
         let bCarLoading = false;
-        const setHiddenSeries = new Set();
+        let objPolygonIni = LoadABSIniFile(objIni);
+        const setHiddenSeries = new Set(objPolygonIni.arrHiddenSeries);
         const mapChartViews = new Map();
         const mapChartBounds = new Map();
         const objMeasure = {};
@@ -1785,18 +1786,58 @@ const UI = (() => {
             const elStatus = elDialog.querySelector('[data-component="StatusBar1"]');
             if (elStatus) elStatus.textContent = objLastModel ? PolySBRedraw(objLastModel).join(" | ") : $("modelResult").textContent;
         }
-        function initializePolygonRoads(elDialog, bReload = false) {
-            for (const [strName, strKey] of [["ComboBox1", "DorogaL"], ["ComboBox2", "DorogaR"]]) {
-                const elRoad = elDialog.querySelector(`[data-component="${strName}"]`);
-                if (!elRoad || (!bReload && elRoad.selectedIndex >= 0)) continue;
-                const nIndex = objIni.ReadInteger("Poly", strKey, 0);
-                elRoad.selectedIndex = nIndex >= 0 && nIndex < elRoad.options.length ? nIndex : 0;
-                objComponentState.capture("Form1", strName, elRoad);
+        function initializePolygonRoads(elDialog) {
+            // Chart1 stores the current draft whether or not the Polygon is open.
+            if (!elDialog) return;
+            const elSpeed = elDialog.querySelector('[data-component="Edit32"]');
+            if (elSpeed) {
+                elSpeed.value = $("modelSpeed").value;
+                objComponentState.capture("Form1", "Edit32", elSpeed);
+                elSpeed.oninput = () => { $("modelSpeed").value = elSpeed.value; };
             }
+            for (const [strName, strId] of [["ComboBox1", "modelRoadL"], ["ComboBox2", "modelRoadR"]]) {
+                const elRoad = elDialog.querySelector(`[data-component="${strName}"]`);
+                if (!elRoad) continue;
+                elRoad.selectedIndex = $(strId).selectedIndex;
+                objComponentState.capture("Form1", strName, elRoad);
+                elRoad.onchange = () => { $(strId).selectedIndex = elRoad.selectedIndex; };
+            }
+        }
+        function initializePolygonIniControls() {
+            for (const [strId, nIndex] of [["modelRoadL", objPolygonIni.DorogaL], ["modelRoadR", objPolygonIni.DorogaR]]) {
+                const elRoad = $(strId);
+                elRoad.replaceChildren(...arrPolygonRoadNames.map((s, n) => new Option(s, String(n))));
+                elRoad.selectedIndex = nIndex;
+                elRoad.onchange = () => initializePolygonRoads(pageOverlays.get("pol"));
+            }
+            $("modelSpeed").value = String(objPolygonIni.V0);
+            $("modelSpeed").oninput = () => initializePolygonRoads(pageOverlays.get("pol"));
+            initializePolygonRoads(pageOverlays.get("pol"));
+        }
+        function applyPolygonIniSettings(objSettings) {
+            const bInputsChanged = parsePolygonSpeed($("modelSpeed").value) !== objSettings.V0 ||
+                $("modelRoadL").selectedIndex !== objSettings.DorogaL ||
+                $("modelRoadR").selectedIndex !== objSettings.DorogaR;
+            objPolygonIni = objSettings;
+            $("modelSpeed").value = String(objSettings.V0);
+            $("modelRoadL").selectedIndex = objSettings.DorogaL;
+            $("modelRoadR").selectedIndex = objSettings.DorogaR;
+            setHiddenSeries.clear();
+            for (const strName of objSettings.arrHiddenSeries) setHiddenSeries.add(strName);
+            initializePolygonRoads(pageOverlays.get("pol"));
+            if (bInputsChanged && (bModelRunning || objLastModel)) {
+                resetCarModel();
+                setModelResult("Настройки Полигона загружены; выполните новый расчёт");
+            } else redrawModelChart();
+            syncModelRunControls();
+            const elStatus = $("polygonIniState");
+            elStatus.hidden = false;
+            elStatus.textContent = objSettings.arrWarnings.length
+                ? "INI Полигона: значения по умолчанию вместо " + objSettings.arrWarnings.join(", ")
+                : "Настройки Полигона загружены из INI";
         }
         fnConnectPolygon = elDialog => {
             initializePolygonRoads(elDialog);
-            const fnFind = strName => elDialog.querySelector(`[data-component="${strName}"]`);
             if (!elDialog.dataset.modelConnected) {
                 elDialog.dataset.modelConnected = "true";
                 const elTools = document.createElement("details");
@@ -1842,7 +1883,6 @@ const UI = (() => {
                 renderSeriesChoices();
                 connectNavigation(elDialog.querySelector(".polygon-canvas"));
                 new ResizeObserver(redrawPolygon).observe(elDialog.querySelector(".polygon-canvas"));
-                fnFind("Edit32").value ||= "36";
                 // PolyBtn and Button33 use the original Delphi event names.
                 // The generic renderer dispatches their clicks via EventRegistry.
             }
@@ -1902,7 +1942,7 @@ const UI = (() => {
             }
             const elCheck = fnFind("CheckBox48")?.querySelector("input");
             if (elCheck) elCheck.disabled = bModelRunning;
-            for (const strId of ["modelMode", "modelSpeed", "modelPressure", "modelMeng"])
+            for (const strId of ["modelMode", "modelSpeed", "modelRoadL", "modelRoadR", "modelPressure", "modelMeng"])
                 $(strId).disabled = bModelRunning;
             $("runModel").disabled = bModelRunning || !bReady;
             $("cancelModel").disabled = !bModelRunning;
@@ -2009,8 +2049,9 @@ const UI = (() => {
         }
         $("runModel").onclick = () => runOfflineModel(() => ({ strMode: $("modelMode").value,
             V0: $("modelSpeed").value, Weight: 0, Preciv0st: $("modelPressure").value,
-            Meng: $("modelMeng").value, nRoadL: 0, nRoadR: 0,
+            Meng: $("modelMeng").value, nRoadL: $("modelRoadL").selectedIndex, nRoadR: $("modelRoadR").selectedIndex,
             fGrade: 0, nWheelCorrection: 0, bCheckBox48: true }));
+        initializePolygonIniControls();
         function syncCarSelectors() {
             const elDialog = pageOverlays.get("pol");
             const elPolyCar = elDialog?.querySelector('[data-component="ComboBox3"]');
@@ -2068,7 +2109,7 @@ const UI = (() => {
         };
         $("car").onchange = async () => {
             const objIniAtLoad = objIni;
-            const strPreferred = FileCarName || objIni.ReadString("Poly", "FileCar", "");
+            const strPreferred = FileCarName || objPolygonIni.FileCarName;
             const arrFiles = Array.from($("car").files);
             clearCarProfiles();
             if (!arrFiles.length) return;
@@ -2084,7 +2125,7 @@ const UI = (() => {
                 arrCarProfiles = objCatalog.arrProfiles;
                 // INI may have been loaded while the files were being read.
                 const nPreferred = objIni !== objIniAtLoad
-                    ? findCarProfile(arrCarProfiles, objIni.ReadString("Poly", "FileCar", "")) : -1;
+                    ? findCarProfile(arrCarProfiles, objPolygonIni.FileCarName) : -1;
                 selectCarProfile(nPreferred >= 0 ? nPreferred : objCatalog.nSelected);
                 status("Параметры автомобиля прочитаны; модель не запущена");
             } catch (objError) {
@@ -2098,10 +2139,23 @@ const UI = (() => {
         };
         $("modelCar").onchange = () => selectCarProfile($("modelCar").selectedIndex);
         $("saveIni").onclick = () => {
+            const elStatus = $("polygonIniState");
             try {
-                if (objCarIni && FileCarName) objIni.WriteString("Poly", "FileCar", FileCarName);
-                downloadBinary("settings.ini", encodeIni(objIni));
+                const objSaved = SaveABSIniFile(objIni, {
+                    FileCarName: objCarIni && FileCarName ? FileCarName : objPolygonIni.FileCarName,
+                    MaxSizeOnRun: objPolygonIni.MaxSizeOnRun,
+                    V0: $("modelSpeed").value,
+                    DorogaL: $("modelRoadL").selectedIndex, DorogaR: $("modelRoadR").selectedIndex,
+                    arrHiddenSeries: [...setHiddenSeries]
+                });
+                const bufData = encodeIni(objSaved);
+                downloadBinary("settings.ini", bufData);
+                objPolygonIni = LoadABSIniFile(objSaved);
+                elStatus.hidden = false;
+                elStatus.textContent = "Настройки Полигона сохранены в INI";
             } catch (objError) {
+                elStatus.hidden = false;
+                elStatus.textContent = "Ошибка сохранения INI: " + objError.message;
                 status(objError.message);
             }
         };
@@ -2410,11 +2464,11 @@ const UI = (() => {
                     let result;
                     if (id === "ini") {
                         const ini = decodeIni(b);
+                        const objSettings = LoadABSIniFile(ini);
                         objIni = ini;
                         fnRefreshSKUReview();
-                        const elPolygon = pageOverlays.get("pol");
-                        if (elPolygon) initializePolygonRoads(elPolygon, true);
-                        const nPreferred = findCarProfile(arrCarProfiles, objIni.ReadString("Poly", "FileCar", ""));
+                        applyPolygonIniSettings(objSettings);
+                        const nPreferred = findCarProfile(arrCarProfiles, objSettings.FileCarName);
                         if (nPreferred >= 0) selectCarProfile(nPreferred);
                         objPath = new TFormPath(objIni);
                         if (objErrorForm.objData.bOfflineSnapshot) {

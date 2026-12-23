@@ -92,3 +92,7 @@ Chart1ClickLegend toggles the original 24 LinePen visibility positions; hidden s
 ## 5.2.0
 
 Shared immutable offline options and optional phase progress (700 / 6000 upper loop limits), guarded by generation. Start clears old result; cancel discards incomplete samples. No changes to Poly_Unit.js or calculation formulas. Real elapsed time remains browser-dependent.
+
+## 5.3.0
+
+PolygonIni.js supplies the original [Poly] and [Poly_Enable] subset. Shared live speed and road indices for the two chart entry points; visibility loaded independently of chart data. INI changes to model inputs invalidate pending/completed output; visibility-only changes retain measurements and axes. Model engine unchanged.
