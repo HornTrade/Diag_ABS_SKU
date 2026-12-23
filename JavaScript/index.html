@@ -57,10 +57,10 @@
     <label>Давление, атм <input id="modelPressure" type="number" min="0" value="5"></label>
     <label>Meng <input id="modelMeng" type="number" value="2"></label>
     <button id="runModel" disabled>Расчёт по загруженному .car</button>
-    <label>Группа <select id="modelGroup"><option value="V">Скорость, км/ч</option><option value="P">P0–P3</option><option value="J">J0–J3</option><option value="M">M0–M3</option><option value="OSS">OSS1–OSS6</option><option value="time">J — время вычисления</option></select></label>
+    <label>Группа <select id="modelGroup"><option value="V">Скорость, км/ч</option><option value="P">P0–P3</option><option value="J">J0–J3</option><option value="M">M0–M3</option><option value="OSS">OSS1–OSS6</option><option value="time">J — время вычисления</option><option value="all">Все 24 серии (разные единицы)</option></select></label>
     <button id="exportModelCSV" disabled>Экспорт CSV</button>
-    <details><summary>Видимость серий</summary><div id="modelSeries"></div></details>
-    <button id="cancelModel" disabled>Отменить расчёт</button><p id="modelResult" role="status"></p><p id="modelLegend"></p>
+    <details><summary>Видимость серий</summary><div class="model-visibility-actions"><button type="button" data-model-all="show" disabled>Показать все серии</button><button type="button" data-model-all="hide" disabled>Скрыть все серии</button></div><div id="modelSeries"></div></details>
+    <button id="cancelModel" disabled>Отменить расчёт</button><p id="modelResult" role="status"></p><div id="modelLegend" class="model-legend" role="group" aria-label="Легенда Chart1 — видимость линий"></div>
     <p class="chart-navigation-help">Колесо: масштаб XY; Shift: X; Alt: Y. Перетаскивание: область; Shift + перетаскивание: сдвиг X. Двойной щелчок: сброс.</p>
     <p>Ctrl + щелчок: A; Ctrl + Alt + щелчок: B.</p>
     <button id="clearMarkers" type="button">Сброс маркеров</button>

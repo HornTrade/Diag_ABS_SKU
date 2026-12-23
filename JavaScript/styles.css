@@ -693,3 +693,44 @@ button[data-lamp-state="on"] { background: #ffcc54; color: #17120a; border: 1px 
 .mem-grid td.mem-empty{color:#9aa4ad;background:#f5f7f9}
 #memRegionInfo{white-space:pre-wrap;overflow-wrap:anywhere}
 #memByteInfo,#memCount{font-size:12px}
+
+/* Chart1 legend: native toggle buttons, also when a series is hidden. */
+.model-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    align-items: center;
+    min-width: 0;
+}
+.model-legend[hidden] { display: none; }
+.model-legend-button {
+    font: 12px/1.4 system-ui, sans-serif;
+    padding: 3px 7px;
+    border: 1px solid #aeb9c5;
+    border-left: 4px solid var(--series-color);
+    border-radius: 4px;
+    background: white;
+    color: var(--series-color);
+    white-space: nowrap;
+    cursor: pointer;
+}
+.model-legend-button[aria-pressed="false"] {
+    border-left-color: #aeb9c5;
+    text-decoration: line-through;
+    background: #edf1f5;
+    color: #586574;
+}
+.model-legend-button:focus-visible { outline: 2px solid #1565c0; outline-offset: 1px; }
+.polygon-legend-bar {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 5px 10px;
+    padding: 4px 10px;
+    max-height: 20vh;
+    overflow: auto;
+    background: white;
+}
+.polygon-legend-bar .model-legend { flex: 1 1 280px; }
+.model-visibility-actions { display: flex; flex-wrap: wrap; gap: 6px; }

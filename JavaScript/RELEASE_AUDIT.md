@@ -88,7 +88,7 @@ Name occurrence in JS is not proof of implementation. Pascal comments removed le
 | CANUSB_Read | not found |
 | CANVAROsc | present (2.1.0, offline snapshot display only) |
 | ChangeImage | not found |
-| Chart1ClickLegend | not found |
+| Chart1ClickLegend | present (5.1.0: exact original positions, shared local legend) |
 | CheckBox135Click | present |
 | CheckBox140Click | present (1.5.0; see scope below) |
 | CheckBox1Click | present (2.4.0, local sensor/oscilloscope selection) |
@@ -518,3 +518,7 @@ Button26Click — пассивная адаптация исходного Form6
 ## 5.0.0
 
 LoadFileCar / FileCarName / ComboBox3: перенос выбора локальных профилей для существующей автономной модели. Поиск каталога Delphi заменён file picker; выбор из INI и явный экспорт INI, сброс модели при смене профиля. Расчётный код и аппаратные функции не изменены.
+
+## 5.1.0
+
+Chart1ClickLegend: все 24 позиции TeeChart, выбор групп, скрытие/возврат линий, общие состояния и оси. Алгоритм модели и транспорт неизменны.

@@ -213,7 +213,7 @@ Static inventory; explicit registry matches only, direct DOM bindings not counte
 | Form1 | SB27 | OnClick | PressButton | not found |
 | Form1 | btnDelAll | OnClick | btnDelAllClick | not found |
 | Form1 | PolyBtn | OnClick | PolyBtnClick | not found |
-| Form1 | Chart1 | OnClickLegend | Chart1ClickLegend | not found |
+| Form1 | Chart1 | OnClickLegend | Chart1ClickLegend | present (5.1.0: local HTML legend buttons, exact 24-series mapping) |
 | Form1 | Button33 | OnClick | Button33Click | not found |
 | Form1 | RoadTestBox | OnMouseDown | RoadTestBoxMouseDown | present (2.6.0, local ruler anchor) |
 | Form1 | RoadTestBox | OnMouseMove | RoadTestBoxMouseMove | present (2.6.0, local cursor) |
@@ -1218,3 +1218,7 @@ Button39Click открывает отдельный пассивный диал�
 ## 4.9.0 — Form1.Button26
 
 Button26Click открывает локальное окно памяти снимка (Motdump, 16 столбцов). Оригинальный Button26 разблокирован только для этой функции; bReadClick Form6 и остальные аппаратные обработчики не подключены. Смена источника или закрытие очищает каталог и выбранный байт.
+
+## 5.1.0 — Form1.Chart1ClickLegend
+
+Событие адаптировано к кнопкам HTML без изменения исходного соответствия индексов Series. Общая видимость Chart1/Полигона; нет связи с ECU.

@@ -8,14 +8,52 @@ function modelSeriesColor(strName) {
     return modelChartColors[(Number.isInteger(nSeries) && nSeries >= 0 ? nSeries : 0) % modelChartColors.length];
 }
 
-function selectModelSeries(arrSeries, setHidden, strGroup) {
-    return arrSeries.filter(objSeries => !setHidden.has(objSeries.name) &&
+// TForm1.Chart1ClickLegend: indexes in the original TeeChart legend,
+// not the positions in a filtered group or the numeric Series suffix.
+const arrChartLegendNames = Object.freeze([
+    0, 1, 2, 3, 4, 5, 6, 7, 8, 13, 14, 15, 16, 17, 18, 19, 20, 21, 24, 25, 26, 27, 28, 29
+].map(n => "Series" + n));
+
+function setChartSeriesVisible(setHidden, strName, bVisible) {
+    if (!arrChartLegendNames.includes(strName)) return false;
+    if (bVisible) setHidden.delete(strName);
+    else setHidden.add(strName);
+    return true;
+}
+
+function Chart1ClickLegend(setHidden, nLegendIndex) {
+    if (!Number.isInteger(nLegendIndex) || nLegendIndex < 0 || nLegendIndex >= arrChartLegendNames.length)
+        return false;
+    const strName = arrChartLegendNames[nLegendIndex];
+    return setChartSeriesVisible(setHidden, strName, setHidden.has(strName));
+}
+
+function groupModelSeries(arrSeries, strGroup) {
+    return arrSeries.filter(objSeries => strGroup === "all" ||
         (strGroup === "time" ? objSeries.field === "J" :
             objSeries.field.startsWith(strGroup) && objSeries.field !== "J"));
 }
 
+function selectModelSeries(arrSeries, setHidden, strGroup) {
+    return groupModelSeries(arrSeries, strGroup).filter(objSeries => !setHidden.has(objSeries.name));
+}
+
+// Like LinePen.Visible in Delphi: hiding a line does not remove its data
+// from the scale. Keep the domain of the complete group, even when all are hidden.
+function modelChartDomain(arrSeries) {
+    let fXmax = 0.001, fYmin = 0, fYmax = -Infinity, bHasData = false;
+    for (const objSeries of arrSeries) for (const p of objSeries.points) {
+        if (!Number.isFinite(p.x) || !Number.isFinite(p.y)) continue;
+        bHasData = true;
+        fXmax = Math.max(fXmax, p.x);
+        fYmin = Math.min(fYmin, p.y);
+        fYmax = Math.max(fYmax, p.y);
+    }
+    return bHasData ? {xMin: 0, xMax: fXmax, yMin: fYmin, yMax: Math.max(fYmax, fYmin + 0.001)} : null;
+}
+
 // Собственный Canvas-рендерер, без внешних библиотек.
-function drawModelChart(elCanvas, arrSeries, objView = null, objMeasure = {}, objSelection = null) {
+function drawModelChart(elCanvas, arrSeries, objView = null, objMeasure = {}, objSelection = null, arrDomainSeries = arrSeries) {
     const objRect = elCanvas.getBoundingClientRect();
     const nWidth = Math.max(1, Math.round(objRect.width));
     const nHeight = Math.max(1, Math.round(objRect.height));
@@ -27,12 +65,10 @@ function drawModelChart(elCanvas, arrSeries, objView = null, objMeasure = {}, ob
     objCtx.scale(fRatio, fRatio);
     objCtx.fillStyle = "#ffffff";
     objCtx.fillRect(0, 0, nWidth, nHeight);
-    const arrPoints = arrSeries.flatMap(objSeries => objSeries.points).filter(p => Number.isFinite(p.y));
-    if (!arrPoints.length || nWidth < 100 || nHeight < 100) return;
-    const fAutoXmax = arrPoints.reduce((fMax, p) => Math.max(fMax, p.x), 0.001);
-    const fAutoYmin = arrPoints.reduce((fMin, p) => Math.min(fMin, p.y), 0);
-    const fAutoYmax = arrPoints.reduce((fMax, p) => Math.max(fMax, p.y), fAutoYmin + 0.001);
-    const { xMin: fXmin, xMax: fXmax, yMin: fYmin, yMax: fYmax } = objView || {xMin: 0, xMax: fAutoXmax, yMin: fAutoYmin, yMax: fAutoYmax};
+    if (nWidth < 100 || nHeight < 100) return;
+    const objDomain = modelChartDomain(arrDomainSeries);
+    if (!objDomain) return;
+    const { xMin: fXmin, xMax: fXmax, yMin: fYmin, yMax: fYmax } = objView || objDomain;
     const nLeft = 58, nTop = 20, nPlotW = nWidth - 75, nPlotH = nHeight - 65;
     const fnX = x => nLeft + (x - fXmin) / (fXmax - fXmin) * nPlotW;
     const fnY = y => nTop + (fYmax - y) / (fYmax - fYmin) * nPlotH;
@@ -56,7 +92,7 @@ function drawModelChart(elCanvas, arrSeries, objView = null, objMeasure = {}, ob
         objCtx.beginPath();
         let bStarted = false;
         for (const objPoint of objSeries.points) {
-            if (!Number.isFinite(objPoint.y)) { bStarted = false; continue; }
+            if (!Number.isFinite(objPoint.x) || !Number.isFinite(objPoint.y)) { bStarted = false; continue; }
             if (bStarted) objCtx.lineTo(fnX(objPoint.x), fnY(objPoint.y));
             else objCtx.moveTo(fnX(objPoint.x), fnY(objPoint.y));
             bStarted = true;

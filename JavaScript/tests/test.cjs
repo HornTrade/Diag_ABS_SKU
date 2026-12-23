@@ -7893,3 +7893,162 @@ console.log("4.9.0 independent overlapping response records, page and partial ce
            throw Error("clear cancels import");
     })()`,objCarContext).then(()=>console.log("5.0.0 actual UI handlers ComboBox3/Chart1 sync, INI, stale calculation, atomic errors and async cancellation passed")).catch(e=>{console.error(e);process.exitCode=1;});
 }
+
+// 5.1.0 Delphi Chart1ClickLegend and shared, group-aware legend.
+vm.runInContext(`(()=>{
+    const objState={i:1,mas_gt:[
+        {i:0,V:36,V0:34,V1:33,V2:32,V3:31,P0:1,P1:2,P2:3,P3:4,J0:-1,J1:-2,J2:-3,J3:-4,
+            M0:5,M1:6,M2:7,M3:8,J:9,OSS1:10,OSS2:11,OSS3:12,OSS4:13,OSS5:14,OSS6:15},
+        {i:1,V:30,V0:28,V1:27,V2:26,V3:25,P0:2,P1:3,P2:4,P3:5,J0:-2,J1:-3,J2:-4,J3:-5,
+            M0:6,M1:7,M2:8,M3:9,J:10,OSS1:11,OSS2:12,OSS3:13,OSS4:14,OSS5:15,OSS6:16}
+    ]};
+    const a=ChartRedraw(objState), h=new Set();
+    const names=[0,1,2,3,4,5,6,7,8,13,14,15,16,17,18,19,20,21,24,25,26,27,28,29].map(n=>"Series"+n);
+    if(a.map(q=>q.name).join()!==names.join()||arrChartLegendNames.join()!==names.join()||
+       !Object.isFrozen(arrChartLegendNames))throw Error("original mapping");
+    const before=exportPolygonCSV(objState);
+    for(let n=0;n<names.length;n++){
+        if(!Chart1ClickLegend(h,n)||h.size!==1||!h.has(names[n]))throw Error("toggle off "+n);
+        if(!Chart1ClickLegend(h,n)||h.size!==0)throw Error("toggle on "+n);
+    }
+    for (const invalid of [-1,24,3.5,NaN,Infinity,"9",null,undefined])
+        if(Chart1ClickLegend(h,invalid)||h.size)throw Error("invalid index "+invalid);
+    if(setChartSeriesVisible(h,"Series9",false)||h.size)throw Error("inactive series");
+    for (const [g,count] of [["V",5],["P",4],["J",4],["M",4],["time",1],["OSS",6],["all",24]]) {
+        if(groupModelSeries(a,g).length!==count||selectModelSeries(a,h,g).length!==count)
+            throw Error("group "+g);
+    }
+    for(let n=0;n<24;n++)Chart1ClickLegend(h,n);
+    if(h.size!==24||selectModelSeries(a,h,"all").length||groupModelSeries(a,"all").length!==24||
+       before!==exportPolygonCSV(objState)||JSON.stringify(a)!==JSON.stringify(ChartRedraw(objState)))
+        throw Error("LinePen only, no data or CSV mutation");
+})()`,ctx);
+console.log("5.1.0 Chart1ClickLegend exact 24 Delphi positions, gaps, reversible toggle, all groups, no sample/CSV mutation passed");
+
+{
+    const objChartContext=vm.createContext({window:{devicePixelRatio:2}});
+    vm.runInContext(fs.readFileSync(path.join(__dirname,"..","Chart.js"),"utf8"),objChartContext);
+    vm.runInContext(`(()=>{
+        const a=[{name:"Series0",field:"V",points:[{x:0,y:3},{x:2,y:5}]},
+                 {name:"Series1",field:"V0",points:[{x:0,y:-10},{x:3,y:20}]}];
+        const lines=[],labels=[];
+        const c={getBoundingClientRect:()=>({width:600,height:320}),
+            getContext:()=>({
+                scale(){},fillRect(){},beginPath(){},moveTo(){},lineTo(){},save(){},restore(){},rect(){},clip(){},strokeRect(){},
+                fillText(s){labels.push(s);},stroke(){lines.push({color:this.strokeStyle,width:this.lineWidth});}
+            })};
+        const all=drawModelChart(c,a,null,{A:1,B:2},null,a);
+        if(all.xMax!==3||all.yMin!==-10||all.yMax!==20||c.width!==1200||c.height!==640||
+           lines.filter(q=>q.width===1.5).length!==2)throw Error("full render/domain");
+        lines.length=0;labels.length=0;
+        const one=drawModelChart(c,[a[0]],null,{A:1,B:2},null,a);
+        if(JSON.stringify(one)!==JSON.stringify(all)||lines.filter(q=>q.width===1.5).length!==1||
+           !labels.includes("A")||!labels.includes("B"))throw Error("hide one retains domain and markers");
+        lines.length=0;labels.length=0;
+        const none=drawModelChart(c,[],null,{A:1,B:2},null,a);
+        if(JSON.stringify(none)!==JSON.stringify(all)||lines.some(q=>q.width===1.5)||lines.length!==8||
+           !labels.includes("A")||!labels.includes("B"))throw Error("all hidden retains grid/markers");
+        const v={xMin:1,xMax:2,yMin:-2,yMax:2};
+        if(JSON.stringify(drawModelChart(c,[],v,{},null,a))!==JSON.stringify(v))throw Error("zoom retained");
+        if(drawModelChart(c,[],null,{},null,[])!==undefined||
+           modelChartDomain([{points:[{x:NaN,y:1},{x:2,y:null}]}])!==null)
+            throw Error("no data domain");
+        const h=new Set(["Series1"]), m={A:0,B:2};
+        if(chartMeasurements(selectModelSeries(a,h,"V"),m).length!==1||
+           chartMeasurements(selectModelSeries(a,h,"V"),m)[0].delta!==2||
+           chartMeasurements(selectModelSeries(a,new Set(["Series0","Series1"]),"V"),m).length)
+            throw Error("measurements of visible lines only");
+    })()`,objChartContext);
+    console.log("5.1.0 Canvas hidden line domain, hide all grid, zoom/markers and visible-only measurements passed");
+}
+
+{
+    const c=vm.createContext({});
+    for(const strFile of ["Chart.js","Poly_Unit.js","EventRegistry.js"])
+        vm.runInContext(fs.readFileSync(path.join(__dirname,"..",strFile),"utf8"),c);
+    const ui=fs.readFileSync(path.join(__dirname,"..","UI.js"),"utf8");
+    const slice=(start,end)=>ui.slice(ui.indexOf(start),ui.indexOf(end,ui.indexOf(start)));
+    const block=slice("        function drawNavigationChart(","        function initializePolygonRoads(")+
+        slice("        function redrawModelChart()","        $(\"clearMarkers\").onclick")+
+        slice("        function renderSeriesChoices()","        $(\"runModel\").onclick")+
+        slice('        for (const elButton of document.querySelectorAll("#modelPanel [data-model-all]"))','        $("modelGroup").onchange');
+    assert.match(ui,/\.after\(elLegendBar, elTools\)/);
+    assert.match(ui,/elLegendBar\.append\(elGroup, elLegend\)/);
+    vm.runInContext(`(()=>{
+        function make(tag="div"){
+            return {tag,dataset:{},children:[],attrs:{},style:{setProperty(k,v){this[k]=v;}},
+                textContent:"",hidden:false,disabled:false,value:"",
+                setAttribute(k,v){this.attrs[k]=v;},append(...children){this.children.push(...children);},
+                replaceChildren(...children){this.children=children;}};
+        }
+        const ids=new Map(), poly=new Map();
+        const $=id=>{if(!ids.has(id))ids.set(id,make());return ids.get(id);};
+        const dialog={open:true,querySelector(s){if(!poly.has(s))poly.set(s,make());return poly.get(s);}};
+        const pageOverlays=new Map([["pol",dialog]]);
+        const show=make("button"),hide=make("button"),polyShow=make("button"),polyHide=make("button");
+        show.dataset.modelAll=polyShow.dataset.modelAll="show";
+        hide.dataset.modelAll=polyHide.dataset.modelAll="hide";
+        const document={createElement:make,querySelectorAll(s){
+            if(s==="[data-model-series]")return [$("modelSeries"),dialog.querySelector(".polygon-series-choices")]
+                .flatMap(el=>el.children.map(q=>q.children[0]));
+            if(s==="[data-model-all]")return [show,hide,polyShow,polyHide];
+            if(s==="#modelPanel [data-model-all]")return [show,hide];
+            return [];
+        }};
+        $("modelGroup").value="V";
+        let arrModelSeries=ChartRedraw({i:0,mas_gt:[{i:0,V:36,V0:35,V1:34,V2:33,V3:32,P0:1}]});
+        let objLastModel={old:true},nMeasure=0;
+        const setHiddenSeries=new Set(),objMeasure={A:0,B:1},mapSelections=new Map();
+        const originalView={xMin:0,xMax:2,yMin:0,yMax:40};
+        const mapChartViews=new Map([["V",originalView]]),mapChartBounds=new Map();
+        const draws=[];
+        function drawModelChart(el,a,v,m,sel,domain){draws.push({el,a,v,m,domain});return originalView;}
+        function PolySBRedraw(){return ["status"];}
+        function renderMeasurements(){nMeasure++;}
+        ${block}
+        polyShow.onclick=()=>setAllSeriesVisible(true);
+        polyHide.onclick=()=>setAllSeriesVisible(false);
+        renderSeriesChoices();redrawModelChart();
+        const legend=$("modelLegend"),pLegend=dialog.querySelector(".polygon-legend");
+        if(legend.children.length!==5||pLegend.children.length!==5||show.disabled||hide.disabled||
+           legend.children[1].attrs["aria-pressed"]!=="true")throw Error("initial legends");
+        const btn=legend.children[1];
+        btn.onclick();
+        if(!setHiddenSeries.has("Series1")||legend.children[1]!==btn||btn.attrs["aria-pressed"]!=="false"||
+           pLegend.children[1].attrs["aria-pressed"]!=="false"||$("modelSeries").children[1].children[0].checked||
+           draws.slice(-2).some(q=>q.a.length!==4||q.domain.length!==5||q.v!==originalView||q.m!==objMeasure)||
+           objMeasure.A!==0||objMeasure.B!==1||$("exportModelCSV").disabled)throw Error("legend click preserved focus and state");
+        pLegend.children[1].onclick();
+        if(setHiddenSeries.size||btn.attrs["aria-pressed"]!=="true")throw Error("polygon to main");
+        $("modelGroup").value="J";redrawModelChart();
+        if(legend.children[0].dataset.legendSeries!=="Series13"||legend.children[0].dataset.legendIndex!=="9"||
+            dialog.querySelector(".polygon-series-group").value!=="J")throw Error("noncontiguous J mapping");
+        btn.onclick();
+        if(setHiddenSeries.size)throw Error("stale group button");
+        legend.children[0].onclick();
+        if(!setHiddenSeries.has("Series13")||setHiddenSeries.size!==1)throw Error("group index");
+        const check=$("modelSeries").children[9].children[0];
+        check.checked=true;check.onchange();
+        if(setHiddenSeries.size||pLegend.children[0].attrs["aria-pressed"]!=="true")throw Error("checkbox sync");
+        $("modelGroup").value="all";redrawModelChart();
+        if(legend.children.length!==24||pLegend.children.length!==24)throw Error("all 24 slots");
+        hide.onclick();
+        if(setHiddenSeries.size!==24||legend.children.some(e=>e.attrs["aria-pressed"]!=="false")||
+           draws.slice(-2).some(q=>q.a.length||q.domain.length!==24))throw Error("all hidden but available");
+        polyShow.onclick();
+        if(setHiddenSeries.size||legend.children.some(e=>e.attrs["aria-pressed"]!=="true"))throw Error("all shown");
+        dialog.open=false;
+        let count=draws.length;
+        legend.children[23].onclick();
+        if(!setHiddenSeries.has("Series29")||draws.length!==count+1||
+            pLegend.children[23].attrs["aria-pressed"]!=="false")throw Error("closed overlay");
+        dialog.open=true;redrawModelChart();
+        if(draws.slice(-2).some(q=>q.a.some(s=>s.name==="Series29")))throw Error("reopen retains visibility");
+        arrModelSeries=[];objLastModel=null;renderSeriesChoices();redrawModelChart();
+        if(!legend.hidden||!pLegend.hidden||legend.children.length||pLegend.children.length||
+            !show.disabled||!hide.disabled||!$("exportModelCSV").disabled||draws.slice(-2).some(q=>q.domain.length))
+            throw Error("profile reset");
+        if(nMeasure<8)throw Error("measurement refresh");
+    })()`,c);
+    console.log("5.1.0 actual Chart1 legend event registry, two-way polygon/Chart1/checkbox sync, all, stable focus, group and reset passed");
+}

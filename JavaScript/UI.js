@@ -1718,19 +1718,63 @@ const UI = (() => {
         }
         function drawNavigationChart(elCanvas, arrSeries) {
             const strGroup = $("modelGroup").value;
-            const objBounds = drawModelChart(elCanvas, arrSeries, mapChartViews.get(strGroup), objMeasure, mapSelections.get(elCanvas));
+            const objBounds = drawModelChart(elCanvas, arrSeries, mapChartViews.get(strGroup), objMeasure,
+                mapSelections.get(elCanvas), groupModelSeries(arrModelSeries, strGroup));
             if (objBounds) mapChartBounds.set(strGroup, objBounds);
         }
         function selectSeries(strGroup) {
             return selectModelSeries(arrModelSeries, setHiddenSeries, strGroup);
         }
+        function syncModelLegend(elHost, arrGroup) {
+            if (!elHost) return;
+            const strKey = arrGroup.map(s => s.name).join(",");
+            // Do not rebuild buttons on pointermove, zoom or toggle. Preserve focus.
+            if (elHost.dataset.legendKey !== strKey) {
+                elHost.replaceChildren(...arrGroup.map(objSeries => {
+                    const elButton = document.createElement("button");
+                    elButton.type = "button";
+                    elButton.className = "model-legend-button";
+                    elButton.dataset.legendSeries = objSeries.name;
+                    elButton.dataset.legendIndex = String(arrChartLegendNames.indexOf(objSeries.name));
+                    elButton.style.setProperty("--series-color", modelSeriesColor(objSeries.name));
+                    elButton.textContent = objSeries.name + " = " + objSeries.field;
+                    elButton.onclick = () => EventRegistry.dispatch("Form1", "Chart1ClickLegend", elButton);
+                    return elButton;
+                }));
+                elHost.dataset.legendKey = strKey;
+            }
+            for (const elButton of elHost.children) {
+                const bVisible = !setHiddenSeries.has(elButton.dataset.legendSeries);
+                elButton.setAttribute("aria-pressed", String(bVisible));
+                elButton.title = (bVisible ? "Скрыть линию " : "Показать линию ") + elButton.textContent;
+            }
+            elHost.hidden = !arrGroup.length;
+        }
+        function setAllSeriesVisible(bVisible) {
+            for (const objSeries of arrModelSeries)
+                setChartSeriesVisible(setHiddenSeries, objSeries.name, bVisible);
+            redrawModelChart();
+        }
+        EventRegistry.register("Form1", "Chart1ClickLegend", Sender => {
+            const strName = Sender?.dataset?.legendSeries;
+            const nIndex = Number(Sender?.dataset?.legendIndex);
+            if (arrChartLegendNames[nIndex] !== strName ||
+                !groupModelSeries(arrModelSeries, $("modelGroup").value).some(s => s.name === strName)) return;
+            if (Chart1ClickLegend(setHiddenSeries, nIndex)) redrawModelChart();
+        });
         function syncSeriesControls() {
             const elDialog = pageOverlays.get("pol");
+            const strGroup = $("modelGroup").value;
             const elGroup = elDialog?.querySelector(".polygon-series-group");
-            if (elGroup) elGroup.value = $("modelGroup").value;
+            if (elGroup) elGroup.value = strGroup;
+            const arrGroup = groupModelSeries(arrModelSeries, strGroup);
+            syncModelLegend($("modelLegend"), arrGroup);
+            syncModelLegend(elDialog?.querySelector(".polygon-legend"), arrGroup);
             for (const elCheck of document.querySelectorAll("[data-model-series]")) {
                 elCheck.checked = !setHiddenSeries.has(elCheck.dataset.modelSeries);
             }
+            for (const elButton of document.querySelectorAll("[data-model-all]"))
+                elButton.disabled = !arrModelSeries.length;
         }
         function redrawPolygon() {
             const elDialog = pageOverlays.get("pol");
@@ -1768,20 +1812,23 @@ const UI = (() => {
                 };
                 const elChoices = document.createElement("div");
                 elChoices.className = "polygon-series-choices";
-                elTools.append(elSummary, elGroup, elChoices);
+                const elLegendBar = document.createElement("div");
+                elLegendBar.className = "polygon-legend-bar";
+                const elLegend = document.createElement("div");
+                elLegend.className = "model-legend polygon-legend";
+                elLegend.setAttribute("role", "group");
+                elLegend.setAttribute("aria-label", "Легенда Chart1 — видимость линий");
+                elLegendBar.append(elGroup, elLegend);
+                elTools.append(elSummary);
                 for (const bVisible of [true, false]) {
                     const elButton = document.createElement("button");
                     elButton.type = "button";
-                    elButton.textContent = bVisible ? "Показать все" : "Скрыть все";
-                    elButton.onclick = () => {
-                        for (const objSeries of arrModelSeries) {
-                            if (bVisible) setHiddenSeries.delete(objSeries.name);
-                            else setHiddenSeries.add(objSeries.name);
-                        }
-                        redrawModelChart();
-                    };
+                    elButton.dataset.modelAll = bVisible ? "show" : "hide";
+                    elButton.textContent = bVisible ? "Показать все серии" : "Скрыть все серии";
+                    elButton.onclick = () => setAllSeriesVisible(bVisible);
                     elTools.append(elButton);
                 }
+                elTools.append(elChoices);
                 const elMeasure = document.createElement("pre");
                 elMeasure.className = "chart-measurements";
                 const elClear = document.createElement("button");
@@ -1790,7 +1837,7 @@ const UI = (() => {
                 const elHelp = document.createElement("p");
                 elHelp.textContent = "Ctrl + щелчок: A; Ctrl + Alt + щелчок: B.";
                 elTools.append(elHelp, elClear, elMeasure);
-                elDialog.querySelector(".overlay-bar").after(elTools);
+                elDialog.querySelector(".overlay-bar").after(elLegendBar, elTools);
                 renderSeriesChoices();
                 connectNavigation(elDialog.querySelector(".polygon-canvas"));
                 new ResizeObserver(redrawPolygon).observe(elDialog.querySelector(".polygon-canvas"));
@@ -1836,12 +1883,7 @@ const UI = (() => {
             const strGroup = $("modelGroup").value;
             const arrSelected = selectSeries(strGroup);
             mapChartBounds.delete(strGroup);
-            $("modelLegend").replaceChildren(...arrSelected.map((objSeries, nIndex) => {
-                const elLabel = document.createElement("span");
-                elLabel.style.color = modelSeriesColor(objSeries.name);
-                elLabel.textContent = objSeries.name + "=" + objSeries.field + "  ";
-                return elLabel;
-            }));
+
             drawNavigationChart($("Chart1"), arrSelected);
             redrawPolygon();
             renderMeasurements();
@@ -1854,6 +1896,8 @@ const UI = (() => {
         $("exportModelCSV").onclick = () => {
             if (objLastModel) downloadBinary("polygon.csv", new TextEncoder().encode(exportPolygonCSV(objLastModel)));
         };
+        for (const elButton of document.querySelectorAll("#modelPanel [data-model-all]"))
+            elButton.onclick = () => setAllSeriesVisible(elButton.dataset.modelAll === "show");
         $("modelGroup").onchange = redrawModelChart;
         $("modelPanel").ontoggle = redrawModelChart;
         connectNavigation($("Chart1"));
@@ -1896,8 +1940,8 @@ const UI = (() => {
                 elCheck.dataset.modelSeries = objSeries.name;
                 elCheck.checked = !setHiddenSeries.has(objSeries.name);
                 elCheck.onchange = () => {
-                    if (elCheck.checked) setHiddenSeries.delete(objSeries.name);
-                    else setHiddenSeries.add(objSeries.name);
+                    if (!arrModelSeries.some(s => s.name === objSeries.name)) return;
+                    setChartSeriesVisible(setHiddenSeries, objSeries.name, elCheck.checked);
                     redrawModelChart();
                 };
                 elLabel.append(elCheck, objSeries.name + " — " + objSeries.field);

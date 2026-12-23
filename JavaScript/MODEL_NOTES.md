@@ -84,3 +84,7 @@ ComponentState is session-local, not a full VCL emulation. Explicit bridge write
 ## 5.0.0
 
 LoadFileCar separates file parsing/catalog from UI. Explicit profile selection is shared between ComboBox3 and Chart1, with generation-based invalidation of imports and running calculations. Profile validation reuses initializePolygon and does not change model math; synthetic test profiles are not real ECU configuration.
+
+## 5.1.0
+
+Chart1ClickLegend toggles the original 24 LinePen visibility positions; hidden series remain in the legend and in full-group axis bounds. Only visible series contribute to marker readings, all series remain in CSV. No model formula changes.
