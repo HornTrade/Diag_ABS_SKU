@@ -410,7 +410,7 @@ Static inventory; explicit registry matches only, direct DOM bindings not counte
 | Form1 | CheckBox103 | OnClick | CheckBox1Click | registered (2.4.0: local oscilloscope selection) |
 | Form1 | Edit91 | OnClick | EditAdrOssClick | not found |
 | Form1 | Edit91 | OnKeyPress | Edit1KeyPress | not found |
-| Form1 | _SelOss_Grid | OnSelectCell | _SelOss_GridSelectCell | not found |
+| Form1 | _SelOss_Grid | OnSelectCell | _SelOss_GridSelectCell | registered (5.6.0, local selector only) |
 | Form1 | CheckBox341 | OnClick | CheckBox1Click | registered (2.4.0: local oscilloscope selection) |
 | Form1 | Edit452 | OnClick | EditAdrOssClick | not found |
 | Form1 | Edit452 | OnKeyPress | Edit1KeyPress | not found |
@@ -423,7 +423,7 @@ Static inventory; explicit registry matches only, direct DOM bindings not counte
 | Form1 | CheckBox346 | OnClick | CheckBox1Click | registered (2.4.0: local oscilloscope selection) |
 | Form1 | Edit458 | OnClick | EditAdrOssClick | not found |
 | Form1 | Edit458 | OnKeyPress | Edit1KeyPress | not found |
-| Form1 | _SelRoad_Grid | OnSelectCell | _SelRoad_GridSelectCell | not found |
+| Form1 | _SelRoad_Grid | OnSelectCell | _SelRoad_GridSelectCell | registered (5.6.0, local selector only) |
 | Form1 | rg3 | OnClick | rg3Click | not found |
 | Form1 | Button3 | OnClick | Button3Click | not found |
 | Form1 | MotoGridOss | OnClick | MotoGridOssClick | not found |
@@ -1230,3 +1230,7 @@ Button26Click открывает локальное окно памяти сни
 ## 5.5.0 — Label56Click
 
 Все 24 исходных OnDblClick в OscPage (Label56–67, Label259–262, Label279–282, Label687/689/690/691) подключены через EventRegistry к локальному ColorDialog1. Enter/Space — дополнительный доступ с клавиатуры. Подтверждение изменяет только цвет выбранного канала; отмена и Escape не изменяют палитру.
+
+## 5.6.0 — селекторы осциллографа
+
+_SelOss_GridSelectCell и _SelRoad_GridSelectCell зарегистрированы для исходных сеток. Обновляются только локальные Sel_OSC_1 / Sel_RoadVAR; аппаратные вызовы Delphi исключены.

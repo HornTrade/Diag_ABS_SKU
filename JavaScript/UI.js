@@ -42,8 +42,10 @@ const UI = (() => {
     let fnRefreshCan=()=>{},fnPauseCan=()=>{},fnCanSelect=()=>{},fnCanChannel=()=>{},fnCanClear=()=>{},fnCanRewind=()=>{};
     let fnRefreshRoadReview=()=>{},fnLoadRoadFile=()=>{},fnRoadFormat=()=>{},fnRoadTimeStep=()=>{},fnRoadLeave=()=>{};
     const setOscAddressFields=new Set(arrOscIniAddresses.map(a=>a[0]));
-    let fnRefreshOscIniAddresses=()=>{};
-    const setOscHardwareControls=new Set(["Panel8","Button3","GroupBox1111","GroupBox1107","rg3"]);
+    let fnRefreshOscIniAddresses=()=>{},fnRefreshOscSelectors=()=>{},fnSelectOscProfile=()=>{};
+    // The two selector group boxes contain only local lists and read-only edits.
+    // Panel8, Button3 and rg3 remain inert exactly as before.
+    const setOscHardwareControls=new Set(["Panel8","Button3","rg3"]);
     let nRadioGroupId = 0;
 
     let objDumpEditor = null, objDumpInspection=null, nDumpSelected=-1;
@@ -517,6 +519,61 @@ const UI = (() => {
         elCanvas.title="RoadTestBox: X — кадры, Y — байты 0–255; щелчок ставит метку";
     }
 
+    // Two local columns with original row indices. Keep row elements when only
+    // selection changes so focus and the list's scroll position are preserved.
+    function renderOscSelectorGrid(elGrid,objCatalog,nSelected,strHandler) {
+        if(!elGrid)return;
+        const bRebuild=elGrid.objSelectorCatalog!==objCatalog;
+        if(bRebuild) {
+            const doc=elGrid.ownerDocument;
+            elGrid.objSelectorCatalog=objCatalog;
+            elGrid.dataset.oscSelectorGrid="true";
+            elGrid.setAttribute("role","group");
+            elGrid.setAttribute("aria-label",objCatalog.strSection);
+            if(!objCatalog.bPresent) {
+                const elEmpty=doc.createElement("span");
+                elEmpty.textContent="Нет INI";
+                elEmpty.title="Нет раздела "+objCatalog.strSection;
+                elGrid.replaceChildren(elEmpty);
+            } else {
+                const arrButtons=objCatalog.arrRows.map(r=>{
+                    const elRow=doc.createElement("button"),elIndex=doc.createElement("span"),elName=doc.createElement("span");
+                    elRow.type="button";
+                    elRow.dataset.selectorRow=String(r.nIndex);
+                    elIndex.textContent=String(r.nIndex);
+                    elName.textContent=r.strName||"—";
+                    elRow.title=r.nIndex+": "+(r.strName||"нет названия в INI");
+                    elRow.append(elIndex,elName);
+                    elRow.onclick=()=>{
+                        if(elGrid.objSelectorCatalog===objCatalog&&elRow.parentElement===elGrid)
+                            EventRegistry.dispatch("Form1",strHandler,elGrid,{nRow:r.nIndex});
+                    };
+                    elRow.onkeydown=objEvent=>{
+                        const nLast=objCatalog.nLastIndex;
+                        const nNext={ArrowUp:Math.max(0,r.nIndex-1),ArrowDown:Math.min(nLast,r.nIndex+1),
+                            Home:0,End:nLast}[objEvent.key];
+                        if(!Number.isInteger(nNext)||elGrid.objSelectorCatalog!==objCatalog)return;
+                        objEvent.preventDefault();
+                        const elNext=elGrid.children[nNext];
+                        elNext?.focus();elNext?.click();
+                    };
+                    return elRow;
+                });
+                elGrid.replaceChildren(...arrButtons);
+                const elSelected=arrButtons[nSelected];
+                if(elSelected)elGrid.scrollTop=elSelected.offsetTop;
+            }
+        }
+        if(!bRebuild&&elGrid.nSelectedSelector===nSelected)return;
+        elGrid.nSelectedSelector=nSelected;
+        for(const elRow of elGrid.children)
+            if(elRow.dataset.selectorRow!==undefined) {
+                const nIndex=Number(elRow.dataset.selectorRow),bSelected=nIndex===nSelected;
+                elRow.setAttribute("aria-pressed",String(bSelected));
+                elRow.tabIndex=(bSelected||(nIndex===0&&(nSelected<0||nSelected>objCatalog.nLastIndex)))?0:-1;
+            }
+    }
+
     function openPage(n, parent) {
         let dialog = pageOverlays.get(n.name);
         if (!dialog) {
@@ -557,7 +614,25 @@ const UI = (() => {
             const message = document.createElement("p");
             message.className = "overlay-status";
             message.setAttribute("role", "status");
-            dialog.append(bar, body, message);
+            dialog.append(bar);
+            if(n.name==="OscPage") {
+                const elSelector=document.createElement("div"),elLabel=document.createElement("label"),
+                    elSelect=document.createElement("select"),elInfo=document.createElement("span");
+                elSelector.className="osc-selector-toolbar";
+                elLabel.textContent="Профиль селектора ";
+                elSelect.dataset.oscSelectorProfile="";
+                for(const [strValue,strCaption] of [["auto","Авто (Tip_Block)"],["modern","Новый (Selector_Oss)"],
+                    ["legacy","Старый (Selector_Oss_Old)"]]) {
+                    const elOption=document.createElement("option");
+                    elOption.value=strValue;elOption.textContent=strCaption;elSelect.append(elOption);
+                }
+                elSelect.onchange=()=>fnSelectOscProfile(elSelect.value);
+                elLabel.append(elSelect);
+                elInfo.dataset.oscSelectorInfo="";
+                elInfo.setAttribute("role","status");
+                elSelector.append(elLabel,elInfo);dialog.append(elSelector);
+            }
+            dialog.append(body, message);
             document.body.append(dialog);
             pageOverlays.set(n.name, dialog);
         }
@@ -573,6 +648,7 @@ const UI = (() => {
         fnMainPage(n.name);
         if (n.name==="OscPage") fnRefreshOsc();
         if (n.name==="OscPage") fnRefreshOscIniAddresses();
+        if (n.name==="OscPage") fnRefreshOscSelectors();
         if (n.name==="RoadTestPage") fnRefreshRoadReview();
         if (n.name==="TabSheet1") {renderConstReview(dialog,fnROMView());renderATMELReview(dialog);}
         if (n.name==="TabSheet4") fnRefreshCan();
@@ -867,6 +943,10 @@ const UI = (() => {
             e.value="—";
             e.title=n.name+": справочное поле INI; аппаратный параметр недоступен офлайн";
         }
+        if (strForm==="Form1" && n.name==="GroupBox1111"){e.style.width="110px";e.setAttribute("data-caption","Сценарии");}
+        if (strForm==="Form1" && n.name==="_SelOss_Grid"){e.style.left="5px";e.style.width="72px";}
+        if (strForm==="Form1" && n.name==="Edit100"){e.style.left="79px";e.style.width="29px";}
+        if (strForm==="Form1" && n.name==="Edit418")e.style.width="30px";
         if (strForm==="Form1" && setOscHardwareControls.has(n.name)) componentProperties(e).Enabled=false;
         if (strForm==="Form1" && n.name==="Panel6") {
             for (const [strAction,strCaption,nLeft,fnAction] of [
@@ -1155,6 +1235,7 @@ const UI = (() => {
         }
         function refreshMainDiagnostic() {
             Form1.objData = objErrorForm.objData;
+            if(pageOverlays.get("OscPage")?.open)fnRefreshOscSelectors();
             $("motoIdentStatus").textContent = Form1.ViewMoto_Ident();
             const strIdentity=Form1.ViewIdentityStatus();
             $("identityDetails").textContent=strIdentity;
@@ -2346,6 +2427,7 @@ const UI = (() => {
                 objComponentState.properties("Form1","CheckBox"+n).Checked=arrSensOscSelected[i];
             });
             fnRefreshOscIniAddresses();
+            fnRefreshOscSelectors();
             fnRefreshOsc();
             fnRefreshRoadReview();
             fnRefreshSensOsc();
@@ -2357,6 +2439,65 @@ const UI = (() => {
         }
         fnRefreshRoadReview=()=>renderRoadReview(pageOverlays.get("RoadTestPage"),Form1.DrawRoadTest(),
             Number($("roadOsc").value),$("roadState").textContent);
+        // Delphi uses Tip_Block<8 for the old selector. A manual profile
+        // override is only a preview; it does not change Tip_Block or recording format.
+        let strOscSelectorMode="auto";
+        fnRefreshOscSelectors=()=>{
+            const elPage=pageOverlays.get("OscPage");
+            if(!elPage?.open)return;
+            const get=n=>elPage.querySelector(`[data-component="${n}"]`);
+            const v=ViewOscSelectors(objOscIniSettings,Form1.objData?.Tip_Block,strOscSelectorMode);
+            const elProfile=elPage.querySelector("[data-osc-selector-profile]");
+            if(elProfile)elProfile.value=strOscSelectorMode;
+            const elRoad=get("GroupBox1107"),elEdit418=get("Edit418");
+            if(elRoad)elRoad.hidden=!v.bRoadVisible;
+            if(elEdit418)elEdit418.hidden=!v.bRoadVisible;
+            renderOscSelectorGrid(get("_SelOss_Grid"),v.objOscCatalog,v.nOscSelected,"_SelOss_GridSelectCell");
+            renderOscSelectorGrid(get("_SelRoad_Grid"),v.objRoadCatalog,v.nRoadSelected,"_SelRoad_GridSelectCell");
+            const elInfo=elPage.querySelector("[data-osc-selector-info]");
+            if(elInfo) {
+                const fnCaption=(c,n,raw)=>c.strSection+": "+n+
+                    (raw===null?" (по умолч.)":"")+" — "+
+                    (!c.bPresent?"нет раздела INI":c.arrRows[n]?.strName||"нет названия");
+                const strType=v.bKnown?"Tip_Block="+v.nTipBlock:"Tip_Block неизвестен";
+                const strInfo=(v.strMode==="auto"?"Авто, ":"Просмотр, ")+strType+" · "+
+                    fnCaption(v.objOscCatalog,v.nOscSelected,v.nOscRaw)+
+                    (v.bRoadVisible?" · "+fnCaption(v.objRoadCatalog,v.nRoadSelected,v.nRoadRaw):"")+
+                    (v.arrWarnings.length?" · "+v.arrWarnings.join("; "):"");
+                if(elInfo.textContent!==strInfo)elInfo.textContent=strInfo;
+            }
+        };
+        fnSelectOscProfile=strMode=>{
+            if(!["auto","modern","legacy"].includes(strMode))return;
+            strOscSelectorMode=strMode;
+            fnRefreshOscSelectors();
+        };
+        function selectLocalOscSelector(strGrid,Sender,objEvent) {
+            const elPage=pageOverlays.get("OscPage");
+            if(!elPage?.open||Sender!==elPage.querySelector(`[data-component="${strGrid}"]`))return;
+            try {
+                objOscIniSettings=SetOscSelector(objOscIniSettings,Form1.objData?.Tip_Block,
+                    strOscSelectorMode,strGrid,objEvent?.nRow);
+            } catch(objError) {
+                const elStatus=$("oscIniState");
+                elStatus.hidden=false;elStatus.textContent=objError.message;
+                return;
+            }
+            fnRefreshOscIniAddresses();
+            fnRefreshOscSelectors();
+            const elStatus=$("oscIniState");
+            elStatus.hidden=false;
+            elStatus.textContent="Сценарий выбран локально. Для сохранения нажмите «Сохранить INI»."+
+                (objOscIniSettings.arrWarnings.length?" Предупреждения INI: "+objOscIniSettings.arrWarnings.join(", "):"");
+        }
+        function _SelOss_GridSelectCell(Sender,objEvent) {
+            selectLocalOscSelector("_SelOss_Grid",Sender,objEvent);
+        }
+        function _SelRoad_GridSelectCell(Sender,objEvent) {
+            selectLocalOscSelector("_SelRoad_Grid",Sender,objEvent);
+        }
+        EventRegistry.register("Form1","_SelOss_GridSelectCell",_SelOss_GridSelectCell);
+        EventRegistry.register("Form1","_SelRoad_GridSelectCell",_SelRoad_GridSelectCell);
         // Local equivalent of Delphi ColorDialog1.Execute / Label56Click.
         // Only an explicit confirmation updates the shared palette; never reload
         // frames or change playback, measurements, channel masks or ECU state.

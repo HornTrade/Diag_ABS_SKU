@@ -1275,6 +1275,7 @@ vm.runInContext(`(async()=>{
     if(start<0||end<0)throw Error('refreshMainDiagnostic missing');
     objBrowserContext.strRefreshVIN=source.slice(start,end);
     objBrowserContext.arrSensOscSelected=Array(6).fill(true);
+    objBrowserContext.fnRefreshOscSelectors=()=>{};
     vm.runInContext(`{
         const Form1=new TForm1(),objErrorForm={objData:{}};
         const pageOverlays=new Map(),mapLabels=new Map(),mapStatus=new Map();
@@ -8491,6 +8492,7 @@ vm.runInContext(`(async()=>{
         const road=decodeRoad(Uint8Array.from(arrRoadFixture),24);
         objOscPlayback.Load(road,24);objRoadReview.Load(road,24);
         let fnRefreshOscIniAddresses, nOsc=0,nRoad=0,nSens=0,output=null,strStatus="";
+        const fnRefreshOscSelectors=()=>{};
         function fnRefreshOsc(){nOsc++;}
         function fnRefreshRoadReview(){nRoad++;}
         function fnRefreshSensOsc(){nSens++;}
@@ -8655,6 +8657,7 @@ vm.runInContext(`(async()=>{
         const frames=decodeRoad(Uint8Array.from(arrRoadFixture),24);
         objOscPlayback.Load(frames,24);objRoadReview.Load(frames,24);
         let nOsc=0,nRoad=0,nSens=0,output,fnRefreshOscIniAddresses;
+        const fnRefreshOscSelectors=()=>{};
         const fnRefreshOsc=()=>nOsc++,fnRefreshRoadReview=()=>nRoad++,fnRefreshSensOsc=()=>nSens++;
         const status=()=>{},downloadBinary=(n,b)=>{output=decodeIni(b);};
         ${block}
@@ -8714,4 +8717,192 @@ vm.runInContext(`(async()=>{
         page.open=false;dbl(one);if(ColorDialog1.open)throw Error("closed page");
     })()`,c);
     console.log("5.5.0 actual label double-click and keyboard wiring, modal draft/cancel/invalid/confirm, all labels, INI save and supersession passed");
+}
+
+// 5.6.0: Delphi scenario selectors. Names are only local INI metadata.
+{
+    const c=vm.createContext({TextDecoder,TextEncoder});
+    for(const f of ["Ini.js","RoadTest.js","OscIni.js","Chart.js","PolygonIni.js","EventRegistry.js","Forms.js"])
+        vm.runInContext(fs.readFileSync(path.join(__dirname,"..",f),"utf8"),c);
+    c.arrFixture=Array.from(fs.readFileSync(path.join(__dirname,"..","examples","osc-selectors-demo.ini")));
+    c.arrRoadFixture=Array.from(fs.readFileSync(path.join(__dirname,"..","examples","road-demo-24.bin")));
+    vm.runInContext(`(()=>{
+        const ini=decodeIni(Uint8Array.from(arrFixture)),p=LoadOscIniSettings(ini);
+        const {modern,legacy,road}=p.objSelectorCatalogs;
+        if(!Object.isFrozen(p.objSelectorCatalogs)||!Object.isFrozen(modern.arrRows)||!Object.isFrozen(modern.arrRows[0])||
+           modern.strSection!=="Selector_Oss"||modern.nLastIndex!==5||modern.arrRows.length!==6||
+           modern.arrRows[0].strName!=="Дорожная запись"||modern.arrRows[2].strName!==""||
+           modern.arrRows[5].strName!=="Последний сценарий"||legacy.nLastIndex!==35||legacy.arrRows.length!==36||
+           legacy.arrRows[35].strName!=="Последний старый сценарий"||road.arrRows[2].strName!=="Набор R2")
+            throw Error("exact inclusive Delphi N and names");
+        for(const [tip,mode,profile,show] of [[6,"auto","legacy",false],[7,"auto","legacy",false],[8,"auto","modern",true],
+            [9,"auto","modern",true],[10,"auto","modern",true],[undefined,"auto","modern",true],
+            [6,"modern","modern",true],[8,"legacy","legacy",false]]){
+            const v=ViewOscSelectors(p,tip,mode);
+            if(v.strProfile!==profile||v.bRoadVisible!==show||v.nOscSelected!==0||v.nRoadSelected!==2||
+               v.objOscCatalog!==p.objSelectorCatalogs[profile]||v.arrWarnings.length)
+                throw Error("profile or road gate "+tip+" "+mode);
+        }
+        const empty=LoadOscIniSettings(parseIni(""));
+        const v=ViewOscSelectors(empty,undefined);
+        if(v.bKnown||!v.bRoadVisible||v.nOscRaw!==null||v.nRoadRaw!==null||v.nOscSelected!==0||
+           v.objOscCatalog.bPresent||v.objOscCatalog.arrRows.length!==16||
+           empty.objSelectorCatalogs.legacy.arrRows.length!==36||v.objRoadCatalog.arrRows.length!==16)
+            throw Error("empty INI defaults are not fabricated names");
+        for(const n of ["-1","256","9999999999999","bad","1.5",""]){
+            const q=LoadOscIniSettings(parseIni("[Selector_Oss]\\nN="+n+"\\n0=x\\n[Sel_OSC]\\nSel_OSC_1=99"));
+            const w=ViewOscSelectors(q,8);
+            if(w.objOscCatalog.nLastIndex!==15||w.objOscCatalog.arrRows.length!==16||
+               !w.arrWarnings.some(s=>s.includes(".N"))||!w.arrWarnings.some(s=>s.includes("99"))||
+               w.bRoadVisible||w.nOscSelected!==99)throw Error("invalid N or out-of-range selector "+n);
+        }
+        const one=LoadOscIniSettings(parseIni("[Selector_Oss]\\nN=0\\n0=<текст>\\n[RoadTest_VAR]\\nN=255\\n255=Конец"));
+        if(one.objSelectorCatalogs.modern.arrRows.length!==1||one.objSelectorCatalogs.modern.arrRows[0].strName!=="<текст>"||
+           one.objSelectorCatalogs.road.arrRows.length!==256||one.objSelectorCatalogs.road.arrRows[255].strName!=="Конец")
+            throw Error("zero and byte bounds");
+        const missing=LoadOscIniSettings(parseIni("[Selector_Oss]\\n1=частичный"));
+        if(missing.objSelectorCatalogs.modern.arrRows.length!==16||missing.objSelectorCatalogs.modern.arrRows[1].strName!=="частичный")
+            throw Error("missing N uses Delphi page default");
+    })()`,c);
+    console.log("5.6.0 exact three catalogs, inclusive N, legacy/modern auto/manual profiles, road visibility and bounded incomplete INI passed");
+
+    vm.runInContext(`(()=>{
+        const ini=decodeIni(Uint8Array.from(arrFixture)),before=ini.exportText(),p=LoadOscIniSettings(ini);
+        const ix=arrOscIniAddresses.findIndex(a=>a[0]==="Edit100"),ir=arrOscIniAddresses.findIndex(a=>a[0]==="Edit418");
+        let q=SetOscSelector(p,8,"auto","_SelRoad_Grid",3);
+        if(q.arrAddressValues[ir]!==3||q.arrAddressValues[ix]!==0||q.arrColors!==p.arrColors||
+           q.objSelectorCatalogs!==p.objSelectorCatalogs||q.arrOscEnabled!==p.arrOscEnabled||
+           q.arrRoadEnabled!==p.arrRoadEnabled||q.arrSensEnabled!==p.arrSensEnabled||p.arrAddressValues[ir]!==2)
+            throw Error("only road selector changed");
+        q=SetOscSelector(q,8,"auto","_SelOss_Grid",5);
+        if(q.arrAddressValues[ix]!==5||ViewOscSelectors(q,8).bRoadVisible||q.arrAddressValues[ir]!==3)
+            throw Error("road preference retained when hidden");
+        const unchanged=JSON.stringify(q);
+        for(const [tip,mode,g,row] of [[8,"auto","_SelRoad_Grid",1],[8,"auto","_SelOss_Grid",6],
+             [8,"auto","_SelOss_Grid",-1],[8,"auto","_SelOss_Grid",1.5],[8,"auto","_SelOss_Grid","1"],
+             [8,"auto","_SelOss_Grid",NaN],[8,"auto","bad",0],[6,"bad","_SelOss_Grid",1]]){
+            let failed=false;try{SetOscSelector(q,tip,mode,g,row);}catch{failed=true;}
+            if(!failed||JSON.stringify(q)!==unchanged)throw Error("invalid select "+g+" "+row);
+        }
+        q=SetOscSelector(q,6,"auto","_SelOss_Grid",35);
+        if(ViewOscSelectors(q,6).nOscSelected!==35||ViewOscSelectors(q,8).nOscSelected!==35||
+           !ViewOscSelectors(q,8).arrWarnings.some(s=>s.includes("35")))throw Error("no clamping on profile switch");
+        q=SetOscSelector(q,8,"auto","_SelOss_Grid",0);
+        if(!ViewOscSelectors(q,8).bRoadVisible||ViewOscSelectors(q,8).nRoadSelected!==3)throw Error("restore road");
+        const out=decodeIni(encodeIni(SaveOscIniSettings(ini,q))),r=LoadOscIniSettings(out);
+        if(out.ReadInteger("Sel_OSC","Sel_OSC_1")!==0||out.ReadInteger("Sel_OSC","Sel_RoadVAR")!==3||
+           out.ReadString("Selector_Oss","Примечание")!=="Синтетические названия"||
+           out.ReadString("Selector_Oss_Old","35")!=="Последний старый сценарий"||
+           out.ReadString("RoadTest_VAR","2")!=="Набор R2"||out.ReadString("Проверка","Пример")!=="Сохранить"||
+           JSON.stringify(r.objSelectorCatalogs)!==JSON.stringify(p.objSelectorCatalogs)||ini.exportText()!==before||
+           q.arrAddressValues.some((v,i)=>i!==ix&&i!==ir&&v!==p.arrAddressValues[i]))
+            throw Error("save original catalog and independent metadata");
+        const invalid=LoadOscIniSettings(parseIni("[Selector_Oss]\\nN=4\\n0=x\\n[Sel_OSC]\\nSel_OSC_1=bad"));
+        if(!invalid.arrWarnings.includes("Sel_OSC.Sel_OSC_1"))throw Error("invalid imported selector");
+        const repaired=SetOscSelector(invalid,8,"auto","_SelOss_Grid",2);
+        if(repaired.arrWarnings.includes("Sel_OSC.Sel_OSC_1")||repaired.arrAddressValues[ix]!==2)
+            throw Error("local repair selects unnamed row as Delphi");
+        let failed=false;try{SetOscSelector(LoadOscIniSettings(parseIni("")),8,"auto","_SelOss_Grid",0);}catch{failed=true;}
+        if(!failed)throw Error("missing catalog selectable");
+        const col=SetOscChannelColor(q,0,"#123456");
+        if(col.objSelectorCatalogs!==q.objSelectorCatalogs||col.arrAddressValues!==q.arrAddressValues)throw Error("color edit lost selector");
+    })()`,c);
+    console.log("5.6.0 atomic selection, independent masks/colors, road retention, invalid index rejection and exact CP1251 catalog round trip passed");
+
+    const ui=fs.readFileSync(path.join(__dirname,"..","UI.js"),"utf8");
+    const slice=(a,b)=>ui.slice(ui.indexOf(a),ui.indexOf(b,ui.indexOf(a)));
+    const block=slice("    function renderOscSelectorGrid(","    function openPage(")+
+        slice("        fnRefreshOscIniAddresses=()=>{","        fnRefreshRoadReview=()=>renderRoadReview")+
+        slice("        // Delphi uses Tip_Block<8 for the old selector.","        // Local equivalent of Delphi ColorDialog1.Execute")+
+        slice('        $("saveIni").onclick','        // Separate passive memory viewer');
+    assert.match(ui,/if \(n.name==="OscPage"\) fnRefreshOscSelectors\(\)/);
+    assert.match(ui,/if\(pageOverlays.get\("OscPage"\)\?\.open\)fnRefreshOscSelectors\(\)/);
+    assert.match(ui,/setOscHardwareControls=new Set\(\["Panel8","Button3","rg3"\]\)/);
+    vm.runInContext(`(()=>{
+        const vals=new Map(),els=new Map(),pageOverlays=new Map(),states=new Map();
+        const doc={createElement(tag){
+            const e={tagName:tag.toUpperCase(),children:[],dataset:{},style:{},attrs:{},textContent:"",value:"",
+              hidden:false,disabled:false,readOnly:false,selectedIndex:0,ownerDocument:doc,offsetTop:0,
+              append(...a){for(const x of a){x.parentElement=this;x.offsetTop=this.children.length*16;this.children.push(x);}},
+              replaceChildren(...a){this.children.forEach(x=>x.parentElement=null);this.children=[];this.append(...a);},
+              setAttribute(k,v){this.attrs[k]=v;},focus(){this.focused=true;},click(){this.onclick?.();}};
+            return e;
+        }};
+        function $(id){if(!vals.has(id))vals.set(id,doc.createElement("div"));return vals.get(id);}
+        function field(n){if(!els.has(n)){let e=doc.createElement("div");e.dataset.component=n;els.set(n,e);}return els.get(n);}
+        const page={open:true,querySelector(s){const m=s.match(/data-component="([^"]+)"/);return field(m?m[1]:s);}};
+        const objComponentState={properties(f,n){if(!states.has(n))states.set(n,{});return states.get(n);}};
+        let objIni=decodeIni(Uint8Array.from(arrFixture)),objOscIniSettings=LoadOscIniSettings(objIni);
+        let arrSensOscSelected=objOscIniSettings.arrSensEnabled.slice(),objPolygonIni=LoadABSIniFile(objIni),objCarIni=null,FileCarName="";
+        const setHiddenSeries=new Set(objPolygonIni.arrHiddenSeries),arrSenOscChecks=[27,28,29,30,46,47];
+        const objOscPlayback=new OscPlayback(()=>0),objRoadReview=new RoadReview();
+        const Form1={objData:{Tip_Block:8},objOscPlayback,objRoadReview,Osc_Deffinition:a=>objOscPlayback.Osc_Deffinition(a)};
+        const frames=decodeRoad(Uint8Array.from(arrRoadFixture),24);
+        objOscPlayback.Load(frames,24);objRoadReview.Load(frames,24);objOscPlayback.Start();
+        let fnRefreshOscIniAddresses,fnRefreshOscSelectors,fnSelectOscProfile,nOsc=0,nRoad=0,nSens=0,output=null;
+        const fnRefreshOsc=()=>nOsc++,fnRefreshRoadReview=()=>nRoad++,fnRefreshSensOsc=()=>nSens++;
+        function status(s){}function downloadBinary(n,b){output=decodeIni(b);}
+        $("modelSpeed").value="36";
+        ${block}
+        applyOscIniSettings(objOscIniSettings); // overlay not mounted yet
+        pageOverlays.set("OscPage",page);
+        fnRefreshOscIniAddresses();fnRefreshOscSelectors();
+        const o=field("_SelOss_Grid"),r=field("_SelRoad_Grid"),info=field("[data-osc-selector-info]");
+        if(o.children.length!==6||r.children.length!==4||o.children[0].attrs["aria-pressed"]!=="true"||
+           r.children[2].attrs["aria-pressed"]!=="true"||field("GroupBox1107").hidden||field("Edit418").hidden||
+           field("Edit100").value!=="0"||!field("Edit100").readOnly||!field("Edit100").disabled||
+           field("Edit418").value!=="2"||!info.textContent.includes("Набор R2"))throw Error("actual lazy mount");
+        const p=objOscIniSettings,idx=objOscPlayback.nIndex,pos=objOscPlayback.OscPos;
+        const oldRow=r.children[3];
+        r.children[3].click();
+        if(field("Edit418").value!=="3"||r.children[3]!==oldRow||r.children[3].attrs["aria-pressed"]!=="true")
+            throw Error("actual road click and no remount");
+        o.children[1].click();
+        if(field("Edit100").value!=="1"||!field("GroupBox1107").hidden||!field("Edit418").hidden||
+           r.children[3].attrs["aria-pressed"]!=="true")throw Error("actual road hide");
+        oldRow.click(); // hidden row attempt does not change state
+        if(field("Edit418").value!=="3")throw Error("hidden road row");
+        o.children[1].onkeydown({key:"Home",preventDefault(){}});
+        if(field("Edit100").value!=="0"||!o.children[0].focused||o.children[0].tabIndex!==0||
+           field("GroupBox1107").hidden||r.children[3].attrs["aria-pressed"]!=="true")
+            throw Error("keyboard and road restore");
+        const modernRow=o.children[1];
+        Form1.objData={Tip_Block:6};fnRefreshOscSelectors();
+        if(o.children.length!==36||!field("GroupBox1107").hidden||!info.textContent.includes("Selector_Oss_Old")||
+           !info.textContent.includes("Tip_Block=6"))throw Error("auto legacy");
+        const saved=objOscIniSettings;
+        modernRow.click();if(objOscIniSettings!==saved)throw Error("detached old profile row");
+        o.children[35].click();
+        if(field("Edit100").value!=="35"||o.children[35].attrs["aria-pressed"]!=="true")
+            throw Error("legacy final index");
+        fnSelectOscProfile("modern");
+        if(o.children.length!==6||!info.textContent.includes("вне списка")||field("Edit100").value!=="35"||
+           o.children.some(e=>e.attrs["aria-pressed"]==="true")||Form1.objData.Tip_Block!==6)
+            throw Error("manual preview does not clamp or change Tip_Block");
+        const frem=o.children[0];o.children[0].click();
+        if(field("GroupBox1107").hidden||field("Edit100").value!=="0"||field("Edit418").value!=="3")
+            throw Error("manual modern road");
+        fnSelectOscProfile("auto");
+        if(o.children.length!==36||!field("GroupBox1107").hidden)throw Error("return to auto");
+        Form1.objData={};fnRefreshOscSelectors();
+        if(o.children.length!==6||!info.textContent.includes("Tip_Block неизвестен")||field("GroupBox1107").hidden)
+            throw Error("unknown profile defaults modern");
+        if(nOsc!==1||nRoad!==1||nSens!==1||!objOscPlayback.bRunning||objOscPlayback.nIndex!==idx||
+           objOscPlayback.OscPos!==pos||objOscPlayback.arrFrames!==frames||objRoadReview.arrFrames!==frames||
+           objOscIniSettings.arrColors!==p.arrColors||objOscIniSettings.arrOscEnabled!==p.arrOscEnabled)
+            throw Error("selector changed measurements or masks");
+        $("saveIni").onclick();
+        if(!output||output.ReadString("Sel_OSC","Sel_OSC_1")!=="0"||output.ReadString("Sel_OSC","Sel_RoadVAR")!=="3"||
+           output.ReadString("Selector_Oss_Old","35")!=="Последний старый сценарий"||
+           output.ReadString("OSC_Color","Color_1")!=="16711680")throw Error("actual save selectors with other settings");
+        objIni=parseIni("[Selector_Oss]\\nN=bad\\n1=частичный");
+        applyOscIniSettings(LoadOscIniSettings(objIni));
+        if(o.children.length!==16||r.children[0].textContent!=="Нет INI"||field("Edit100").value!=="—"||
+           field("Edit418").value!=="—"||!info.textContent.includes("неверное значение"))throw Error("replace INI no stale names");
+        const stable=objOscIniSettings;frem.click();
+        EventRegistry.dispatch("Form1","_SelOss_GridSelectCell",{}, {nRow:1});
+        if(objOscIniSettings!==stable)throw Error("stale grid or foreign sender");
+        page.open=false;o.children[1].click();if(objOscIniSettings!==stable)throw Error("closed page selection");
+    })()`,c);
+    console.log("5.6.0 actual selector grid handlers, keyboard, automatic/manual profiles, stale row guards, no playback reset and combined INI save passed");
 }

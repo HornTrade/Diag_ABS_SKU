@@ -4,8 +4,8 @@ Name occurrence in JS is not proof of implementation. Pascal comments removed le
 
 | Method | JS name occurrence |
 |---|---|
-| _SelOss_GridSelectCell | not found |
-| _SelRoad_GridSelectCell | not found |
+| _SelOss_GridSelectCell | partial (5.6.0: local INI selection, no hardware calls) |
+| _SelRoad_GridSelectCell | partial (5.6.0: local INI selection, no hardware calls) |
 | AGSOsc | present (2.0.0, offline measurement display only) |
 | ATMEL_EPROMEnter | not found |
 | ATMEL_EPROMSetEditText | not found |
@@ -538,3 +538,7 @@ LoadABSIniFile / SaveABSIniFile: только локальные семь сек
 ## 5.5.0
 
 Label56Click / ColorDialog1 — все 24 исходных Label, двойной щелчок, дополнительная клавиатурная навигация, точный RGB и отмена. Изменяется одна локальная цветовая настройка, обновляются OscBox и RoadTestBox без сброса данных, экспортируется TColor в OSC_Color. Ветвь аппаратного DrawGrid при Com_Connected_F не переносилась. 264/264 автоматических групп, включая оригинальную карту DFM, обработчики и Canvas в тестовом контексте. Ручная браузерная/стендовая приёмка ожидается.
+
+## 5.6.0
+
+Локальные каталоги Selector_Oss / Selector_Oss_Old / RoadTest_VAR, профиль Delphi по Tip_Block и ручной просмотр, условная видимость Road, изменение только двух Sel_OSC значений. Сохранение исходных названий. Вызовы DownLoadOscAddress и аппаратная часть PageControl1Change не переносились. 267/267 групп тестов (включая тестовый DOM и CP1251); ручная браузерная/стендовая приёмка ожидается.

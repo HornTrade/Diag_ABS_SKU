@@ -767,3 +767,38 @@ button[data-lamp-state="on"] { background: #ffcc54; color: #17120a; border: 1px 
 #oscColorError { color: #9b1c1c; min-height: 18px; }
 .osc-color-actions { display: flex; justify-content: flex-end; gap: 8px; }
 .osc-color-actions button { min-width: 80px; }
+
+.osc-selector-toolbar {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px 12px;
+    padding: 5px 10px;
+    border-bottom: 1px solid #b8c2ca;
+    background: #f5f7f9;
+    font-size: 12px;
+}
+.osc-selector-toolbar label { display: flex; align-items: center; gap: 5px; }
+.osc-selector-toolbar [data-osc-selector-info] { flex: 1 1 250px; overflow-wrap: anywhere; }
+[data-osc-selector-grid="true"] { overflow: auto; background: #fff; }
+[data-osc-selector-grid="true"] > button {
+    display: grid;
+    grid-template-columns: 23px minmax(0,1fr);
+    gap: 2px;
+    width: 100%;
+    min-height: 16px;
+    align-items: center;
+    padding: 0 1px;
+    border: 0;
+    border-bottom: 1px solid #dce1e5;
+    background: #fff;
+    color: #17212b;
+    text-align: left;
+    font: 10px Arial, sans-serif;
+    cursor: pointer;
+}
+[data-osc-selector-grid="true"] > button span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+[data-osc-selector-grid="true"] > button[aria-pressed="true"] { background: #c5daf1; color: #142e4a; font-weight: bold; }
+[data-osc-selector-grid="true"] > button:focus-visible { outline: 2px solid #263b50; outline-offset: -2px; }
+[data-osc-selector-grid="true"] > span { display: block; font-size: 10px; padding: 3px; }
+.osc-selector-toolbar { flex: none; }

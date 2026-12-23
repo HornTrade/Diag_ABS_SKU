@@ -45,6 +45,7 @@ function LoadOscIniSettings(objIni) {
     });
     return Object.freeze({
         arrAddressValues:Object.freeze(arrAddressValues),
+        objSelectorCatalogs:LoadOscSelectorCatalogs(objIni),
         arrRawColors:Object.freeze(arrRawColors),
         arrColors:Object.freeze(arrColors),
         arrOscEnabled:Object.freeze(fnFlags("OSC_Enable",24)),
@@ -88,4 +89,67 @@ function SetOscChannelColor(objSettings,nChannel,strCSS) {
         arrRawColors:Object.freeze(arrRawColors),
         arrWarnings:Object.freeze(objSettings.arrWarnings.filter(s=>s!==strKey&&!s.startsWith(strKey+" (")))
     });
+}
+
+// Delphi fills Cells[0, Loop] and Cells[1, Loop] for Loop=0..Rows.
+// N is treated as the inclusive last index; the VCL RowCount off-by-one
+// is not reproduced. Bounds are local and prevent unbounded DOM allocation.
+function LoadOscSelectorCatalogs(objIni) {
+    function LoadCatalog(strSection,nDefault) {
+        const bPresent=objIni.sections.has(strSection.toLowerCase());
+        const strN=objIni.ReadString(strSection,"N",null);
+        const nRead=objIni.ReadInteger(strSection,"N",NaN);
+        const bInvalid=strN!==null&&(!Number.isInteger(nRead)||nRead<0||nRead>255);
+        const nLastIndex=strN===null||bInvalid?nDefault:nRead;
+        const arrRows=Object.freeze(Array.from({length:nLastIndex+1},(_,nIndex)=>
+            Object.freeze({nIndex,strName:objIni.ReadString(strSection,String(nIndex),"")})));
+        return Object.freeze({strSection,bPresent,nLastIndex,arrRows,
+            strWarning:bInvalid?strSection+".N: неверное значение, используется "+nDefault:""});
+    }
+    return Object.freeze({
+        modern:LoadCatalog("Selector_Oss",15),
+        legacy:LoadCatalog("Selector_Oss_Old",35),
+        road:LoadCatalog("RoadTest_VAR",15)
+    });
+}
+
+function ViewOscSelectors(objSettings,nTipBlock,strMode="auto") {
+    if(!["auto","modern","legacy"].includes(strMode))throw Error("Неизвестный профиль селектора");
+    const bKnown=Number.isInteger(nTipBlock)&&nTipBlock>=0&&nTipBlock<=255;
+    const strProfile=strMode==="auto"?(bKnown&&nTipBlock<8?"legacy":"modern"):strMode;
+    const nOscIndex=arrOscIniAddresses.findIndex(a=>a[0]==="Edit100");
+    const nRoadIndex=arrOscIniAddresses.findIndex(a=>a[0]==="Edit418");
+    const nOscRaw=objSettings.arrAddressValues[nOscIndex];
+    const nRoadRaw=objSettings.arrAddressValues[nRoadIndex];
+    const nOscSelected=nOscRaw??0,nRoadSelected=nRoadRaw??0;
+    const objOscCatalog=objSettings.objSelectorCatalogs[strProfile],objRoadCatalog=objSettings.objSelectorCatalogs.road;
+    const bRoadVisible=strProfile==="modern"&&nOscSelected===0;
+    const arrWarnings=[];
+    for(const [objCatalog,nSelected,strKey] of [[objOscCatalog,nOscSelected,"Sel_OSC_1"],
+        ...(bRoadVisible?[[objRoadCatalog,nRoadSelected,"Sel_RoadVAR"]]:[])]) {
+        if(objCatalog.strWarning)arrWarnings.push(objCatalog.strWarning);
+        if(nSelected<0||nSelected>objCatalog.nLastIndex)
+            arrWarnings.push("Sel_OSC."+strKey+": индекс "+nSelected+" вне списка");
+    }
+    return {strProfile,strMode,bKnown,nTipBlock: bKnown?nTipBlock:null,
+        objOscCatalog,objRoadCatalog,nOscSelected,nRoadSelected,nOscRaw,nRoadRaw,
+        bRoadVisible,arrWarnings};
+}
+
+// _SelOss_GridSelectCell / _SelRoad_GridSelectCell: update only the
+// corresponding Sel_OSC entry. These rows never address or reconfigure the ECU.
+function SetOscSelector(objSettings,nTipBlock,strMode,strGrid,nRow) {
+    const v=ViewOscSelectors(objSettings,nTipBlock,strMode);
+    const bRoad=strGrid==="_SelRoad_Grid";
+    if(!bRoad&&strGrid!=="_SelOss_Grid")throw Error("Неизвестный селектор");
+    if(bRoad&&!v.bRoadVisible)throw Error("Селектор Road недоступен для текущего сценария");
+    const objCatalog=bRoad?v.objRoadCatalog:v.objOscCatalog;
+    if(!objCatalog.bPresent||!Number.isInteger(nRow)||nRow<0||nRow>objCatalog.nLastIndex)
+        throw new RangeError(objCatalog.strSection+": неверный или недоступный индекс");
+    const strName=bRoad?"Edit418":"Edit100",strKey=bRoad?"Sel_OSC.Sel_RoadVAR":"Sel_OSC.Sel_OSC_1";
+    const nIndex=arrOscIniAddresses.findIndex(a=>a[0]===strName);
+    const arrAddressValues=objSettings.arrAddressValues.slice();
+    arrAddressValues[nIndex]=nRow;
+    return Object.freeze({...objSettings,arrAddressValues:Object.freeze(arrAddressValues),
+        arrWarnings:Object.freeze(objSettings.arrWarnings.filter(s=>s!==strKey))});
 }
