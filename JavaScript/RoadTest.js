@@ -87,6 +87,12 @@ const arrOscLabels=[56,57,58,59,60,61,62,63,64,65,66,67,259,260,261,262,279,280,
 const arrOscAddressEdits=[1,2,3,4,5,6,7,8,9,10,11,12,14,15,16,17,88,89,90,91,452,453,457,458];
 const arrOscColors=[...Array.from({length:4},()=>["#ff0000","#00ff00","#000000"]).flat(),
     ...Array.from({length:3},()=>["#ff0000","#008000","#800000","#000000"]).flat()];
+function validateOscColors(arrColors) {
+    if (!Array.isArray(arrColors)||arrColors.length!==24||
+        !Array.from(arrColors).every(s=>typeof s==="string"&&/^#[0-9a-f]{6}$/i.test(s)))
+        throw Error("Osc channel colors");
+    return arrColors.slice();
+}
 
 // Independent local oscilloscope playback. Original circular sweep occupies
 // x=1..599; y is the stored byte, not a physical unit or decoded CAN value.
@@ -94,6 +100,7 @@ class OscPlayback {
     constructor(fnClock=()=>performance.now()) {
         this.fnClock=fnClock;
         this.arrSelected=Array(24).fill(true);
+        this.arrColors=arrOscColors.slice();
         this.nSweepSize=599;
         this.Load([],0);
     }
@@ -119,13 +126,15 @@ class OscPlayback {
         this.NumberOsc=NumberOsc;
     }
 
+    SetColors(arrColors) { this.arrColors=validateOscColors(arrColors); }
+
     Osc_Deffinition(arrSelected=this.arrSelected) {
         if (!Array.isArray(arrSelected)||arrSelected.length!==24||
             !Array.from(arrSelected).every(v=>typeof v==="boolean")) throw new RangeError("Osc channel selection");
         this.arrSelected=arrSelected.slice();
         return arrOscChecks.map((n,i)=>({
             CheckBox:"CheckBox"+n,OscLabel:"Label"+arrOscLabels[i],AddressEdit:"Edit"+arrOscAddressEdits[i],
-            Color:arrOscColors[i],Available:i<this.NumberOsc,Enabled:i<this.NumberOsc&&this.arrSelected[i]
+            Color:this.arrColors[i],Available:i<this.NumberOsc,Enabled:i<this.NumberOsc&&this.arrSelected[i]
         }));
     }
 
@@ -234,6 +243,7 @@ class RoadReview {
         this.nPlotBottom=260;
         this.nTimeStep=500;
         this.arrSelected=Array(24).fill(true);
+        this.arrColors=arrOscColors.slice();
         this.Load([],0);
     }
 
@@ -277,6 +287,8 @@ class RoadReview {
     }
 
     get nMaxOffset() {return Math.max(0,this.arrFrames.length-this.nWindow);}
+
+    SetColors(arrColors) { this.arrColors=validateOscColors(arrColors); }
 
     SetChannel(nChannel,bEnabled) {
         if (!Number.isInteger(nChannel)||nChannel<0||nChannel>=24) throw new RangeError("Road channel");
@@ -339,7 +351,7 @@ class RoadReview {
             strMode:this.strMode,objCursor:this.objCursor,objAnchor:this.objAnchor,
             nTimestamp:f?.TimerSynch,bFirstEstimated:!!(f&&this.nMarker&&this.nOffset+this.objCursor.nX===0),nDelta,fSlope,fG:fSlope===undefined?undefined:Math.abs(fSlope/9.81),
             arrChannels:arrRoadChecks.map((n,i)=>({
-                CheckBox:"CheckBox"+n,Caption:"R"+(i+1),Color:arrOscColors[i],
+                CheckBox:"CheckBox"+n,Caption:"R"+(i+1),Color:this.arrColors[i],
                 Available:i<this.NumberOsc,Enabled:i<this.NumberOsc&&this.arrSelected[i],
                 Value:f&&i<this.NumberOsc?String(f.Osc[i]):""
             }))

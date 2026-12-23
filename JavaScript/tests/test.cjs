@@ -1274,6 +1274,7 @@ vm.runInContext(`(async()=>{
     const end=source.indexOf('        let objSession = null;',start);
     if(start<0||end<0)throw Error('refreshMainDiagnostic missing');
     objBrowserContext.strRefreshVIN=source.slice(start,end);
+    objBrowserContext.arrSensOscSelected=Array(6).fill(true);
     vm.runInContext(`{
         const Form1=new TForm1(),objErrorForm={objData:{}};
         const pageOverlays=new Map(),mapLabels=new Map(),mapStatus=new Map();
@@ -2499,6 +2500,7 @@ console.log('2.3.0 full, partial, prior and closed snapshot view integration pas
 
 vm.runInContext(`{
     const Form1=new TForm1(),objErrorForm={objData:loadDiagnosticSnapshot(objSensLampDemo,parseIni(strSensLampIni))};
+    const arrSensOscSelected=Array(6).fill(true);
     const pageOverlays=new Map(),testFields=new Map(),sensorFields=new Map(),rootFields=new Map(),mapStatus=new Map();
     const calls=[];
     const ctx={fillRect(){},fillText(t){calls.push(t);},beginPath(){},moveTo(){},lineTo(){},stroke(){}};
@@ -2521,7 +2523,7 @@ vm.runInContext(`{
     const elRoot=overlay('Form1',rootFields);
     const $=n=>{if(n==='view')return {querySelector:()=>elRoot};
         if(!mapStatus.has(n))mapStatus.set(n,{textContent:''});return mapStatus.get(n);};
-    const fn=Function('Form1','objErrorForm','pageOverlays','$',strRefreshVIN+'; return refreshMainDiagnostic;')(Form1,objErrorForm,pageOverlays,$);
+    const fn=Function('Form1','objErrorForm','pageOverlays','$','arrSensOscSelected',strRefreshVIN+'; return refreshMainDiagnostic;')(Form1,objErrorForm,pageOverlays,$,arrSensOscSelected);
     fn();
     if(rootFields.get('LampABS').dataset.lampState!=='on')throw Error('root lamp before open');
     pageOverlays.set('TabSheet4',overlay('TabSheet4',testFields));
@@ -2529,11 +2531,14 @@ vm.runInContext(`{
     const q=n=>sensorFields.get(n),t=n=>testFields.get(n);
     if(q('Edit425').value!=='Ok'||q('Edit425').style.backgroundColor!=='#c0dcc0'||q('Label71').textContent!=='1.96'||
         t('Label97').textContent!=='включен'||t('Edit13').value!=='3.50'||!calls.some(t=>t.includes('37')))throw Error('full DOM');
-    q('CheckBox27').input.checked=false;fn();
+    q('CheckBox27').input.checked=false;arrSensOscSelected[0]=false;fn();
     if(q('Label71').textContent!==''||!q('Label101').hidden||q('Edit425').value!=='Ok')throw Error('local selection');
     objErrorForm.objData=loadDiagnosticSnapshot(objSensLampPartial,parseIni(strSensLampIni));fn();
     if(!q('CheckBox46').input.disabled||!q('Label217').hidden||q('Edit425').value!=='Нет данных'||
         t('Label143').textContent!=='включен'||t('Edit13').value!==''||rootFields.get('LampVDC').dataset.lampState!=='unknown')throw Error('partial DOM');
+    objErrorForm.objData=loadDiagnosticSnapshot(objSensLampDemo,parseIni(strSensLampIni));fn();
+    if(q('CheckBox46').input.disabled||!q('CheckBox46').input.checked||!q('CheckBox47').input.checked||q('CheckBox27').input.checked)
+        throw Error('six channel preferences after short capture');
     q('CheckBox331').input.checked=false;fn();if(!q('Edit425').hidden)throw Error('SS_Check visibility');
     objErrorForm.objData={};fn();
     if(q('Label75').textContent!==''||t('Label143').textContent!=='Нет информации'||
@@ -7784,7 +7789,7 @@ console.log("4.9.0 independent overlapping response records, page and partial ce
 // 5.0.0: actual files, original LoadFileCar name, parsing and UI generations.
 {
     const objCarContext = vm.createContext({TextDecoder, TextEncoder, setTimeout, clearTimeout});
-    for (const strFile of ["Delphi.js", "Ini.js", "Poly_Unit.js", "OfflineModes.js", "CarProfiles.js", "Chart.js", "PolygonIni.js"])
+    for (const strFile of ["Delphi.js", "Ini.js", "Poly_Unit.js", "OfflineModes.js", "CarProfiles.js", "Chart.js", "PolygonIni.js", "RoadTest.js", "OscIni.js"])
         vm.runInContext(fs.readFileSync(path.join(__dirname,"..",strFile),"utf8"),objCarContext);
     const names = ["car-model-demo-a.car","car-model-demo-b.car","car-model-invalid-demo.car"];
     objCarContext.arrFixture = names.map(name=>({name,bytes:Array.from(fs.readFileSync(path.join(__dirname,"..","examples",name)))}));
@@ -7854,7 +7859,9 @@ console.log("4.9.0 independent overlapping response records, page and partial ce
         const elPolyCar=$("polyCombo"), elPolyStart=$("polyStart"), elOverlayStatus=$("overlayStatus");
         const pageOverlays=new Map([["pol",{querySelector(s){return s.includes("ComboBox3")?elPolyCar:s.includes("PolyBtn")?elPolyStart:elOverlayStatus;}}]]);
         let objIni=parseIni("[Poly]\\nFileCar=car-model-demo-b");
-        let objPolygonIni=LoadABSIniFile(objIni);
+        let objPolygonIni=LoadABSIniFile(objIni),objOscIniSettings=LoadOscIniSettings(objIni);
+        const arrSensOscSelected=objOscIniSettings.arrSensEnabled.slice();
+        const Form1={objOscPlayback:new OscPlayback(),objRoadReview:new RoadReview()};
         const setHiddenSeries=new Set(objPolygonIni.arrHiddenSeries);
         $("modelSpeed").value=String(objPolygonIni.V0);
         $("modelRoadL").selectedIndex=objPolygonIni.DorogaL;
@@ -8225,7 +8232,7 @@ vm.runInContext(`(async()=>{
 // 5.3.0: original Delphi [Poly] and [Poly_Enable] subset.
 {
     const c=vm.createContext({TextDecoder,TextEncoder});
-    for(const f of ["Ini.js","Chart.js","PolygonIni.js"])
+    for(const f of ["Ini.js","Chart.js","PolygonIni.js","RoadTest.js","OscIni.js"])
         vm.runInContext(fs.readFileSync(path.join(__dirname,"..",f),"utf8"),c);
     c.arrFixture=Array.from(fs.readFileSync(path.join(__dirname,"..","examples","polygon-settings-demo.ini")));
     vm.runInContext(`(()=>{
@@ -8295,6 +8302,10 @@ vm.runInContext(`(async()=>{
         const captured=[];
         const objComponentState={capture(f,n,e){captured.push([f,n,e.value,e.selectedIndex]);}};
         let objIni=parseIni("[Other]\\nKey=Original"),objPolygonIni=LoadABSIniFile(objIni);
+        let objOscIniSettings=LoadOscIniSettings(objIni),arrSensOscSelected=objOscIniSettings.arrSensEnabled.slice();
+        const Form1={objOscPlayback:new OscPlayback(),objRoadReview:new RoadReview()};
+        function applyOscIniSettings(s){objOscIniSettings=s;arrSensOscSelected=s.arrSensEnabled.slice();}
+
         const setHiddenSeries=new Set();
         let objCarIni={car:1},FileCarName="car-model-demo-a",objLastModel=null,bModelRunning=false;
         let nReset=0,nRedraw=0,nSync=0,output=null,strStatus="",strResult="",runInput=null;
@@ -8374,4 +8385,152 @@ vm.runInContext(`(async()=>{
             throw Error("late INI ignored");
         if(captured.length<9||nRedraw<3||nSync<3)throw Error("sync coverage");
     })()`,c).then(()=>console.log("5.3.0 actual INI load/save, unopened/open Polygon synchronization, common road inputs, visibility, invalid/racing loads and model reset passed")).catch(e=>{console.error(e);process.exitCode=1;});
+}
+
+// 5.4.0: independent local oscillator, RoadTest and sensor preferences.
+{
+    const c=vm.createContext({TextDecoder,TextEncoder});
+    for(const f of ["Ini.js","RoadTest.js","OscIni.js","Chart.js","PolygonIni.js","EventRegistry.js"])
+        vm.runInContext(fs.readFileSync(path.join(__dirname,"..",f),"utf8"),c);
+    c.arrOscIniFixture=Array.from(fs.readFileSync(path.join(__dirname,"..","examples","osc-settings-demo.ini")));
+    c.arrRoadFixture=Array.from(fs.readFileSync(path.join(__dirname,"..","examples","road-demo-24.bin")));
+    vm.runInContext(`(()=>{
+        const ini=decodeIni(Uint8Array.from(arrOscIniFixture)),before=ini.exportText(),p=LoadOscIniSettings(ini);
+        if(arrOscIniAddresses.length!==29||p.arrAddressValues.slice(0,24).join()!==Array.from({length:24},(_,i)=>101+i).join()||
+            p.arrAddressValues.slice(24).join()!=="7,8,9,201,202"||
+            p.arrColors[0]!=="#0000ff"||p.arrColors[1]!=="#ff0000"||p.arrColors[12]!=="#800080"||
+            p.arrOscEnabled[1]||p.arrOscEnabled[12]||p.arrOscEnabled[23]||
+            p.arrRoadEnabled[3]||p.arrRoadEnabled[5]||p.arrRoadEnabled[20]||
+            p.arrSensEnabled[1]||p.arrSensEnabled[4]||p.arrWarnings.length)throw Error("exact original keys");
+        if(!Object.isFrozen(p)||!Object.isFrozen(p.arrRawColors)||!Object.isFrozen(p.arrOscEnabled))throw Error("frozen settings");
+        const a=p.arrOscEnabled.slice(),r=p.arrRoadEnabled.slice(),sens=p.arrSensEnabled.slice();
+        a[23]=true;r[20]=true;sens[4]=true;
+        const copy=SaveOscIniSettings(ini,{...p,arrOscEnabled:a,arrRoadEnabled:r,arrSensEnabled:sens});
+        const round=decodeIni(encodeIni(copy)),q=LoadOscIniSettings(round);
+        if(copy===ini||ini.exportText()!==before||round.ReadString("Проверка","Пример")!=="Сохранить"||
+           q.arrRawColors.join()!==p.arrRawColors.join()||q.arrAddressValues.join()!==p.arrAddressValues.join()||
+           q.arrOscEnabled.join()!==a.join()||q.arrRoadEnabled.join()!==r.join()||q.arrSensEnabled.join()!==sens.join()||
+           round.sections.get("osc_enable").size!==24||round.sections.get("road_enable").size!==24||
+           round.sections.get("sen_osc_enable").size!==6||round.sections.get("osc_color").size!==24||
+           round.sections.get("osc_address").size!==24)throw Error("CP1251 round trip");
+        const empty=LoadOscIniSettings(parseIni(""));
+        if(empty.arrAddressValues.some(n=>n!==null)||empty.arrColors.join()!==arrOscColors.join()||
+           [...empty.arrOscEnabled,...empty.arrRoadEnabled,...empty.arrSensEnabled].some(v=>!v))
+            throw Error("previous JS defaults");
+        const bad=LoadOscIniSettings(parseIni("[OSC_Address]\\nOsc_Adr_1=x\\n[OSC_Enable]\\nEnable1=bad\\nEnable2=False\\n[OSC_Color]\\nColor_1=-2147483640\\nColor_2=xyz"));
+        if(bad.arrAddressValues[0]!==null||!bad.arrOscEnabled[0]||bad.arrOscEnabled[1]||
+           bad.arrRawColors[0]!==-2147483640||bad.arrColors[0]!==arrOscColors[0]||bad.arrWarnings.length!==4)
+            throw Error("invalid/system color fallback");
+        const out=SaveOscIniSettings(parseIni("[other]\\nkey=x"),bad);
+        if(out.ReadInteger("OSC_Color","Color_1")!==-2147483640||out.ReadString("OSC_Address","Osc_Adr_1")!=="0"||
+            out.ReadString("other","key")!=="x")throw Error("raw system TColor preserved");
+        if(oscColorToDelphi("#123456")!==0x563412||oscDelphiToColor(0x563412,0)!=="#123456")throw Error("BGR conversion");
+        for(const [k,v] of [["arrRawColors",[NaN]],["arrAddressValues",[]],["arrOscEnabled",Array(24).fill(1)],
+            ["arrRoadEnabled",Array(24).fill("false")],["arrSensEnabled",[]]]){
+            let caught=false;try{SaveOscIniSettings(ini,{...p,[k]:v});}catch{caught=true;}
+            if(!caught||ini.exportText()!==before)throw Error("invalid save "+k);
+        }
+    })()`,c);
+    console.log("5.4.0 seven original INI sections, 107 values, exact BGR, defaults/system colors, CP1251 independent round trip passed");
+
+    vm.runInContext(`(()=>{
+        const src=Uint8Array.from(arrRoadFixture),a=decodeRoad(src,24),before=JSON.stringify(a);
+        const p=LoadOscIniSettings(decodeIni(Uint8Array.from(arrOscIniFixture)));
+        let now=0;
+        const osc=new OscPlayback(()=>now),road=new RoadReview();
+        osc.Load(a,24);road.Load(a,24,"demo");
+        osc.Start();now=100;osc.Osc();
+        const n=osc.nIndex,pos=osc.OscPos,ref=road.arrFrames;
+        osc.SetColors(p.arrColors);osc.Osc_Deffinition(p.arrOscEnabled);
+        road.SetColors(p.arrColors);p.arrRoadEnabled.forEach((v,i)=>road.SetChannel(i,v));
+        const ov=osc.View(),rv=road.DrawRoadTest();
+        if(ov.nIndex!==n||ov.OscPos!==pos||!osc.bRunning||road.arrFrames!==ref||
+            ov.arrChannels[0].Color!=="#0000ff"||rv.arrChannels[0].Color!=="#0000ff"||
+            ov.arrChannels[1].Enabled||!rv.arrChannels[1].Enabled||rv.arrChannels[3].Enabled||!ov.arrChannels[3].Enabled)
+            throw Error("independent selection, no reset");
+        const short=a.map(f=>({TimerSynch:f.TimerSynch,Osc:f.Osc.slice(0,12)}));
+        osc.Load(short,12);road.Load(short,12,"short");
+        if(osc.View().arrChannels[12].Available||road.DrawRoadTest().arrChannels[20].Available||
+            osc.arrSelected[12]||road.arrSelected[20])throw Error("unavailable preference retained");
+        osc.Load(a,24);road.Load(a,24,"full");
+        if(osc.View().arrChannels[12].Enabled||road.DrawRoadTest().arrChannels[20].Enabled||
+           osc.View().arrChannels[12].Color!=="#800080"||road.DrawRoadTest().arrChannels[12].Color!=="#800080"||
+           JSON.stringify(a)!==before||encodeRoad(a,24).some((v,i)=>v!==src[i]))
+            throw Error("24->12->24 and original bytes");
+        osc.Osc_Deffinition(Array(24).fill(false));
+        if(osc.View().arrChannels.some(c=>c.Enabled)||!road.DrawRoadTest().arrChannels[0].Enabled)
+            throw Error("all hidden independent");
+        let failed=false;try{road.SetColors(["red"]);}catch{failed=true;}
+        if(!failed||road.arrColors.length!==24)throw Error("atomic colors");
+    })()`,c);
+    console.log("5.4.0 actual road-demo frames, independent masks/colors, no reset, 24/12/24 retention and exact record bytes passed");
+
+    const ui=fs.readFileSync(path.join(__dirname,"..","UI.js"),"utf8");
+    const slice=(a,b)=>ui.slice(ui.indexOf(a),ui.indexOf(b,ui.indexOf(a)));
+    const block=slice("        fnRefreshOscIniAddresses=()=>{","        fnRefreshRoadReview=()=>renderRoadReview")+
+        slice('        $("saveIni").onclick','        // Separate passive memory viewer')+
+        ui.match(/EventRegistry.register\("Form1","CheckBox1Click",Sender=>\{[\s\S]*?\n        \}\);/)[0]+
+        ui.match(/EventRegistry.register\("Form1","CheckBox22Click",Sender=>\{[\s\S]*?\n        \}\);/)[0];
+    assert.match(ui,/applyOscIniSettings\(objOscSettings\)/);
+    assert.match(ui,/if \(n.name==="OscPage"\) fnRefreshOscIniAddresses\(\)/);
+    assert.match(ui,/setOscAddressFields.has\(n.name\)\) \{\s*e.readOnly=true;\s*e.disabled=true;/);
+    vm.runInContext(`(()=>{
+        const objIni=decodeIni(Uint8Array.from(arrOscIniFixture)),before=objIni.exportText();
+        let objOscIniSettings=LoadOscIniSettings(parseIni("")),arrSensOscSelected=Array(6).fill(true);
+        let objPolygonIni=LoadABSIniFile(objIni),objCarIni=null,FileCarName="";
+        const setHiddenSeries=new Set(objPolygonIni.arrHiddenSeries);
+        const arrSenOscChecks=[27,28,29,30,46,47],mapStates=new Map(),elMap=new Map(),vals=new Map();
+        const pageOverlays=new Map();
+        const $=id=>{if(!vals.has(id))vals.set(id,{hidden:true,value:"",textContent:"",selectedIndex:0});return vals.get(id);};
+        $("modelSpeed").value="36";
+        function getEl(n){if(!elMap.has(n))elMap.set(n,{value:"",disabled:false,readOnly:false,title:"",
+            input:{checked:true,disabled:false},querySelector(){return this.input;}});return elMap.get(n);}
+        const objComponentState={properties(f,n){if(!mapStates.has(n))mapStates.set(n,{});return mapStates.get(n);}};
+        const objOscPlayback=new OscPlayback(()=>0),objRoadReview=new RoadReview();
+        const Form1={objOscPlayback,objRoadReview,Osc_Deffinition:a=>objOscPlayback.Osc_Deffinition(a)};
+        const road=decodeRoad(Uint8Array.from(arrRoadFixture),24);
+        objOscPlayback.Load(road,24);objRoadReview.Load(road,24);
+        let fnRefreshOscIniAddresses, nOsc=0,nRoad=0,nSens=0,output=null,strStatus="";
+        function fnRefreshOsc(){nOsc++;}
+        function fnRefreshRoadReview(){nRoad++;}
+        function fnRefreshSensOsc(){nSens++;}
+        function status(s){strStatus=s;}
+        function downloadBinary(n,b){output=decodeIni(b);}
+        ${block}
+        applyOscIniSettings(LoadOscIniSettings(objIni));
+        if(nOsc!==1||nRoad!==1||nSens!==1||!$("oscIniState").textContent.includes("загружены")||
+           arrSensOscSelected[1]||arrSensOscSelected[4]||mapStates.get("CheckBox46").Checked)
+            throw Error("deferred import");
+        pageOverlays.set("OscPage",{querySelector(s){return getEl(s.match(/data-component="([^"]+)"/)[1]);}});
+        fnRefreshOscIniAddresses();
+        if(getEl("Edit1").value!=="101"||getEl("Edit14").value!=="113"||getEl("Edit458").value!=="124"||
+           getEl("Edit100").value!=="7"||getEl("Edit427").value!=="8"||getEl("Edit18").value!=="201"||
+           !getEl("Edit1").readOnly||!getEl("Edit1").disabled||!getEl("Edit1").title.includes("справочно"))
+            throw Error("read-only original address components");
+        // Reproduce actual rendered checkboxes before clicking a single one.
+        arrOscChecks.forEach((n,i)=>getEl("CheckBox"+n).input.checked=objOscPlayback.arrSelected[i]);
+        getEl("CheckBox1").input.checked=false;
+        EventRegistry.dispatch("Form1","CheckBox1Click",{dataset:{component:"CheckBox1"}});
+        if(objOscPlayback.arrSelected[0]||!objRoadReview.arrSelected[0])throw Error("osc local selection");
+        const roadSender={dataset:{component:"CheckBox18"},querySelector:()=>({checked:true})};
+        EventRegistry.dispatch("Form1","CheckBox22Click",roadSender);
+        if(!objRoadReview.arrSelected[3]||!objOscPlayback.arrSelected[3])throw Error("road selection");
+        const sensorSender={dataset:{component:"CheckBox46"},querySelector:()=>({checked:true,disabled:false})};
+        EventRegistry.dispatch("Form1","CheckBox1Click",sensorSender);
+        if(!arrSensOscSelected[4]||arrSensOscSelected[1])throw Error("sensor selection");
+        EventRegistry.dispatch("Form1","CheckBox1Click",{dataset:{component:"CheckBox46"},querySelector:()=>({checked:false,disabled:true})});
+        if(!arrSensOscSelected[4])throw Error("disabled channel retains preference");
+        $("saveIni").onclick();
+        if(!output||output.ReadString("OSC_Enable","Enable1")!=="0"||
+           output.ReadString("ROAD_Enable","Enable4")!=="1"||output.ReadString("SEN_OSC_Enable","Enable5")!=="1"||
+           output.ReadString("OSC_Address","Osc_Adr_13")!=="113"||output.ReadString("OSC_Color","Color_1")!=="16711680"||
+           output.ReadString("Проверка","Пример")!=="Сохранить"||objIni.exportText()!==before)
+            throw Error("actual combined save");
+        applyOscIniSettings(LoadOscIniSettings(parseIni("")));
+        if(getEl("Edit1").value!=="—"||objOscPlayback.arrSelected.some(v=>!v)||objRoadReview.arrSelected.some(v=>!v)||
+           arrSensOscSelected.some(v=>!v)||objOscPlayback.arrColors[0]!==arrOscColors[0]||
+           objOscPlayback.arrFrames!==road||objRoadReview.arrFrames!==road)
+            throw Error("missing settings reset preferences, not data");
+    })()`,c);
+    console.log("5.4.0 actual UI handlers lazy preview, separate flags, disabled sensor preference, combined INI save and reload passed");
 }

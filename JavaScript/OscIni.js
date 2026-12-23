@@ -1,0 +1,73 @@
+// Local oscilloscope subset of Delphi LoadABSIniFile / SaveABSIniFile.
+// Address fields are metadata only: never converted to ECU commands.
+"use strict";
+
+const arrOscIniAddresses = Object.freeze([
+    ...arrOscAddressEdits.map((n,i)=>["Edit"+n,"OSC_Address","Osc_Adr_"+(i+1)]),
+    ["Edit100","Sel_OSC","Sel_OSC_1"],
+    ["Edit427","Sel_OSC","Sel_TestPoint"],
+    ["Edit418","Sel_OSC","Sel_RoadVAR"],
+    ["Edit18","OSC_Address_AT1","Osc_Adr_5"],
+    ["Edit19","OSC_Address_AT1","Osc_Adr_6"]
+].map(a=>Object.freeze(a)));
+
+function oscColorToDelphi(strCSS) {
+    if (!/^#[0-9a-f]{6}$/i.test(strCSS)) throw Error("OSC_Color: неверный RGB");
+    return parseInt(strCSS.slice(1,3),16)+parseInt(strCSS.slice(3,5),16)*256+parseInt(strCSS.slice(5,7),16)*65536;
+}
+function oscDelphiToColor(nColor, nIndex) {
+    if (!Number.isInteger(nColor) || nColor<0 || nColor>0xffffff) return arrOscColors[nIndex];
+    const hex=n=>n.toString(16).padStart(2,"0");
+    return "#"+hex(nColor&255)+hex((nColor>>>8)&255)+hex((nColor>>>16)&255);
+}
+
+function LoadOscIniSettings(objIni) {
+    const arrWarnings=[];
+    const fnInt=(strSection,strKey,nDefault)=>{
+        if(objIni.ReadString(strSection,strKey,null)===null)return nDefault;
+        const n=objIni.ReadInteger(strSection,strKey,NaN);
+        if(Number.isInteger(n))return n;
+        arrWarnings.push(strSection+"."+strKey);return nDefault;
+    };
+    const fnFlags=(strSection,nCount)=>Array.from({length:nCount},(_,i)=>{
+        const strKey="Enable"+(i+1),s=objIni.ReadString(strSection,strKey,null);
+        if(s===null)return true;
+        if(/^(true|false)$/i.test(s.trim()))return /^true$/i.test(s.trim());
+        const n=objIni.ReadInteger(strSection,strKey,NaN);
+        if(Number.isInteger(n))return n!==0;
+        arrWarnings.push(strSection+"."+strKey);return true;
+    });
+    const arrAddressValues=arrOscIniAddresses.map(([,s,k])=>fnInt(s,k,null));
+    const arrRawColors=arrOscColors.map((s,i)=>fnInt("OSC_Color","Color_"+(i+1),oscColorToDelphi(s)));
+    const arrColors=arrRawColors.map((n,i)=>{
+        if(n<0||n>0xffffff)arrWarnings.push("OSC_Color.Color_"+(i+1)+" (TColor без прямого RGB)");
+        return oscDelphiToColor(n,i);
+    });
+    return Object.freeze({
+        arrAddressValues:Object.freeze(arrAddressValues),
+        arrRawColors:Object.freeze(arrRawColors),
+        arrColors:Object.freeze(arrColors),
+        arrOscEnabled:Object.freeze(fnFlags("OSC_Enable",24)),
+        arrRoadEnabled:Object.freeze(fnFlags("ROAD_Enable",24)),
+        arrSensEnabled:Object.freeze(fnFlags("SEN_OSC_Enable",6)),
+        arrWarnings:Object.freeze(arrWarnings)
+    });
+}
+
+function SaveOscIniSettings(objIni,objSettings) {
+    const fnInt=n=>Number.isInteger(n)&&n>=-2147483648&&n<=2147483647;
+    const fnArray=(a,n,f)=>Array.isArray(a)&&a.length===n&&Array.from(a).every(f);
+    if(!fnArray(objSettings.arrAddressValues,arrOscIniAddresses.length,n=>n===null||fnInt(n)))
+        throw Error("OSC_Address / Sel_OSC: неверная настройка");
+    if(!fnArray(objSettings.arrRawColors,24,fnInt))throw Error("OSC_Color: неверная настройка");
+    for(const [s,a,n] of [["OSC_Enable",objSettings.arrOscEnabled,24],["ROAD_Enable",objSettings.arrRoadEnabled,24],
+        ["SEN_OSC_Enable",objSettings.arrSensEnabled,6]])
+        if(!fnArray(a,n,v=>typeof v==="boolean"))throw Error(s+": неверная настройка");
+    const copy=new TIniFile(new Map(Array.from(objIni.sections,([s,m])=>[s,new Map(m)])));
+    arrOscIniAddresses.forEach(([,s,k],i)=>copy.WriteString(s,k,String(objSettings.arrAddressValues[i]??0)));
+    objSettings.arrRawColors.forEach((n,i)=>copy.WriteString("OSC_Color","Color_"+(i+1),String(n)));
+    for(const [s,a] of [["OSC_Enable",objSettings.arrOscEnabled],["ROAD_Enable",objSettings.arrRoadEnabled],
+        ["SEN_OSC_Enable",objSettings.arrSensEnabled]])
+        a.forEach((b,i)=>copy.WriteString(s,"Enable"+(i+1),b?"1":"0"));
+    return copy;
+}

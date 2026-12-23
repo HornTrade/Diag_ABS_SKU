@@ -41,7 +41,8 @@ const UI = (() => {
     let fnRefreshOsc=()=>{},fnPauseOsc=()=>{},fnClearOsc=()=>{},fnRewindOsc=()=>{};
     let fnRefreshCan=()=>{},fnPauseCan=()=>{},fnCanSelect=()=>{},fnCanChannel=()=>{},fnCanClear=()=>{},fnCanRewind=()=>{};
     let fnRefreshRoadReview=()=>{},fnLoadRoadFile=()=>{},fnRoadFormat=()=>{},fnRoadTimeStep=()=>{},fnRoadLeave=()=>{};
-    const setOscAddressFields=new Set([...arrOscAddressEdits,100,418,427].map(n=>"Edit"+n));
+    const setOscAddressFields=new Set(arrOscIniAddresses.map(a=>a[0]));
+    let fnRefreshOscIniAddresses=()=>{};
     const setOscHardwareControls=new Set(["Panel8","Button3","GroupBox1111","GroupBox1107","rg3"]);
     let nRadioGroupId = 0;
 
@@ -569,6 +570,7 @@ const UI = (() => {
         if (n.name === "pol") fnConnectPolygon(dialog);
         fnMainPage(n.name);
         if (n.name==="OscPage") fnRefreshOsc();
+        if (n.name==="OscPage") fnRefreshOscIniAddresses();
         if (n.name==="RoadTestPage") fnRefreshRoadReview();
         if (n.name==="TabSheet1") {renderConstReview(dialog,fnROMView());renderATMELReview(dialog);}
         if (n.name==="TabSheet4") fnRefreshCan();
@@ -849,7 +851,7 @@ const UI = (() => {
             e.readOnly=true;
             e.disabled=true;
             e.value="—";
-            e.title=n.name+(arrOscAddressEdits.includes(Number(n.name.slice(4)))?": адрес не содержится в дорожной записи":": аппаратный параметр недоступен офлайн");
+            e.title=n.name+": справочное поле INI; аппаратный параметр недоступен офлайн";
         }
         if (strForm==="Form1" && setOscHardwareControls.has(n.name)) componentProperties(e).Enabled=false;
         if (strForm==="Form1" && n.name==="Panel6") {
@@ -1064,6 +1066,8 @@ const UI = (() => {
         $("forms").value = "Form1";
 
         let objIni = parseIni("");
+        let objOscIniSettings = LoadOscIniSettings(objIni);
+        let arrSensOscSelected = objOscIniSettings.arrSensEnabled.slice();
         let objPath = new TFormPath(objIni);
         registerMainLocalEvents((Sender, strName) => objComponentState.properties("Form1", strName), () => objIni);
         let elCurrent = null;
@@ -1306,15 +1310,14 @@ const UI = (() => {
             if (elSensOsc?.dataset?.component==="TabSheet6") {
                 const get=n=>elSensOsc.querySelector(`[data-component="${n}"]`);
                 const input=n=>get("CheckBox"+n)?.querySelector(":scope > input");
-                const arrSelected=arrSenOscChecks.map(n=>input(n)?.checked!==false);
-                const objOsc=Form1.SensOsc(arrSelected);
-                for (const n of [46,47]) {
+                const objOsc=Form1.SensOsc(arrSensOscSelected);
+                arrSenOscChecks.forEach((n,i)=>{
                     const elInput=input(n);
                     if (elInput) {
-                        elInput.disabled=objOsc.nChannels===4;
-                        if (elInput.disabled) elInput.checked=false;
+                        elInput.disabled=i>=4&&objOsc.nChannels===4;
+                        elInput.checked=!elInput.disabled&&arrSensOscSelected[i];
                     }
-                }
+                });
                 const objCheck=Form1.SensOsc_Check(Boolean(input(331)?.checked));
                 for (const [strName,objProps] of Object.entries({...objOsc.objFields,...objCheck.objFields})) {
                     const el=get(strName);
@@ -1438,7 +1441,12 @@ const UI = (() => {
         }
         // Osc_Deffinition: local selection of oscilloscope or sensor channels.
         EventRegistry.register("Form1","CheckBox1Click",Sender=>{
-            if (arrSenOscChecks.some(n=>Sender?.dataset?.component==="CheckBox"+n)) fnRefreshSensOsc();
+            if (arrSenOscChecks.some(n=>Sender?.dataset?.component==="CheckBox"+n)) {
+                const i=arrSenOscChecks.indexOf(Number(Sender.dataset.component.slice(8)));
+                const elInput=Sender.querySelector?.(":scope > input");
+                if (elInput&&!elInput.disabled) arrSensOscSelected[i]=Boolean(elInput.checked);
+                fnRefreshSensOsc();
+            }
             else if (arrOscChecks.some(n=>Sender?.dataset?.component==="CheckBox"+n)) {
                 const elDialog=pageOverlays.get("OscPage");
                 if (!elDialog) return;
@@ -2148,11 +2156,19 @@ const UI = (() => {
                     DorogaL: $("modelRoadL").selectedIndex, DorogaR: $("modelRoadR").selectedIndex,
                     arrHiddenSeries: [...setHiddenSeries]
                 });
-                const bufData = encodeIni(objSaved);
+                const objComplete = SaveOscIniSettings(objSaved, {
+                    ...objOscIniSettings,
+                    arrOscEnabled: Form1.objOscPlayback.arrSelected,
+                    arrRoadEnabled: Form1.objRoadReview.arrSelected,
+                    arrSensEnabled: arrSensOscSelected
+                });
+                const bufData = encodeIni(objComplete);
                 downloadBinary("settings.ini", bufData);
                 objPolygonIni = LoadABSIniFile(objSaved);
                 elStatus.hidden = false;
                 elStatus.textContent = "Настройки Полигона сохранены в INI";
+                $("oscIniState").hidden=false;
+                $("oscIniState").textContent="Настройки осциллографов и RoadTest сохранены в INI";
             } catch (objError) {
                 elStatus.hidden = false;
                 elStatus.textContent = "Ошибка сохранения INI: " + objError.message;
@@ -2288,6 +2304,41 @@ const UI = (() => {
             if (objRoadFile) downloadBinary(objRoadFile.strFileName, objRoadFile.bufData);
         };
         const objRoadReview=Form1.objRoadReview;
+        fnRefreshOscIniAddresses=()=>{
+            const elDialog=pageOverlays.get("OscPage");
+            if(!elDialog) return;
+            arrOscIniAddresses.forEach(([strName,strSection,strKey],i)=>{
+                const el=elDialog.querySelector(`[data-component="${strName}"]`);
+                if(!el)return;
+                const nValue=objOscIniSettings.arrAddressValues[i];
+                el.value=nValue===null?"—":String(nValue);
+                el.title=strName+": "+strSection+"/"+strKey+(nValue===null?" — нет в INI":" = "+nValue)+
+                    "; справочно, не адрес из записи и не команда ECU";
+                el.readOnly=true;
+                el.disabled=true;
+            });
+        };
+        function applyOscIniSettings(objSettings) {
+            objOscIniSettings=objSettings;
+            objOscPlayback.SetColors(objSettings.arrColors);
+            Form1.Osc_Deffinition(objSettings.arrOscEnabled);
+            objRoadReview.SetColors(objSettings.arrColors);
+            objSettings.arrRoadEnabled.forEach((b,i)=>objRoadReview.SetChannel(i,b));
+            arrSensOscSelected=objSettings.arrSensEnabled.slice();
+            // Stored preference is independent of disabled channels in four-sensor data.
+            arrSenOscChecks.forEach((n,i)=>{
+                objComponentState.properties("Form1","CheckBox"+n).Checked=arrSensOscSelected[i];
+            });
+            fnRefreshOscIniAddresses();
+            fnRefreshOsc();
+            fnRefreshRoadReview();
+            fnRefreshSensOsc();
+            const elStatus=$("oscIniState");
+            elStatus.hidden=false;
+            elStatus.textContent=objSettings.arrWarnings.length
+                ?"INI осциллографов: значения по умолчанию / RGB: "+objSettings.arrWarnings.join(", ")
+                :"Настройки осциллографа, датчиков и RoadTest загружены из INI";
+        }
         fnRefreshRoadReview=()=>renderRoadReview(pageOverlays.get("RoadTestPage"),Form1.DrawRoadTest(),
             Number($("roadOsc").value),$("roadState").textContent);
         function resetRoadRecording() {
@@ -2465,9 +2516,11 @@ const UI = (() => {
                     if (id === "ini") {
                         const ini = decodeIni(b);
                         const objSettings = LoadABSIniFile(ini);
+                        const objOscSettings = LoadOscIniSettings(ini);
                         objIni = ini;
                         fnRefreshSKUReview();
                         applyPolygonIniSettings(objSettings);
+                        applyOscIniSettings(objOscSettings);
                         const nPreferred = findCarProfile(arrCarProfiles, objSettings.FileCarName);
                         if (nPreferred >= 0) selectCarProfile(nPreferred);
                         objPath = new TFormPath(objIni);
