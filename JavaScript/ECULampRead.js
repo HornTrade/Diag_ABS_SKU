@@ -14,7 +14,7 @@ function ECULampReadPlan(d,objPlans={}) {
     const arr=Object.entries({AdrStop:word16(h,51),AdrLamp:word16(h,43),AdrDSC_Flags:word16(h,113)})
         .map(([strName,nAddress])=>({strName,nAddress}));
     const others=[
-        ...(d.IdentityRead!==undefined?ECUIdentityReadPlan(d):[]),
+        ...(objPlans.arrIdentityPlan??(d.IdentityRead!==undefined?ECUIdentityReadPlan(d):[])),
         ...(objPlans.arrMeasurementPlan??(d.MeasurementRead!==undefined?ECUMeasurementReadPlan(d):[])),
         ...(objPlans.arrCANPlan??(d.CANRead!==undefined?ECUCANReadPlan(d):[])),
         ...(objPlans.arrVDCPlan??(d.VDCRead!==undefined?ECUVDCReadPlan(d):[])),

@@ -19,7 +19,7 @@ function ECUSensorReadPlan(d,objPlans={}) {
         ...[0,6,12,18].map((n,i)=>({strName:"W0_Gap_Value"+(i||""),nAddress:W0_Gap_Value+n}))
     ];
     const others=[
-        ...(d.IdentityRead!==undefined?ECUIdentityReadPlan(d):[]),
+        ...(objPlans.arrIdentityPlan??(d.IdentityRead!==undefined?ECUIdentityReadPlan(d):[])),
         ...(objPlans.arrMeasurementPlan??(d.MeasurementRead!==undefined?ECUMeasurementReadPlan(d):[])),
         ...(objPlans.arrCANPlan??(d.CANRead!==undefined?ECUCANReadPlan(d):[])),
         ...(objPlans.arrVDCPlan??(d.VDCRead!==undefined?ECUVDCReadPlan(d):[]))

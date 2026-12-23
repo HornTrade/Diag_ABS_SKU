@@ -9,7 +9,7 @@ const objFixedMeasurementAddresses=Object.freeze({
 });
 const nMeasurementReadCount=Object.keys(objFixedMeasurementAddresses).length;
 
-function ECUMeasurementReadPlan(d) {
+function ECUMeasurementReadPlan(d,arrIdentityPlan) {
     if(!isFullDiagnosticSnapshot(d))throw new RangeError("AGS/EBS: требуется полный снимок");
     if(d.version===3&&supportsFixedDiagnostic(d.Tip_Block))
         return Object.entries(objFixedMeasurementAddresses).map(([strName,nAddress])=>({strName,nAddress}));
@@ -32,7 +32,7 @@ function ECUMeasurementReadPlan(d) {
     // candidate RAM windows, including the separate identification records.
     for(const [strName,nAddress] of Object.entries({AGS_Buf_Adr,EBS22_Buf_Adr,VDCTestVAR_Adr,Test_VAR5_Adr,AdrStop,AdrLamp}))
         if(nAddress<0x80||nAddress>=nLegacyROMMin)throw new RangeError("AGS/EBS: неверный указатель "+strName);
-    const windows=d.IdentityRead!==undefined?[...arr,...ECUIdentityReadPlan(d)]:arr;
+    const windows=[...arr,...(arrIdentityPlan??(d.IdentityRead!==undefined?ECUIdentityReadPlan(d):[]))];
     for(const {strName,nAddress} of windows)
         if(nAddress<0x80||nAddress+8>nLegacyROMMin)throw new RangeError("AGS/EBS: допустимый диапазон RAM — "+strName);
     for(let i=0;i<windows.length;i++)for(let j=i+1;j<windows.length;j++)

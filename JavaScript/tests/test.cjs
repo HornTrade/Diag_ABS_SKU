@@ -7210,8 +7210,124 @@ vm.runInContext(`(async()=>{
         $("liveResume").onclick();if(!$("liveSave").disabled||(ret.getData().bCapturedFull||ret.getData().bExtendedIdentity||ret.getData().bCapturedMeasurements||ret.getData().bCapturedCAN||ret.getData().bCapturedVDC||ret.getData().bCapturedSensors||ret.getData().bCapturedSensorHistory||ret.getData().bCapturedLamp||ret.getData().bCapturedPcb||ret.getData().bCapturedMDT||ret.getData().bCapturedCANRaw||ret.getData().bCapturedFirmware)||!$("liveFirmware").disabled||!$("liveFirmware").disabled||!$("liveCANRaw").disabled||!$("liveMDT").disabled||!$("livePcb").disabled||!$("liveLamps").disabled||!$("liveSensorStart").disabled||!$("liveSensorPause").disabled||!$("liveSensorClear").disabled||!$("liveSensors").disabled||!$("liveMeasurements").disabled||!$("liveCAN").disabled||!$("liveVDC").disabled)throw Error("resume reset");
         for(let n=0;n<1000&&!ret.objLive.objCapture;n++)await new Promise(r=>setTimeout(r,2));
         if(ret.objLive.objCapture?.version!==2||!ret.getData().bActiveOnly)throw Error("active resume");
+        if($("liveComplete").disabled)throw Error("complete UI disabled");
+        $("liveComplete").onclick();
+        if(!$("liveComplete").disabled||!$("liveFull").disabled||!$("liveSave").disabled||!$("liveResume").disabled||
+            $("liveProgress").hidden||ret.objLive.objCapture)throw Error("complete UI reservation");
+        for(let n=0;n<1500&&!ret.objLive.bFullFrozen;n++)await new Promise(r=>setTimeout(r,2));
+        if(!ret.objLive.bFullFrozen||$("liveComplete").disabled||$("liveSave").disabled||!$("liveProgress").hidden||
+            !$("liveStatus").textContent.includes("Расширенный снимок готов")||ret.objLive.nFullTotal!==302||
+            !ret.getData().bCapturedFirmware||!ret.getData().bCapturedCANRaw||ret.getData().bCapturedSensorHistory)throw Error("complete UI result");
+        $("liveSave").onclick();
+        if(!download.raw.FirmwareRead||!download.raw.CANRawRead||!download.raw.IdentityRead||download.raw.SensorHistory||
+            !download.name.includes(latestDiagnosticCaptureAt(download.raw).replace(/[:.]/g,"-")))throw Error("complete UI export");
         handlers.get("Form1.BtnStopClick")();for(let n=0;n<100&&ret.objLive.strState!=="idle";n++)await new Promise(r=>setTimeout(r,2));
         if($("errorSnapshot").disabled||!$("liveSave").disabled||ret.getData().bActiveOnly||!refreshes)throw Error("reset / offline reenabled");
-    })()`,objBrowserContext).then(()=>console.log("4.4.0 actual firmware UI action, progress, export, prior identity/CANRaw/history, reset passed")).catch(e=>{console.error(e);process.exitCode=1;});
+    })()`,objBrowserContext).then(()=>console.log("4.4.0/4.5.0 actual firmware and complete UI actions, progress, export, prior identity/CANRaw/history, reset passed")).catch(e=>{console.error(e);process.exitCode=1;});
 }
 
+
+vm.runInContext(`(async()=>{
+    for(const [raw,nBase,nExpected,nGroups] of [[objFullFirmware,180,222,9],[objLegacyFirmware,249,302,10]]){
+        const cmd=createDiagnosticSimulator(raw),calls=[],progress=[],ini=parseIni("");
+        const iso=new TFormISO(async(c,o,a,s)=>{calls.push([c,o[2]*256+o[3],s]);return cmd(c,o,a,s);});
+        const x=await readCompleteDiagnosticCapture(iso,raw.objIdentification,()=>true,(a,b,s)=>progress.push([a,b,s]));
+        const arrGroups=ECUCompleteReadPlan(x);
+        if(arrGroups.length!==nGroups||calls.length!==nExpected||progress.at(-1)[0]!==nExpected||progress.at(-1)[1]!==nExpected||
+            x.version!==raw.version||x.SensorHistory!==undefined||Boolean(x.CANRawRead)!==(raw.version===4))throw Error("complete profile result");
+        if(!calls.every(([c])=>[0x6f,0x6b,0x6d,0x75].includes(c)))throw Error("non-read command");
+        const expected=arrGroups.flatMap(g=>g.plan.map(r=>r.nAddress));
+        if(calls.slice(nBase).map(([c,a])=>c===0x6f?a:-1).join(",")!==expected.join(","))throw Error("combined wire order");
+        for(const k of ["DumpEPROM","RAMConfig","ReadAllError","ReadAddError"])
+            if(JSON.stringify(x[k])!==JSON.stringify(raw[k]))throw Error("base bytes "+k);
+        let prev=Date.parse(x.capturedAt);
+        for(const {strSection,plan} of arrGroups){
+            const g=x[strSection];if(Date.parse(g.startedAt)<prev||Date.parse(g.capturedAt)<Date.parse(g.startedAt))throw Error("section times "+strSection);
+            prev=Date.parse(g.capturedAt);
+            for(const r of plan)if(g[r.strName].join(",")!==raw[strSection][r.strName].join(","))throw Error("fresh bytes "+strSection+"/"+r.strName);
+        }
+        for(let i=1;i<progress.length;i++)if(progress[i][0]<progress[i-1][0]||
+            (progress[i-1][1]&&progress[i][1]!==progress[i-1][1])||(progress[i][1]&&progress[i][0]>progress[i][1]))throw Error("nonmonotonic progress");
+        if(!progress.some(([a,b,s])=>a===nBase&&b===nExpected&&s==="Проверка плана RAM"))throw Error("preflight progress");
+        const d=loadDiagnosticSnapshot(JSON.parse(JSON.stringify(x)),ini);
+        for(const k of ["bCapturedFull","bExtendedIdentity","bCapturedMeasurements","bCapturedCAN","bCapturedVDC","bCapturedSensors","bCapturedLamp","bCapturedPcb","bCapturedMDT","bCapturedFirmware"])
+            if(!d[k])throw Error("combined decoder "+k);
+        if(Boolean(d.bCapturedCANRaw)!==(raw.version===4)||d.bCapturedSensorHistory)throw Error("wrong conditional group");
+        const reloaded=await acquireDiagnosticSnapshot(new TFormISO(createDiagnosticSimulator(x)),x,ini);
+        if(!reloaded.bCapturedFirmware||reloaded.firmwareCapturedAt!==x.FirmwareRead.capturedAt)throw Error("combined offline replay");
+        for(const tip of raw.version===3?[8,9,10]:[6])if(completeDiagnosticReadCount(tip)!==nExpected-nBase)throw Error("profile count");
+    }
+})()`,objBrowserContext).then(()=>console.log("4.5.0 complete fresh 222/302 read order, monotonic phase progress, raw bytes, timestamp sequence and offline replay passed")).catch(e=>{console.error(e);process.exitCode=1;});
+
+vm.runInContext(`(async()=>{
+    const raw=objLegacyFirmware,cmd=createDiagnosticSimulator(raw);
+    // Alter only the on-wire header pointer in the simulator response, not
+    // the source fixture. The latest optional plan must fail before even the
+    // first optional RAM request is sent.
+    const start=parseLegacyHeader(raw.ResetVector,raw.Adress_Ident).Program_Start;
+    for(const [offset,addr] of [[59,0],[59,0x3fc],[73,0],[115,0x600],[89,0x400],[85,0x1900]]){
+        let nCalls=0,err;
+        const iso=new TFormISO(async(c,o,a,s)=>{
+            nCalls++;const ok=await cmd(c,o,a,s);const n=o[2]*256+o[3];
+            if(c===0x6f&&n>=start&&n<start+128){
+                for(const [i,b] of [[offset,addr>>8],[offset+1,addr&255]])if(i>=n-start&&i<n-start+8)a[i-(n-start)+1]=b;
+            }return ok;
+        });
+        try{await readCompleteDiagnosticCapture(iso,raw.objIdentification);}catch(e){err=e;}
+        if(!err||nCalls!==249)throw Error("preflight sent extra calls "+offset+"/"+addr+": "+nCalls+" "+err);
+    }
+    for(const [nStop,bCancel] of [[1,true],[180,true],[181,true],[222,true],[181,false],[222,false]]){
+        const raw=objFullFirmware,cmd=createDiagnosticSimulator(raw);let n=0,result,err;
+        const iso=new TFormISO(async(c,o,a,s)=>{
+            n++;if(!bCancel&&n===nStop)return false;return cmd(c,o,a,s);
+        });
+        try{result=await readCompleteDiagnosticCapture(iso,raw.objIdentification,()=>!bCancel||n<nStop);}catch(e){err=e;}
+        if(result||!err||n!==nStop)throw Error("combined cancel / fail at "+nStop);
+    }
+})()`,objBrowserContext).then(()=>console.log("4.5.0 legacy preflight before extra RAM, first/mid/last cancellation and failure passed")).catch(e=>{console.error(e);process.exitCode=1;});
+
+vm.runInContext(`(async()=>{
+    for(const raw of [objFullFirmware,objLegacyFirmware]){
+        const cmd=createDiagnosticSimulator(raw),ini=parseIni("");
+        let state={strState:"closed",Com_Connected_F:false},captures=[],nCalls=0,nBusy=0,gate,hold=false,fail=false;
+        const link={View:()=>state,Baudrate:()=>true,Open:async()=>{state={strState:"open"};return true;},
+            Init:async()=>{state={strState:"connected",Com_Connected_F:true,objIdent:raw.objIdentification};return true;},
+            Close:async()=>{state={strState:"closed",Com_Connected_F:false};return true;},
+            Command:async(c,o,a,s)=>{
+                if(++nBusy!==1)throw Error("overlap");nCalls++;
+                try{
+                    if(s==="FirmwareRead"&&hold)await new Promise(r=>gate=r);
+                    if(s==="FirmwareRead"&&fail)return false;
+                    return await cmd(c,o,a,s);
+                }finally{nBusy--;}
+            }};
+        const live=new TLiveDiagnostic(link,()=>{},a=>captures.push(a),10);
+        const until=async f=>{for(let i=0;i<1800;i++){if(f())return;await new Promise(r=>setTimeout(r,2));}throw Error("complete timeout");};
+        try{
+            if(live.ReadComplete())throw Error("idle bundle");
+            await live.Start(38400,42,ini,false);await until(()=>live.objCapture);
+            const nBefore=captures.length;
+            nCalls=0;hold=true;
+            if(!live.ReadComplete()||!live.ViewState().bFullBundle||live.ReadComplete()||live.ReadFull()||live.ReadMeasurements()||live.ReadCAN()||
+                live.ReadVDC()||live.ReadSensors()||live.ReadLamps()||live.Read_PcbTest()||live.Read_MDT_Var()||live.CANRead()||live.ReadFPROT()||
+                live.StartSensorOsc()||live.ResumeActive()||live.objCapture)throw Error("complete reservation");
+            await until(()=>gate);
+            if(captures.length!==nBefore||live.objCapture||live.ViewState().strFullPhase!=="CRC/PA")throw Error("partial publication");
+            hold=false;gate();gate=null;
+            await until(()=>live.bFullFrozen);
+            if(captures.length!==nBefore+1||!live.objCapture.FirmwareRead||!live.T1.Terminated||!live.ViewState().bFullBundle||
+                live.nFullDone!==live.nFullTotal||live.nFullTotal!==(raw.version===4?302:222)||nCalls<live.nFullDone)throw Error("complete freeze");
+            const nPaused=nCalls;await new Promise(r=>setTimeout(r,120));if(nCalls!==nPaused)throw Error("paused traffic");
+            live.StartSensorOsc();if(live.ReadComplete())throw Error("bundle during sensor stream");
+            await until(()=>live.objCapture?.SensorHistory);live.PauseSensorOsc();await until(()=>live.bFullFrozen);
+            live.ReadComplete();await until(()=>live.bFullFrozen);
+            if(live.objCapture.SensorHistory||!live.objCapture.FirmwareRead)throw Error("fresh bundle");
+            hold=true;live.ReadComplete();await until(()=>gate);
+            const nStop=captures.length;await live.Stop();gate();gate=null;await new Promise(r=>setTimeout(r,120));
+            if(live.objCapture||live.bFullBundle||live.nFullDone||captures.length!==nStop)throw Error("late bundle");
+            hold=false;fail=true;await live.Start(38400,42,ini,false);await until(()=>live.objCapture);
+            live.ReadComplete();await until(()=>live.strState==="idle");
+            if(live.objCapture||live.bFullBundle||live.bFullBusy||!live.strError)throw Error("failed bundle reset");
+        }finally{if(gate)gate();await live.Stop();}
+    }
+})()`,objBrowserContext).then(()=>console.log("4.5.0 live exclusive bundle, single publication, freeze, fresh read, sensor exclusion and late/failure reset passed")).catch(e=>{console.error(e);process.exitCode=1;});

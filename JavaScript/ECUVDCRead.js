@@ -26,7 +26,7 @@ function ECUVDCReadPlan(d,objPlans={}) {
         {strName:"Test_VAR7",nAddress:Test_VAR5_Adr+16},
         {strName:"Test_VAR9",nAddress:Test_VAR5_Adr+32}
     ];
-    const identity=d.IdentityRead!==undefined?ECUIdentityReadPlan(d):[];
+    const identity=objPlans.arrIdentityPlan??(d.IdentityRead!==undefined?ECUIdentityReadPlan(d):[]);
     const measurements=objPlans.arrMeasurementPlan??(d.MeasurementRead!==undefined?ECUMeasurementReadPlan(d):[]);
     const can=objPlans.arrCANPlan??(d.CANRead!==undefined?ECUCANReadPlan(d):[]);
     const windows=[...arr.map(r=>({...r,strGroup:"VDC"})),...identity.map(r=>({...r,strGroup:"Identity"})),

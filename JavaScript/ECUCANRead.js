@@ -8,7 +8,7 @@ const objFixedCANAddresses=Object.freeze({
 });
 const nCANReadCount=Object.keys(objFixedCANAddresses).length;
 
-function ECUCANReadPlan(d,arrMeasurementPlan) {
+function ECUCANReadPlan(d,arrMeasurementPlan,arrIdentityPlan) {
     if(!isFullDiagnosticSnapshot(d))throw new RangeError("CAN: требуется полный снимок");
     if(d.version===3&&supportsFixedDiagnostic(d.Tip_Block))
         return Object.entries(objFixedCANAddresses).map(([strName,nAddress])=>({strName,nAddress}));
@@ -31,7 +31,7 @@ function ECUCANReadPlan(d,arrMeasurementPlan) {
     ];
     // With either acquisition order, reject intersecting legacy windows before
     // any additional requests. Other captured raw records remain independent.
-    const windows=[...arr,...(d.IdentityRead!==undefined?ECUIdentityReadPlan(d):[]),
+    const windows=[...arr,...(arrIdentityPlan??(d.IdentityRead!==undefined?ECUIdentityReadPlan(d):[])),
         ...(arrMeasurementPlan??(d.MeasurementRead!==undefined?ECUMeasurementReadPlan(d):[]))];
     for(const {strName,nAddress} of windows)
         if(nAddress<0x80||nAddress+8>nLegacyROMMin)throw new RangeError("CAN: допустимый диапазон RAM — "+strName);
