@@ -88,3 +88,7 @@ LoadFileCar separates file parsing/catalog from UI. Explicit profile selection i
 ## 5.1.0
 
 Chart1ClickLegend toggles the original 24 LinePen visibility positions; hidden series remain in the legend and in full-group axis bounds. Only visible series contribute to marker readings, all series remain in CSV. No model formula changes.
+
+## 5.2.0
+
+Shared immutable offline options and optional phase progress (700 / 6000 upper loop limits), guarded by generation. Start clears old result; cancel discards incomplete samples. No changes to Poly_Unit.js or calculation formulas. Real elapsed time remains browser-dependent.

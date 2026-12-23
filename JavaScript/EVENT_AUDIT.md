@@ -212,9 +212,9 @@ Static inventory; explicit registry matches only, direct DOM bindings not counte
 | Form1 | SB22 | OnClick | PressButton | not found |
 | Form1 | SB27 | OnClick | PressButton | not found |
 | Form1 | btnDelAll | OnClick | btnDelAllClick | not found |
-| Form1 | PolyBtn | OnClick | PolyBtnClick | not found |
+| Form1 | PolyBtn | OnClick | PolyBtnClick | partial (5.2.0: local offline start/stop only) |
 | Form1 | Chart1 | OnClickLegend | Chart1ClickLegend | present (5.1.0: local HTML legend buttons, exact 24-series mapping) |
-| Form1 | Button33 | OnClick | Button33Click | not found |
+| Form1 | Button33 | OnClick | Button33Click | present (5.2.0: local ABS/ASR selection) |
 | Form1 | RoadTestBox | OnMouseDown | RoadTestBoxMouseDown | present (2.6.0, local ruler anchor) |
 | Form1 | RoadTestBox | OnMouseMove | RoadTestBoxMouseMove | present (2.6.0, local cursor) |
 | Form1 | Button8 | OnClick | Button8Click | present (2.6.0, local file picker, marker-aware road load) |
@@ -1222,3 +1222,7 @@ Button26Click открывает локальное окно памяти сни
 ## 5.1.0 — Form1.Chart1ClickLegend
 
 Событие адаптировано к кнопкам HTML без изменения исходного соответствия индексов Series. Общая видимость Chart1/Полигона; нет связи с ECU.
+
+## 5.2.0 — Form1.PolyBtnClick / Button33Click
+
+Оригинальные события зарегистрированы. PolyBtn управляет общим автономным расчётом, без Com_Connected_F, DownLoadOscAddress и других аппаратных вызовов. Button33 переключает ABS/ASR вне расчёта.

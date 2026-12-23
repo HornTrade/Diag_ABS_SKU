@@ -40,7 +40,7 @@ Name occurrence in JS is not proof of implementation. Pascal comments removed le
 | Button30Click | not found |
 | Button31Click | not found |
 | Button32Click | not found |
-| Button33Click | present |
+| Button33Click | present (5.2.0: registered shared offline mode selection) |
 | Button35Click | not found |
 | Button39Click | partial (4.8.0: compare saved configuration instead of overwriting DumpMOT) |
 | Button3Click | not found |
@@ -194,7 +194,7 @@ Name occurrence in JS is not proof of implementation. Pascal comments removed le
 | ParamChange | present |
 | PCB_Test | not found |
 | PGM_Osc | partial (4.4.0: read-only original CRC/TRIM_PA fields; no DZ FPROT/TRIM or programming actions) |
-| PolyBtnClick | not found |
+| PolyBtnClick | partial (5.2.0: local start/stop, no hardware commands) |
 | PressButton | not found |
 | ProgPit | not found |
 | ProgStartClick | not found |
@@ -522,3 +522,7 @@ LoadFileCar / FileCarName / ComboBox3: перенос выбора локаль�
 ## 5.1.0
 
 Chart1ClickLegend: все 24 позиции TeeChart, выбор групп, скрытие/возврат линий, общие состояния и оси. Алгоритм модели и транспорт неизменны.
+
+## 5.2.0
+
+PolyBtnClick / Button33Click: общий жизненный цикл офлайн-расчёта, синхронные кнопки, проверка параметров, индикация фаз, отмена и защита от устаревших результатов. Аппаратная часть PolyBtnClick не перенесена.

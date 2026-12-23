@@ -1478,6 +1478,7 @@ const UI = (() => {
         let nRoadTimer = null;
         let nRoadLoadGeneration = 0;
         let nModelGeneration = 0;
+        let bModelRunning = false;
         function stopRoadPlayback(strMessage = "Воспроизведение остановлено") {
             objRoadPlayback?.Terminate();
             clearInterval(nRoadTimer);
@@ -1782,7 +1783,7 @@ const UI = (() => {
             const elCanvas = elDialog.querySelector(".polygon-canvas");
             if (elCanvas) drawNavigationChart(elCanvas, selectSeries($("modelGroup").value));
             const elStatus = elDialog.querySelector('[data-component="StatusBar1"]');
-            if (elStatus) elStatus.textContent = objLastModel ? PolySBRedraw(objLastModel).join(" | ") : "";
+            if (elStatus) elStatus.textContent = objLastModel ? PolySBRedraw(objLastModel).join(" | ") : $("modelResult").textContent;
         }
         function initializePolygonRoads(elDialog, bReload = false) {
             for (const [strName, strKey] of [["ComboBox1", "DorogaL"], ["ComboBox2", "DorogaR"]]) {
@@ -1842,36 +1843,8 @@ const UI = (() => {
                 connectNavigation(elDialog.querySelector(".polygon-canvas"));
                 new ResizeObserver(redrawPolygon).observe(elDialog.querySelector(".polygon-canvas"));
                 fnFind("Edit32").value ||= "36";
-                const elMode = fnFind("Button33");
-                if (elMode) {
-                    elMode.textContent = $("modelMode").value;
-                    elMode.onclick = () => {
-                        $("modelMode").value = nextPolygonMode($("modelMode").value);
-                        elMode.textContent = $("modelMode").value;
-                    };
-                }
-                const elStart = fnFind("PolyBtn");
-                elStart.textContent = "Офлайн";
-                elStart.onclick = () => {
-                    try {
-                        const fnNumber = strName => {
-                            const strValue = fnFind(strName).value.trim().replace(",", ".");
-                            if (!strValue || !Number.isFinite(Number(strValue))) throw Error(strName + ": неверное число");
-                            return Number(strValue);
-                        };
-                        const fnRoad = strName => {
-                            const nIndex = fnFind(strName).selectedIndex;
-                            if (nIndex < 0 || nIndex > 5) throw Error("Выберите дорожное покрытие: " + strName);
-                            return nIndex;
-                        };
-                        runOfflineModel({ bABS: $("modelMode").value === "ABS",
-                            V0: fnNumber("Edit32"), Weight: fnNumber("Edit45"),
-                            Preciv0st: fnNumber("Edit44"), Meng: fnNumber("Edit47"),
-                            nRoadL: fnRoad("ComboBox1"), nRoadR: fnRoad("ComboBox2"),
-                            fGrade: fnNumber("Edit46"), nWheelCorrection: fnNumber("Edit47"),
-                            bCheckBox48: fnFind("CheckBox48").querySelector("input").checked });
-                    } catch (objError) { elDialog.querySelector(".overlay-status").textContent = objError.message; }
-                };
+                // PolyBtn and Button33 use the original Delphi event names.
+                // The generic renderer dispatches their clicks via EventRegistry.
             }
             syncCarSelectors();
             syncSeriesControls();
@@ -1889,10 +1862,7 @@ const UI = (() => {
             renderMeasurements();
         }
         $("clearMarkers").onclick = () => { resetMeasurements(); redrawModelChart(); };
-        $("modelMode").onchange = () => {
-            const elMode = pageOverlays.get("pol")?.querySelector('[data-component="Button33"]');
-            if (elMode) elMode.textContent = $("modelMode").value;
-        };
+        $("modelMode").onchange = syncModelRunControls;
         $("exportModelCSV").onclick = () => {
             if (objLastModel) downloadBinary("polygon.csv", new TextEncoder().encode(exportPolygonCSV(objLastModel)));
         };
@@ -1904,32 +1874,120 @@ const UI = (() => {
         new ResizeObserver(redrawModelChart).observe($("Chart1"));
         function setModelResult(strResult) {
             $("modelResult").textContent = strResult;
-            const elStatus = pageOverlays.get("pol")?.querySelector(".overlay-status");
+            const elDialog = pageOverlays.get("pol");
+            const elStatus = elDialog?.querySelector(".overlay-status");
             if (elStatus) elStatus.textContent = strResult;
+            const elStatusBar = elDialog?.querySelector('[data-component="StatusBar1"]');
+            if (elStatusBar && !objLastModel) elStatusBar.textContent = strResult;
         }
-        $("cancelModel").onclick = () => { nModelGeneration++; $("cancelModel").disabled = true; setModelResult("Расчёт отменён"); };
-        async function runOfflineModel(objOptions) {
+        function syncModelRunControls() {
+            const elDialog = pageOverlays.get("pol");
+            const fnFind = strName => elDialog?.querySelector(`[data-component="${strName}"]`);
+            const bReady = !bCarLoading && Boolean(arrCarProfiles[nCarSelected] && objCarIni);
+            const elStart = fnFind("PolyBtn");
+            if (elStart) {
+                elStart.textContent = bModelRunning ? "Стоп" : "Офлайн";
+                elStart.disabled = !bModelRunning && !bReady;
+                elStart.title = bModelRunning ? "PolyBtn: остановить офлайн-расчёт" : "PolyBtn: запустить офлайн-расчёт";
+                elStart.setAttribute("aria-pressed", String(bModelRunning));
+            }
+            const elMode = fnFind("Button33");
+            if (elMode) {
+                elMode.textContent = $("modelMode").value;
+                elMode.disabled = bModelRunning;
+            }
+            for (const strName of ["Edit32", "Edit44", "Edit45", "Edit46", "Edit47", "ComboBox1", "ComboBox2"]) {
+                const el = fnFind(strName);
+                if (el) el.disabled = bModelRunning;
+            }
+            const elCheck = fnFind("CheckBox48")?.querySelector("input");
+            if (elCheck) elCheck.disabled = bModelRunning;
+            for (const strId of ["modelMode", "modelSpeed", "modelPressure", "modelMeng"])
+                $(strId).disabled = bModelRunning;
+            $("runModel").disabled = bModelRunning || !bReady;
+            $("cancelModel").disabled = !bModelRunning;
+        }
+        function clearModelResult() {
+            objLastModel = null;
+            resetMeasurements();
+            mapChartViews.clear();
+            mapChartBounds.clear();
+            arrModelSeries = [];
+            renderSeriesChoices();
+            redrawModelChart();
+        }
+        function cancelOfflineModel() {
+            if (!bModelRunning) return false;
+            ++nModelGeneration;
+            bModelRunning = false;
+            clearModelResult();
+            setModelResult("Расчёт отменён");
+            syncModelRunControls();
+            return true;
+        }
+        $("cancelModel").onclick = cancelOfflineModel;
+        async function runOfflineModel(fnReadOptions) {
+            if (bModelRunning || bCarLoading || !objCarIni) return false;
             const nGeneration = ++nModelGeneration;
-            $("cancelModel").disabled = false;
-            setModelResult("Выполняется расчёт…");
             try {
-                if (!objCarIni) throw Error("Сначала загрузите .car");
-                const {objState, nResult} = await runPolygonOffline(objCarIni, objOptions, () => nGeneration === nModelGeneration);
-                if (nGeneration !== nModelGeneration) return;
+                const objOptions = preparePolygonOptions(fnReadOptions());
+                bModelRunning = true;
+                clearModelResult();
+                syncModelRunControls();
+                setModelResult("Выполняется расчёт…");
+                const {objState, nResult} = await runPolygonOffline(objCarIni, objOptions,
+                    () => nGeneration === nModelGeneration, undefined, undefined, objProgress => {
+                        if (nGeneration !== nModelGeneration) return;
+                        const strPhase = objProgress.nPhase === 1 ? "Разгон" : objProgress.bABS ? "Торможение" : "Пробуксовка";
+                        setModelResult((objProgress.bABS ? "ABS" : "ASR") + " · " + strPhase + ": " +
+                            objProgress.nDone + " (предел " + objProgress.nLimit + ") · офлайн");
+                    });
+                if (nGeneration !== nModelGeneration) return false;
                 objLastModel = objState;
                 resetMeasurements();
                 mapChartViews.clear();
                 mapChartBounds.clear();
                 arrModelSeries = ChartRedraw(objState);
                 renderSeriesChoices();
-                setModelResult((objState.Poly_Abort_F ? "Прервано" : nResult === 0 ? "Расчёт завершён" : "Лимит циклов") +
+                const strResult = objState.Poly_Abort_F ? (objState.strStatus || "Прервано") :
+                    nResult === 0 ? "Расчёт завершён" : "Лимит циклов";
+                setModelResult(strResult +
                     "; i=" + objState.i + "; Vi=" + (objState.Vi * 3.6).toFixed(2) + " км/ч. Фиксированные команды, без ECU.");
                 redrawModelChart();
+                return true;
             } catch (objError) {
-                if (nGeneration !== nModelGeneration) return;
-                setModelResult(objError.message);
-            } finally { if (nGeneration === nModelGeneration) $("cancelModel").disabled = true; }
+                if (nGeneration !== nModelGeneration) return false;
+                clearModelResult();
+                setModelResult("Ошибка расчёта: " + objError.message);
+                return false;
+            } finally {
+                if (nGeneration === nModelGeneration) {
+                    bModelRunning = false;
+                    syncModelRunControls();
+                }
+            }
         }
+        function readPolygonOptions(elDialog) {
+            const fnFind = strName => elDialog.querySelector(`[data-component="${strName}"]`);
+            return { strMode: $("modelMode").value,
+                V0: fnFind("Edit32").value, Weight: fnFind("Edit45").value,
+                Preciv0st: fnFind("Edit44").value, Meng: fnFind("Edit47").value,
+                nRoadL: fnFind("ComboBox1").selectedIndex, nRoadR: fnFind("ComboBox2").selectedIndex,
+                fGrade: fnFind("Edit46").value, nWheelCorrection: fnFind("Edit47").value,
+                bCheckBox48: fnFind("CheckBox48").querySelector("input").checked };
+        }
+        EventRegistry.register("Form1", "PolyBtnClick", Sender => {
+            const elDialog = pageOverlays.get("pol");
+            if (!elDialog?.open || Sender !== elDialog.querySelector('[data-component="PolyBtn"]')) return;
+            if (bModelRunning) cancelOfflineModel();
+            else runOfflineModel(() => readPolygonOptions(elDialog));
+        });
+        EventRegistry.register("Form1", "Button33Click", Sender => {
+            const elDialog = pageOverlays.get("pol");
+            if (bModelRunning || !elDialog?.open || Sender !== elDialog.querySelector('[data-component="Button33"]')) return;
+            $("modelMode").value = nextPolygonMode($("modelMode").value);
+            syncModelRunControls();
+        });
         function renderSeriesChoices() {
             $("exportModelCSV").disabled = !objLastModel;
             const arrHosts = [$("modelSeries"), pageOverlays.get("pol")?.querySelector(".polygon-series-choices")];
@@ -1949,10 +2007,10 @@ const UI = (() => {
                 return elLabel;
             }));
         }
-        $("runModel").onclick = () => runOfflineModel({ bABS: $("modelMode").value === "ABS",
-            V0: Number($("modelSpeed").value), Weight: 0, Preciv0st: Number($("modelPressure").value),
-            Meng: Number($("modelMeng").value), nRoadL: 0, nRoadR: 0,
-            fGrade: 0, nWheelCorrection: 0, bCheckBox48: true });
+        $("runModel").onclick = () => runOfflineModel(() => ({ strMode: $("modelMode").value,
+            V0: $("modelSpeed").value, Weight: 0, Preciv0st: $("modelPressure").value,
+            Meng: $("modelMeng").value, nRoadL: 0, nRoadR: 0,
+            fGrade: 0, nWheelCorrection: 0, bCheckBox48: true }));
         function syncCarSelectors() {
             const elDialog = pageOverlays.get("pol");
             const elPolyCar = elDialog?.querySelector('[data-component="ComboBox3"]');
@@ -1968,22 +2026,13 @@ const UI = (() => {
                 elCar.onchange = () => selectCarProfile(elCar.selectedIndex);
             }
             if (elPolyCar) objComponentState.capture("Form1", "ComboBox3", elPolyCar);
-            const elStart = elDialog?.querySelector('[data-component="PolyBtn"]');
-            // A profile is required even for the local simulation.
-            if (elStart) elStart.disabled = !bReady;
-            $("runModel").disabled = !bReady;
+            syncModelRunControls();
             $("clearCar").disabled = !bCarLoading && !arrCarProfiles.length && !$("car").files.length;
         }
         function resetCarModel() {
             ++nModelGeneration;
-            $("cancelModel").disabled = true;
-            objLastModel = null;
-            resetMeasurements();
-            mapChartViews.clear();
-            mapChartBounds.clear();
-            arrModelSeries = [];
-            renderSeriesChoices();
-            redrawModelChart();
+            bModelRunning = false;
+            clearModelResult();
         }
         function selectCarProfile(nIndex) {
             if (bCarLoading) return;

@@ -608,7 +608,7 @@ console.log('0.9.9 deferred component state and ParamChange passed');
     const strUI = fs.readFileSync(path.join(__dirname, '..', 'UI.js'), 'utf8');
     const strSetter = strUI.match(/function setModelResult\(strResult\) \{[\s\S]*?\n        \}/)[0];
     const elMain = {}, elPolygon = {};
-    const objContext = vm.createContext({$: () => elMain, pageOverlays: new Map()});
+    const objContext = vm.createContext({$: () => elMain, pageOverlays: new Map(), objLastModel: null});
     vm.runInContext(strSetter, objContext);
     vm.runInContext('setModelResult("loaded")', objContext);
     assert.equal(elMain.textContent, 'loaded');
@@ -7787,7 +7787,8 @@ console.log("4.9.0 independent overlapping response records, page and partial ce
     const names = ["car-model-demo-a.car","car-model-demo-b.car","car-model-invalid-demo.car"];
     objCarContext.arrFixture = names.map(name=>({name,bytes:Array.from(fs.readFileSync(path.join(__dirname,"..","examples",name)))}));
     const strUI = fs.readFileSync(path.join(__dirname,"..","UI.js"),"utf8");
-    const strUIBlock = strUI.slice(strUI.indexOf("        function syncCarSelectors()"),strUI.indexOf('        // Separate passive memory viewer'));
+    const strUIBlock = strUI.slice(strUI.indexOf("        function syncModelRunControls()"),strUI.indexOf("        function cancelOfflineModel()")) +
+        strUI.slice(strUI.indexOf("        function syncCarSelectors()"),strUI.indexOf('        // Separate passive memory viewer'));
     vm.runInContext(`globalThis.makeCarFile=(n, name=arrFixture[n].name)=>({
         name, size:arrFixture[n].bytes.length, arrayBuffer:async ()=>Uint8Array.from(arrFixture[n].bytes).buffer
     });`,objCarContext);
@@ -7843,6 +7844,7 @@ console.log("4.9.0 independent overlapping response records, page and partial ce
         const elMap=new Map();
         function $(id) {
             if(!elMap.has(id)) elMap.set(id,{value:"",files:[],disabled:false,textContent:"",selectedIndex:0,
+                setAttribute(){}, querySelector(){return null;},
                 replaceChildren(...items){this.options=items;this.selectedIndex=items.length?0:-1;}});
             return elMap.get(id);
         }
@@ -7851,7 +7853,7 @@ console.log("4.9.0 independent overlapping response records, page and partial ce
         const pageOverlays=new Map([["pol",{querySelector(s){return s.includes("ComboBox3")?elPolyCar:s.includes("PolyBtn")?elPolyStart:elOverlayStatus;}}]]);
         let objIni=parseIni("[Poly]\\nFileCar=car-model-demo-b");
         let objCarIni=null,FileCarName="",arrCarProfiles=[],nCarSelected=-1,nCarGeneration=0,bCarLoading=false;
-        let nModelGeneration=0,objLastModel={old:true},arrModelSeries=[1];
+        let nModelGeneration=0,bModelRunning=false,objLastModel={old:true},arrModelSeries=[1];
         const mapChartViews=new Map([[1,2]]),mapChartBounds=new Map([[1,2]]);
         let nReset=0,nDraw=0,nCaptured=0,strStatus="",savedIni=null;
         const objComponentState={capture(f,c,e){if(f!=="Form1"||c!=="ComboBox3"||e!==elPolyCar)throw Error("component identity");nCaptured++;}};
@@ -8051,4 +8053,164 @@ console.log("5.1.0 Chart1ClickLegend exact 24 Delphi positions, gaps, reversible
         if(nMeasure<8)throw Error("measurement refresh");
     })()`,c);
     console.log("5.1.0 actual Chart1 legend event registry, two-way polygon/Chart1/checkbox sync, all, stable focus, group and reset passed");
+}
+
+// 5.2.0: local PolyBtnClick lifecycle, captured input and cooperative phase reporting.
+vm.runInContext(`(()=>{
+    const raw={strMode:"ABS",V0:"36,5",Weight:"1.25",Preciv0st:"8",Meng:"-2",
+        nRoadL:3,nRoadR:5,fGrade:"-1,5",nWheelCorrection:"0",bCheckBox48:true};
+    const o=preparePolygonOptions(raw);
+    if(!Object.isFrozen(o)||!o.bABS||o.V0!==36.5||o.Weight!==1.25||o.Preciv0st!==8||
+       o.Meng!==-2||o.fGrade!==-1.5||o.nRoadL!==3||o.nRoadR!==5)throw Error("input conversion");
+    raw.V0="80";if(o.V0!==36.5)throw Error("captured snapshot");
+    if(preparePolygonOptions({...raw,strMode:"ASR"}).bABS)throw Error("ASR selection");
+    for(const [key,value] of [["V0",""],["V0","0x20"],["V0","  "],["Weight","2x"],
+        ["Preciv0st","Infinity"],["V0",-1],["Preciv0st",-1],["Weight",-1],["fGrade",NaN],
+        ["nWheelCorrection",null],["nRoadL",6],["nRoadR",-1],["nRoadR",1.5],
+        ["nRoadL","1"],["strMode","AUTO"],["bCheckBox48","false"]]) {
+        let caught=false;try{preparePolygonOptions({...raw,[key]:value});}catch{caught=true;}
+        if(!caught)throw Error("accepted malformed input "+key+":"+value);
+    }
+})()`,ctx);
+console.log("5.2.0 shared immutable ABS/ASR options, decimal comma, invalid input and road validation passed");
+
+vm.runInContext(`(async()=>{
+    const options=preparePolygonOptions({strMode:"ABS",V0:36,Weight:0,Preciv0st:5,Meng:0,
+        nRoadL:0,nRoadR:0,fGrade:0,nWheelCorrection:0,bCheckBox48:true});
+    const progress=[];
+    const result=await runPolygonOffline(objCar14,options,()=>true,async()=>{},()=>0,p=>progress.push(p));
+    if(!progress.length||progress[0].nPhase!==1||progress[0].nDone!==0||
+        progress.some(p=>!Object.isFrozen(p)||p.nDone<0||p.nDone>p.nLimit||
+            Object.keys(p).sort().join()!=="bABS,nDone,nLimit,nPhase")||
+        !progress.some(p=>p.nPhase===1&&p.nDone===700)||
+        !progress.some(p=>p.nPhase===2&&p.nDone===0)||
+        progress.at(-1).nPhase!==2||progress.at(-1).nDone===0||result.objState.PolyPhase!==0)
+        throw Error("progress phases");
+    for(let i=1;i<progress.length;i++){
+        const a=progress[i-1],b=progress[i];
+        if(b.nPhase<a.nPhase||(b.nPhase===a.nPhase&&b.nDone<a.nDone))throw Error("nonmonotone phase");
+    }
+    const baseline=await runPolygonOffline(objCar14,options,()=>true,async()=>{},()=>0);
+    if(result.nResult!==baseline.nResult||JSON.stringify(ChartRedraw(result.objState))!==JSON.stringify(ChartRedraw(baseline.objState)))
+        throw Error("progress changed calculation");
+    for(const nPhase of [1,2]){
+        let bContinue=true,caught=false,reported=0;
+        try{await runPolygonOffline(objCar14,options,()=>bContinue,async()=>{},()=>0,p=>{
+            if(!bContinue)throw Error("late progress");
+            reported++;
+            if(p.nPhase===nPhase&&p.nDone>0)bContinue=false;
+        });}catch(e){if(!e.message.includes("отменён"))throw e;caught=true;}
+        if(!caught||reported<2)throw Error("cancel phase "+nPhase);
+    }
+    const asrProgress=[];
+    await runPolygonOffline(objCar14,{...options,bABS:false},()=>true,async()=>{},()=>0,p=>asrProgress.push(p));
+    if(asrProgress.some(p=>p.bABS)||!asrProgress.some(p=>p.nPhase===2))
+        throw Error("ASR phase");
+})()`,ctx).then(()=>console.log("5.2.0 real ABS/ASR progress, unchanged samples, cancellation in acceleration and model cycle passed")).catch(e=>{console.error(e);process.exitCode=1;});
+
+{
+    const c=vm.createContext({});
+    for(const f of ["EventRegistry.js","Poly_Unit.js","OfflineModes.js"])
+        vm.runInContext(fs.readFileSync(path.join(__dirname,"..",f),"utf8"),c);
+    const ui=fs.readFileSync(path.join(__dirname,"..","UI.js"),"utf8");
+    const slice=(start,end)=>ui.slice(ui.indexOf(start),ui.indexOf(end,ui.indexOf(start)));
+    const block=slice("        function setModelResult(","        function renderSeriesChoices()")+
+        slice('        $("runModel").onclick','        function syncCarSelectors()')+
+        slice("        function resetCarModel()","        function selectCarProfile(");
+    // The renderer uses the registered original events, not a second ad-hoc onclick.
+    assert.match(ui,/EventRegistry\.register\("Form1", "PolyBtnClick"/);
+    assert.match(ui,/EventRegistry\.register\("Form1", "Button33Click"/);
+    assert.match(ui,/\$\("modelMode"\)\.onchange = syncModelRunControls/);
+    vm.runInContext(`(async()=>{
+        function make(){return {attrs:{},value:"",disabled:false,textContent:"",selectedIndex:0,
+            setAttribute(k,v){this.attrs[k]=v;},querySelector(){return null;}};}
+        const ids=new Map(), poly=new Map();
+        const $=id=>{if(!ids.has(id))ids.set(id,make());return ids.get(id);};
+        const byName=n=>{if(!poly.has(n))poly.set(n,make());return poly.get(n);};
+        const check=make();check.checked=true;byName("CheckBox48").querySelector=()=>check;
+        const elStatus=make();
+        const dialog={open:true,querySelector(s){
+            if(s===".overlay-status")return elStatus;
+            return byName(s.match(/data-component="([^"]+)"/)[1]);}};
+        const pageOverlays=new Map([["pol",dialog]]);
+        const btn=byName("PolyBtn"),mode=byName("Button33"),status=byName("StatusBar1");
+        $("modelMode").value="ABS";$("modelSpeed").value="36";$("modelPressure").value="5";$("modelMeng").value="2";
+        byName("Edit32").value="40,5";byName("Edit44").value="8";byName("Edit45").value="1";
+        byName("Edit46").value="-1,5";byName("Edit47").value="2";byName("ComboBox1").selectedIndex=2;byName("ComboBox2").selectedIndex=3;
+        const old=new Map(),objMeasure={A:1},mapChartViews=new Map([["V",1]]),mapChartBounds=new Map([["V",1]]);
+        let objCarIni={car:1},arrCarProfiles=[{car:1},{car:2}],nCarSelected=0,bCarLoading=false;
+        let bModelRunning=false,nModelGeneration=0,objLastModel={old:true},arrModelSeries=[1],nRedraw=0;
+        function resetMeasurements(){delete objMeasure.A;}
+        function renderSeriesChoices(){$("exportModelCSV").disabled=!objLastModel;}
+        function redrawModelChart(){nRedraw++;}
+        const pending=[];
+        function runPolygonOffline(ini,options,fnContinue,fnYield,fnClock,fnProgress){
+            return new Promise((resolve,reject)=>pending.push({ini,options,fnContinue,fnProgress,resolve,reject}));
+        }
+        const done=()=>({objState:{i:0,Vi:1,mas_gt:[{i:0,V:5}],Poly_Abort_F:false},nResult:0});
+        const click=(name,el)=>EventRegistry.dispatch("Form1",name,el);
+        const flush=async()=>{await Promise.resolve();await Promise.resolve();};
+        ${block}
+        syncModelRunControls();
+        if(btn.textContent!=="Офлайн"||btn.disabled||!$("cancelModel").disabled||mode.textContent!=="ABS")
+            throw Error("initial idle");
+        click("Button33Click",mode);
+        if($("modelMode").value!=="ASR"||mode.textContent!=="ASR")throw Error("original mode");
+        click("Button33Click",mode);
+        click("PolyBtnClick",make());
+        if(pending.length)throw Error("wrong sender");
+        click("PolyBtnClick",btn);
+        if(!bModelRunning||btn.textContent!=="Стоп"||btn.attrs["aria-pressed"]!=="true"||btn.disabled||
+           !$("runModel").disabled||$("cancelModel").disabled||!mode.disabled||!check.disabled||
+           !byName("Edit32").disabled||!$("modelSpeed").disabled||objLastModel||arrModelSeries.length||
+           mapChartViews.size||mapChartBounds.size||"A" in objMeasure||!$("exportModelCSV").disabled)
+            throw Error("start/reset/locked controls");
+        if(pending.length!==1||pending[0].options.V0!==40.5||pending[0].options.nRoadL!==2||
+           pending[0].options.nRoadR!==3||pending[0].options.Weight!==1||pending[0].options.fGrade!==-1.5)
+            throw Error("original component inputs");
+        $("runModel").onclick();
+        click("Button33Click",mode);
+        if(pending.length!==1||$("modelMode").value!=="ABS")throw Error("parallel run/mode change");
+        pending[0].fnProgress({nPhase:1,nDone:100,nLimit:700,bABS:true});
+        if(!elStatus.textContent.includes("Разгон")||status.textContent!==elStatus.textContent||
+            $("modelResult").textContent!==elStatus.textContent)throw Error("phase sync");
+        click("PolyBtnClick",btn);
+        if(bModelRunning||pending[0].fnContinue()||btn.textContent!=="Офлайн"||btn.attrs["aria-pressed"]!=="false"||
+           !$("cancelModel").disabled||$("runModel").disabled||check.disabled||mode.disabled||
+           !$("modelResult").textContent.includes("отменён"))throw Error("stop");
+        $("modelMode").value="ASR";syncModelRunControls();
+        $("runModel").onclick();
+        if(pending.length!==2||pending[1].options.bABS||!bModelRunning||mode.textContent!=="ASR")
+            throw Error("restart main");
+        pending[0].fnProgress({nPhase:2,nDone:300,nLimit:6000,bABS:true});
+        pending[0].resolve(done());await flush();
+        if(!bModelRunning||objLastModel||!$("exportModelCSV").disabled||$("modelResult").textContent.includes("300"))
+            throw Error("late old result/progress");
+        pending[1].fnProgress({nPhase:2,nDone:100,nLimit:6000,bABS:false});
+        if(!$("modelResult").textContent.includes("Пробуксовка"))throw Error("ASR status");
+        pending[1].resolve(done());await flush();
+        if(bModelRunning||!objLastModel||arrModelSeries.length!==24||$("exportModelCSV").disabled||
+            btn.textContent!=="Офлайн"||$("cancelModel").disabled!==true||!$("modelResult").textContent.includes("завершён"))
+            throw Error("completion");
+        $("modelSpeed").value="";await $("runModel").onclick();
+        if(pending.length!==2||bModelRunning||objLastModel||arrModelSeries.length||
+           !$("exportModelCSV").disabled||!$("modelResult").textContent.includes("Ошибка расчёта")||$("runModel").disabled)
+            throw Error("invalid input clears stale result");
+        $("modelSpeed").value="36";$("runModel").onclick();
+        $("cancelModel").onclick();
+        pending[2].reject(Error("old error"));await flush();
+        if(bModelRunning||!$("modelResult").textContent.includes("отменён"))throw Error("late rejected old");
+        click("PolyBtnClick",btn);dialog.open=false;
+        click("PolyBtnClick",btn);
+        if(!bModelRunning||pending.length!==4)throw Error("closed overlay should not start/stop");
+        resetCarModel();objCarIni={car:2};nCarSelected=1;syncModelRunControls();
+        pending[3].resolve(done());await flush();
+        if(bModelRunning||objLastModel||arrModelSeries.length||pending[3].fnContinue()||btn.textContent!=="Офлайн")
+            throw Error("profile reset");
+        dialog.open=true;click("PolyBtnClick",btn);
+        pending[4].reject(Error("broken model"));await flush();
+        if(bModelRunning||!$("modelResult").textContent.includes("broken model")||$("runModel").disabled||
+           !("false"===btn.attrs["aria-pressed"])||!$("exportModelCSV").disabled)throw Error("current failure cleanup");
+        if(nRedraw<9)throw Error("redraw/reset");
+    })()`,c).then(()=>console.log("5.2.0 actual PolyBtnClick/Button33Click, synchronized controls, progress, cancellation, restart, stale callbacks and failure reset passed")).catch(e=>{console.error(e);process.exitCode=1;});
 }
