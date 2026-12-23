@@ -926,7 +926,7 @@ Static inventory; explicit registry matches only, direct DOM bindings not counte
 | Form1 | Button71 | OnClick | Button71Click | not found |
 | Form1 | ELMbut | OnClick | ELMbutClick | not found |
 | Form1 | Button77 | OnClick | Button77Click | not found |
-| Form1 | ButtonXBR1 | OnClick | ButtonXBR1Click | not found |
+| Form1 | ButtonXBR1 | OnClick | ButtonXBR1Click | partial (4.7.0: local configuration report, no OLE) |
 | Form1 | Wr1 | OnClick | Wr1Click | partial (4.6.0: local HTML report / browser print) |
 | Form1 | Wr2 | OnClick | Button69Click | not found |
 | Form1 | Wr3 | OnClick | Button69Click | not found |
@@ -1206,3 +1206,7 @@ liveComplete — дополнительная кнопка панели USB/COM 
 ## 4.6.0 — PrepRep
 
 Form1.BtnOtchetClick / mOtchetClick / Wr1Click → открытие FormProtocol при наличии принятого источника. FormProtocol.FormShow / FormClose → заполнение и очистка исходных компонентов. PrintClick (Print / Exp) / PrnSetupClick → печать браузером либо экспорт HTML; системное окно настройки принтера Delphi отдельно не реализовано. CB0–CB7 (имеющиеся в DFM) и CheckBox4/5 отключены, оценка предпросмотровых условий и проверок не производится. Предварительный просмотр и кнопка в панели JS дополняют исходную форму.
+
+## 4.7.0 — Form1.ButtonXBR1
+
+Оригинальный обработчик ButtonXBR1Click открывает локальный обзор DumpMOT (768 строк); HTML-отчёт доступен и в окне обзора BIN/принятого снимка. Обработка Word_Row вынесена в SKUReport.js. Другие одноимённые обработчики не зарегистрированы.

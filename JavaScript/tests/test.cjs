@@ -3462,7 +3462,7 @@ console.log('2.9.0 768-line parity, byte-array and metadata validation, invalid 
 
 {
     const source=fs.readFileSync(path.join(__dirname,'../UI.js'),'utf8');
-    objBrowserContext.strSKUEvents=source.slice(source.indexOf('        // Local SKU configuration review'),source.indexOf('        // Local ATMEL and S19 review'));
+    objBrowserContext.strSKUEvents=source.slice(source.indexOf('        // Local SKU configuration review'),source.indexOf('        // Original Form1 configuration report entry'));
     objBrowserContext.strSKUChecksum=source.slice(source.indexOf('    function dumpChecksumText'),source.indexOf('    function renderDumpInfo'));
     const html=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8');
     for(const n of ['skuOpen','skuReview','skuSource','skuFile','skuTip','skuSpeed','skuChecks','skuRows','skuFilter','skuSummary'])assert.match(html,new RegExp('id="'+n+'"'));
@@ -7446,4 +7446,73 @@ console.log("4.6.0 escaped standalone HTML, safe download filename, local name a
         delete globalThis.print;delete globalThis.addEventListener;
     }`,objBrowserContext);
     console.log("4.6.0 actual FormProtocol handlers, original fields and checkboxes, HTML export, print, pending/live/closed source gating passed");
+}
+
+// 4.7.0 — read-only Form1.ButtonXBR1Click / 320 Word_Row calls.
+vm.runInContext(`(()=>{
+    const ini=parseIni(""),raw=Array.from(sku290_full);
+    const review=reviewSKU_CFG(raw,8,ini,1000000,{RadioGroup1:0,CheckBox49:false});
+    const before=JSON.stringify(review),r=BuildSKUReport(review,"cfg.bin",new Date(0));
+    const row=n=>r.arrRows.find(q=>q.nRow===n);
+    if(r.arrRows.length!==320||r.arrRows.filter(q=>q.nRow===232).length!==2||
+        row(4).strValue!=="2400"||row(4).strUnit!=="Nm"||row(5).strValue!=="Канал CAN"||
+        !row(13).strLabel.includes("4S/4M")||row(44).strValue!=="6000"||
+        row(9).strValue!=="Диск"||row(219).strValue!==undefined||r.nOverrides!==2||
+        r.nMissing!==1||JSON.stringify(review)!==before)throw Error("Word_Row data/provenance");
+    const bin=BuildSKUReport(reviewSKU_CFG(raw,8,ini,1000000),"same",new Date(0));
+    const asm=new DumpInspection(new Uint8Array(sku290_text),"motText",0,"cfg.asm");
+    const txt=BuildSKUReport(reviewSKU_CFG(asm.dataArray,8,ini,1000000),"same",new Date(0));
+    if(JSON.stringify(bin.arrRows)!==JSON.stringify(txt.arrRows))throw Error("BIN/ASM parity");
+    const partial=BuildSKUReport(reviewSKU_CFG(sku290_partial,8,ini),"partial",new Date(0));
+    const missing=BuildSKUReport(reviewSKU_CFG([0],8,ini),"empty",new Date(0));
+    if(partial.nMissing<=r.nMissing||missing.nMissing<=partial.nMissing||missing.arrRows.find(q=>q.nRow===44).strValue!==undefined||
+       missing.arrRows.find(q=>q.nRow===13).bLabelMissing!==true||
+       !missing.arrMeta.find(q=>q[0].includes("Контрольная сумма"))[1].includes("Нет данных"))throw Error("Unknown not default");
+    const bad=BuildSKUReport(reviewSKU_CFG(sku290_bad,8,ini),"bad",new Date(0));
+    if(!bad.arrMeta.find(q=>q[0].includes("Контрольная сумма"))[1].includes("Не совпадает"))throw Error("bad checksum");
+    const invalid=JSON.parse(JSON.stringify(review));invalid.arrRows.find(q=>q.strName==="RadioGroup7"&&q.strProp==="ItemIndex").Stored=999;
+    if(!BuildSKUReport(invalid,"bad index").arrRows.find(q=>q.nRow===13).bMissing)throw Error("out of range list");
+})()`,objBrowserContext);
+console.log("4.7.0 320 source rows, duplicate 232, raw values, derived captions and mass, BIN/ASM parity, partial/missing/bad checksum passed");
+vm.runInContext(`(()=>{
+    const r=BuildSKUReport(reviewSKU_CFG(sku290_full,8,parseIni("")),"<img src=x onerror=alert(1)> & '",new Date(0));
+    const s=skuWordDocument(r);
+    if(!s.startsWith("<!doctype html>")||!s.includes("&lt;img")||s.includes("<img")||
+       s.includes("<script")||!s.includes("Content-Security-Policy")||
+       !s.includes("Нет данных")||!s.includes("не подтверждено")||
+       !skuWordFileName(r).endsWith(".html")||skuWordFileName(r).includes("img"))throw Error("HTML export safety");
+})()`,objBrowserContext);
+console.log("4.7.0 standalone escaped HTML, metadata, missing state and safe filename passed");
+{
+    const source=fs.readFileSync(path.join(__dirname,'../UI.js'),'utf8');
+    objBrowserContext.strSKUWordEvent=source.slice(source.indexOf('        // Original Form1 configuration report entry'),source.indexOf('        // Local ATMEL and S19 review'));
+    vm.runInContext(`(async()=>{
+        const make=()=>({value:"",textContent:"",innerHTML:"",children:[],files:[],open:false,hidden:false,disabled:false,
+            replaceChildren(){this.children=[];},insertRow(){const r=make();this.children.push(r);return r;},
+            insertCell(){const c=make();this.children.push(c);return c;},addEventListener(k,f){this[k+"Event"]=f;},
+            showModal(){this.open=true;},close(){this.open=false;this.closeEvent?.();}});
+        const map=new Map(),$=id=>{if(!map.has(id))map.set(id,make());return map.get(id);};
+        const saves=[];
+        const f=Function('$','downloadBinary','let objRawSnapshot=null,objLiveCaptureForReview=null,objIni=parseIni(""),fnRefreshSKUReview,fnRefreshProtocol=()=>{};'+strSKUChecksum+strSKUEvents+strSKUWordEvent+
+            ';return {setSnapshot:s=>{objRawSnapshot=s;fnRefreshSKUReview();},report:()=>objSKUWordReport};')($,(name,buf)=>saves.push([name,new TextDecoder().decode(buf)]));
+        let closed=false;
+        if(!EventRegistry.dispatch("Form1","ButtonXBR1Click",{closest:()=>({close(){closed=true;}})})||
+            !closed||!$("skuReview").open||$("skuSource").value!=="motText"||!$("skuWordExport").disabled)throw Error("original handler");
+        if(EventRegistry.dispatch("MakeCFG","ButtonXBR1Click",null))throw Error("other form unexpectedly bound");
+        $("skuTip").value="8";$("skuFile").files=[{name:"cfg.asm",size:sku290_text.length,arrayBuffer:async()=>new Uint8Array(sku290_text).buffer}];
+        await $("skuFile").onchange();
+        $("skuWordPanel").open=true;$("skuWordPanel").ontoggle();
+        if(!f.report()||f.report().arrRows.length!==320||$("skuWordExport").disabled||!$("skuWordPreview").innerHTML.includes("2400"))throw Error("preview");
+        $("skuWordExport").onclick();
+        if(saves.length!==1||!saves[0][0].endsWith(".html")||!saves[0][1].includes("cfg.asm"))throw Error("export");
+        $("skuTip").value="bad";$("skuTip").oninput();$("skuWordExport").onclick();
+        if(f.report()||$("skuWordPreview").innerHTML||!$("skuWordExport").disabled||saves.length!==1)throw Error("stale on invalid metadata");
+        $("skuSource").value="snapshot";$("skuSource").onchange();f.setSnapshot(sku290_snap);
+        $("skuWordPanel").open=true;$("skuWordPanel").ontoggle();
+        if(!f.report()||!f.report().strSource.includes("снимок"))throw Error("snapshot preview");
+        f.setSnapshot(null);$("skuWordExport").onclick();
+        if(f.report()||!$("skuWordExport").disabled||$("skuWordPreview").innerHTML||saves.length!==1)throw Error("snapshot reset");
+        $("skuClose").onclick();
+        if($("skuReview").open||f.report())throw Error("close");
+    })()`,objBrowserContext).then(()=>console.log("4.7.0 original Form1 button and actual report preview/export, source switch, invalid metadata and close reset passed")).catch(e=>{console.error(e);process.exitCode=1;});
 }

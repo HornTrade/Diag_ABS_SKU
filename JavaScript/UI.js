@@ -580,7 +580,7 @@ const UI = (() => {
         const make = tag => doc.createElement(tag);
         if (/^(TButton|TBitBtn|TSpeedButton|TToolButton)$/.test(t)) {
             e = make("button");
-            e.textContent = strForm==="Form1"&&n.name==="BtnOtchet"?"Отчёт":text(p.Caption) || n.name;
+            e.textContent = strForm==="Form1"&&n.name==="BtnOtchet"?"Отчёт":strForm==="Form1"&&n.name==="ButtonXBR1"?"Отчёт HTML":text(p.Caption) || n.name;
             e.onclick = objEvent => {
                 if (EventRegistry.dispatch(strForm, p.OnClick, e, objEvent)) return;
                 const msg = `${n.name}: ${p.OnClick || "нет обработчика"} — не перенесён`;
@@ -2529,7 +2529,7 @@ const UI = (() => {
         fnRefreshLiveUI();
 
         // Local SKU configuration review — independent, passive source.
-        let objSKUFile=null,objSKUReport=null,nSKUGeneration=0;
+        let objSKUFile=null,objSKUReport=null,objSKUWordReport=null,nSKUGeneration=0;
         let strSKUState="Выберите файл DumpMOT";
         const elSKU=$("skuReview");
         const skuFormat=v=>v===undefined?"—":typeof v==="boolean"?(v?"True":"False"):String(v);
@@ -2549,6 +2549,10 @@ const UI = (() => {
         };
         const skuRender=(objReport,strState)=>{
             objSKUReport=objReport;
+            objSKUWordReport=null;
+            $("skuWordExport").disabled=true;
+            $("skuWordPreview").innerHTML="";
+            if(!objReport)$("skuWordPanel").open=false;
             $("skuStatus").textContent=strState;
             $("skuDetails").hidden=!objReport;
             $("skuChecks").replaceChildren();
@@ -2565,6 +2569,22 @@ const UI = (() => {
             for(const q of v.arrChecks)skuRow($("skuChecks"),[q.strName,q.strLabel,q.strState==="missing"?undefined:q.strValue,q.nMin+"–"+q.nMax,
                 q.strState==="missing"?"Нет данных":q.strState==="match"?"В диапазоне":"Ошибка"],"sku-"+q.strState);
             $("skuValidation").textContent="Проверено 6 исходных параметров: "+(6-v.nMissing-v.nInvalid)+" в диапазоне, "+v.nInvalid+" ошибок, "+v.nMissing+" без данных. Не полная проверка конфигурации.";
+            if($("skuWordPanel").open)skuWordPrepare();
+        };
+        const skuWordPrepare=()=>{
+            if(!objSKUReport)return null;
+            if(!objSKUWordReport){
+                objSKUWordReport=BuildSKUReport(objSKUReport,$("skuStatus").textContent);
+                $("skuWordPreview").innerHTML=skuWordBody(objSKUWordReport);
+                $("skuWordExport").disabled=false;
+            }
+            return objSKUWordReport;
+        };
+        $("skuWordPanel").ontoggle=()=>{if($("skuWordPanel").open)skuWordPrepare();};
+        $("skuWordExport").onclick=()=>{
+            if(!elSKU.open||!$("skuWordPanel").open)return;
+            const r=skuWordPrepare();
+            if(r)downloadBinary(skuWordFileName(r),new TextEncoder().encode(skuWordDocument(r)));
         };
         const skuNumber=(str,nMax,strName,bOptional=false)=>{
             const s=str.trim();
@@ -2627,6 +2647,15 @@ const UI = (() => {
                 if(nGeneration===nSKUGeneration)$("skuFile").value="";
             }
         };
+
+        // Original Form1 configuration report entry.
+        function ButtonXBR1Click(Sender){
+            if(elSKU.open)return;
+            Sender?.closest?.("dialog")?.close();
+            $("skuSource").value="motText";skuReset();
+            elSKU.showModal();
+        }
+        EventRegistry.register("Form1","ButtonXBR1Click",ButtonXBR1Click);
 
         // Local ATMEL and S19 review: no device access and no generated firmware.
         let nATMELGeneration=0,nROMGeneration=0;

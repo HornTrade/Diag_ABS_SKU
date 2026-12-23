@@ -76,7 +76,7 @@ Name occurrence in JS is not proof of implementation. Pascal comments removed le
 | Button8Click | present (2.6.0, local file picker, marker-aware road load) |
 | Button9Click | not found |
 | ButtonConnected | not found |
-| ButtonXBR1Click | not found |
+| ButtonXBR1Click | partial (4.7.0: Form1 only, Word_Row HTML, no MS Word/OLE) |
 | ButtonXBR2Click | present |
 | ByteToHexStr | present |
 | CalibrovkaAccel | not found |
@@ -498,3 +498,7 @@ Node tests and classic script syntax checked. Chromium file:// attempt timed out
 
 - База 4.5.0, 234 группы; 237/237 автоматических групп (3 новые: исходные поля PrepRep и принятые примеры, активные/полные/legacy, маски и отдельные CRC/времена; безопасный HTML и имя файла, неизменность источника; реальные обработчики формы, экспорт/принтер mock и сброс/ограничение источников).
 - FormProtocol — пассивный HTML-отчёт, адаптация Word/OLE к file://. Не выполняются первичная/окончательная проверка и авторизация. INI не изменяется. Link_Unit.js побайтно неизменён; никаких новых транспортных команд и исключённых модулей. Реальные браузер, принтер и стенд не проверены.
+
+## 4.7.0
+
+Form1.ButtonXBR1Click: 320 декларативных строк Word_Row, оригинальные имена, подписи, единицы и последовательность. HTML вместо Word/OLE/CFG.docx; другой ButtonXBR1Click не перенесён. Отсутствующие данные и неверный ItemIndex не заменяются DFM-значениями. Двойная строка 232 сохранена, Edit65 не подставляется из формы. Только анализ DumpMOT, без новых команд или операций записи. Автоматический тест в Node VM; ручная браузерная проверка требуется.
