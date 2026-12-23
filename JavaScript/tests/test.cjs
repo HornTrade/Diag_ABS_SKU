@@ -8534,3 +8534,184 @@ vm.runInContext(`(async()=>{
     })()`,c);
     console.log("5.4.0 actual UI handlers lazy preview, separate flags, disabled sensor preference, combined INI save and reload passed");
 }
+
+// 5.5.0: original double-click color dialog, scoped to OscPage.
+{
+    const c=vm.createContext({TextDecoder,TextEncoder});
+    for(const f of ["Ini.js","RoadTest.js","OscIni.js","Chart.js","PolygonIni.js","EventRegistry.js","Forms.js"])
+        vm.runInContext(fs.readFileSync(path.join(__dirname,"..",f),"utf8"),c);
+    c.arrOscIniFixture=Array.from(fs.readFileSync(path.join(__dirname,"..","examples","osc-settings-demo.ini")));
+    c.arrRoadFixture=Array.from(fs.readFileSync(path.join(__dirname,"..","examples","road-demo-24.bin")));
+    vm.runInContext(`(()=>{
+        const els=[],visit=n=>{if(n.props.OnDblClick==="Label56Click")els.push(n);n.children.forEach(visit);};
+        const page=forms.Form1.children.find(n=>n.name==="PageControl1").children.find(n=>n.name==="OscPage");
+        visit(page);
+        if(els.length!==24||els.map(n=>n.name).join()!==arrOscLabels.map(n=>"Label"+n).join())
+            throw Error("original DFM Label56Click mapping");
+        const src=decodeIni(Uint8Array.from(arrOscIniFixture)),before=src.exportText();
+        src.WriteString("OSC_Color","Color_1","-2147483640");
+        src.WriteString("OSC_Color","Color_10","-2147483641");
+        src.WriteString("OSC_Color","Color_24","invalid");
+        src.WriteString("OSC_Address","Osc_Adr_1","invalid");
+        const p=LoadOscIniSettings(src),orig=JSON.stringify(p);
+        for(let i=0;i<24;i++){
+            const s="#"+(0x123400+i).toString(16).toUpperCase(),q=SetOscChannelColor(p,i,s);
+            if(q===p||q.arrColors[i]!==s.toLowerCase()||q.arrRawColors[i]!==oscColorToDelphi(s)||
+                !Object.isFrozen(q)||!Object.isFrozen(q.arrColors)||!Object.isFrozen(q.arrRawColors)||
+                q.arrAddressValues!==p.arrAddressValues||q.arrOscEnabled!==p.arrOscEnabled||
+                q.arrRoadEnabled!==p.arrRoadEnabled||q.arrSensEnabled!==p.arrSensEnabled||
+                q.arrRawColors.some((v,j)=>j!==i&&v!==p.arrRawColors[j])||
+                q.arrColors.some((v,j)=>j!==i&&v!==p.arrColors[j])||JSON.stringify(p)!==orig)
+                throw Error("immutable single channel "+i);
+            if(q.arrWarnings.some(w=>w==="OSC_Color.Color_"+(i+1)||w.startsWith("OSC_Color.Color_"+(i+1)+" ("))||
+               !q.arrWarnings.includes("OSC_Address.Osc_Adr_1")||
+               (i===0&&!q.arrWarnings.some(w=>w.startsWith("OSC_Color.Color_10 ("))))
+                throw Error("exact warning removal "+i);
+            const round=LoadOscIniSettings(decodeIni(encodeIni(SaveOscIniSettings(src,q))));
+            if(round.arrRawColors.join()!==q.arrRawColors.join()||round.arrColors.join()!==q.arrColors.join())
+                throw Error("round trip "+i);
+        }
+        for(const [i,s] of [[-1,"#000000"],[24,"#ffffff"],[1.5,"#123456"],[0,"red"],[0,"#123"],[0,"#abcdef0"],[0,"#ff00zz"],[0,"#aabbcc\\n"],[0,null],[0,123]]){
+            let failed=false;try{SetOscChannelColor(p,i,s);}catch{failed=true;}
+            if(!failed||JSON.stringify(p)!==orig)throw Error("invalid color accepted");
+        }
+        if(src.ReadString("OSC_Color","Color_1")!=="-2147483640"||
+           src.ReadString("Проверка","Пример")!=="Сохранить"||before.length===0)throw Error("source INI modified");
+    })()`,c);
+    console.log("5.5.0 all 24 original Label56Click identities, immutable one-color BGR update, exact warning removal and invalid input passed");
+
+    const ui=fs.readFileSync(path.join(__dirname,"..","UI.js"),"utf8");
+    const slice=(a,b)=>ui.slice(ui.indexOf(a),ui.indexOf(b,ui.indexOf(a)));
+    // These are the exact production renderers, not replacements.
+    c.drawCode= slice("    function renderOscilloscope(","    function openPage(");
+    vm.runInContext(`(()=>{
+        const draw=Function(drawCode+";return {renderOscilloscope,renderRoadReview};")();
+        const src=Uint8Array.from(arrRoadFixture),frames=decodeRoad(src,24),before=JSON.stringify(frames);
+        let now=0;
+        const osc=new OscPlayback(()=>now),road=new RoadReview();
+        osc.Load(frames,24);road.Load(frames,24,"demo");
+        osc.Start();now=100;osc.Osc();
+        road.RoadTestBoxMouseDown(2,80);road.RoadTestBoxMouseMove(4,90);
+        const a=osc.nIndex,b=osc.OscPos,t=osc.nSweepStart,anchor=road.objAnchor,cursor=road.objCursor;
+        const arrOsc=osc.arrSelected.slice(),arrRoad=road.arrSelected.slice();
+        arrOsc[1]=false;arrRoad[3]=false;osc.Osc_Deffinition(arrOsc);road.SetChannel(3,false);
+        const p=SetOscChannelColor(LoadOscIniSettings(parseIni("")),0,"#17a5c3");
+        osc.SetColors(p.arrColors);road.SetColors(p.arrColors);
+        function fake(){
+            const map=new Map(),colors=[];
+            const ctx={fillRect(){},beginPath(){},moveTo(){},lineTo(){},stroke(){colors.push(this.strokeStyle);},setLineDash(){},fillText(){}};
+            function field(n) {
+                if(!map.has(n)){
+                    const input={checked:true,disabled:false},label={style:{}};
+                    map.set(n,{style:{},value:"",textContent:"",input,label,setAttribute(){},
+                        width:601,height:278,getContext:()=>ctx,
+                        querySelector:s=>s===".control-caption"?label:input});
+                }
+                return map.get(n);
+            }
+            return {colors,field,querySelector(s){const match=s.match(/data-component="([^"]+)"/);return field(match?match[1]:s);}};
+        }
+        const o=fake(),r=fake();
+        draw.renderOscilloscope(o,osc.View());draw.renderRoadReview(r,road.DrawRoadTest(),24);
+        if(o.field("Label56").style.color!=="#17a5c3"||!o.field("Label56").title.includes("двойной щелчок")||
+           !o.field("Label56").title.includes("#17A5C3")||!o.colors.includes("#17a5c3")||
+           r.field("CheckBox13").label.style.borderBottomColor!=="#17a5c3"||!r.colors.includes("#17a5c3"))
+            throw Error("real graph color redraw");
+        if(!osc.bRunning||osc.nIndex!==a||osc.OscPos!==b||osc.nSweepStart!==t||
+           road.objAnchor!==anchor||road.objCursor!==cursor||osc.arrSelected.join()!==arrOsc.join()||
+           road.arrSelected.join()!==arrRoad.join()||JSON.stringify(frames)!==before||
+           encodeRoad(frames,24).some((v,i)=>v!==src[i]))throw Error("color edit reset original state");
+        const short=frames.map(f=>({TimerSynch:f.TimerSynch,Osc:f.Osc.slice(0,12)}));
+        osc.Load(short,12);road.Load(short,12);
+        const q=SetOscChannelColor(p,23,"#abcdef");osc.SetColors(q.arrColors);road.SetColors(q.arrColors);
+        if(osc.View().arrChannels[23].Available||road.DrawRoadTest().arrChannels[23].Available)throw Error("short format");
+        osc.Load(frames,24);road.Load(frames,24);
+        if(osc.View().arrChannels[23].Color!=="#abcdef"||road.DrawRoadTest().arrChannels[23].Color!=="#abcdef"||
+           osc.arrSelected[1]||road.arrSelected[3])throw Error("unavailable channel saved");
+    })()`,c);
+    console.log("5.5.0 actual OscBox/RoadTestBox render color, trace/cursor/selection preservation and short-format color retention passed");
+
+    const block=slice("        // Local equivalent of Delphi ColorDialog1.Execute","        function resetRoadRecording()")+
+        slice("        fnRefreshOscIniAddresses=()=>{","        fnRefreshRoadReview=()=>renderRoadReview")+
+        slice('        $("saveIni").onclick','        // Separate passive memory viewer');
+    const wire=slice("        if (p.OnDblClick) e.addEventListener","        if (p.OnClick && e.tagName");
+    c.wire=wire;
+    vm.runInContext(`(()=>{
+        const vals=new Map(),pageOverlays=new Map(),mapStates=new Map(),arrSenOscChecks=[27,28,29,30,46,47];
+        const src=decodeIni(Uint8Array.from(arrOscIniFixture)),before=src.exportText();
+        const objIni=src;
+        let objOscIniSettings=LoadOscIniSettings(src),arrSensOscSelected=objOscIniSettings.arrSensEnabled.slice();
+        let objPolygonIni=LoadABSIniFile(src),objCarIni=null,FileCarName="";
+        const setHiddenSeries=new Set(objPolygonIni.arrHiddenSeries);
+        const $=id=>{
+            if(!vals.has(id))vals.set(id,{value:"",textContent:"",style:{},hidden:true,
+                selectedIndex:0,open:false,showModal(){this.open=true;},close(){this.open=false;},focus(){this.focused=true;}});
+            return vals.get(id);
+        };
+        $("modelSpeed").value="36";
+        const objComponentState={properties(f,n){if(!mapStates.has(n))mapStates.set(n,{});return mapStates.get(n);}};
+        const objOscPlayback=new OscPlayback(()=>0),objRoadReview=new RoadReview();
+        const Form1={objOscPlayback,objRoadReview,Osc_Deffinition:a=>objOscPlayback.Osc_Deffinition(a)};
+        const frames=decodeRoad(Uint8Array.from(arrRoadFixture),24);
+        objOscPlayback.Load(frames,24);objRoadReview.Load(frames,24);
+        let nOsc=0,nRoad=0,nSens=0,output,fnRefreshOscIniAddresses;
+        const fnRefreshOsc=()=>nOsc++,fnRefreshRoadReview=()=>nRoad++,fnRefreshSensOsc=()=>nSens++;
+        const status=()=>{},downloadBinary=(n,b)=>{output=decodeIni(b);};
+        ${block}
+        applyOscIniSettings(objOscIniSettings);
+        const page={open:true,querySelector:()=>null};pageOverlays.set("OscPage",page);
+        const sender=(strName,owner=page)=>{
+            const m=new Map(),e={dataset:{component:strName},closest:()=>owner,addEventListener:(k,fn)=>m.set(k,fn),setAttribute(k,v){this[k]=v;}};
+            const n={name:strName},t="TLabel",strForm="Form1",p={OnDblClick:"Label56Click"},ownsEvent=v=>v.target===e;
+            Function("e","n","t","strForm","p","ownsEvent",wire)(e,n,t,strForm,p,ownsEvent);
+            return {e,m};
+        };
+        const one=sender("Label56");
+        const dbl=(s)=>s.m.get("dblclick")({target:s.e});
+        const key=(s,k,repeat=false)=>s.m.get("keydown")({target:s.e,key:k,repeat,preventDefault(){}});
+        const apply=()=>$("oscColorForm").onsubmit({preventDefault(){}});
+        if(one.e.tabIndex!==0||one.e.role!=="button"||one.e.dataset.oscColorLabel!=="true")
+            throw Error("keyboard affordance");
+        dbl(sender("Label56",{}));dbl(sender("Label999"));
+        if(ColorDialog1.open)throw Error("wrong form or component accepted");
+        key(one,"Enter",true);if(ColorDialog1.open)throw Error("repeat opens modal");
+        dbl(one);
+        if(!ColorDialog1.open||$("oscColorTitle").textContent!=="Цвет канала 1 (Label56)"||
+           $("oscColorHex").value!=="#0000FF"||$("oscColorPicker").value!=="#0000ff")throw Error("dialog initial color");
+        const p=objOscIniSettings,x=nOsc,y=nRoad;
+        $("oscColorHex").value="#123456";$("oscColorHex").oninput();
+        if($("oscColorPicker").value!=="#123456"||objOscIniSettings!==p)throw Error("draft color");
+        $("oscColorCancel").onclick();
+        if(ColorDialog1.open||objOscIniSettings!==p||nOsc!==x||nRoad!==y)throw Error("cancel");
+        key(one," ");
+        if(!ColorDialog1.open)throw Error("keyboard not opens");
+        $("oscColorPicker").value="#fedcba";$("oscColorPicker").oninput();
+        if($("oscColorHex").value!=="#FEDCBA")throw Error("picker synchronization");
+        $("oscColorHex").value="#xyz";apply();
+        if(!ColorDialog1.open||!$("oscColorError").textContent||!$("oscColorHex").focused||objOscIniSettings!==p)
+            throw Error("invalid HEX");
+        // Native Escape dismisses the modal without executing any submit handler.
+        ColorDialog1.close();apply();
+        if(objOscIniSettings!==p||nOsc!==x||nRoad!==y)throw Error("Escape / stale submit");
+        dbl(one);$("oscColorHex").value="#17A5C3";apply();
+        if(ColorDialog1.open||objOscPlayback.arrColors[0]!=="#17a5c3"||objRoadReview.arrColors[0]!=="#17a5c3"||
+           objOscIniSettings.arrRawColors[0]!==0xc3a517||nOsc!==x+1||nRoad!==y+1||nSens!==1||
+           ! $("oscIniState").textContent.includes("изменён локально"))throw Error("confirm and redraw");
+        for(let i=1;i<24;i++){
+            const a=sender("Label"+arrOscLabels[i]);dbl(a);
+            if(!ColorDialog1.open||!$("oscColorTitle").textContent.includes("канала "+(i+1)+" ("))throw Error("sender index "+i);
+            $("oscColorCancel").onclick();
+        }
+        $("saveIni").onclick();
+        if(output.ReadInteger("OSC_Color","Color_1")!==0xc3a517||output.ReadString("Проверка","Пример")!=="Сохранить"||
+           src.exportText()!==before||LoadOscIniSettings(output).arrColors[0]!=="#17a5c3"||
+           output.ReadString("OSC_Enable","Enable2")!=="0"||output.ReadString("ROAD_Enable","Enable4")!=="0")
+            throw Error("actual save/reload with flags");
+        dbl(one);$("oscColorHex").value="#ffffff";
+        applyOscIniSettings(p);apply();
+        if(ColorDialog1.open||objOscIniSettings!==p||objOscPlayback.arrColors[0]!=="#0000ff"||
+           objRoadReview.arrColors[0]!=="#0000ff")throw Error("INI supersedes draft");
+        page.open=false;dbl(one);if(ColorDialog1.open)throw Error("closed page");
+    })()`,c);
+    console.log("5.5.0 actual label double-click and keyboard wiring, modal draft/cancel/invalid/confirm, all labels, INI save and supersession passed");
+}

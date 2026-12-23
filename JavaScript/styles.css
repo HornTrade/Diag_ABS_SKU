@@ -735,3 +735,35 @@ button[data-lamp-state="on"] { background: #ffcc54; color: #17120a; border: 1px 
 }
 .polygon-legend-bar .model-legend { flex: 1 1 280px; }
 .model-visibility-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+
+/* Delphi channel labels remain readable as numeric values. The underline
+   identifies the editable color even when the channel has no current data. */
+[data-osc-color-label="true"] {
+    cursor: pointer;
+    user-select: none;
+    border-bottom: 2px solid currentColor;
+}
+[data-osc-color-label="true"]:focus-visible {
+    outline: 2px solid #263b50;
+    outline-offset: 1px;
+}
+.osc-color-dialog {
+    box-sizing: border-box;
+    width: min(360px, calc(100vw - 32px));
+    border: 1px solid #8594a1;
+    border-radius: 6px;
+    padding: 20px;
+    color: #17212b;
+    background: #fff;
+}
+.osc-color-dialog::backdrop { background: rgba(18, 27, 38, .35); }
+.osc-color-dialog h2 { margin: 0 0 16px; font-size: 18px; }
+.osc-color-dialog p { margin: 10px 0; }
+#oscColorCurrent { border-left: 18px solid transparent; padding-left: 8px; font-family: monospace; }
+.osc-color-fields { display: flex; gap: 16px; align-items: end; flex-wrap: wrap; }
+.osc-color-fields label { display: grid; gap: 6px; }
+#oscColorPicker { width: 72px; height: 36px; cursor: pointer; }
+#oscColorHex { width: 112px; height: 36px; font-family: monospace; }
+#oscColorError { color: #9b1c1c; min-height: 18px; }
+.osc-color-actions { display: flex; justify-content: flex-end; gap: 8px; }
+.osc-color-actions button { min-width: 80px; }

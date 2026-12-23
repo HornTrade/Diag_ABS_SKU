@@ -161,7 +161,7 @@ Name occurrence in JS is not proof of implementation. Pascal comments removed le
 | Label263Click | present (2.6.0, local road format display) |
 | Label34DblClick | not found |
 | Label513Click | registered (1.7.0, local view only) |
-| Label56Click | not found |
+| Label56Click | present (5.5.0: local ColorDialog1; no hardware action) |
 | Label69DblClick | UI.js: registered local INC picker |
 | Label70Click | present (2.6.0, local delta-time ruler mode) |
 | LampABSClick | not found |
@@ -534,3 +534,7 @@ LoadABSIniFile / SaveABSIniFile (глобальные процедуры Delphi)
 ## 5.4.0
 
 LoadABSIniFile / SaveABSIniFile: только локальные семь секций настроек осциллографов и RoadTest, 107 значений. Три отдельные маски видимости, 24 цвета, метаданные адресов и селекторов. Системный TColor сохраняется числом; прямой RGB преобразуется точно. Label56Click и аппаратные операции не переносились. 261/261 групп автоматических тестов, включая демонстрационную запись, переходы форматов, тестовый DOM и CP1251. Реальная браузерная/стендовая приёмка ожидается.
+
+## 5.5.0
+
+Label56Click / ColorDialog1 — все 24 исходных Label, двойной щелчок, дополнительная клавиатурная навигация, точный RGB и отмена. Изменяется одна локальная цветовая настройка, обновляются OscBox и RoadTestBox без сброса данных, экспортируется TColor в OSC_Color. Ветвь аппаратного DrawGrid при Com_Connected_F не переносилась. 264/264 автоматических групп, включая оригинальную карту DFM, обработчики и Canvas в тестовом контексте. Ручная браузерная/стендовая приёмка ожидается.

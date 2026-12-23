@@ -71,3 +71,21 @@ function SaveOscIniSettings(objIni,objSettings) {
         a.forEach((b,i)=>copy.WriteString(s,"Enable"+(i+1),b?"1":"0"));
     return copy;
 }
+
+// Label56Click: replace exactly one local Delphi TColor without touching
+// other imported values (including system colors with no direct CSS RGB).
+function SetOscChannelColor(objSettings,nChannel,strCSS) {
+    if (!Number.isInteger(nChannel)||nChannel<0||nChannel>=24)
+        throw new RangeError("OSC_Color: неверный канал");
+    if (typeof strCSS!=="string"||strCSS.length!==7||!/^#[0-9a-f]{6}$/i.test(strCSS))
+        throw Error("Введите цвет в формате #RRGGBB");
+    const arrColors=objSettings.arrColors.slice(),arrRawColors=objSettings.arrRawColors.slice();
+    arrColors[nChannel]=strCSS.toLowerCase();
+    arrRawColors[nChannel]=oscColorToDelphi(arrColors[nChannel]);
+    const strKey="OSC_Color.Color_"+(nChannel+1);
+    return Object.freeze({...objSettings,
+        arrColors:Object.freeze(arrColors),
+        arrRawColors:Object.freeze(arrRawColors),
+        arrWarnings:Object.freeze(objSettings.arrWarnings.filter(s=>s!==strKey&&!s.startsWith(strKey+" (")))
+    });
+}

@@ -301,6 +301,8 @@ const UI = (() => {
                 elLabel.style.color=c.Color;
                 elLabel.title=c.Available?(c.Enabled?"Ch"+(i+1)+": "+(objView.arrCaptions[i]||"нет данных"):"Ch"+(i+1)+": скрыт"):
                     "Ch"+(i+1)+": отсутствует в формате записи";
+                elLabel.title+=" · "+c.Color.toUpperCase()+" · двойной щелчок или Enter: цвет";
+                elLabel.ariaLabel=elLabel.title;
             }
         });
         const elButton=get("Button10"),bReady=objView.nTotal>0;
@@ -313,11 +315,11 @@ const UI = (() => {
         if (elClear) elClear.disabled=!bReady||!objView.arrSweep.length;
         if (elRewind) elRewind.disabled=!bReady;
         const elMessage=elDialog.querySelector(".overlay-status");
-        if (elMessage) elMessage.textContent=!bReady?"Загрузите дорожную запись в боковой панели (12/16/20/24 канала).":
+        if (elMessage) elMessage.textContent=(!bReady?"Загрузите дорожную запись в боковой панели (12/16/20/24 канала).":
             "Кадр "+objView.nIndex+"/"+objView.nTotal+
             (objView.nTimestamp===undefined?"":" · TimerSynch "+objView.nTimestamp+" ms")+
             " · "+(objView.bRunning?"воспроизведение":objView.nIndex===objView.nTotal?"завершено":"пауза")+
-            " · X: отсчёты, Y: 0–255";
+            " · X: отсчёты, Y: 0–255")+" · Двойной щелчок по подписи канала: цвет";
         const elCanvas=get("OscBox"),ctx=elCanvas?.getContext?.("2d");
         if (!ctx) return;
         const w=elCanvas.width,h=elCanvas.height;
@@ -734,6 +736,18 @@ const UI = (() => {
         if (p.OnDblClick) e.addEventListener("dblclick", objEvent => {
             if (ownsEvent(objEvent)) EventRegistry.dispatch(strForm, p.OnDblClick, e, objEvent);
         });
+        if (strForm==="Form1" && t==="TLabel" && p.OnDblClick==="Label56Click" &&
+            arrOscLabels.some(nLabel=>n.name==="Label"+nLabel)) {
+            e.dataset.oscColorLabel="true";
+            e.tabIndex=0;
+            e.setAttribute("role","button");
+            e.addEventListener("keydown", objEvent=>{
+                if (ownsEvent(objEvent)&&["Enter"," "].includes(objEvent.key)) {
+                    objEvent.preventDefault();
+                    if(!objEvent.repeat) EventRegistry.dispatch(strForm,p.OnDblClick,e,objEvent);
+                }
+            });
+        }
         if (p.OnClick && e.tagName !== "BUTTON") {
             e.addEventListener(/^(TCheckBox|TRadioButton|TRadioGroup)$/.test(t) ? "change" : "click", objEvent => {
                 if (ownsEvent(objEvent)) EventRegistry.dispatch(strForm, p.OnClick, e, objEvent);
@@ -2319,6 +2333,8 @@ const UI = (() => {
             });
         };
         function applyOscIniSettings(objSettings) {
+            // An asynchronous INI load supersedes an unconfirmed color edit.
+            if($("ColorDialog1")?.open) $("ColorDialog1").close();
             objOscIniSettings=objSettings;
             objOscPlayback.SetColors(objSettings.arrColors);
             Form1.Osc_Deffinition(objSettings.arrOscEnabled);
@@ -2341,6 +2357,63 @@ const UI = (() => {
         }
         fnRefreshRoadReview=()=>renderRoadReview(pageOverlays.get("RoadTestPage"),Form1.DrawRoadTest(),
             Number($("roadOsc").value),$("roadState").textContent);
+        // Local equivalent of Delphi ColorDialog1.Execute / Label56Click.
+        // Only an explicit confirmation updates the shared palette; never reload
+        // frames or change playback, measurements, channel masks or ECU state.
+        const ColorDialog1=$("ColorDialog1");
+        const elOscColorPicker=$("oscColorPicker"),elOscColorHex=$("oscColorHex");
+        const elOscColorError=$("oscColorError");
+        let nOscColorChannel=-1;
+        function Label56Click(Sender) {
+            const elPage=pageOverlays.get("OscPage");
+            if(!elPage?.open||Sender?.closest?.("dialog")!==elPage||ColorDialog1.open)return;
+            const nChannel=arrOscLabels.findIndex(n=>"Label"+n===Sender.dataset?.component);
+            if(nChannel<0)return;
+            nOscColorChannel=nChannel;
+            const strColor=objOscIniSettings.arrColors[nChannel];
+            $("oscColorTitle").textContent="Цвет канала "+(nChannel+1)+" ("+Sender.dataset.component+")";
+            $("oscColorCurrent").textContent=strColor.toUpperCase();
+            $("oscColorCurrent").style.borderLeftColor=strColor;
+            elOscColorPicker.value=strColor;
+            elOscColorHex.value=strColor.toUpperCase();
+            elOscColorError.textContent="";
+            ColorDialog1.showModal();
+        }
+        EventRegistry.register("Form1","Label56Click",Label56Click);
+        elOscColorPicker.oninput=elOscColorPicker.onchange=()=>{
+            elOscColorHex.value=elOscColorPicker.value.toUpperCase();
+            elOscColorError.textContent="";
+        };
+        elOscColorHex.oninput=()=>{
+            const s=elOscColorHex.value.trim();
+            if(/^#[0-9a-f]{6}$/i.test(s))elOscColorPicker.value=s.toLowerCase();
+            elOscColorError.textContent="";
+        };
+        $("oscColorCancel").onclick=()=>{
+            if(ColorDialog1.open)ColorDialog1.close();
+        };
+        $("oscColorForm").onsubmit=objEvent=>{
+            objEvent.preventDefault();
+            if(!ColorDialog1.open||nOscColorChannel<0)return;
+            let objNext;
+            try {
+                objNext=SetOscChannelColor(objOscIniSettings,nOscColorChannel,elOscColorHex.value.trim());
+            } catch(objError) {
+                elOscColorError.textContent=objError.message;
+                elOscColorHex.focus();
+                return;
+            }
+            objOscIniSettings=objNext;
+            objOscPlayback.SetColors(objNext.arrColors);
+            objRoadReview.SetColors(objNext.arrColors);
+            ColorDialog1.close();
+            fnRefreshOsc();
+            fnRefreshRoadReview();
+            const elStatus=$("oscIniState");
+            elStatus.hidden=false;
+            elStatus.textContent="Цвет канала "+(nOscColorChannel+1)+" изменён локально. Для сохранения нажмите «Сохранить INI»."+
+                (objNext.arrWarnings.length?" Предупреждения INI: "+objNext.arrWarnings.join(", "):"");
+        };
         function resetRoadRecording() {
             loadOscRecording();
             objRoadReview.Load([],0);

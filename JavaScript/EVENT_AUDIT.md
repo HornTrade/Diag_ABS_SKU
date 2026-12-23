@@ -325,30 +325,30 @@ Static inventory; explicit registry matches only, direct DOM bindings not counte
 | Form1 | Edit233 | OnChange | ParamChange | not found |
 | Form1 | Edit234 | OnChange | ParamChange | not found |
 | Form1 | Edit235 | OnChange | ParamChange | not found |
-| Form1 | Label56 | OnDblClick | Label56Click | not found |
-| Form1 | Label57 | OnDblClick | Label56Click | not found |
-| Form1 | Label58 | OnDblClick | Label56Click | not found |
-| Form1 | Label59 | OnDblClick | Label56Click | not found |
-| Form1 | Label60 | OnDblClick | Label56Click | not found |
-| Form1 | Label61 | OnDblClick | Label56Click | not found |
-| Form1 | Label62 | OnDblClick | Label56Click | not found |
-| Form1 | Label63 | OnDblClick | Label56Click | not found |
-| Form1 | Label64 | OnDblClick | Label56Click | not found |
-| Form1 | Label65 | OnDblClick | Label56Click | not found |
-| Form1 | Label66 | OnDblClick | Label56Click | not found |
-| Form1 | Label67 | OnDblClick | Label56Click | not found |
-| Form1 | Label259 | OnDblClick | Label56Click | not found |
-| Form1 | Label260 | OnDblClick | Label56Click | not found |
-| Form1 | Label261 | OnDblClick | Label56Click | not found |
-| Form1 | Label262 | OnDblClick | Label56Click | not found |
-| Form1 | Label279 | OnDblClick | Label56Click | not found |
-| Form1 | Label280 | OnDblClick | Label56Click | not found |
-| Form1 | Label281 | OnDblClick | Label56Click | not found |
-| Form1 | Label282 | OnDblClick | Label56Click | not found |
-| Form1 | Label687 | OnDblClick | Label56Click | not found |
-| Form1 | Label689 | OnDblClick | Label56Click | not found |
-| Form1 | Label690 | OnDblClick | Label56Click | not found |
-| Form1 | Label691 | OnDblClick | Label56Click | not found |
+| Form1 | Label56 | OnDblClick | Label56Click | registered (5.5.0, local color selection) |
+| Form1 | Label57 | OnDblClick | Label56Click | registered (5.5.0, local color selection) |
+| Form1 | Label58 | OnDblClick | Label56Click | registered (5.5.0, local color selection) |
+| Form1 | Label59 | OnDblClick | Label56Click | registered (5.5.0, local color selection) |
+| Form1 | Label60 | OnDblClick | Label56Click | registered (5.5.0, local color selection) |
+| Form1 | Label61 | OnDblClick | Label56Click | registered (5.5.0, local color selection) |
+| Form1 | Label62 | OnDblClick | Label56Click | registered (5.5.0, local color selection) |
+| Form1 | Label63 | OnDblClick | Label56Click | registered (5.5.0, local color selection) |
+| Form1 | Label64 | OnDblClick | Label56Click | registered (5.5.0, local color selection) |
+| Form1 | Label65 | OnDblClick | Label56Click | registered (5.5.0, local color selection) |
+| Form1 | Label66 | OnDblClick | Label56Click | registered (5.5.0, local color selection) |
+| Form1 | Label67 | OnDblClick | Label56Click | registered (5.5.0, local color selection) |
+| Form1 | Label259 | OnDblClick | Label56Click | registered (5.5.0, local color selection) |
+| Form1 | Label260 | OnDblClick | Label56Click | registered (5.5.0, local color selection) |
+| Form1 | Label261 | OnDblClick | Label56Click | registered (5.5.0, local color selection) |
+| Form1 | Label262 | OnDblClick | Label56Click | registered (5.5.0, local color selection) |
+| Form1 | Label279 | OnDblClick | Label56Click | registered (5.5.0, local color selection) |
+| Form1 | Label280 | OnDblClick | Label56Click | registered (5.5.0, local color selection) |
+| Form1 | Label281 | OnDblClick | Label56Click | registered (5.5.0, local color selection) |
+| Form1 | Label282 | OnDblClick | Label56Click | registered (5.5.0, local color selection) |
+| Form1 | Label687 | OnDblClick | Label56Click | registered (5.5.0, local color selection) |
+| Form1 | Label689 | OnDblClick | Label56Click | registered (5.5.0, local color selection) |
+| Form1 | Label690 | OnDblClick | Label56Click | registered (5.5.0, local color selection) |
+| Form1 | Label691 | OnDblClick | Label56Click | registered (5.5.0, local color selection) |
 | Form1 | Edit1 | OnClick | EditAdrOssClick | not found |
 | Form1 | Edit1 | OnKeyPress | Edit1KeyPress | not found |
 | Form1 | Edit2 | OnClick | EditAdrOssClick | not found |
@@ -1226,3 +1226,7 @@ Button26Click открывает локальное окно памяти сни
 ## 5.2.0 — Form1.PolyBtnClick / Button33Click
 
 Оригинальные события зарегистрированы. PolyBtn управляет общим автономным расчётом, без Com_Connected_F, DownLoadOscAddress и других аппаратных вызовов. Button33 переключает ABS/ASR вне расчёта.
+
+## 5.5.0 — Label56Click
+
+Все 24 исходных OnDblClick в OscPage (Label56–67, Label259–262, Label279–282, Label687/689/690/691) подключены через EventRegistry к локальному ColorDialog1. Enter/Space — дополнительный доступ с клавиатуры. Подтверждение изменяет только цвет выбранного канала; отмена и Escape не изменяют палитру.
