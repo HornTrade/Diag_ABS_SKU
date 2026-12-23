@@ -86,13 +86,14 @@ function decodeECUIdentityRead(d,objData) {
     // For legacy, the previously captured header and stored ROM/Const sums
     // remain authoritative; add only the separately acquired PA/STM records.
     objData.objFirmware={...objData.objFirmware,...decodeFirmwareInfo(rawFirmware,d.Tip_Block)};
+    objData.objFirmwareStored=decodeFirmwareRAM(x,d.Tip_Block);
     objData.bExtendedIdentity=true;
     objData.identityStartedAt=x.startedAt;objData.identityCapturedAt=x.capturedAt;
     return objData;
 }
 
 async function readECUIdentityCapture(objISO,d,fnContinue=()=>true,fnProgress=()=>{}) {
-    if(d.PcbRead!==undefined||d.MDTRead!==undefined||d.CANRawRead!==undefined)throw new Error("Данные ЭБУ: начните новый полный снимок");
+    if(d.PcbRead!==undefined||d.MDTRead!==undefined||d.CANRawRead!==undefined||d.FirmwareRead!==undefined)throw new Error("Данные ЭБУ: начните новый полный снимок");
     const plan=ECUIdentityReadPlan(d),check=()=>{if(!fnContinue())throw new Error("Чтение данных ЭБУ отменено");};
     check();
     const IdentityRead={version:1,startedAt:new Date().toISOString()};

@@ -193,7 +193,7 @@ Name occurrence in JS is not proof of implementation. Pascal comments removed le
 | PageControl5Change | present (1.5.0; see scope below) |
 | ParamChange | present |
 | PCB_Test | not found |
-| PGM_Osc | partial (1.8.0: information CRC formatting, no programming UI) |
+| PGM_Osc | partial (4.4.0: read-only original CRC/TRIM_PA fields; no DZ FPROT/TRIM or programming actions) |
 | PolyBtnClick | not found |
 | PressButton | not found |
 | ProgPit | not found |
@@ -483,3 +483,8 @@ Node tests and classic script syntax checked. Chromium file:// attempt timed out
 
 - База 4.2.0, 219 групп; 225/225 автоматических групп (6 новых: индексы трёх массивов и строгий импорт, точный план 8 чтений и имитатор, поздний неполный ответ/отмена/пересечения, T1/T2 повтор/ограничение профиля, Form1 представление, реальные UI-обработчики с mock-транспортом и экспортом).
 - Только прежняя Moto_RD_RAM; Link_Unit.js побайтно сохранён. Нет передачи CAN, управления, записи, калибровки, WiFi, исключённых модулей. Браузер и физический стенд не проверены.
+
+## 4.4.0
+
+- База 4.3.0, 225 групп; 231/231 автоматических групп (6 новых: CRC/PA-раскладка, профильная/строгая валидация и identity fallback; точные 1/2 RAM-ответа и раздельный имитатор; неполный ответ, отмена и пересечения; T1/T2 повтор; исходные Programmer-компоненты/блокировка/сброс; реальный UI-обработчик с mock-транспортом и экспортом).
+- Link_Unit.js побайтно сохранён. Периферийные FPROT/MCGTRM намеренно не читаются. Программирование, запись, тесты, WiFi и ранее исключённые модули не добавлены. Браузер и физический стенд не проверены.

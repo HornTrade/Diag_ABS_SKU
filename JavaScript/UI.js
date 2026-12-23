@@ -1150,6 +1150,27 @@ const UI = (() => {
             const strCANRaw=Form1.ViewCANRawRead();
             $("canRawStatus").textContent=strCANRaw;
             $("canRawPanel").hidden=!strCANRaw;
+            const strFirmware=Form1.ViewFirmwareRead();
+            $("firmwareReadStatus").textContent=strFirmware;
+            $("firmwareReadPanel").hidden=!strFirmware;
+            const elProgram=pageOverlays.get("TabSheet12");
+            if(elProgram?.dataset?.page==="TabSheet12"){
+                const msg=elProgram.querySelector(".overlay-status");
+                if(msg)msg.textContent=(strFirmware?"Только просмотр сохранённых данных ПО. CRC не проверены по образу ROM.":"Нет считанных данных ПО.")+" Программирование отключено.";
+                const root=elProgram.querySelector('[data-component="TabSheet12"]');
+                if(root?.querySelectorAll)for(const el of root.querySelectorAll("button,input,select,textarea")){
+                    if(["Edit129","Edit130","Edit426"].includes(el.dataset?.component)){el.readOnly=true;continue;}
+                    el.disabled=true;
+                }
+                for(const [name,props] of Object.entries(Form1.PGM_Osc())){
+                    const el=elProgram.querySelector(`[data-component="${name}"]`);
+                    if(!el)continue;
+                    const p=componentProperties(el);
+                    for(const [k,v] of Object.entries(props))p[k]=v;
+                    if(Object.hasOwn(props,"Text")){el.readOnly=true;el.title=name+": "+props.Text;el.style.width="110px";}
+                    if(["Label329","Label334","Label338"].includes(name))el.style.width=name==="Label338"?"150px":"95px";
+                }
+            }
             const elInfo = pageOverlays.get("DataSheet");
             const objSummary=Form1.ViewSensorSummary();
             const objLabels={...Form1.ViewInfo(),...objSummary.objLabels};
@@ -2422,6 +2443,7 @@ const UI = (() => {
         $("livePcb").onclick=()=>{if(objLive.Read_PcbTest())status("Чтение сохранённых значений платы…");};
         $("liveMDT").onclick=()=>{if(objLive.Read_MDT_Var())status("Чтение сохранённых данных MDT…");};
         $("liveCANRaw").onclick=()=>{if(objLive.CANRead())status("Чтение исходных буферов CAN/ADC/Test…");};
+        $("liveFirmware").onclick=()=>{if(objLive.ReadFPROT())status("Чтение сохранённых CRC/PA…");};
         $("liveLamps").onclick=()=>{if(objLive.ReadLamps())status("Чтение ламп и флагов СКУ…");};
         $("liveVDC").onclick=()=>{if(objLive.ReadVDC())status("Чтение VDC / EBL / UTIL…");};
         $("liveResume").onclick=()=>{if(objLive.ResumeActive())status("Возобновлён цикл активных ошибок");};
@@ -2455,6 +2477,8 @@ const UI = (() => {
             $("liveSensorClear").disabled=$("liveMeasurements").disabled||!s.objCapture?.SensorRead;
             $("liveSensorStart").title="Циклическое чтение датчиков с паузой 1 с между полными отсчётами; без аппаратного теста";
             $("liveSensorClear").title="Удалить только данные датчиков из текущего снимка";
+            $("liveFirmware").disabled=$("liveMeasurements").disabled||!firmwareReadAvailable(s.objCapture);
+            $("liveFirmware").title="ReadFPROT: только RAM CRC/PA, без чтения периферийных FPROT/MCGTRM, без программирования";
             $("liveCANRaw").disabled=$("liveMeasurements").disabled||!canRawReadAvailable(s.objCapture);
             $("liveCANRaw").title="CANRead: только Tip_Block=6 / CPU21 и корректные непересекающиеся RAM-указатели; без передачи CAN";
             $("liveMDT").disabled=$("liveMeasurements").disabled;
@@ -2472,8 +2496,8 @@ const UI = (() => {
             $("errorSnapshot").disabled=bOwn;
             $("ini").disabled=bOwn;
             const names={idle:"Диагностический цикл остановлен",opening:"Выбор / открытие COM…",initializing:"5-бодовая инициализация…",connected:"Связь: чтение активных ошибок",stopping:"Остановка и закрытие COM…"};
-            const str=(bSensorCycle?(s.strSensorState==="pausing"?"Пауза после текущего отсчёта":"Опрос датчиков колёс")+": "+s.nFullDone+"/"+s.nFullTotal+" запросов · отсчёты "+(s.objCapture?.SensorRead?(s.objCapture.SensorHistory?.arrFrames.length??0)+1:0)+"/"+nSensorHistoryLimit:s.bFullBusy?(s.nFullTotal?(s.bCANRawBusy?"Буферы CAN/ADC/Test: ":s.bMDTBusy?"Данные MDT: ":s.bPcbBusy?"Данные платы: ":s.bLampBusy?"Лампы и флаги СКУ: ":s.bSensorBusy?"Датчики колёс: ":s.bVDCBusy?"VDC / EBL / UTIL: ":s.bCANBusy?"CAN / TCO / Body Controller: ":s.bMeasurementBusy?"AGS/EBS и лампы: ":s.bFullIdentity?"Снимок + данные ЭБУ: ":"Полный снимок: ")+s.nFullDone+"/"+s.nFullTotal+" запросов":"Проверка Adress_Ident: "+s.nFullDone+" запросов"):
-                s.bFullFrozen?(s.objCapture?.SensorHistory?"Опрос датчиков на паузе · отсчёты "+(s.objCapture.SensorHistory.arrFrames.length+1)+"/"+nSensorHistoryLimit:s.objCapture?.CANRawRead?"Буферы CAN/ADC/Test и сохранённые снимки: цикл на паузе":s.objCapture?.MDTRead?"Данные MDT и сохранённые снимки: цикл на паузе":s.objCapture?.PcbRead?"Данные платы и сохранённые снимки: цикл на паузе":s.objCapture?.LampRead?"Лампы/флаги СКУ и сохранённые снимки: цикл на паузе":s.objCapture?.SensorRead?"Датчики колёс и сохранённые снимки: цикл на паузе":s.objCapture?.VDCRead?"VDC и дополнительные снимки: цикл на паузе":s.objCapture?.CANRead?(s.objCapture.MeasurementRead?"CAN и AGS/EBS: снимки; цикл на паузе":"CAN / TCO: снимок; цикл на паузе"):s.objCapture?.MeasurementRead?"AGS/EBS и лампы: снимок; цикл на паузе":s.objCapture?.IdentityRead?"Полный снимок + данные ЭБУ готов; цикл на паузе":"Полный снимок готов; цикл на паузе"):(names[s.strState]||s.strState))+(s.objIdent?" · Tip_Block "+s.objIdent.Tip_Block:"")+
+            const str=(bSensorCycle?(s.strSensorState==="pausing"?"Пауза после текущего отсчёта":"Опрос датчиков колёс")+": "+s.nFullDone+"/"+s.nFullTotal+" запросов · отсчёты "+(s.objCapture?.SensorRead?(s.objCapture.SensorHistory?.arrFrames.length??0)+1:0)+"/"+nSensorHistoryLimit:s.bFullBusy?(s.nFullTotal?(s.bFirmwareBusy?"CRC/PA: ":s.bCANRawBusy?"Буферы CAN/ADC/Test: ":s.bMDTBusy?"Данные MDT: ":s.bPcbBusy?"Данные платы: ":s.bLampBusy?"Лампы и флаги СКУ: ":s.bSensorBusy?"Датчики колёс: ":s.bVDCBusy?"VDC / EBL / UTIL: ":s.bCANBusy?"CAN / TCO / Body Controller: ":s.bMeasurementBusy?"AGS/EBS и лампы: ":s.bFullIdentity?"Снимок + данные ЭБУ: ":"Полный снимок: ")+s.nFullDone+"/"+s.nFullTotal+" запросов":"Проверка Adress_Ident: "+s.nFullDone+" запросов"):
+                s.bFullFrozen?(s.objCapture?.SensorHistory?"Опрос датчиков на паузе · отсчёты "+(s.objCapture.SensorHistory.arrFrames.length+1)+"/"+nSensorHistoryLimit:s.objCapture?.FirmwareRead?"CRC/PA и сохранённые снимки: цикл на паузе":s.objCapture?.CANRawRead?"Буферы CAN/ADC/Test и сохранённые снимки: цикл на паузе":s.objCapture?.MDTRead?"Данные MDT и сохранённые снимки: цикл на паузе":s.objCapture?.PcbRead?"Данные платы и сохранённые снимки: цикл на паузе":s.objCapture?.LampRead?"Лампы/флаги СКУ и сохранённые снимки: цикл на паузе":s.objCapture?.SensorRead?"Датчики колёс и сохранённые снимки: цикл на паузе":s.objCapture?.VDCRead?"VDC и дополнительные снимки: цикл на паузе":s.objCapture?.CANRead?(s.objCapture.MeasurementRead?"CAN и AGS/EBS: снимки; цикл на паузе":"CAN / TCO: снимок; цикл на паузе"):s.objCapture?.MeasurementRead?"AGS/EBS и лампы: снимок; цикл на паузе":s.objCapture?.IdentityRead?"Полный снимок + данные ЭБУ готов; цикл на паузе":"Полный снимок готов; цикл на паузе"):(names[s.strState]||s.strState))+(s.objIdent?" · Tip_Block "+s.objIdent.Tip_Block:"")+
                 (s.objCapture?" · цикл "+s.nCycle+" · "+new Date(latestDiagnosticCaptureAt(s.objCapture)).toLocaleTimeString():"")+
                 (s.objCapture?.SensorHistory?.nDropped?" · вытеснено "+s.objCapture.SensorHistory.nDropped+" отсч.":"")+
                 (s.strError?" · "+s.strError:"");

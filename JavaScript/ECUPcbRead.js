@@ -96,6 +96,7 @@ async function readECUPcbCapture(objISO,d,fnContinue=()=>true,fnProgress=()=>{})
     if(d.LampRead!==undefined)validateECULampRead(d);
     if(d.MDTRead!==undefined)validateECUMDTRead(d,{arrPcbPlan:plan});
     if(d.CANRawRead!==undefined)validateECUCANRawRead(d,{arrPcbPlan:plan});
+    if(d.FirmwareRead!==undefined)validateECUFirmwareRead(d,{arrPcbPlan:plan});
     check();
     const PcbRead={version:1,startedAt:new Date().toISOString()};
     let nDone=0;

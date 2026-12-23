@@ -160,6 +160,9 @@ class TForm1 {
             ...CANRawFields(d).map(g=>g.strName+"\n"+g.arrValues.map(r=>r.strName+" = "+(r.nValue===null?"нет данных":r.nValue+" (0x"+r.strHex+")")).join("\n"))].join("\n\n");
     }
 
+    PGM_Osc() { return PGM_OscFields(this.objData); }
+    ViewFirmwareRead() { return firmwareReviewText(this.objData); }
+
     // Offline oscilloscope. These original method names delegate to a
     // standalone recorded-data model; no ECU addresses or commands.
     Osc_Deffinition(arrSelected) { return this.objOscPlayback.Osc_Deffinition(arrSelected); }

@@ -4,13 +4,13 @@
 function loadDiagnosticSnapshot(objSnapshot, objIni) {
     const d = objSnapshot;
     if (d?.version === 2) {
-        if(d.IdentityRead!==undefined||d.MeasurementRead!==undefined||d.CANRead!==undefined||d.VDCRead!==undefined||d.SensorRead!==undefined||d.SensorHistory!==undefined||d.LampRead!==undefined||d.PcbRead!==undefined||d.MDTRead!==undefined||d.CANRawRead!==undefined)throw new RangeError("Данные ЭБУ: требуется полный снимок");
+        if(d.IdentityRead!==undefined||d.MeasurementRead!==undefined||d.CANRead!==undefined||d.VDCRead!==undefined||d.SensorRead!==undefined||d.SensorHistory!==undefined||d.LampRead!==undefined||d.PcbRead!==undefined||d.MDTRead!==undefined||d.CANRawRead!==undefined||d.FirmwareRead!==undefined)throw new RangeError("Данные ЭБУ: требуется полный снимок");
         return loadActiveDiagnosticSnapshot(d,objIni);
     }
     if (d?.version === 3) return loadFullDiagnosticSnapshot(d,objIni);
     if (d?.version === 4) return loadLegacyDiagnosticSnapshot(d,objIni);
     if (!d || d.version !== 1) throw new RangeError("Snapshot version");
-    if(d.IdentityRead!==undefined||d.MeasurementRead!==undefined||d.CANRead!==undefined||d.VDCRead!==undefined||d.SensorRead!==undefined||d.SensorHistory!==undefined||d.LampRead!==undefined||d.PcbRead!==undefined||d.MDTRead!==undefined||d.CANRawRead!==undefined)throw new RangeError("Данные ЭБУ: требуется полный снимок");
+    if(d.IdentityRead!==undefined||d.MeasurementRead!==undefined||d.CANRead!==undefined||d.VDCRead!==undefined||d.SensorRead!==undefined||d.SensorHistory!==undefined||d.LampRead!==undefined||d.PcbRead!==undefined||d.MDTRead!==undefined||d.CANRawRead!==undefined||d.FirmwareRead!==undefined)throw new RangeError("Данные ЭБУ: требуется полный снимок");
     function integer(n, max, strName) {
         if (!Number.isInteger(n) || n < 0 || n > max) throw new RangeError(strName);
         return n;
@@ -212,6 +212,7 @@ function decodeFullDiagnosticData(d,active,arrEEPROM,DumpMOT,profile,objIni,lega
     if(d.PcbRead!==undefined)decodeECUPcbRead(d,objData);
     if(d.MDTRead!==undefined)decodeECUMDTRead(d,objData);
     if(d.CANRawRead!==undefined)decodeECUCANRawRead(d,objData);
+    if(d.FirmwareRead!==undefined)decodeECUFirmwareRead(d,objData);
     // No invented measurements / firmware records / bytes beyond the captured EEPROM.
     for(let Tag=0;Tag<27;Tag++)new TFormError({...objData,Tag}).FormShow();
     return objData;
@@ -362,6 +363,7 @@ function acquireDiagnosticSnapshot(objISO, objConfig, objIni) {
             if(objConfig.PcbRead!==undefined)validateECUPcbRead(objConfig);
             if(objConfig.MDTRead!==undefined)validateECUMDTRead(objConfig);
             if(objConfig.CANRawRead!==undefined)validateECUCANRawRead(objConfig);
+            if(objConfig.FirmwareRead!==undefined)validateECUFirmwareRead(objConfig);
             const sensorHistory=objConfig.SensorHistory!==undefined?validateECUSensorHistory(objConfig):null;
             objISO.Fl_ATTime=false;
             let raw=objConfig.IdentityRead!==undefined
@@ -375,6 +377,7 @@ function acquireDiagnosticSnapshot(objISO, objConfig, objIni) {
             if(objConfig.PcbRead!==undefined)raw=await readECUPcbCapture(objISO,raw);
             if(objConfig.MDTRead!==undefined)raw=await readECUMDTCapture(objISO,raw);
             if(objConfig.CANRawRead!==undefined)raw=await readECUCANRawCapture(objISO,raw);
+            if(objConfig.FirmwareRead!==undefined)raw=await readECUFirmwareCapture(objISO,raw);
             const objReplay={...raw,capturedAt:objConfig.capturedAt,captureStartedAt:objConfig.captureStartedAt};
             if(raw.IdentityRead)objReplay.IdentityRead={...raw.IdentityRead,
                 startedAt:objConfig.IdentityRead.startedAt,capturedAt:objConfig.IdentityRead.capturedAt};
@@ -389,6 +392,7 @@ function acquireDiagnosticSnapshot(objISO, objConfig, objIni) {
             if(raw.PcbRead)objReplay.PcbRead={...raw.PcbRead,startedAt:objConfig.PcbRead.startedAt,capturedAt:objConfig.PcbRead.capturedAt};
             if(raw.MDTRead)objReplay.MDTRead={...raw.MDTRead,startedAt:objConfig.MDTRead.startedAt,capturedAt:objConfig.MDTRead.capturedAt};
             if(raw.CANRawRead)objReplay.CANRawRead={...raw.CANRawRead,startedAt:objConfig.CANRawRead.startedAt,capturedAt:objConfig.CANRawRead.capturedAt};
+            if(raw.FirmwareRead)objReplay.FirmwareRead={...raw.FirmwareRead,startedAt:objConfig.FirmwareRead.startedAt,capturedAt:objConfig.FirmwareRead.capturedAt};
             const objData=loadDiagnosticSnapshot(objReplay,objIni);
             objISO.Active_Errors_Array.set(objData.Active_Errors_Array);
             objISO.DumpEPROM=objData.DumpEPROM.slice();
@@ -489,6 +493,11 @@ function createDiagnosticSimulator(objSnapshot) {
         const {plan,objRaw}=validateECUCANRawRead(objSnapshot);
         canRawRecords=new Map(plan.map(r=>[r.nAddress,objRaw[r.strName]]));
     }
+    let firmwareRecords=null;
+    if(objSnapshot.FirmwareRead!==undefined){
+        const {plan,objRaw}=validateECUFirmwareRead(objSnapshot);
+        firmwareRecords=new Map(plan.map(r=>[r.nAddress,objRaw[r.strName]]));
+    }
     let legacyRegions=null;
     if(objSnapshot.version===4){
         const l=parseLegacyHeader(objSnapshot.ResetVector,objSnapshot.Adress_Ident);
@@ -510,6 +519,7 @@ function createDiagnosticSimulator(objSnapshot) {
             case 0x75: arrBytes = arrAdd; break;
             case 0x6F: {
                 const addr=ArrayToSend[2]*256+ArrayToSend[3];
+                if(strSource==="FirmwareRead"){if(!firmwareRecords?.has(addr))return false;arrBytes=firmwareRecords.get(addr);break;}
                 if(strSource==="CANRawRead"){if(!canRawRecords?.has(addr))return false;arrBytes=canRawRecords.get(addr);break;}
                 if(strSource==="MDTRead"){if(!mdtRecords?.has(addr))return false;arrBytes=mdtRecords.get(addr);break;}
                 if(strSource==="PcbRead"){if(!pcbRecords?.has(addr))return false;arrBytes=pcbRecords.get(addr);break;}
@@ -525,6 +535,7 @@ function createDiagnosticSimulator(objSnapshot) {
                 if(pcbRecords?.has(addr)){arrBytes=pcbRecords.get(addr);break;}
                 if(mdtRecords?.has(addr)){arrBytes=mdtRecords.get(addr);break;}
                 if(canRawRecords?.has(addr)){arrBytes=canRawRecords.get(addr);break;}
+                if(firmwareRecords?.has(addr)){arrBytes=firmwareRecords.get(addr);break;}
                 if(legacyRegions){
                     const r=legacyRegions.find(([base,a])=>addr>=base&&addr+8<=base+a.length);
                     if(!r)return false;

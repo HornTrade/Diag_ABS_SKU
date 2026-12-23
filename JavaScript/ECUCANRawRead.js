@@ -93,6 +93,7 @@ async function readECUCANRawCapture(objISO,d,fnContinue=()=>true,fnProgress=()=>
     if(d.LampRead!==undefined)validateECULampRead(d);
     if(d.PcbRead!==undefined)validateECUPcbRead(d);
     if(d.MDTRead!==undefined)validateECUMDTRead(d);
+    if(d.FirmwareRead!==undefined)validateECUFirmwareRead(d,{arrCANRawPlan:plan});
     check();
     const CANRawRead={version:1,startedAt:new Date().toISOString()};
     let nDone=0;

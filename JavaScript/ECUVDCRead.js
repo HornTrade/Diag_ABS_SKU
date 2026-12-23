@@ -87,6 +87,7 @@ async function readECUVDCCapture(objISO,d,fnContinue=()=>true,fnProgress=()=>{})
     if(d.PcbRead!==undefined)validateECUPcbRead(d,{arrVDCPlan:plan});
     if(d.MDTRead!==undefined)validateECUMDTRead(d,{arrVDCPlan:plan});
     if(d.CANRawRead!==undefined)validateECUCANRawRead(d,{arrVDCPlan:plan});
+    if(d.FirmwareRead!==undefined)validateECUFirmwareRead(d,{arrVDCPlan:plan});
     check();
     const VDCRead={version:1,startedAt:new Date().toISOString()};
     let nDone=0;
