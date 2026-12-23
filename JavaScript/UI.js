@@ -1677,7 +1677,11 @@ const UI = (() => {
         let objCarIni = null;
         let arrModelSeries = [];
         let objLastModel = null;
-        let strCarName = "";
+        let FileCarName = "";
+        let arrCarProfiles = [];
+        let nCarSelected = -1;
+        let nCarGeneration = 0;
+        let bCarLoading = false;
         const setHiddenSeries = new Set();
         const mapChartViews = new Map();
         const mapChartBounds = new Map();
@@ -1748,8 +1752,6 @@ const UI = (() => {
         fnConnectPolygon = elDialog => {
             initializePolygonRoads(elDialog);
             const fnFind = strName => elDialog.querySelector(`[data-component="${strName}"]`);
-            const elCar = fnFind("ComboBox3");
-            if (elCar) elCar.replaceChildren(new Option(strCarName || "Загрузите .car"));
             if (!elDialog.dataset.modelConnected) {
                 elDialog.dataset.modelConnected = "true";
                 const elTools = document.createElement("details");
@@ -1824,6 +1826,7 @@ const UI = (() => {
                     } catch (objError) { elDialog.querySelector(".overlay-status").textContent = objError.message; }
                 };
             }
+            syncCarSelectors();
             syncSeriesControls();
             elDialog.querySelector(".overlay-status").textContent = $("modelResult").textContent;
             redrawPolygon();
@@ -1906,38 +1909,104 @@ const UI = (() => {
             V0: Number($("modelSpeed").value), Weight: 0, Preciv0st: Number($("modelPressure").value),
             Meng: Number($("modelMeng").value), nRoadL: 0, nRoadR: 0,
             fGrade: 0, nWheelCorrection: 0, bCheckBox48: true });
-        $("car").onchange = async () => {
-            $("cancelModel").onclick();
-            objCarIni = null;
-            strCarName = "";
+        function syncCarSelectors() {
+            const elDialog = pageOverlays.get("pol");
+            const elPolyCar = elDialog?.querySelector('[data-component="ComboBox3"]');
+            const objProfile = arrCarProfiles[nCarSelected];
+            const bReady = !bCarLoading && Boolean(objProfile && objCarIni);
+            for (const elCar of [$("modelCar"), elPolyCar].filter(Boolean)) {
+                elCar.replaceChildren(...(arrCarProfiles.length
+                    ? arrCarProfiles.map(p => new Option(p.strName, p.strName))
+                    : [new Option(bCarLoading ? "Загрузка…" : "Загрузите .car", "")]));
+                if (nCarSelected >= 0) elCar.selectedIndex = nCarSelected;
+                elCar.disabled = !bReady;
+                elCar.title = objProfile?.strFileName || "Выберите локальный файл .car";
+                elCar.onchange = () => selectCarProfile(elCar.selectedIndex);
+            }
+            if (elPolyCar) objComponentState.capture("Form1", "ComboBox3", elPolyCar);
+            const elStart = elDialog?.querySelector('[data-component="PolyBtn"]');
+            // A profile is required even for the local simulation.
+            if (elStart) elStart.disabled = !bReady;
+            $("runModel").disabled = !bReady;
+            $("clearCar").disabled = !bCarLoading && !arrCarProfiles.length && !$("car").files.length;
+        }
+        function resetCarModel() {
+            ++nModelGeneration;
+            $("cancelModel").disabled = true;
             objLastModel = null;
             resetMeasurements();
-                mapChartViews.clear();
+            mapChartViews.clear();
             mapChartBounds.clear();
             arrModelSeries = [];
             renderSeriesChoices();
             redrawModelChart();
-            setModelResult("Загрузите параметры автомобиля");
-            $("runModel").disabled = true;
-            const objFile = $("car").files[0];
-            if (!objFile) return;
+        }
+        function selectCarProfile(nIndex) {
+            if (bCarLoading) return;
+            const objProfile = arrCarProfiles[nIndex];
+            if (!objProfile || nIndex !== nCarSelected || objCarIni !== objProfile.objIni) resetCarModel();
+            else { syncCarSelectors(); return; }
+            nCarSelected = objProfile ? nIndex : -1;
+            objCarIni = objProfile?.objIni || null;
+            FileCarName = objProfile?.strName || "";
+            $("carParameters").textContent = objProfile ? [
+                objProfile.strFileName,
+                ...Object.entries(objProfile.objParameters).map(([strName, fValue]) => strName + ": " + fValue),
+                ...(objProfile.arrMissing.length ? ["", "Не указаны (значения по умолчанию StartPolygon):", ...objProfile.arrMissing] : [])
+            ].join("\n") : "";
+            const strResult = objProfile
+                ? "Профиль " + objProfile.strFileName + " выбран; модель не запущена"
+                : "Загрузите параметры автомобиля";
+            $("carState").textContent = objProfile
+                ? arrCarProfiles.length + " .car; выбран: " + objProfile.strFileName
+                : "Загрузите один или несколько файлов .car.";
+            setModelResult(strResult);
+            syncCarSelectors();
+        }
+        function clearCarProfiles() {
+            ++nCarGeneration;
+            bCarLoading = false;
+            arrCarProfiles = [];
+            selectCarProfile(-1);
+        }
+        $("clearCar").onclick = () => {
+            $("car").value = "";
+            clearCarProfiles();
+        };
+        $("car").onchange = async () => {
+            const objIniAtLoad = objIni;
+            const strPreferred = FileCarName || objIni.ReadString("Poly", "FileCar", "");
+            const arrFiles = Array.from($("car").files);
+            clearCarProfiles();
+            if (!arrFiles.length) return;
+            const nGeneration = nCarGeneration;
+            bCarLoading = true;
+            $("carState").textContent = "Чтение профилей .car…";
+            setModelResult("Чтение профилей .car…");
+            syncCarSelectors();
             try {
-                const bufData = new Uint8Array(await objFile.arrayBuffer());
-                if ($("car").files[0] !== objFile) return;
-                objCarIni = decodeIni(bufData);
-                const objCar = readCarParameters(objCarIni);
-                strCarName = objFile.name;
-                $("runModel").disabled = false;
-                setModelResult("Параметры автомобиля прочитаны; модель не запущена");
-                $("output").textContent = Object.entries(objCar)
-                    .map(([strName, fValue]) => `${strName}: ${fValue}`).join("\n");
+                const objCatalog = await LoadFileCar(arrFiles, strPreferred, () => nGeneration === nCarGeneration);
+                if (nGeneration !== nCarGeneration) return;
+                bCarLoading = false;
+                arrCarProfiles = objCatalog.arrProfiles;
+                // INI may have been loaded while the files were being read.
+                const nPreferred = objIni !== objIniAtLoad
+                    ? findCarProfile(arrCarProfiles, objIni.ReadString("Poly", "FileCar", "")) : -1;
+                selectCarProfile(nPreferred >= 0 ? nPreferred : objCatalog.nSelected);
                 status("Параметры автомобиля прочитаны; модель не запущена");
             } catch (objError) {
+                if (nGeneration !== nCarGeneration) return;
+                bCarLoading = false;
+                $("carState").textContent = "Ошибка загрузки: " + objError.message;
+                setModelResult("Ошибка загрузки: " + objError.message);
+                syncCarSelectors();
                 status(objError.message);
             }
         };
+        $("modelCar").onchange = () => selectCarProfile($("modelCar").selectedIndex);
         $("saveIni").onclick = () => {
             try {
+                if (objCarIni && FileCarName) objIni.WriteString("Poly", "FileCar", FileCarName);
                 downloadBinary("settings.ini", encodeIni(objIni));
             } catch (objError) {
                 status(objError.message);
@@ -2252,6 +2321,8 @@ const UI = (() => {
                         fnRefreshSKUReview();
                         const elPolygon = pageOverlays.get("pol");
                         if (elPolygon) initializePolygonRoads(elPolygon, true);
+                        const nPreferred = findCarProfile(arrCarProfiles, objIni.ReadString("Poly", "FileCar", ""));
+                        if (nPreferred >= 0) selectCarProfile(nPreferred);
                         objPath = new TFormPath(objIni);
                         if (objErrorForm.objData.bOfflineSnapshot) {
                             objErrorForm.objData.DiagIni = objIni;

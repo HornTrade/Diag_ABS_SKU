@@ -80,3 +80,7 @@ ComponentBridge maps Text, Checked, ItemIndex, Visible, Enabled and caption writ
 
 ## 0.9.9
 ComponentState is session-local, not a full VCL emulation. Explicit bridge writes and native change events persist; direct DOM writes are not generally captured. ParamChange retains the connection guard and is not registered in UI; no ECU write is enabled by this API. Global diagnostic state consolidation remains incomplete. See RELEASE_AUDIT.md.
+
+## 5.0.0
+
+LoadFileCar separates file parsing/catalog from UI. Explicit profile selection is shared between ComboBox3 and Chart1, with generation-based invalidation of imports and running calculations. Profile validation reuses initializePolygon and does not change model math; synthetic test profiles are not real ECU configuration.

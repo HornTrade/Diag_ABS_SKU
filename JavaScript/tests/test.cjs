@@ -7778,3 +7778,118 @@ console.log("4.9.0 independent overlapping response records, page and partial ce
     })()`,objBrowserContext);
     console.log("4.9.0 original Button26 UI, Motdump paging/goto/DEC/cell selection, exact exports, filtering, source refresh and stale export/reset passed");
 }
+
+// 5.0.0: actual files, original LoadFileCar name, parsing and UI generations.
+{
+    const objCarContext = vm.createContext({TextDecoder, TextEncoder, setTimeout, clearTimeout});
+    for (const strFile of ["Delphi.js", "Ini.js", "Poly_Unit.js", "OfflineModes.js", "CarProfiles.js"])
+        vm.runInContext(fs.readFileSync(path.join(__dirname,"..",strFile),"utf8"),objCarContext);
+    const names = ["car-model-demo-a.car","car-model-demo-b.car","car-model-invalid-demo.car"];
+    objCarContext.arrFixture = names.map(name=>({name,bytes:Array.from(fs.readFileSync(path.join(__dirname,"..","examples",name)))}));
+    const strUI = fs.readFileSync(path.join(__dirname,"..","UI.js"),"utf8");
+    const strUIBlock = strUI.slice(strUI.indexOf("        function syncCarSelectors()"),strUI.indexOf('        // Separate passive memory viewer'));
+    vm.runInContext(`globalThis.makeCarFile=(n, name=arrFixture[n].name)=>({
+        name, size:arrFixture[n].bytes.length, arrayBuffer:async ()=>Uint8Array.from(arrFixture[n].bytes).buffer
+    });`,objCarContext);
+    vm.runInContext(`(async()=>{
+        const a=makeCarFile(0), b=makeCarFile(1);
+        const result=await LoadFileCar([a,b],"CAR-MODEL-DEMO-B");
+        const p=result.arrProfiles;
+        if (p.length!==2 || result.nSelected!==1 || p[0].objParameters.Ma!==1000 || p[1].objParameters.Ma!==1200 ||
+            p.some(q=>q.arrMissing.length!==0) || !Object.isFrozen(p) || !Object.isFrozen(p[0].objParameters))
+            throw Error("CP1251 / UTF-8 BOM / preference");
+        if (findCarProfile(p,"car-model-demo-a.CAR")!==0 || findCarProfile(p,"none")!==-1 ||
+            (await LoadFileCar([b,a],"none")).nSelected!==0 || (await LoadFileCar([])).nSelected!==-1)
+            throw Error("filename matching/fallback");
+        // Existing formula; no change to model calculations.
+        const options={bABS:true,V0:36,Weight:0,Preciv0st:5,Meng:2,nRoadL:0,nRoadR:0,fGrade:0,nWheelCorrection:0,bCheckBox48:true};
+        for (const q of p) {
+            let tick=0;
+            const {objState}=await runPolygonOffline(q.objIni,options,()=>true,async()=>{},()=>++tick);
+            if (objState.Ma!==q.objParameters.Ma || !Number.isFinite(objState.Vi) || !ChartRedraw(objState).length)
+                throw Error("model integration");
+        }
+        const a2=await a.arrayBuffer();
+        if (JSON.stringify(Array.from(new Uint8Array(a2)))!==JSON.stringify(arrFixture[0].bytes)) throw Error("source mutation");
+    })()`,objCarContext).then(()=>console.log("5.0.0 LoadFileCar CP1251/UTF8, selection, two actual offline runs, original file bytes passed")).catch(e=>{console.error(e);process.exitCode=1;});
+
+    vm.runInContext(`(async()=>{
+        const a=makeCarFile(0), b=makeCarFile(1), bad=makeCarFile(2);
+        async function reject(files,re) {
+            try { await LoadFileCar(files); } catch(e) { if(re.test(e.message))return; throw e; }
+            throw Error("accepted invalid input");
+        }
+        await reject([a,bad],/Колесная база/);
+        await reject([a,makeCarFile(0,a.name.toUpperCase())],/Повторяющееся/);
+        await reject([makeCarFile(0,"test.bin")],/\.car/);
+        await reject([{...a,size:0}],/размер/);
+        await reject([{...a,size:1048577}],/размер/);
+        await reject([{...a,size:1}],/Размер файла изменился/);
+        await reject(Array(129).fill(a),/128/);
+        const raw=(s)=>Uint8Array.from(new TextEncoder().encode(s));
+        const full=new TextDecoder("windows-1251").decode(Uint8Array.from(arrFixture[0].bytes));
+        const optional=parseCarProfile("partial.car",raw(full.replace(/Коэффициент сброса давления задней оси=1/, "")));
+        if(optional.objParameters.dM_R1!==0 || optional.arrMissing.length!==1)throw Error("missing optional");
+        for (const [s,re] of [[full.replace("Колесная база автомобиля,м=4","Колесная база автомобиля,м=0"),/StartPolygon/],
+            [full.replace("Коэффициент сброса давления задней оси=1","Коэффициент сброса давления задней оси=bad"),/Некорректное число/],
+            ["[Автомобиль]\\nМасса автомобиля,кг=1000",/StartPolygon/],
+            ["\\0",/Бинарные/]]) {
+            try {parseCarProfile("bad.car",raw(s));throw Error("accepted bad profile");}
+            catch(e){if(!re.test(e.message))throw e;}
+        }
+    })()`,objCarContext).then(()=>console.log("5.0.0 malformed, duplicate, oversize, missing and atomic profile import passed")).catch(e=>{console.error(e);process.exitCode=1;});
+
+    vm.runInContext(`(async()=>{
+        const elMap=new Map();
+        function $(id) {
+            if(!elMap.has(id)) elMap.set(id,{value:"",files:[],disabled:false,textContent:"",selectedIndex:0,
+                replaceChildren(...items){this.options=items;this.selectedIndex=items.length?0:-1;}});
+            return elMap.get(id);
+        }
+        function Option(text,value) {this.text=text;this.value=value;}
+        const elPolyCar=$("polyCombo"), elPolyStart=$("polyStart"), elOverlayStatus=$("overlayStatus");
+        const pageOverlays=new Map([["pol",{querySelector(s){return s.includes("ComboBox3")?elPolyCar:s.includes("PolyBtn")?elPolyStart:elOverlayStatus;}}]]);
+        let objIni=parseIni("[Poly]\\nFileCar=car-model-demo-b");
+        let objCarIni=null,FileCarName="",arrCarProfiles=[],nCarSelected=-1,nCarGeneration=0,bCarLoading=false;
+        let nModelGeneration=0,objLastModel={old:true},arrModelSeries=[1];
+        const mapChartViews=new Map([[1,2]]),mapChartBounds=new Map([[1,2]]);
+        let nReset=0,nDraw=0,nCaptured=0,strStatus="",savedIni=null;
+        const objComponentState={capture(f,c,e){if(f!=="Form1"||c!=="ComboBox3"||e!==elPolyCar)throw Error("component identity");nCaptured++;}};
+        function resetMeasurements(){nReset++;}
+        function renderSeriesChoices(){$("exportModelCSV").disabled=!objLastModel;}
+        function redrawModelChart(){nDraw++;}
+        function status(s){strStatus=s;}
+        function setModelResult(s){$("modelResult").textContent=s;elOverlayStatus.textContent=s;}
+        function downloadBinary(n,b){savedIni=decodeIni(b);}
+        ${strUIBlock}
+        const a=makeCarFile(0),b=makeCarFile(1),bad=makeCarFile(2);
+        $("car").files=[a,b];await $("car").onchange();
+        if(nCarSelected!==1||FileCarName!=="car-model-demo-b"||objCarIni===null||$("modelCar").selectedIndex!==1||
+           elPolyCar.selectedIndex!==1||elPolyStart.disabled||$("runModel").disabled||nCaptured===0)
+           throw Error("initial selection/sync");
+        objLastModel={old:true};arrModelSeries=[1];mapChartBounds.set("old",1);mapChartViews.set("old",1);
+        const before=nModelGeneration;
+        elPolyCar.selectedIndex=0;elPolyCar.onchange();
+        if(nModelGeneration<=before||nReset===0||nDraw===0||objLastModel!==null||arrModelSeries.length||
+           mapChartBounds.size||mapChartViews.size||$("modelCar").selectedIndex!==0||!$("exportModelCSV").disabled||
+           !$("carParameters").textContent.includes("Ma: 1000"))throw Error("switch stale model");
+        $("saveIni").onclick();
+        if(savedIni.ReadString("Poly","FileCar")!=="car-model-demo-a")throw Error("INI preference");
+        $("modelCar").selectedIndex=1;$("modelCar").onchange();
+        if(elPolyCar.selectedIndex!==1||FileCarName!=="car-model-demo-b")throw Error("reverse sync");
+        let resume;
+        const pending={...a,arrayBuffer:()=>new Promise(r=>{resume=r;})};
+        $("car").files=[pending];const p=$("car").onchange();
+        if(!bCarLoading||!elPolyStart.disabled||!$("runModel").disabled||objCarIni!==null)throw Error("pending gating");
+        $("car").files=[b];await $("car").onchange();resume(await a.arrayBuffer());await p;
+        if(arrCarProfiles.length!==1||FileCarName!=="car-model-demo-b")throw Error("stale async selection");
+        $("car").files=[a,bad];await $("car").onchange();
+        if(arrCarProfiles.length||objCarIni!==null||!$("runModel").disabled||!elPolyStart.disabled||
+           !$("carState").textContent.includes("Ошибка")||$("carParameters").textContent)throw Error("atomic batch reset");
+        $("car").files=[pending];const p2=$("car").onchange();
+        $("car").files=[];$("clearCar").onclick();
+        resume(await a.arrayBuffer());await p2;
+        if(arrCarProfiles.length||objCarIni!==null||bCarLoading||!$("runModel").disabled||!$("clearCar").disabled)
+           throw Error("clear cancels import");
+    })()`,objCarContext).then(()=>console.log("5.0.0 actual UI handlers ComboBox3/Chart1 sync, INI, stale calculation, atomic errors and async cancellation passed")).catch(e=>{console.error(e);process.exitCode=1;});
+}

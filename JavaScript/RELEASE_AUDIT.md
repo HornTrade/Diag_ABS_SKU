@@ -169,7 +169,7 @@ Name occurrence in JS is not proof of implementation. Pascal comments removed le
 | LampOsc | present (2.3.0, offline snapshot indicators) |
 | LampVDCClick | not found |
 | LoadATMELInc | dump.js: read-only local EQU/RAM symbol parser |
-| LoadFileCar | not found |
+| LoadFileCar | partial (5.0.0: explicit local .car catalog, no directory scan) |
 | LoadMotoEEPROM | present (2.7.0, literal db Const file read-only; no device access) |
 | LoadMotoRAM | present (2.7.0, literal RamStart/org/ds map, no device read) |
 | LProbegClick | not found |
@@ -514,3 +514,7 @@ Form1.Button39Click — локальная адаптация первонача
 Button26Click — пассивная адаптация исходного Form6 Dump Flash. Сохранённая память, адресные области и селекторы проверяются существующими декодерами. Motdump отображает только имеющиеся данные; 16 байт в строке, 256 в странице. Экспорт BIN и отдельного каталога JSON. Не запускается Form6.bReadClick, не производится Flash/RAM/EEPROM-чтение или запись, не открываются произвольные адреса. Другие аппаратные кнопки закрыты.
 
 База 4.8.0: 243 группы; 246/246 успешных (3 новые), 45 файлов снимков. Синтаксис, HTML, неизменность Link_Unit.js и ZIP проверены; реальный браузер/стенд не проверены.
+
+## 5.0.0
+
+LoadFileCar / FileCarName / ComboBox3: перенос выбора локальных профилей для существующей автономной модели. Поиск каталога Delphi заменён file picker; выбор из INI и явный экспорт INI, сброс модели при смене профиля. Расчётный код и аппаратные функции не изменены.
