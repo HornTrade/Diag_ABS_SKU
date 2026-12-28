@@ -493,8 +493,8 @@ Static inventory; explicit registry matches only, direct DOM bindings not counte
 | Form1 | Edit28 | OnChange | ParamChange | not found |
 | Form1 | RadioGroup5 | OnClick | ParamChange | not found |
 | Form1 | Edit343 | OnChange | ParamChange | not found |
-| Form1 | Edit343 | OnClick | Edit343Click | not found |
-| Form1 | rg1 | OnClick | rg1Click | not found |
+| Form1 | Edit343 | OnClick | Edit343Click | ComponentBridge (local) |
+| Form1 | rg1 | OnClick | rg1Click | ComponentBridge (local) |
 | Form1 | Edit274 | OnChange | ParamChange | not found |
 | Form1 | Edit275 | OnChange | ParamChange | not found |
 | Form1 | Edit276 | OnChange | ParamChange | not found |
@@ -790,7 +790,7 @@ Static inventory; explicit registry matches only, direct DOM bindings not counte
 | Form1 | Edit50 | OnChange | ParamChange | not found |
 | Form1 | Edit128 | OnChange | ParamChange | not found |
 | Form1 | Edit142 | OnChange | ParamChange | not found |
-| Form1 | rg5 | OnClick | rg5Click | not found |
+| Form1 | rg5 | OnClick | rg5Click | ComponentBridge (local) |
 | Form1 | CheckBox302 | OnClick | CheckBox140Click | registered (1.4.0) |
 | Form1 | CheckBox268 | OnClick | ParamChange | not found |
 | Form1 | Edit195 | OnChange | ParamChange | not found |
@@ -1242,3 +1242,7 @@ _SelOss_GridSelectCell и _SelRoad_GridSelectCell зарегистрирован
 ## 5.8.0 — локальный RAM_adr
 
 Edit14Click (Edit18 и Edit19) и Select (RAM_adr) зарегистрированы для локального выбора. Select обновляет только OSC_Address_AT1 при явной цели и актуальной карте INC. Аппаратные обработчики не активированы.
+
+## 5.9.0 — шинный калькулятор
+
+rg1Click и Edit343Click зарегистрированы; все три исходных обработчика переноса диаметра защищены от пустого и устаревшего значения. Дополнительные TyreDimensionsChange / TyreResultChange — события только HTML-интерфейса, не процедуры Delphi. rg5Click сохранён без изменений.

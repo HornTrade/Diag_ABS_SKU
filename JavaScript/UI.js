@@ -5,6 +5,24 @@ const UI = (() => {
     const $ = id => document.getElementById(id);
 
     const status = s => $("status").textContent = s;
+    let strTyreStatus = "Выберите типоразмер или введите размер. Только локальный расчёт.",
+        bTyreStatusError = false;
+    function updateTyreStatus(strMessage,bError) {
+        strTyreStatus=strMessage;bTyreStatusError=Boolean(bError);
+        for(const el of document.querySelectorAll("[data-tyre-status]")) {
+            el.textContent=strMessage;el.dataset.tyreError=String(bTyreStatusError);
+        }
+    }
+    function mountTyreCalculator(elGroup) {
+        const doc=elGroup.ownerDocument,button=doc.createElement("button"),note=doc.createElement("p");
+        button.type="button";button.textContent="Рассчитать";button.className="tyre-calc-button";
+        button.title="Edit343Click: расчёт номинального диаметра";
+        button.onclick=()=>EventRegistry.dispatch("Form1","Edit343Click",button);
+        note.className="tyre-calc-note";note.dataset.tyreStatus="";note.dataset.tyreError=String(bTyreStatusError);
+        note.textContent=strTyreStatus;note.setAttribute("role","status");
+        elGroup.append(button,note);
+    }
+
 
     const pageOverlays = new Map();
     const objComponentState = new ComponentState(forms);
@@ -947,6 +965,10 @@ const UI = (() => {
             if (!ownsEvent(objEvent)) return;
             objComponentState.capture(strForm, n.name, e);
             if (p.OnChange) EventRegistry.dispatch(strForm, p.OnChange, e, objEvent);
+            if(strForm==="Form1" && ["Edit344","Edit345","Edit346"].includes(n.name))
+                EventRegistry.dispatch(strForm,"TyreDimensionsChange",e,objEvent);
+            if(strForm==="Form1" && n.name==="Edit343")
+                EventRegistry.dispatch(strForm,"TyreResultChange",e,objEvent);
         });
         if (p.OnDblClick) e.addEventListener("dblclick", objEvent => {
             if (ownsEvent(objEvent)) EventRegistry.dispatch(strForm, p.OnDblClick, e, objEvent);
@@ -976,6 +998,14 @@ const UI = (() => {
                 if(ownsEvent(objEvent)&&objEvent.key==="Enter"&&!e.disabled) {
                     objEvent.preventDefault();
                     if(!objEvent.repeat)EventRegistry.dispatch(strForm,"Edit14Click",e,objEvent);
+                }
+            });
+        }
+        if(strForm==="Form1" && t==="TEdit" && ["Edit344","Edit345","Edit346"].includes(n.name)) {
+            e.addEventListener("keydown", objEvent=>{
+                if(ownsEvent(objEvent) && objEvent.key==="Enter" && !e.disabled) {
+                    objEvent.preventDefault();
+                    if(!objEvent.repeat)EventRegistry.dispatch(strForm,"Edit343Click",e,objEvent);
                 }
             });
         }
@@ -1087,6 +1117,22 @@ const UI = (() => {
             });
         }
         objComponentState.mount(strForm, n.name, e);
+        if(strForm==="Form1" && n.name==="GroupBox" && n.children.some(c=>c.name==="GroupBox193"))
+            mountTyreCalculator(e);
+        if(strForm==="Form1" && t==="TEdit") {
+            const strTyreLabel={
+                Edit344:"Ширина шины, мм (Enter — расчёт)",
+                Edit345:"Профиль шины, % (Enter — расчёт)",
+                Edit346:"Диаметр обода, дюймы (Enter — расчёт)",
+                Edit343:"Номинальный диаметр, м; щелчок — расчёт",
+                Edit27:"Диаметр передней оси; щелчок переносит подготовленный локальный результат",
+                Edit22:"Диаметр задней оси; щелчок переносит подготовленный локальный результат",
+                Edit175:"Диаметр третьей оси; щелчок переносит подготовленный локальный результат"
+            }[n.name];
+            if(strTyreLabel) {e.title=n.name+": "+strTyreLabel;e.setAttribute("aria-label",strTyreLabel);}
+            if(["Edit344","Edit345"].includes(n.name))e.inputMode="numeric";
+            if(["Edit346","Edit343"].includes(n.name))e.inputMode="decimal";
+        }
         if (strForm==="Form1" && n.name==="OscBox") {
             // DFM Enabled=False prevents input; the canvas itself is passive.
             e.style.opacity="";
@@ -1319,7 +1365,7 @@ const UI = (() => {
         let objOscIniSettings = LoadOscIniSettings(objIni);
         let arrSensOscSelected = objOscIniSettings.arrSensEnabled.slice();
         let objPath = new TFormPath(objIni);
-        registerMainLocalEvents((Sender, strName) => objComponentState.properties("Form1", strName), () => objIni);
+        registerMainLocalEvents((Sender, strName) => objComponentState.properties("Form1", strName), () => objIni, updateTyreStatus);
         let elCurrent = null;
         let strCurrent = "";
         const setCreated = new Set();

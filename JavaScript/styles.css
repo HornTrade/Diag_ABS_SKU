@@ -856,3 +856,9 @@ button[data-lamp-state="on"] { background: #ffcc54; color: #17120a; border: 1px 
 .osc-ram-tools [data-osc-atmel-state] { min-height: 26px; max-height: 45px; overflow: auto; }
 [data-osc-ram-grid] > button:disabled { cursor: default; opacity: .8; }
 .osc-ram-tools[hidden] { display: none; }
+
+/* Local tyre calculator, in the free area of the original GroupBox. */
+.tyre-calc-button { position: absolute; left: 8px; top: 90px; width: 161px; height: 25px; }
+.tyre-calc-note { position: absolute; left: 8px; top: 120px; width: 161px; max-height: 64px; overflow: auto;
+    margin: 0; padding: 3px; font: 11px/1.2 Arial, sans-serif; color: #234d3a; }
+.tyre-calc-note[data-tyre-error="true"] { color: #9c2a16; background: #fff2dc; }

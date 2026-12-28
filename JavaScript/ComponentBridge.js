@@ -213,7 +213,7 @@ function CheckBox_140(fnGet, fnHas = () => true) {
     }
 }
 
-function registerMainLocalEvents(fnFind, fnIni) {
+function registerMainLocalEvents(fnFind, fnIni, fnTyreStatus = () => {}) {
     const get = (Sender, strName) => {
         const objTarget = fnFind(Sender, strName);
         return objTarget?.matches ? componentProperties(objTarget) : objTarget;
@@ -267,21 +267,68 @@ function registerMainLocalEvents(fnFind, fnIni) {
     register("Label513Click", ViewVIN);
     register("Button73Click", Sender => { get(Sender, "GroupBox153").Visible = false; });
     register("ButtonXBR2Click", Sender => { get(Sender, "GroupBox151").Visible = false; });
-    for (const strName of ["Edit27", "Edit22", "Edit175"]) {
-        register(strName + "Click", Sender => { get(Sender, strName).Text = get(Sender, "Edit343").Text; });
+    // Only an explicit valid calculation, preset or manual result authorizes
+    // a local copy. Invalid or changed inputs cannot propagate an old value.
+    let strReadyTyre = null;
+    const invalidateTyre = (Sender, strMessage) => {
+        strReadyTyre = null;
+        get(Sender,"rg1").ItemIndex = -1;
+        fnTyreStatus(strMessage, true);
+    };
+    function PrepareTyre(Sender, strValue) {
+        strReadyTyre = strValue;
+        get(Sender,"Edit343").Text = strValue;
+        fnTyreStatus("Диаметр " + strValue + " м. Щёлкните поле диаметра нужной оси.", false);
+    }
+    function rg1Click(Sender) {
+        const strValue = GetTyrePreset(get(Sender,"rg1").ItemIndex);
+        if (strValue === null) {
+            invalidateTyre(Sender,"Выберите типоразмер.");
+            return;
+        }
+        PrepareTyre(Sender,strValue);
+    }
+    register("rg1Click",rg1Click);
+    function Edit343Click(Sender) {
+        const strValue = CalcTyreDiameter(get(Sender,"Edit344").Text,
+            get(Sender,"Edit345").Text,get(Sender,"Edit346").Text);
+        if (strValue === null) {
+            invalidateTyre(Sender,"Некорректный размер. Результат не обновлён.");
+            return;
+        }
+        get(Sender,"rg1").ItemIndex = -1;
+        PrepareTyre(Sender,strValue);
+    }
+    register("Edit343Click",Edit343Click);
+    register("TyreDimensionsChange",Sender => {
+        invalidateTyre(Sender,"Размер изменён. Рассчитайте диаметр или выберите типоразмер.");
+    });
+    register("TyreResultChange",Sender => {
+        const strValue = get(Sender,"Edit343").Text.trim().replace(",",".");
+        get(Sender,"rg1").ItemIndex = -1;
+        if (ParseTyreNumber(strValue) === null) {
+            invalidateTyre(Sender,"Введите положительный диаметр.");
+            return;
+        }
+        strReadyTyre = strValue;
+        fnTyreStatus("Диаметр " + strValue + " м (ввод). Щёлкните поле нужной оси.",false);
+    });
+    for (const [strName,nAxle] of [["Edit27",1],["Edit22",2],["Edit175",3]]) {
+        register(strName + "Click", Sender => {
+            const s = get(Sender,"Edit343").Text.trim().replace(",",".");
+            if (strReadyTyre === null || s !== strReadyTyre || ParseTyreNumber(s) === null) {
+                fnTyreStatus("Сначала выберите типоразмер или рассчитайте диаметр.",true);
+                return;
+            }
+            const objTarget = get(Sender,strName);
+            if (!objTarget.Enabled || !objTarget.Visible) return;
+            objTarget.Text = s;
+            fnTyreStatus("Ось " + nAxle + ": " + s + " м. Изменено локально.",false);
+        });
     }
     register("rg5Click", Sender => {
         const nIndex = get(Sender, "rg5").ItemIndex;
         if (nIndex >= 0 && nIndex <= 2) get(Sender, "Edit142").Text = ["33", "39", "33"][nIndex];
-    });
-    register("Edit343Click", Sender => {
-        const read = strName => {
-            const strValue = get(Sender, strName).Text.trim().replace(",", ".");
-            return strValue === "" ? NaN : Number(strValue);
-        };
-        const nWidth = read("Edit344"), nRatio = read("Edit345"), nRim = read("Edit346");
-        if (!Number.isInteger(nWidth) || !Number.isInteger(nRatio) || !Number.isFinite(nRim)) return;
-        get(Sender, "Edit343").Text = ((nWidth * nRatio / 50 + nRim * 25.4) / 1000).toFixed(2);
     });
     // Original ComboBox6Change handles both axle profiles on a user selection.
     // Applying a dump does not dispatch this event (otherwise INI values could

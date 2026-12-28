@@ -122,13 +122,13 @@ Name occurrence in JS is not proof of implementation. Pascal comments removed le
 | DumpMOT_to_DumpMOTcopy | present (4.8.0: independent immutable local byte copy, no ECU or security state) |
 | DumpMOTcopy_to_DumpMOT | not found |
 | Edit14Click | partial: local ATMEL address target |
-| Edit175Click | not found |
+| Edit175Click | ComponentBridge (local) |
 | Edit1KeyPress | partial (5.7.0: local RAM map selection, no hardware commands) |
 | Edit229Change | not found |
-| Edit22Click | not found |
+| Edit22Click | ComponentBridge (local) |
 | Edit264Enter | present (1.5.0; see scope below) |
-| Edit27Click | not found |
-| Edit343Click | not found |
+| Edit27Click | ComponentBridge (local) |
+| Edit343Click | ComponentBridge (local) |
 | Edit374DblClick | not found |
 | Edit378DblClick | not found |
 | Edit379DblClick | not found |
@@ -206,11 +206,11 @@ Name occurrence in JS is not proof of implementation. Pascal comments removed le
 | RdCFGSASClick | registered (1.9.0: local snapshot READ only) |
 | ReadCRC_AGS | not found |
 | ReadNumber | present (1.8.0: offline EEPROM decode) |
-| rg1Click | not found |
+| rg1Click | ComponentBridge (local) |
 | rg2Click | not found |
 | rg3Click | not found |
 | rg4Click | not found |
-| rg5Click | not found |
+| rg5Click | ComponentBridge (local) |
 | RoadAccelEmul | not found |
 | RoadTestBoxMouseDown | present (2.6.0, local ruler anchor) |
 | RoadTestBoxMouseMove | present (2.6.0, local cursor) |
@@ -552,3 +552,7 @@ Label56Click / ColorDialog1 — все 24 исходных Label, двойной
 RAM_adr, Edit18/Edit19, Edit14Click и Select: локальный выбор числового ATMEL-адреса из общего INC-парсера, только OSC_Address_AT1. Исходный INC не изменяется. Motorola независима, Button3/rg3 не активированы. Новая аппаратная логика не добавлена. Ручная браузерная/стендовая приёмка ожидается.
 
 273/273 групп автоматических тестов, включая регрессию 5.7.0 и три новые группы.
+
+## 5.9.0
+
+rg1Click — 9 номинальных диаметров; Edit343Click — чистая геометрическая формула в TyreGeometry.js. Edit27Click, Edit22Click, Edit175Click — ограниченный локальный перенос с валидацией источника. Новые события ввода и кнопка не выполняют аппаратных действий. 276/276 групп автоматических тестов; ручная приёмка ожидается.

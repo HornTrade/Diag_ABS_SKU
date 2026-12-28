@@ -9263,3 +9263,150 @@ vm.runInContext(`(async()=>{
     })()`,c);
     console.log("5.8.0 immutable selection of Edit18/Edit19 only, address validation and CP1251 INI round trip passed");
 }
+
+// 5.9.0: nominal tyre sizes and geometric diameter, independent of form state.
+{
+    const c=vm.createContext({});
+    vm.runInContext(fs.readFileSync(path.join(__dirname,"..","TyreGeometry.js"),"utf8"),c);
+    vm.runInContext(`(()=>{
+        const expected=["0.75","0.78","0.83","0.94","1.03","1.00","1.06","0.99","1.07"];
+        if(!Object.isFrozen(arrTyrePreset)||expected.some((v,i)=>GetTyrePreset(i)!==v))
+            throw Error("original rg1Click array");
+        for(const i of [-1,9,1.5,"0",NaN,null])if(GetTyrePreset(i)!==null)throw Error("invalid preset "+i);
+        for(const [w,h,r,v] of [["315","80","22,5","1.08"],["315","80","22.5","1.08"],
+            ["215","75","17.5","0.77"],[" 385 ","55","22,5","0.99"],["275","70","22.5","0.96"]])
+            if(CalcTyreDiameter(w,h,r)!==v)throw Error("Delphi formula "+[w,h,r,v]);
+        for(const [w,h,r] of [["","80","22.5"],["315","0","22.5"],["-315","80","22.5"],
+            ["315.1","80","22.5"],["315","80.5","22.5"],["0x13B","80","22.5"],
+            ["315","8e1","22.5"],["315","80","Infinity"],["315","80","22,5.3"],
+            ["315","80","0"],["2147483647","2147483647","22.5"],["2147483648","80","22.5"]])
+            if(CalcTyreDiameter(w,h,r)!==null)throw Error("invalid size accepted "+[w,h,r]);
+        if(ParseTyreNumber("1,08")!==1.08||ParseTyreNumber("1.08")!==1.08||
+           ParseTyreNumber("0")!==null||ParseTyreNumber("0x1")!==null||ParseTyreNumber("1e0")!==null)
+            throw Error("diameter parsing");
+    })()`,c);
+    console.log("5.9.0 exact nine Delphi tyre presets, nominal diameter, strict numeric inputs and overflow passed");
+}
+
+// Actual original handlers against the real session ComponentState; loading
+// a snapshot patches local axle fields but never changes its decoded values.
+{
+    const c=vm.createContext({TextDecoder});
+    for(const f of ["Delphi.js","Forms.js","EventRegistry.js","ComponentBridge.js","TyreGeometry.js"])
+        vm.runInContext(fs.readFileSync(path.join(__dirname,"..",f),"utf8"),c);
+    vm.runInContext(`(()=>{
+        const store=new ComponentState(forms),get=n=>store.properties("Form1",n),states=[];
+        registerMainLocalEvents((s,n)=>get(n),()=>null,(s,b)=>states.push([s,b]));
+        const click=n=>EventRegistry.dispatch("Form1",n,null);
+        const initial=Object.freeze({Edit27:Object.freeze({Text:"1.05"}),Edit22:Object.freeze({Text:"1.04"}),
+            Edit175:Object.freeze({Text:"1.02"})}),s={Com_Connected_F:false};
+        applyDiagnosticConfiguration(initial,s,get);
+        click("Edit27Click");
+        if(get("Edit27").Text!=="1.05"||!states.at(-1)[1])throw Error("unprepared copy");
+        const expected=["0.75","0.78","0.83","0.94","1.03","1.00","1.06","0.99","1.07"];
+        for(let i=0;i<expected.length;i++){
+            get("rg1").ItemIndex=i;click("rg1Click");
+            if(get("Edit343").Text!==expected[i]||get("rg1").ItemIndex!==i||states.at(-1)[1]||
+                get("Edit27").Text!=="1.05"||get("Edit22").Text!=="1.04"||get("Edit175").Text!=="1.02")
+                throw Error("only local calculated value "+i);
+        }
+        click("Edit27Click");
+        if(get("Edit27").Text!=="1.07"||get("Edit22").Text!=="1.04"||get("Edit175").Text!=="1.02")
+            throw Error("front axle isolation");
+        get("Edit344").Text="315";get("Edit345").Text="80";get("Edit346").Text="22,5";
+        click("TyreDimensionsChange");click("Edit22Click");
+        if(get("Edit22").Text!=="1.04"||get("rg1").ItemIndex!==-1)throw Error("stale preset invalidation");
+        click("Edit343Click");click("Edit22Click");
+        if(get("Edit343").Text!=="1.08"||get("Edit22").Text!=="1.08")throw Error("formula/rear axle");
+        get("Edit346").Text="bad";click("TyreDimensionsChange");click("Edit343Click");click("Edit175Click");
+        if(get("Edit343").Text!=="1.08"||get("Edit175").Text!=="1.02"||!states.at(-1)[1])
+            throw Error("invalid calculate must keep result but block copy");
+        get("Edit343").Text="1,11";click("TyreResultChange");get("Edit175").Enabled=false;click("Edit175Click");
+        if(get("Edit175").Text!=="1.02")throw Error("disabled axle");
+        get("Edit175").Enabled=true;click("Edit175Click");
+        if(get("Edit175").Text!=="1.11"||get("Edit27").Text!=="1.07"||get("Edit22").Text!=="1.08"||s.Com_Connected_F||get("Button1").Enabled)
+            throw Error("manual local result isolation");
+        get("Edit343").Text="0";click("TyreResultChange");click("Edit27Click");
+        if(get("Edit27").Text!=="1.07")throw Error("zero copy");
+        get("rg1").ItemIndex=2;click("rg1Click");get("Edit343").Text="9.99";click("Edit175Click");
+        if(get("Edit175").Text!=="1.11")throw Error("unprepared programmatic replacement");
+        applyDiagnosticConfiguration(initial,s,get);
+        if(get("Edit27").Text!=="1.05"||get("Edit22").Text!=="1.04"||get("Edit175").Text!=="1.02"||
+           initial.Edit27.Text!=="1.05"||initial.Edit22.Text!=="1.04"||initial.Edit175.Text!=="1.02")
+            throw Error("snapshot reread restores original local values");
+    })()`,c);
+    console.log("5.9.0 original rg1Click/Edit343Click and per-axle clicks, stale/invalid guard, manual result and snapshot isolation passed");
+}
+
+// Exercise real event binding and local calculator button with the production
+// VCL property bridge, in a small deterministic DOM.
+{
+    const c=vm.createContext({});
+    for(const f of ["Delphi.js","Forms.js","EventRegistry.js","ComponentBridge.js","TyreGeometry.js"])
+        vm.runInContext(fs.readFileSync(path.join(__dirname,"..",f),"utf8"),c);
+    const ui=fs.readFileSync(path.join(__dirname,"..","UI.js"),"utf8");
+    const block=ui.slice(ui.indexOf("    let strTyreStatus"),ui.indexOf("    const pageOverlays"));
+    c.wire=ui.slice(ui.indexOf("        const ownsEvent ="),ui.indexOf("        for (const [strDom, strVcl]"));
+    assert.match(ui,/registerMainLocalEvents\([^\n]+updateTyreStatus\);/);
+    assert.match(ui,/n\.name==="GroupBox" && n\.children\.some\(c=>c\.name==="GroupBox193"\)\)\s*mountTyreCalculator\(e\)/);
+    vm.runInContext(`(()=>{
+        const all=[];
+        const document={createElement(tag){
+            const e={tagName:tag.toUpperCase(),children:[],dataset:{},style:{},attrs:{},value:"",textContent:"",
+                disabled:false,inert:false,hidden:false,isConnected:true,listeners:new Map(),ownerDocument:document,
+                matches(s){return s.split(",").includes(tag);},
+                querySelector(s){if(s===":scope > input")return this.children.find(x=>x.tagName==="INPUT")||null;return null;},
+                querySelectorAll(s){return this.children.flatMap(x=>[...(s==="input[type=radio]"&&x.type==="radio"?[x]:[]),...x.querySelectorAll(s)]);},
+                closest(s){return this.dataset.component?this:this.parentElement?.closest(s);},
+                append(...a){for(const x of a){x.parentElement=this;this.children.push(x);}},
+                setAttribute(k,v){this.attrs[k]=v;},hasAttribute(k){return k in this.attrs;},getAttribute(k){return this.attrs[k];},
+                addEventListener(k,f){if(!this.listeners.has(k))this.listeners.set(k,[]);this.listeners.get(k).push(f);},
+                emit(k,o={}){for(const f of this.listeners.get(k)||[])f({target:this,preventDefault(){},...o});},
+                click(){this.onclick?.();this.emit("click");}
+            };all.push(e);return e;
+        },querySelectorAll(s){return all.filter(e=>e.isConnected&&s==="[data-tyre-status]"&&"tyreStatus" in e.dataset);}};
+        const objComponentState=new ComponentState(forms),get=n=>objComponentState.properties("Form1",n);
+        const elementMap=new Map(),find=(n,name)=>n.name===name?n:n.children.map(x=>find(x,name)).find(Boolean);
+        const mount=n=>{
+            const node=find(forms.Form1,n),t=node.type,p=node.props,strForm="Form1";
+            const e=document.createElement(t==="TRadioGroup"?"div":"input");e.dataset.component=n;
+            if(t==="TRadioGroup"){
+                e.dataset.radioGroup="true";
+                for(let i=0;i<9;i++){const x=document.createElement("input");x.type="radio";x.checked=false;e.append(x);}
+            }else e.value=text(p.Text||"");
+            objComponentState.mount(strForm,n,e);
+            Function("e","n","t","p","strForm","objComponentState","EventRegistry",wire)(e,node,t,p,strForm,objComponentState,EventRegistry);
+            elementMap.set(n,e);return e;
+        };
+        ${block}
+        registerMainLocalEvents((s,n)=>get(n),()=>null,updateTyreStatus);
+        let nParam=0;EventRegistry.register("Form1","ParamChange",()=>{nParam++;});
+        const group=document.createElement("div");mountTyreCalculator(group);
+        const btn=group.children[0],note=group.children[1];
+        for(const n of ["Edit343","Edit344","Edit345","Edit346","Edit27","Edit22","Edit175","rg1"])mount(n);
+        const el=n=>elementMap.get(n);
+        const set=(n,v)=>{el(n).value=v;el(n).emit("input");};
+        const pick=i=>{el("rg1").children.forEach((x,j)=>x.checked=j===i);el("rg1").emit("change",{target:el("rg1").children[i]});};
+        pick(6);
+        if(el("Edit343").value!=="1.06"||!note.textContent.includes("1.06")||note.dataset.tyreError!=="false")throw Error("actual radio change");
+        el("Edit27").click();
+        if(el("Edit27").value!=="1.06"||!note.textContent.includes("Ось 1"))throw Error("actual axle click");
+        set("Edit344","315");set("Edit345","80");set("Edit346","22,5");
+        if(note.dataset.tyreError!=="true"||el("rg1").children.some(x=>x.checked))throw Error("actual input invalidates");
+        btn.click();
+        if(el("Edit343").value!=="1.08"||note.dataset.tyreError!=="false")throw Error("actual button");
+        el("Edit22").click();if(el("Edit22").value!=="1.08")throw Error("actual rear");
+        set("Edit346","17.5");let prevented=false;
+        el("Edit346").emit("keydown",{key:"Enter",preventDefault(){prevented=true;}});
+        if(!prevented||el("Edit343").value!=="0.95")throw Error("actual keyboard");
+        set("Edit346","wrong");btn.click();el("Edit175").click();
+        if(el("Edit175").value==="0.95"||note.dataset.tyreError!=="true")throw Error("actual stale result");
+        set("Edit343","1,09");el("Edit175").click();
+        if(el("Edit175").value!=="1.09"||nParam!==1)throw Error("actual manual event");
+        // Reopen calculator: local result, status, and selected axle persist.
+        el("Edit343").isConnected=false;note.isConnected=false;
+        mount("Edit343");const group2=document.createElement("div");mountTyreCalculator(group2);
+        if(el("Edit343").value!=="1,09"||!group2.children[1].textContent.includes("Ось 3"))throw Error("remount persistence");
+    })()`,c);
+    console.log("5.9.0 actual radio/input/keyboard/button and per-axle UI handlers, local status and remount passed");
+}
