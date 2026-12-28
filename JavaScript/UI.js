@@ -60,6 +60,7 @@ const UI = (() => {
     let fnLiveOscView=()=>null,fnLiveOscAction=()=>false;
     let fnRefreshCan=()=>{},fnPauseCan=()=>{},fnCanSelect=()=>{},fnCanChannel=()=>{},fnCanClear=()=>{},fnCanRewind=()=>{};
     let fnRefreshRoadReview=()=>{},fnLoadRoadFile=()=>{},fnRoadFormat=()=>{},fnRoadTimeStep=()=>{},fnRoadLeave=()=>{};
+    let fnRoadLiveModel=()=>null,fnRoadLiveAction=()=>false,fnRoadLiveStatus=()=>null,fnRefreshRoadLive=()=>{};
     const setOscAddressFields=new Set(arrOscIniAddresses.map(a=>a[0]));
     let fnRefreshOscIniAddresses=()=>{},fnRefreshOscSelectors=()=>{},fnSelectOscProfile=()=>{};
     // Panel8 contains only two explicitly selected local RAM maps.
@@ -458,7 +459,7 @@ const UI = (() => {
     }
 
     // Static RoadTestBox: the original component identities and raw byte coordinates.
-    function renderRoadReview(elDialog,objView,nFallback,strLoadState="") {
+    function renderRoadReview(elDialog,objView,nFallback,strLoadState="",objLiveState=null) {
         if (!elDialog) return;
         const get=n=>elDialog.querySelector(`[data-component="${n}"]`);
         const bReady=objView.nTotal>0;
@@ -478,14 +479,29 @@ const UI = (() => {
         const elScroll=get("ScrollBar1");
         elScroll.min="0";elScroll.max=String(objView.nMaxOffset);
         elScroll.value=String(objView.nOffset);
-        elScroll.disabled=!bReady||!objView.nMaxOffset;
+        elScroll.disabled=!bReady||!objView.nMaxOffset||!!objView.bAcquiring;
         elScroll.title="ScrollBar1: смещение "+objView.nOffset+" / "+objView.nMaxOffset;
         const elStep=get("Edit38");
         if (elStep.value!==String(objView.nTimeStep)&&elStep!==elStep.ownerDocument?.activeElement)
             elStep.value=String(objView.nTimeStep);
-        get("Button7").disabled=!bReady;
+        get("Button7").disabled=!bReady||!!objView.bAcquiring;
         const elFormat=elDialog.querySelector("[data-road-format]");
-        if (elFormat) elFormat.value=String(nFallback);
+        if (elFormat) {elFormat.value=String(nFallback);elFormat.disabled=!!objView.bLive;}
+        const elSource=elDialog.querySelector("[data-road-source]");
+        if(elSource){
+            elSource.value=objView.bLive?"com":"file";
+            if(elSource.options?.[1])elSource.options[1].disabled=!objLiveState?.bAvailable&&!objView.bLive;
+        }
+        if(objLiveState){
+            const elStart=get("Button6"),bRunning=objLiveState.strOscState==="running",
+                bPausing=objLiveState.strOscState==="pausing";
+            const bEnabled=bRunning||objLiveState.bCanStart;
+            elStart.disabled=!bEnabled;elStart.inert=!bEnabled;
+            elStart.style.opacity=bEnabled?"":".55";
+            elStart.textContent=bPausing?"Пауза…":bRunning?"Stop Test":"Start Test";
+            elStart.title=bPausing?"Завершение полного кадра":bRunning?"Приостановить запись COM":
+                "Начать / продолжить чтение настроенного монитора ЭБУ через COM";
+        }
         set("Label81",bReady?String(objView.nDuration):"—","Длительность записи (мс)");
         set("Label85",objView.strFileName||"—",objView.strFileName||"Нет записи");
         set("Label263",bReady?objView.NumberOsc+" кан.":"—",objView.strFormat+(objView.nMarker?" · маркер Delphi":""));
@@ -497,10 +513,11 @@ const UI = (() => {
             "Условная линейка Delphi (4 единицы байта = 1 км/ч), не измерение ускорения");
         get("Label70").setAttribute("aria-pressed",String(objView.strMode==="time"));
         get("Label126").setAttribute("aria-pressed",String(objView.strMode==="slope"));
+        for(const n of ["Label70","Label126"])get(n).setAttribute("aria-disabled",String(!!objView.bAcquiring));
         const elStatus=elDialog.querySelector(".overlay-status");
-        const strStatus=bReady?("Кадры "+(objView.nOffset+1)+"–"+(objView.nOffset+objView.arrSweep.length)+
+        const strStatus=(objView.bLive?("COM · "+(objView.strOscState==="running"?"Запись":objView.strOscState==="pausing"?"Завершение кадра": "Просмотр")+(objLiveState?.bLimit?" · предел записи":"")+" · "):"")+(bReady?("Кадры "+(objView.nOffset+1)+"–"+(objView.nOffset+objView.arrSweep.length)+
             " / "+objView.nTotal+" · "+objView.NumberOsc+" кан. · "+(objView.strMode==="time"?"Интервал времени":"Условная линейка A")+
-            (objView.nMarker?" · маркер Delphi (* первое время условное)":"")):(strLoadState||"Загрузите дорожную запись");
+            (objView.nMarker?" · маркер Delphi (* первое время условное)":"")):(objView.bLive?"Нет кадров COM":strLoadState||"Загрузите дорожную запись"));
         if (elStatus&&elStatus.textContent!==strStatus) elStatus.textContent=strStatus;
         const elCanvas=get("RoadTestBox"),ctx=elCanvas?.getContext?.("2d");
         if (!ctx) return;
@@ -542,9 +559,9 @@ const UI = (() => {
         }
         if (!bReady) {
             ctx.font="12px Arial";ctx.fillStyle="#555";
-            ctx.fillText("Нет загруженной дорожной записи",12,18);
+            ctx.fillText(objView.bLive?"Нет кадров COM":"Нет загруженной дорожной записи",12,18);
         }
-        elCanvas.title="RoadTestBox: X — кадры, Y — байты 0–255; щелчок ставит метку";
+        elCanvas.title="RoadTestBox: "+(objView.bLive?"COM · ":"")+"X — кадры, Y — байты 0–255"+(objView.bAcquiring?"; последние 600 кадров":"; щелчок ставит метку");
     }
 
     // Two local columns with original row indices. Keep row elements when only
@@ -968,6 +985,7 @@ const UI = (() => {
                 if (dialog.open) return;
                 if (n.name==="OscPage") {fnCloseOscRAMPicker(false);fnPauseOsc();}
                 if (n.name==="TabSheet4") fnPauseCan();
+                if (n.name==="RoadTestPage") fnRoadLiveAction("pause");
                 if (n.name==="TabSheet4")
                     dialog.querySelector('[data-component="TabSheet6"]')?.fnCloseSSCheckDetail?.();
                 if (n.props.OnExit) EventRegistry.dispatch("Form1", n.props.OnExit, dialog);
@@ -1502,8 +1520,17 @@ const UI = (() => {
             elFormatLabel.append(elFormat);
             const elHint=make("span");
             elHint.className="road-review-note";
-            elHint.textContent="Метка Delphi определяет формат автоматически";
-            e.append(elFile,elFormatLabel,elHint);
+            elHint.textContent="Метка Delphi определяет формат файла автоматически";
+            const elSourceLabel=make("label");
+            elSourceLabel.className="road-source-control";elSourceLabel.textContent="Источник ";
+            const elSource=make("select");elSource.dataset.roadSource="";
+            for(const [strValue,strCaption] of [["file","Файл"],["com","COM (монитор)"]]){
+                const el=make("option");el.value=strValue;el.textContent=strCaption;
+                el.disabled=strValue==="com";elSource.append(el);
+            }
+            elSource.onchange=()=>fnRoadLiveAction("source",elSource.value);
+            elSourceLabel.append(elSource);
+            e.append(elFile,elFormatLabel,elSourceLabel,elHint);
             for (const strName of ["Label99","Label100","Label70","Label126"]) {
                 const el=get(strName);
                 el.style.width="94px";el.style.fontSize="10px";
@@ -2905,8 +2932,9 @@ const UI = (() => {
                 ?"INI осциллографов: значения по умолчанию / RGB: "+objSettings.arrWarnings.join(", ")
                 :"Настройки осциллографа, датчиков и RoadTest загружены из INI";
         }
-        fnRefreshRoadReview=()=>renderRoadReview(pageOverlays.get("RoadTestPage"),Form1.DrawRoadTest(),
-            Number($("roadOsc").value),$("roadState").textContent);
+        fnRefreshRoadReview=()=>renderRoadReview(pageOverlays.get("RoadTestPage"),
+            (typeof fnRoadLiveModel==="function"&&fnRoadLiveModel()||objRoadReview).DrawRoadTest(),
+            Number($("roadOsc").value),$("roadState").textContent,typeof fnRoadLiveStatus==="function"?fnRoadLiveStatus():null);
         // Local RAM map chooser. The file is explicitly selected and is
         // independent of the Gdump map, road bytes and diagnostic snapshots.
         let objOscRAMMap=null,strOscRAMState="Выберите локальную карту RAM",strOscRAMFilter="",
@@ -3254,6 +3282,7 @@ const UI = (() => {
         };
         function resetRoadRecording() {
             loadOscRecording();
+            if(typeof fnRoadLiveAction==="function")fnRoadLiveAction("source","file");
             objRoadReview.Load([],0);
             stopRoadPlayback();
             $("roadPlayback").textContent="";
@@ -3308,9 +3337,15 @@ const UI = (() => {
         EventRegistry.register("Form1","Button8Click",Sender=>{
             Sender?.closest("dialog")?.querySelector("[data-road-file]")?.click();
         });
-        EventRegistry.register("Form1","Button7Click",()=>$("saveRoad").onclick());
+        const roadActiveModel=()=>typeof fnRoadLiveModel==="function"&&fnRoadLiveModel()||objRoadReview;
+        EventRegistry.register("Form1","Button6Click",()=>{
+            if(typeof fnRoadLiveAction==="function")fnRoadLiveAction("toggle");
+        });
+        EventRegistry.register("Form1","Button7Click",()=>{
+            if(typeof fnRoadLiveAction!=="function"||!fnRoadLiveAction("save"))$("saveRoad").onclick();
+        });
         EventRegistry.register("Form1","ScrollBar1Change",Sender=>{
-            Form1.ScrollBar1Change(Number(Sender.value));fnRefreshRoadReview();
+            roadActiveModel().ScrollBar1Change(Number(Sender.value));fnRefreshRoadReview();
         });
         EventRegistry.register("Form1","CheckBox22Click",Sender=>{
             const n=arrRoadChecks.indexOf(Number(Sender.dataset.component.slice(8)));
@@ -3319,8 +3354,8 @@ const UI = (() => {
             fnRefreshRoadReview();
         });
         EventRegistry.register("Form1","Label263Click",()=>fnRefreshRoadReview());
-        EventRegistry.register("Form1","Label70Click",()=>{objRoadReview.SetMode("time");fnRefreshRoadReview();});
-        EventRegistry.register("Form1","Label126Click",()=>{objRoadReview.SetMode("slope");fnRefreshRoadReview();});
+        EventRegistry.register("Form1","Label70Click",()=>{roadActiveModel().SetMode("time");fnRefreshRoadReview();});
+        EventRegistry.register("Form1","Label126Click",()=>{roadActiveModel().SetMode("slope");fnRefreshRoadReview();});
         // DOM client coordinates must be converted back from the chosen overlay zoom.
         function roadPointer(Sender,objEvent) {
             const r=Sender.getBoundingClientRect();
@@ -3329,13 +3364,13 @@ const UI = (() => {
         }
         EventRegistry.register("Form1","RoadTestBoxMouseMove",(Sender,objEvent)=>{
             const a=roadPointer(Sender,objEvent);
-            if(a){Form1.RoadTestBoxMouseMove(...a);fnRefreshRoadReview();}
+            if(a){roadActiveModel().RoadTestBoxMouseMove(...a);fnRefreshRoadReview();}
         });
         EventRegistry.register("Form1","RoadTestBoxMouseDown",(Sender,objEvent)=>{
             const a=roadPointer(Sender,objEvent);
-            if(a){Form1.RoadTestBoxMouseDown(...a);fnRefreshRoadReview();}
+            if(a){roadActiveModel().RoadTestBoxMouseDown(...a);fnRefreshRoadReview();}
         });
-        fnRoadLeave=()=>{objRoadReview.objCursor=null;fnRefreshRoadReview();};
+        fnRoadLeave=()=>{roadActiveModel().objCursor=null;fnRefreshRoadReview();};
         fnRoadTimeStep=el=>{
             try {
                 if (!/^\d+$/.test(el.value.trim())) throw new RangeError("Интервал меток: положительное целое число");
@@ -3600,6 +3635,62 @@ const UI = (() => {
             }
             return true;
         };
+        // One transport and one capture for OscBox and RoadTestBox.
+        if(typeof fnRoadLiveModel!=="undefined"){
+            const objRoadCOM=new TRoadLiveReview();
+            let bRoadCOM=false,strLastRoadView="";
+            fnRoadLiveModel=()=>{
+                objRoadCOM.Update(objLive.objOscRecording,objLive.strOscState);
+                if(!bRoadCOM)return null;
+                objRoadCOM.arrSelected=objRoadReview.arrSelected;
+                objRoadCOM.arrColors=objRoadReview.arrColors;
+                objRoadCOM.nTimeStep=objRoadReview.nTimeStep;
+                return objRoadCOM;
+            };
+            fnRoadLiveStatus=()=>({
+                bAvailable:!!(objLive.objOscRecording.NumberOsc||liveOscNumber(objLive.objCapture)),
+                strOscState:objLive.strOscState,bCanStart:objLive.CanStartOscRead(),
+                bLimit:objLive.objOscRecording.arrFrames.length>=nOscLiveLimit
+            });
+            fnRoadLiveAction=(strAction,strSource)=>{
+                if(strAction==="source"){
+                    if(strSource==="com"&&!fnRoadLiveStatus().bAvailable){
+                        fnRefreshRoadReview();return false;
+                    }
+                    if(strSource==="file"&&bRoadCOM)objLive.PauseOscRead();
+                    bRoadCOM=strSource==="com";
+                    fnRefreshRoadReview();return true;
+                }
+                if(strAction==="toggle"){
+                    if(objLive.strOscState==="running"){
+                        bRoadCOM=true;
+                        objLive.PauseOscRead();
+                    }else if(objLive.CanStartOscRead()){
+                        bRoadCOM=true;
+                        objLive.StartOscRead();
+                    }
+                    fnRefreshRoadReview();return true;
+                }
+                if(!bRoadCOM)return false;
+                if(strAction==="pause")objLive.PauseOscRead();
+                if(strAction==="save"){
+                    const r=objLive.ExportOscRecording();
+                    if(r)downloadBinary(r.strFileName,r.bufData);
+                }
+                return true;
+            };
+            // Update on new frames and transitions even while the other source
+            // is displayed, so stopping/clearing never leaves stale COM cursors.
+            fnRefreshRoadLive=()=>{
+                fnRoadLiveModel();
+                const s=fnRoadLiveStatus(),r=objLive.objOscRecording;
+                const key=[s.strOscState,s.bCanStart,s.bAvailable,r.NumberOsc,r.arrFrames.length,bRoadCOM].join("/");
+                if(key!==strLastRoadView){
+                    strLastRoadView=key;
+                    if(pageOverlays.get("RoadTestPage")?.open)fnRefreshRoadReview();
+                }
+            };
+        }
         const liveOwned=()=>objLive.strState!=="idle";
         fnUpdateLivePage=()=>{
             let strPage=strCurrent==="FormError"?"FormError":strCurrent==="Form1"?strMainPage:"",strSub="";
@@ -3743,6 +3834,7 @@ const UI = (() => {
                 const key=[s.strOscState,s.strState,s.nOscFrames,s.nOscRecordedChannels,s.nOscSweepStart,bOscStart].join("/");
                 if(strLastLiveOscView!==key){strLastLiveOscView=key;fnRefreshOsc();}
             }
+            if(typeof fnRefreshRoadLive==="function")fnRefreshRoadLive();
             $("livePageStart").disabled=s.strState!=="connected"||!s.bFullFrozen||s.bFullBusy||bSensorCycle||bPageCycle||bOscCycle||bKeepAlive||
                 !isFullDiagnosticSnapshot(s.objCapture)||Boolean(objLive.T1?.objPending);
             $("livePagePause").disabled=s.strPagePollState!=="running";

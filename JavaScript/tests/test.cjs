@@ -11077,3 +11077,122 @@ vm.runInContext(`(async()=>{
         $("liveOscClear").onclick();check($("liveOscSave").disabled&&live.objOscRecording.arrFrames.length===0,"clear recording");
     }finally{await live.Stop();}
 })()`,objBrowserContext).then(()=>console.log("6.6.0 actual live panel and OscPage DOM/canvas buttons, selection, file isolation, pause, export and reset passed")).catch(e=>{console.error(e);process.exitCode=1;});
+
+// 6.7.0 — RoadTestBox views the one existing COM recording, keeping local
+// review and transport independent. No marker or synthetic frames are added.
+vm.runInContext(`{
+    const r=new TOscRecording(),v=new TRoadLiveReview();
+    for(const n of [20,24]){
+        r.Reset();r.Begin(n);
+        for(let i=0;i<721;i++)r.Append(Array.from({length:n},(_,j)=>(i+j)%256),i*100,i*100+20);
+        v.Update(r,"running");
+        let d=v.DrawRoadTest();
+        if(v.arrFrames!==r.arrFrames||d.nOffset!==121||d.arrSweep.length!==600||
+            d.arrSweep[0]!==r.arrFrames[121]||d.arrSweep.at(-1)!==r.arrFrames.at(-1)||
+            d.arrChannels[n-1].Value!==String((720+n-1)%256)||d.arrChannels.filter(c=>c.Available).length!==n)
+            throw Error("rolling RoadTest window");
+        v.ScrollBar1Change(0);v.RoadTestBoxMouseDown(1,100);v.SetMode("slope");
+        if(v.nOffset!==121||v.objCursor||v.objAnchor||v.strMode!=="time")throw Error("running ruler guard");
+        v.Update(r,"pausing");if(!v.DrawRoadTest().bAcquiring)throw Error("pending final frame");
+        r.Append(Array(n).fill(251),72200,72220);v.Update(r,"idle");
+        d=v.DrawRoadTest();
+        if(d.nOffset!==0||d.nTotal!==722||d.bAcquiring||d.nMaxOffset!==122||d.nDuration!==72200)throw Error("stop review");
+        v.ScrollBar1Change(122);v.RoadTestBoxMouseDown(598,160);v.RoadTestBoxMouseMove(599,120);
+        d=v.DrawRoadTest();
+        if(d.nDelta!==200||d.arrChannels[0].Value!=="251")throw Error("actual paused timestamp/cursor");
+        v.SetMode("slope");v.RoadTestBoxMouseDown(598,160);v.RoadTestBoxMouseMove(599,120);
+        if(!Number.isFinite(v.DrawRoadTest().fSlope))throw Error("conditional ruler");
+        v.SetTimeStep(100);if(!v.DrawRoadTest().arrMarkers.length)throw Error("markers");
+        const f=decodeRoadRecording(r.Export(),n);
+        if(f.arrFrames.length!==722||f.arrFrames.at(-1).TimerSynch!==72200||f.arrFrames.at(-1).Osc[0]!==251)throw Error("binary roundtrip");
+        v.Update(r,"idle");if(v.nOffset!==122||!v.objAnchor)throw Error("idle refresh preserves ruler");
+        v.Update(r,"running");if(v.objAnchor||v.objCursor)throw Error("resume clears cursor");
+        r.ClearSweep();v.Update(r,"running");if(v.DrawRoadTest().nTotal!==722)throw Error("Osc sweep does not clear RoadTest");
+        r.Reset();v.Update(r,"idle");if(v.DrawRoadTest().nTotal||v.nOffset||v.NumberOsc||v.objAnchor)throw Error("new capture clears old RoadTest");
+    }
+}`,objBrowserContext);
+console.log("6.7.0 COM RoadTest 20/24-channel rolling window, pause/scroll/rulers, time gaps, BIN and capture reset passed");
+
+{
+    const src=fs.readFileSync(path.join(__dirname,"../UI.js"),"utf8");
+    objBrowserContext.strRoadLiveBridge=src.slice(src.indexOf("        // One transport and one capture"),src.indexOf("        const liveOwned=()=>objLive.strState"));
+    vm.runInContext(`(async()=>{
+        const Form1=new TForm1(),map=new Map(),handlers=new Map(),fields=new Map(),lines=[];
+        const $=id=>{if(!map.has(id))map.set(id,{files:[],value:"",disabled:false,textContent:""});return map.get(id);};
+        const field=n=>{
+            if(!fields.has(n)){
+                const input={checked:true,disabled:false},label={style:{}};
+                fields.set(n,{style:{},textContent:"",input,label,dataset:{component:n},
+                    querySelector:q=>q===".control-caption"?label:input,setAttribute(k,v){this[k]=v;}});
+            }
+            return fields.get(n);
+        };
+        const ctx={fillRect(){},beginPath(){},moveTo(x,y){lines.push([x,y]);},lineTo(x,y){lines.push([x,y]);},stroke(){},setLineDash(){},fillText(){}};
+        const canvas={width:600,height:278,getContext:()=>ctx,getBoundingClientRect:()=>({left:100,top:200,width:1200,height:556})};
+        const msg={textContent:""},format={},source={options:[{},{}]};
+        const overlay={open:true,querySelector(q){
+            if(q===".overlay-status")return msg;
+            if(q==="[data-road-format]")return format;
+            if(q==="[data-road-source]")return source;
+            const m=q.match(/data-component="([^"]+)"/);if(!m)return null;
+            return m[1]==="RoadTestBox"?canvas:field(m[1]);
+        }};
+        const pageOverlays=new Map([["RoadTestPage",overlay]]),EventRegistry={register:(f,n,fn)=>handlers.set(f+"."+n,fn)};
+        let download=null,nStarts=0,nPauses=0,nClock=0;
+        const objLive={
+            objOscRecording:new TOscRecording(),objCapture:objLegacyFirmware,strOscState:"idle",bReady:false,
+            CanStartOscRead(){return this.bReady&&this.strOscState==="idle";},
+            StartOscRead(){if(!this.CanStartOscRead())return false;nStarts++;this.objOscRecording.Begin(20);this.strOscState="running";return true;},
+            PauseOscRead(){if(this.strOscState!=="running")return false;nPauses++;this.strOscState="pausing";return true;},
+            ExportOscRecording(){return this.strOscState==="idle"&&this.objOscRecording.arrFrames.length?
+                {strFileName:"osc-usb-20ch-test.bin",bufData:this.objOscRecording.Export()}:null;}
+        };
+        const draw=Function(strRoadDraw+";return renderRoadReview")();
+        const api=Function("Form1","pageOverlays","renderRoadReview","$","downloadBinary","status","loadOscRecording","stopRoadPlayback","EventRegistry","objLive",
+            'let fnRefreshRoadReview,fnLoadRoadFile,fnRoadFormat,fnRoadTimeStep,fnRoadLeave,nRoadLoadGeneration=0,objRoadFile=null;'+
+            'let fnRoadLiveModel=()=>null,fnRoadLiveAction=()=>false,fnRoadLiveStatus=()=>null,fnRefreshRoadLive=()=>{};'+
+            strRoadEvents+strRoadLiveBridge+
+            ';return {fnLoadRoadFile,fnRoadLiveModel,fnRoadLiveAction,fnRefreshRoadReview,fnRefreshRoadLive,fnRoadTimeStep};')
+            (Form1,pageOverlays,draw,$,(n,b)=>download={n,b},()=>{},(a=[],n=0)=>Form1.objOscPlayback.Load(a,n),()=>{},EventRegistry,objLive);
+        const event=(n,s,e)=>handlers.get("Form1."+n)(s,e);
+        const check=(x,s)=>{if(!x)throw Error(s);};
+        $("roadOsc").value="12";
+        await api.fnLoadRoadFile({name:"local.road",arrayBuffer:async()=>new Uint8Array(arrRoadMarked24).buffer});
+        const local=Form1.objRoadReview.arrFrames;
+        check(field("Button6").disabled&&!field("Button7").disabled&&source.value==="file","offline controls");
+        objLive.bReady=true;api.fnRefreshRoadLive();
+        check(!field("Button6").disabled&&field("Button6").textContent==="Start Test","COM ready");
+        event("Button6Click");
+        check(nStarts===1&&source.value==="com"&&field("Button6").textContent==="Stop Test"&&field("Button7").disabled&&format.disabled,"start controls");
+        for(let i=0;i<605;i++){objLive.objOscRecording.Append(Array(20).fill(i%256),nClock,nClock+20);nClock+=100;}
+        api.fnRefreshRoadLive();
+        check(field("ScrollBar1").disabled&&field("ScrollBar1").value==="5"&&field("CheckBox13").label.textContent==="92"&&
+            msg.textContent.includes("605")&&canvas.title.includes("COM")&&lines.some(([x,y])=>x===599&&y===168),"rolling draw");
+        event("RoadTestBoxMouseDown",canvas,{clientX:120,clientY:400});
+        check(!api.fnRoadLiveModel().objAnchor,"acquisition ruler guard");
+        event("Button7Click");check(!download,"save guarded");
+        event("Button6Click");check(nPauses===1&&field("Button6").disabled&&field("Button7").disabled,"pause pending");
+        objLive.strOscState="idle";api.fnRefreshRoadLive();
+        check(!field("Button7").disabled&&!field("ScrollBar1").disabled&&field("ScrollBar1").value==="0","completed review");
+        event("ScrollBar1Change",{value:"5"});
+        event("RoadTestBoxMouseDown",canvas,{clientX:120,clientY:400});
+        event("RoadTestBoxMouseMove",canvas,{clientX:140,clientY:440});
+        check(field("Label70").textContent==="deltaX: 1000 ms"&&field("Label100").textContent==="X: 2500 ms","scaled cursor/time");
+        event("Label126Click");check(field("Label126")["aria-pressed"]==="true","ruler mode");
+        const step={value:"250"};api.fnRoadTimeStep(step);check(api.fnRoadLiveModel().nTimeStep===250,"step");
+        field("CheckBox14").input.checked=false;event("CheckBox22Click",field("CheckBox14"));
+        check(!api.fnRoadLiveModel().DrawRoadTest().arrChannels[1].Enabled,"channel");
+        event("Button7Click");check(download.n.includes("20ch")&&decodeRoadRecording(download.b,20).arrFrames.length===605,"COM export");
+        api.fnRoadLiveAction("source","file");
+        check(Form1.objRoadReview.arrFrames===local&&source.value==="file"&&!format.disabled&&field("Label85").textContent==="local.road","file isolation");
+        event("Button7Click");check(download.n==="local.road","original file save");
+        api.fnRoadLiveAction("source","com");check(api.fnRoadLiveModel().nOffset===5,"COM cursor retained");
+        event("Button6Click");api.fnRoadLiveAction("pause");
+        check(nStarts===2&&nPauses===2,"resume and overlay close");
+        objLive.strOscState="idle";objLive.bReady=false;objLive.objCapture=null;api.fnRefreshRoadLive();
+        check(!field("Button7").disabled&&field("Button6").disabled,"post-disconnect export");
+        event("Button7Click");check(decodeRoadRecording(download.b,20).arrFrames.length===605,"retained export");
+        objLive.objOscRecording.Reset();api.fnRefreshRoadLive();check(field("Button7").disabled&&field("CheckBox13").input.disabled,"reset");
+        api.fnRoadLiveAction("source","file");check(Form1.objRoadReview.arrFrames===local&&source.options[1].disabled,"no stale COM and local retained");
+    })()`,objBrowserContext).then(()=>console.log("6.7.0 actual RoadTest DOM/canvas and event handlers, source switching, pause/save guards, file isolation and disconnect passed")).catch(e=>{console.error(e);process.exitCode=1;});
+}

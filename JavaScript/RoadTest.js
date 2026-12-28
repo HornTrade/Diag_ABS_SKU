@@ -414,3 +414,50 @@ class RoadReview {
         };
     }
 }
+
+
+// RoadTestBox consumes complete frames from the existing COM monitor.
+// Never copy the whole capture or restart the transport on view changes.
+class TRoadLiveReview extends RoadReview {
+    constructor(){
+        super();
+        this.bAcquiring=false;
+        this.strOscState="idle";
+    }
+    Update(objRecording,strOscState){
+        const bAcquiring=strOscState!=="idle";
+        if(this.arrFrames!==objRecording.arrFrames||this.NumberOsc!==objRecording.NumberOsc){
+            this.arrFrames=objRecording.arrFrames;
+            this.NumberOsc=objRecording.NumberOsc;
+            this.strFileName=this.NumberOsc?"COM · "+this.NumberOsc+" кан.":"COM";
+            this.nMarker=undefined;
+            this.StartRT_View();
+        }else if(this.bAcquiring&&!bAcquiring){
+            // Delphi Stop Test returns to the start of the completed recording.
+            this.StartRT_View();
+        }
+        this.bAcquiring=bAcquiring;
+        this.strOscState=strOscState;
+        if(bAcquiring){
+            this.nOffset=this.nMaxOffset;
+            this.ClearCursor();
+        }
+    }
+    ScrollBar1Change(nOffset){
+        if(!this.bAcquiring)super.ScrollBar1Change(nOffset);
+    }
+    SetMode(strMode){
+        if(!this.bAcquiring)super.SetMode(strMode);
+    }
+    RoadTestBoxMouseMove(x,y){
+        return !this.bAcquiring&&super.RoadTestBoxMouseMove(x,y);
+    }
+    DrawRoadTest(){
+        const v=super.DrawRoadTest();
+        if(this.bAcquiring&&this.arrFrames.length){
+            const f=this.arrFrames.at(-1);
+            v.arrChannels.forEach((c,i)=>{if(c.Available)c.Value=String(f.Osc[i]);});
+        }
+        return {...v,bLive:true,bAcquiring:this.bAcquiring,strOscState:this.strOscState};
+    }
+}

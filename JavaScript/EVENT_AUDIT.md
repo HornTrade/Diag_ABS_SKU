@@ -219,7 +219,7 @@ Static inventory; explicit registry matches only, direct DOM bindings not counte
 | Form1 | RoadTestBox | OnMouseMove | RoadTestBoxMouseMove | present (2.6.0, local cursor) |
 | Form1 | Button8 | OnClick | Button8Click | present (2.6.0, local file picker, marker-aware road load) |
 | Form1 | Button7 | OnClick | Button7Click | present (2.6.0, original road file download) |
-| Form1 | Button6 | OnClick | Button6Click | not found |
+| Form1 | Button6 | OnClick | Button6Click | present (6.7.0, start/pause existing COM monitor recording only) |
 | Form1 | Label70 | OnClick | Label70Click | present (2.6.0, local delta-time ruler mode) |
 | Form1 | Label126 | OnClick | Label126Click | present (2.6.0, conditional geometric slope ruler mode) |
 | Form1 | ScrollBar1 | OnChange | ScrollBar1Change | present (2.6.0, local sample offset) |
@@ -1262,3 +1262,7 @@ rg1Click и Edit343Click зарегистрированы; все три исх�
 ## 6.3.0 — Form1.Button81Click / Button41Click
 
 Исходные события Dump на TabSheet29 и TabSheet32 подключены к существующему локальному Motdump с выбором AGSConfig/SASConfig; исходный Form6 live read не вызывается. Доступность зависит от принятого CFG_Buff, родительская вкладка сохраняется. WRITE, калибровка, программирование и остальные аппаратные события остаются отключены.
+
+
+## 6.7.0 — RoadTest COM
+Button6Click, Button7Click, ScrollBar1Change, RoadTestBoxMouseMove/Down и Label70/126Click работают с выбранным источником RoadReview / TRoadLiveReview. Button6 доступна при готовности ранее принятого OscRead, не вызывает DownLoadOscAddress. Button7 блокируется на записи COM; Button8 остаётся загрузкой файла. Button9/31 не регистрируются как аппаратные операции.

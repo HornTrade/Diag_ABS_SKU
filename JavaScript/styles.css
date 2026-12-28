@@ -566,6 +566,7 @@ button[data-lamp-state="on"] { background: #ffcc54; color: #17120a; border: 1px 
 [data-road-ruler][aria-pressed="true"] { color: #064c9d; font-weight: bold; }
 [data-road-ruler]:focus-visible { outline: 1px solid #064c9d; }
 .road-format-control { position: absolute; top: 463px; left: 8px; display: flex; gap: 4px; align-items: center; }
+.road-source-control { position: absolute; top: 463px; left: 195px; display: flex; gap: 4px; align-items: center; }
 .road-review-note { position: absolute; top: 487px; left: 8px; font-size: 11px; color: #555; }
 
 /* Local memory inspection; retain the original Gdump grid and button positions. */
