@@ -3360,6 +3360,7 @@ console.log('2.8.0 actual read-only ATMEL table, RAM HEX/DEC, S19 label/Const co
 {
     const source=fs.readFileSync(path.join(__dirname,'../UI.js'),'utf8');
     objBrowserContext.strEvents280=source.slice(source.indexOf('        // Local ATMEL and S19 review'),source.indexOf('        // Local diagnostic report — PrepRep.'));
+    objBrowserContext.fnRefreshOscATMELPicker=()=>{};
     vm.runInContext(`(async()=>{
         let saved,latest,atm,clicked=0,resolveROM,resolveINC,rejectOld;
         const pageOverlays=new Map([['TabSheet1',{}]]);
@@ -8916,6 +8917,8 @@ vm.runInContext(`(async()=>{
     c.arrFixture=Array.from(fs.readFileSync(path.join(__dirname,"..","examples","osc-selectors-demo.ini")));
     c.arrMapFixture=Array.from(fs.readFileSync(path.join(__dirname,"..","examples","Abs_Regs-demo.inc")));
     c.arrRoadFixture=Array.from(fs.readFileSync(path.join(__dirname,"..","examples","road-demo-24.bin")));
+    c.arrATMELFixture=Array.from(fs.readFileSync(path.join(__dirname,"..","examples","BASAT_08-demo.inc")));
+    c.arrBadATMELFixture=Array.from(fs.readFileSync(path.join(__dirname,"..","examples","BASAT_08-bad-demo.inc")));
     vm.runInContext(`(()=>{
         const m=LoadMotoRAM(new TextDecoder("windows-1251").decode(Uint8Array.from(arrMapFixture)));
         const a=ViewOscRAMMap(m);
@@ -8980,7 +8983,8 @@ vm.runInContext(`(async()=>{
     const block=slice("    function renderOscSelectorGrid(","    function openPage(")+
         slice("        fnRefreshOscIniAddresses=()=>{","        fnRefreshRoadReview=()=>renderRoadReview")+
         slice("        // Local RAM map chooser.","        // Local equivalent of Delphi ColorDialog1.Execute")+
-        slice('        $("saveIni").onclick','        // Separate passive memory viewer');
+        slice('        $("saveIni").onclick','        // Separate passive memory viewer')+
+        slice("        // Local ATMEL and S19 review:","        // Local diagnostic report — PrepRep.");
     c.wire=slice('        if(strForm==="Form1"&&t==="TEdit"&&p.OnClick==="EditAdrOssClick"','        for (const [strDom, strVcl]');
     assert.match(ui,/setOscHardwareControls=new Set\(\["Button3","rg3"\]\)/);
     assert.match(ui,/componentProperties\(elATMEL\).Enabled=false;elATMEL.hidden=true/);
@@ -9027,13 +9031,20 @@ vm.runInContext(`(async()=>{
         const group=field("GroupBox4",panel),inner=field("GroupBox14",group),grid=field("MotoGridOss",inner);
         const atmel=field("GroupBox17",panel),update=field("Button3",panel,"button");
         field("Edit18",atmel,"input");field("Edit19",atmel,"input");
+        const atmelInner=field("GroupBox18",atmel),atmelGrid=field("RAM_adr",atmelInner);
+        const openATMEL=doc.createElement("button");openATMEL.dataset.oscAtmelOpen="";page.append(openATMEL);
         field("GroupBox1107");field("_SelOss_Grid");field("_SelRoad_Grid");
         for(const [n] of arrOscIniAddresses)if(!page.querySelector('[data-component="'+n+'"]'))field(n,page,"input");
         for(const k of ["oscSelectorProfile","oscSelectorInfo"]){const e=doc.createElement("span");e.dataset[k]="";page.append(e);}
         let fnRefreshOscIniAddresses,fnRefreshOscSelectors,fnSelectOscProfile,fnRefreshOscRAMAccess,fnCloseOscRAMPicker,
-            fnLoadOscRAMFile,fnFilterOscRAM,fnPageOscRAM,nOsc=0,nRoad=0,nSens=0,output;
+            fnLoadOscRAMFile,fnFilterOscRAM,fnPageOscRAM,fnOpenOscATMELPicker,fnRefreshOscATMELPicker,
+            fnFilterOscATMEL,fnPageOscATMEL,nOsc=0,nRoad=0,nSens=0,output;
         const fnRefreshOsc=()=>nOsc++,fnRefreshRoadReview=()=>nRoad++,fnRefreshSensOsc=()=>nSens++;
-        function status(s){}function downloadBinary(n,b){output=decodeIni(b);}
+        let objATMELFile=null,strATMELState="Выберите INC",objROMFile=null,strROMState="Выберите S19",
+            strProgramStart="",nProgramStart,strROMInputError="",fnROMView,fnROMStart,fnLoadROMFile,fnClearROMFile,
+            fnLoadATMELFile,fnSaveATMELFile,fnClearATMELFile,latestATMEL=null,savedBytes;
+        function renderATMELReview(){latestATMEL=objATMELFile;}function renderConstReview(){}
+        function status(s){}function downloadBinary(n,b){output=decodeIni(b);savedBytes=b;}
         $("modelSpeed").value="36";
         ${block}
         mountOscRAMTools(panel);
@@ -9042,6 +9053,12 @@ vm.runInContext(`(async()=>{
         for(const no of arrOscAddressEdits){
             const e=get("Edit"+no),n={name:"Edit"+no},t="TEdit",strForm="Form1",
                 p={OnClick:"EditAdrOssClick",OnKeyPress:"Edit1KeyPress"},ownsEvent=evt=>evt.target===e;
+            Function("e","n","t","strForm","p","ownsEvent",wire)(e,n,t,strForm,p,ownsEvent);
+        }
+        openATMEL.onclick=()=>fnOpenOscATMELPicker();
+        for(const strEdit of ["Edit18","Edit19"]){
+            const e=get(strEdit),n={name:strEdit},t="TEdit",strForm="Form1",
+                p={OnClick:"Edit14Click"},ownsEvent=evt=>evt.target===e;
             Function("e","n","t","strForm","p","ownsEvent",wire)(e,n,t,strForm,p,ownsEvent);
         }
         const original=objOscIniSettings;applyOscIniSettings(original);
@@ -9117,5 +9134,132 @@ vm.runInContext(`(async()=>{
         if(!panel.hidden||one.value!=="—"||objOscRAMMap.arrRows.length!==32||
            objOscIniSettings.arrAddressValues[0]!==null)throw Error("INI replacement closes picker, not map");
         page.open=false;fnCloseOscRAMPicker(false);one.click();if(!panel.hidden)throw Error("closed page");
-    })()`,c).then(()=>console.log("5.7.0 actual Panel8, four original handlers, map load/search/page, stale and invalid load guards, profile gate, graph isolation and INI save passed")).catch(e=>{console.error(e);process.exitCode=1;});
+
+        // 5.8.0 uses the same actual Panel8 and the pre-existing ATMEL loader.
+        page.open=true;objIni=decodeIni(Uint8Array.from(arrFixture));applyOscIniSettings(LoadOscIniSettings(objIni));
+        fnSelectOscProfile("modern");openATMEL.click();
+        if(!openATMEL.disabled||!panel.hidden)throw Error("modern blocks local ATMEL");
+        fnSelectOscProfile("legacy");openATMEL.click();
+        const ar=s=>panel.querySelector("[data-osc-atmel-"+s+"]"),a18=get("Edit18"),a19=get("Edit19");
+        if(panel.hidden||atmel.hidden||atmel.inert||!group.hidden||!ram("tools").hidden||ar("tools").hidden||
+           !update.disabled||a18.disabled||a19.disabled||!a18.readOnly||!a18.focused||
+           !ar("target").textContent.includes("Сначала выберите"))throw Error("ATMEL local mode / hardware guard");
+        const pAT=objOscIniSettings,motoMap=objOscRAMMap,
+            nOscAT=nOsc,nRoadAT=nRoad,nSensAT=nSens,cursorAT=objRoadReview.objCursor,idxAT=objOscPlayback.nIndex;
+        const inc={name:"BASAT_08-demo.inc",size:arrATMELFixture.length,arrayBuffer:async()=>Uint8Array.from(arrATMELFixture).buffer};
+        ar("file").files=[inc];await ar("file").onchange();
+        if(atmelGrid.children.length!==3||atmelGrid.children.some(r=>!r.disabled)||
+           !ar("state").textContent.includes("3 адресов")||latestATMEL!==objATMELFile||
+           objOscIniSettings!==pAT||objOscRAMMap!==motoMap)throw Error("shared INC and explicit target");
+        atmelGrid.children[0].click();if(objOscIniSettings!==pAT)throw Error("row without target");
+        a18.click();
+        if(!ar("target").textContent.includes("Edit18: 201")||a18.dataset.oscAtmelSelected!=="true"||
+           atmelGrid.children.some(r=>r.disabled))throw Error("original Edit14Click");
+        ar("filter").value="$00FF";ar("filter").oninput();
+        if(atmelGrid.children.length!==1||!atmelGrid.children[0].title.includes("TEST_RAM_B · HEX $00FF · DEC 255"))
+            throw Error("noncontiguous ATMEL address search");
+        const oldAT=atmelGrid.children[0];oldAT.click();
+        if(a18.value!=="255"||a19.value!=="202"||oldAT.attrs["aria-pressed"]!=="true"||panel.hidden)
+            throw Error("original Select only Edit18");
+        a19.listeners.get("keydown")({target:a19,key:"Enter",preventDefault(){}});
+        if(a19.dataset.oscAtmelSelected!=="true"||atmelGrid.children.length!==3)throw Error("Edit19 keyboard target");
+        ar("filter").value="TEST_RAM_C";ar("filter").oninput();
+        atmelGrid.children[0].onkeydown({key:"Enter",preventDefault(){}});
+        if(a18.value!=="255"||a19.value!=="32"||objOscIniSettings.arrAddressValues[0]!==pAT.arrAddressValues[0]||
+           objOscRAMMap!==motoMap)throw Error("bare HEX selects 32, Motorola unchanged");
+        const qAT=objOscIniSettings;
+        oldAT.click();
+        EventRegistry.dispatch("Form1","Select",grid,{nRow:0,objMap:objOscATMELMap});
+        if(objOscIniSettings!==qAT)throw Error("wrong map or old row");
+        one.click();
+        if(!atmel.hidden||!atmel.inert||group.hidden||!a18.disabled||panel.hidden||
+           objOscRAMMap!==motoMap||objOscIniSettings!==qAT)throw Error("switch to Motorola");
+        openATMEL.click();
+        if(atmelGrid.children.length!==3||!atmelGrid.children.every(r=>r.disabled)||objOscIniSettings!==qAT)
+            throw Error("reopen ATMEL target reset");
+        a18.click();
+        const staleAT=atmelGrid.children[0];let releaseINC;
+        const late=fnLoadATMELFile({name:"late.inc",size:1,arrayBuffer:()=>new Promise(r=>releaseINC=r)});
+        if(objATMELFile!==null||objOscATMELMap!==null||latestATMEL!==null)throw Error("shared map cleared during load");
+        staleAT.click();if(objOscIniSettings!==qAT)throw Error("stale ATMEL during load");
+        await fnLoadATMELFile(inc);releaseINC(Uint8Array.from(arrBadATMELFixture).buffer);await late;
+        if(objATMELFile?.strFileName!=="BASAT_08-demo.inc"||objOscATMELMap.arrRows.length!==3)throw Error("late INC rejection");
+        await fnLoadATMELFile({name:"bad.inc",size:arrBadATMELFixture.length,arrayBuffer:async()=>Uint8Array.from(arrBadATMELFixture).buffer});
+        if(objATMELFile||objOscATMELMap||!ar("state").textContent.includes("Ошибка")||objOscIniSettings!==qAT)
+            throw Error("invalid INC no stale rows");
+        await fnLoadATMELFile(inc);ar("clear").click();
+        if(objATMELFile||objOscATMELMap||objOscIniSettings!==qAT||!ar("filter").disabled)throw Error("shared clear keeps settings");
+        await fnLoadATMELFile(inc);
+        fnSaveATMELFile();if(savedBytes.length!==arrATMELFixture.length||savedBytes.some((v,i)=>v!==arrATMELFixture[i]))
+            throw Error("INC original bytes retained");
+        fnCloseOscRAMPicker();
+        if(!panel.hidden||!openATMEL.focused||!a18.disabled||!a19.disabled||nOsc!==nOscAT||nRoad!==nRoadAT||nSens!==nSensAT||
+           objOscPlayback.nIndex!==idxAT||!objOscPlayback.bRunning||objRoadReview.objCursor!==cursorAT||
+           objOscIniSettings.arrColors!==pAT.arrColors||objOscIniSettings.arrOscEnabled!==pAT.arrOscEnabled)
+            throw Error("close and graph isolation");
+        $("saveIni").onclick();
+        if(output.ReadInteger("OSC_Address_AT1","Osc_Adr_5")!==255||output.ReadInteger("OSC_Address_AT1","Osc_Adr_6")!==32||
+           output.ReadInteger("OSC_Address","Osc_Adr_1")!==101||output.ReadString("Selector_Oss","0")!=="Дорожная запись")
+            throw Error("actual combined ATMEL INI export");
+        openATMEL.click();a19.click();fnSelectOscProfile("modern");
+        if(!panel.hidden||!a19.disabled||!openATMEL.disabled||objOscIniSettings!==qAT)throw Error("profile closes ATMEL");
+        fnSelectOscProfile("legacy");openATMEL.click();applyOscIniSettings(LoadOscIniSettings(output));
+        if(!panel.hidden||a18.value!=="255"||a19.value!=="32"||objATMELFile.strFileName!=="BASAT_08-demo.inc")
+            throw Error("INI reload restores addresses, keeps source");
+    })()`,c).then(()=>{
+        console.log("5.7.0 actual Panel8, four original handlers, map load/search/page, stale and invalid load guards, profile gate, graph isolation and INI save passed");
+        console.log("5.8.0 actual Edit14Click/Select, shared INC loader, explicit target, stale map/late load, Motorola isolation, profile gate, original bytes and combined INI save passed");
+    }).catch(e=>{console.error(e);process.exitCode=1;});
+}
+
+// 5.8.0: ATMEL RAM addresses from the existing literal EQU parser.
+{
+    const c=vm.createContext({TextDecoder,TextEncoder});
+    for(const f of ["Ini.js","RoadTest.js","OscIni.js","dump.js"])
+        vm.runInContext(fs.readFileSync(path.join(__dirname,"..",f),"utf8"),c);
+    c.arrFixture=Array.from(fs.readFileSync(path.join(__dirname,"..","examples","osc-selectors-demo.ini")));
+    c.arrATMELFixture=Array.from(fs.readFileSync(path.join(__dirname,"..","examples","BASAT_08-demo.inc")));
+    vm.runInContext(`(()=>{
+        const data=LoadATMELInc(new TextDecoder("windows-1251").decode(Uint8Array.from(arrATMELFixture)));
+        const map={arrRows:data.arrRAM},v=ViewOscRAMMap(map);
+        if(v.nMatches!==3||v.arrRows.map(r=>r.nAddress).join()!=="16,255,32"||
+            v.arrRows.map(r=>r.strName).join()!=="TEST_RAM_A,TEST_RAM_B,TEST_RAM_C")
+            throw Error("original noncontiguous HEX EQU map");
+        for(const [s,index] of [["TEST_RAM_B",1],["$00FF",1],["255",1],["$0020",2]]){
+            const q=ViewOscRAMMap(map,s);
+            if(q.nMatches!==1||q.arrRows[0].nRow!==index)throw Error("ATMEL search "+s);
+        }
+        const x=LoadATMELInc("Param EQU 1\\n;ADR EEPROM\\n;BEGIN_RAM\\nA EQU FFFFh\\nB EQU $FFFF\\nC EQU 0000\\n;END_RAM");
+        if(ViewOscRAMMap({arrRows:x.arrRAM},"$FFFF").nMatches!==2||x.arrRAM[2].nAddress!==0)
+            throw Error("aliases and full word range");
+        if(data.arrParams.find(r=>r.strName==="TestExpr").strValue!=="(TestValue + 1)")
+            throw Error("parameter expression not evaluated");
+    })()`,c);
+    console.log("5.8.0 existing ATMEL INC parser, noncontiguous literal HEX, aliases and name/HEX/DEC search passed");
+    vm.runInContext(`(()=>{
+        const src=decodeIni(Uint8Array.from(arrFixture)),before=src.exportText(),p=LoadOscIniSettings(src);
+        const data=LoadATMELInc(new TextDecoder("windows-1251").decode(Uint8Array.from(arrATMELFixture)));
+        const i18=arrOscIniAddresses.findIndex(a=>a[0]==="Edit18"),i19=arrOscIniAddresses.findIndex(a=>a[0]==="Edit19");
+        const q=SetOscATMELAddress(p,data,"Edit18",1),r=SetOscATMELAddress(q,data,"Edit19",2);
+        if(q.arrAddressValues[i18]!==255||q.arrAddressValues[i19]!==202||r.arrAddressValues[i19]!==32||
+           p.arrAddressValues[i18]!==201||r.arrAddressValues.some((v,i)=>i!==i18&&i!==i19&&v!==p.arrAddressValues[i])||
+           r.arrColors!==p.arrColors||r.arrOscEnabled!==p.arrOscEnabled||r.arrRoadEnabled!==p.arrRoadEnabled||
+           r.arrSensEnabled!==p.arrSensEnabled||r.objSelectorCatalogs!==p.objSelectorCatalogs||!Object.isFrozen(r.arrAddressValues))
+            throw Error("only local AT1 addresses");
+        const out=decodeIni(encodeIni(SaveOscIniSettings(src,r)));
+        if(out.ReadInteger("OSC_Address_AT1","Osc_Adr_5")!==255||out.ReadInteger("OSC_Address_AT1","Osc_Adr_6")!==32||
+           out.ReadInteger("OSC_Address","Osc_Adr_1")!==101||out.ReadString("Selector_Oss","0")!=="Дорожная запись"||
+           out.ReadString("Проверка","Пример")!=="Сохранить"||src.exportText()!==before)
+            throw Error("decimal INI round trip");
+        for(const [m,n,i] of [[data,"Edit1",0],[data,"Edit100",0],[data,"Edit18",-1],[data,"Edit18",3],
+            [data,"Edit18",0.5],[data,"Edit18","0"],[null,"Edit18",0],
+            [{arrRAM:[{nAddress:65536}]},"Edit18",0],[{arrRAM:[{nAddress:-1}]},"Edit19",0]]){
+            let fail=false;try{SetOscATMELAddress(p,m,n,i);}catch{fail=true;}if(!fail)throw Error("invalid Select");
+        }
+        const bad=LoadOscIniSettings(parseIni("[OSC_Address_AT1]\\nOsc_Adr_5=bad\\nOsc_Adr_6=bad"));
+        const fixed=SetOscATMELAddress(bad,data,"Edit18",0);
+        if(fixed.arrWarnings.includes("OSC_Address_AT1.Osc_Adr_5")||!fixed.arrWarnings.includes("OSC_Address_AT1.Osc_Adr_6"))
+            throw Error("exact AT1 warning repair");
+    })()`,c);
+    console.log("5.8.0 immutable selection of Edit18/Edit19 only, address validation and CP1251 INI round trip passed");
 }

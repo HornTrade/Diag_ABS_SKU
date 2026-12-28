@@ -121,7 +121,7 @@ Name occurrence in JS is not proof of implementation. Pascal comments removed le
 | Dump_SKU_CFG | ECUConfig.js: partial, validation-only; no generated dump or device write |
 | DumpMOT_to_DumpMOTcopy | present (4.8.0: independent immutable local byte copy, no ECU or security state) |
 | DumpMOTcopy_to_DumpMOT | not found |
-| Edit14Click | not found |
+| Edit14Click | partial: local ATMEL address target |
 | Edit175Click | not found |
 | Edit1KeyPress | partial (5.7.0: local RAM map selection, no hardware commands) |
 | Edit229Change | not found |
@@ -218,7 +218,7 @@ Name occurrence in JS is not proof of implementation. Pascal comments removed le
 | SAS_FileClick | not found |
 | SaveVIN | not found |
 | ScrollBar1Change | present (2.6.0, local sample offset) |
-| Select | not found |
+| Select | partial: local RAM_adr / OSC_Address_AT1 |
 | SensOsc | present (2.3.0, captured samples and captions) |
 | SensOsc_Check | present (2.3.0, local threshold comparison) |
 | SpeedButton1Click | not found |
@@ -546,3 +546,9 @@ Label56Click / ColorDialog1 — все 24 исходных Label, двойной
 ## 5.7.0
 
 Локальная карта Motorola с существующим LoadMotoRAM, исходными 24 Edit, Panel8, MotoGridOss и четырьмя процедурами. Адреса меняются только в локальном OSC_Address, не в записи и не на ECU. Файл выбирается вручную; ATMEL и Update OSC Adr не активированы. 270/270 групп тестов. Реальная браузерная/стендовая приёмка ожидается.
+
+## 5.8.0
+
+RAM_adr, Edit18/Edit19, Edit14Click и Select: локальный выбор числового ATMEL-адреса из общего INC-парсера, только OSC_Address_AT1. Исходный INC не изменяется. Motorola независима, Button3/rg3 не активированы. Новая аппаратная логика не добавлена. Ручная браузерная/стендовая приёмка ожидается.
+
+273/273 групп автоматических тестов, включая регрессию 5.7.0 и три новые группы.

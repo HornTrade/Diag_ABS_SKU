@@ -428,9 +428,9 @@ Static inventory; explicit registry matches only, direct DOM bindings not counte
 | Form1 | Button3 | OnClick | Button3Click | not found |
 | Form1 | MotoGridOss | OnClick | MotoGridOssClick | registered (5.7.0, local RAM map only) |
 | Form1 | MotoGridOss | OnKeyPress | MotoGridOssKeyPress | registered (5.7.0, local RAM map only) |
-| Form1 | RAM_adr | OnSelectCell | Select | not found |
-| Form1 | Edit19 | OnClick | Edit14Click | not found |
-| Form1 | Edit18 | OnClick | Edit14Click | not found |
+| Form1 | RAM_adr | OnSelectCell | Select | partial: local ATMEL |
+| Form1 | Edit19 | OnClick | Edit14Click | partial: local address target |
+| Form1 | Edit18 | OnClick | Edit14Click | partial: local address target |
 | Form1 | Button32 | OnClick | Button32Click | not found |
 | Form1 | Button26 | OnClick | Button26Click | partial (4.9.0: saved snapshot memory dialog only) |
 | Form1 | Button11 | OnClick | Button11Click | not found |
@@ -1238,3 +1238,7 @@ _SelOss_GridSelectCell и _SelRoad_GridSelectCell зарегистрирован
 ## 5.7.0 — локальный MotoGridOss
 
 24 OnClick EditAdrOssClick, 24 OnKeyPress Edit1KeyPress и обработчики MotoGridOssClick/MotoGridOssKeyPress зарегистрированы. Локальные адреса только из карты LoadMotoRAM, без аппаратного Button3Click.
+
+## 5.8.0 — локальный RAM_adr
+
+Edit14Click (Edit18 и Edit19) и Select (RAM_adr) зарегистрированы для локального выбора. Select обновляет только OSC_Address_AT1 при явной цели и актуальной карте INC. Аппаратные обработчики не активированы.

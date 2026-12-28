@@ -849,3 +849,10 @@ button[data-lamp-state="on"] { background: #ffcc54; color: #17120a; border: 1px 
 [data-osc-ram-field="true"] { cursor: pointer; background: #f3f8fe; }
 [data-osc-ram-field="true"]:focus-visible { outline: 2px solid #365b83; }
 .osc-ram-tools [data-osc-ram-target] { max-height: 28px; overflow: auto; }
+
+.osc-atmel-caption { position: absolute; top: 17px; font: 11px Arial, sans-serif; }
+[data-osc-atmel-selected="true"] { outline: 2px solid #365b83; background: #d5e6f7; }
+.osc-ram-tools [data-osc-atmel-target] { font-weight: bold; min-height: 14px; max-height: 28px; overflow: auto; }
+.osc-ram-tools [data-osc-atmel-state] { min-height: 26px; max-height: 45px; overflow: auto; }
+[data-osc-ram-grid] > button:disabled { cursor: default; opacity: .8; }
+.osc-ram-tools[hidden] { display: none; }

@@ -193,3 +193,21 @@ function SetOscRAMAddress(objSettings,objMap,strEdit,nRow) {
     return Object.freeze({...objSettings,arrAddressValues:Object.freeze(arrAddressValues),
         arrWarnings:Object.freeze(objSettings.arrWarnings.filter(s=>s!==strKey))});
 }
+
+// Select: only the two original ATMEL address fields are local settings.
+// ATMEL EQU RAM addresses may be non-contiguous or aliased; never derive one
+// from an index or from the separate Motorola map.
+function SetOscATMELAddress(objSettings,objData,strEdit,nRow) {
+    if(!["Edit18","Edit19"].includes(strEdit))throw Error("Неизвестное поле адреса ATMEL");
+    if(!Number.isInteger(nRow)||nRow<0||!Array.isArray(objData?.arrRAM)||nRow>=objData.arrRAM.length)
+        throw new RangeError("Неверная строка карты ATMEL RAM");
+    const nAddress=objData.arrRAM[nRow]?.nAddress;
+    if(!Number.isInteger(nAddress)||nAddress<0||nAddress>0xffff)
+        throw new RangeError("Неверный адрес ATMEL RAM");
+    const nIndex=arrOscIniAddresses.findIndex(a=>a[0]===strEdit);
+    const [,strSection,strKey]=arrOscIniAddresses[nIndex];
+    const arrAddressValues=objSettings.arrAddressValues.slice();
+    arrAddressValues[nIndex]=nAddress;
+    return Object.freeze({...objSettings,arrAddressValues:Object.freeze(arrAddressValues),
+        arrWarnings:Object.freeze(objSettings.arrWarnings.filter(s=>s!==strSection+"."+strKey))});
+}
