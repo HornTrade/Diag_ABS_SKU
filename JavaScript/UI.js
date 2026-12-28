@@ -1887,7 +1887,11 @@ const UI = (() => {
                 const elCanvas=get("PaintBox2"),ctx=elCanvas?.getContext?.("2d");
                 if (ctx) {
                     const w=elCanvas.width,h=elCanvas.height,x0=36,y0=12,x1=w-12,y1=h-26;
-                    const nMax=Math.max(220,...objOsc.arrSeries.map(s=>s.arrValues.reduce((m,v)=>Number.isInteger(v)?Math.max(m,v):m,0)));
+                    const sweep=objOsc.objSweep,arrSeries=sweep?.arrSeries??objOsc.arrSeries;
+                    const nSlots=sweep?.nCapacity??objOsc.nFrames;
+                    // A fixed raw range covers speed words (0..511) as well
+                    // as the amplitude bytes. No changing Y scale in live mode.
+                    const nMax=sweep?.nMax??Math.max(220,...arrSeries.map(s=>s.arrValues.reduce((m,v)=>Number.isInteger(v)?Math.max(m,v):m,0)));
                     ctx.fillStyle="#fff";ctx.fillRect(0,0,w,h);
                     ctx.font="11px Arial";ctx.textAlign="right";
                     for (let i=0;i<=4;i++) {
@@ -1900,14 +1904,14 @@ const UI = (() => {
                         ctx.strokeStyle="#e5e5e5";ctx.beginPath();ctx.moveTo(x,y0);ctx.lineTo(x,y1);ctx.stroke();
                     }
                     let bAny=false;
-                    for (const s of objOsc.arrSeries) {
+                    for (const s of arrSeries) {
                         let bConnected=false;
                         ctx.strokeStyle=s.strColor;ctx.fillStyle=s.strColor;ctx.lineWidth=1.5;
                         ctx.beginPath();
                         s.arrValues.forEach((v,j)=>{
                             if (!Number.isInteger(v)) {bConnected=false;return;}
                             bAny=true;
-                            const x=objOsc.nFrames===1?x0:(x0+(x1-x0)*j/(objOsc.nFrames-1));
+                            const x=nSlots<=1?x0:(x0+(x1-x0)*j/(nSlots-1));
                             const y=y1-(y1-y0)*v/nMax;
                             if (bConnected) ctx.lineTo(x,y); else {ctx.moveTo(x,y);ctx.lineTo(x+1,y);}
                             bConnected=true;
@@ -1915,9 +1919,11 @@ const UI = (() => {
                         ctx.stroke();
                     }
                     ctx.lineWidth=1;ctx.textAlign="left";ctx.fillStyle="#444";
-                    ctx.fillText(objOsc.nFrames?"Отсчёты: "+objOsc.nFrames+" · исходные значения":"Нет данных датчиков",x0,h-7);
+                    ctx.fillText(sweep?"Развёртка "+sweep.nSweep+": "+sweep.nFrames+"/"+sweep.nCapacity+" · всего "+sweep.nTotal:
+                        objOsc.nFrames?"Отсчёты: "+objOsc.nFrames+" · исходные значения":"Нет данных датчиков",x0,h-7);
                     if (!bAny) ctx.fillText("Нет отображаемых отсчётов",x0+12,h/2);
-                    elCanvas.title="PaintBox2: исходные отсчёты в порядке чтения; горизонталь — номер отсчёта, не шкала времени";
+                    elCanvas.title=sweep?"PaintBox2: фиксированная шкала 0–512; 256 позиций развёртки; номер отсчёта, не время":
+                        "PaintBox2: исходные отсчёты в порядке чтения; горизонталь — номер отсчёта, не шкала времени";
                 }
             }
             const elErrors = pageOverlays.get("ErrorSheet");
@@ -3536,6 +3542,8 @@ const UI = (() => {
             usbState(ViewUSBComLink());
         },objCapture=>{
             const d=loadDiagnosticSnapshot(objCapture,objIni);
+            // Presentation-only: JSON exports and offline replay stay unchanged.
+            d.bLiveSensorSweep=Boolean(objCapture.SensorHistory);
             d.Tag=Number($("errorTag").value);
             // RAMConfig is shared by subsequent measurement snapshots.
             // Apply a new base once; do not overwrite the form on every sample.
@@ -3637,6 +3645,7 @@ const UI = (() => {
         $("liveMeasurements").onclick=()=>{if(objLive.ReadMeasurements())status("Чтение AGS/EBS и ламп…");};
         $("liveCAN").onclick=()=>{if(objLive.ReadCAN())status("Чтение CAN / TCO / Body Controller…");};
         $("liveSensors").onclick=()=>{if(objLive.ReadSensors())status("Чтение датчиков колёс…");};
+        $("liveSensorPeriod").onchange=()=>{objLive.SetSensorPeriod(Number($("liveSensorPeriod").value));fnRefreshLiveUI();};
         $("liveSensorStart").onclick=()=>{if(objLive.StartSensorOsc())status("Опрос датчиков колёс…");};
         $("liveSensorPause").onclick=()=>{if(objLive.PauseSensorOsc())status("Пауза после завершения текущего отсчёта…");};
         $("liveSensorClear").onclick=()=>{if(objLive.ClearSensorOsc())status("История датчиков очищена");};
@@ -3699,7 +3708,17 @@ const UI = (() => {
             $("liveSensorStart").textContent=s.objCapture?.SensorHistory?"Продолжить опрос датчиков":"Начать опрос датчиков";
             $("liveSensorPause").disabled=s.strSensorState!=="running";
             $("liveSensorClear").disabled=$("liveMeasurements").disabled||!s.objCapture?.SensorRead;
-            $("liveSensorStart").title="Циклическое чтение датчиков с паузой 1 с между полными отсчётами; без аппаратного теста";
+            const bSensorTiming=bSensorCycle||(bPageCycle&&s.strPagePollMode==="sensors");
+            $("liveSensorPeriod").value=String(s.nSensorPeriod);
+            $("liveSensorPeriod").disabled=bSensorTiming||s.bFullBusy||["opening","initializing","stopping"].includes(s.strState);
+            const t=s.objSensorTiming;
+            const strSensorTiming=t.nFrames?
+                "Пакет "+Math.round(t.nDuration)+" мс · "+(t.nHz===null?"частота —":t.nHz.toFixed(2)+" Гц · период "+Math.round(t.nActualPeriod)+" мс")+
+                " · макс. "+Math.round(t.nMaxDuration)+" мс · превышения "+t.nOverruns+"/"+t.nFrames:
+                "Целевой период "+s.nSensorPeriod+" мс · ожидание полного отсчёта";
+            $("liveSensorTiming").hidden=!bSensorTiming&&!t.nFrames;
+            $("liveSensorTiming").textContent=strSensorTiming;
+            $("liveSensorStart").title="Циклическое чтение датчиков, целевой период "+s.nSensorPeriod+" мс; без аппаратного теста";
             $("liveSensorClear").title="Удалить только данные датчиков из текущего снимка";
             $("liveFirmware").disabled=$("liveMeasurements").disabled||!firmwareReadAvailable(s.objCapture);
             $("liveFirmware").title="ReadFPROT: только RAM CRC/PA, без чтения периферийных FPROT/MCGTRM, без программирования";
@@ -3733,9 +3752,10 @@ const UI = (() => {
                 s.arrStartupSkipped?.length?"Не считаны разделы: "+s.arrStartupSkipped.join("; "):"",
                 s.arrPagePollSkipped?.length?"Недоступно при опросе: "+s.arrPagePollSkipped.join("; "):""
             ].filter(Boolean).join(" · ");
-            if(bPageCycle){
+            if(bPageCycle||bSensorCycle){
                 const el=pageOverlays.get(strMainPage),msg=el?.querySelector(".overlay-status");
-                if(msg)msg.textContent=str+(s.arrPagePollSkipped?.length?" · "+s.arrPagePollSkipped.join("; "):"");
+                if(msg)msg.textContent=str+(bSensorTiming?" · "+strSensorTiming:"")+
+                    (s.arrPagePollSkipped?.length?" · "+s.arrPagePollSkipped.join("; "):"");
             }
             if(strCurrent==="Form1"){
                 for(const [name,disable] of [["BtnStart",!bReady],["BtnStop",!bOwn||s.strState==="stopping"]]){

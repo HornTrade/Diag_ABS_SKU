@@ -1341,3 +1341,16 @@ function reviewSKU_CFG(DumpMOT,Tip_Block,DiagIni,SpeedConst=0,objConfig) {
         objChecksum:CheckSUM_DumpMOT(arrMOT),objConfigCheck:checkConfig_Fail(arrMOT),
         objValidation:Dump_SKU_CFG(objStored),arrRows};
 }
+
+// Fixed-capacity live sweep. Keep the retained history untouched; the
+// ordinal (dropped + retained) determines the sweep boundary. Only the
+// current sweep is displayed, even when T2 has skipped screen refreshes.
+function BuildSensorLiveSweep(objOsc,nDropped,nCapacity=256) {
+    const nFrames=objOsc.nFrames,nTotal=nDropped+nFrames;
+    if(!Number.isSafeInteger(nDropped)||nDropped<0||!Number.isInteger(nCapacity)||nCapacity<2||
+        !Number.isInteger(nFrames)||nFrames<1||nFrames>nCapacity||!Number.isSafeInteger(nTotal))return null;
+    const nSweep=Math.floor((nTotal-1)/nCapacity)+1;
+    const nVisible=Math.min(nFrames,(nTotal-1)%nCapacity+1);
+    return {nSweep,nTotal,nFrames:nVisible,nCapacity,nMax:512,
+        arrSeries:objOsc.arrSeries.map(s=>({...s,arrValues:s.arrValues.slice(-nVisible)}))};
+}

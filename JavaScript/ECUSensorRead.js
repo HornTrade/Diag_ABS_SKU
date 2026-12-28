@@ -168,3 +168,41 @@ async function readECUSensorStreamCapture(objISO,d,fnContinue=()=>true,fnProgres
     validateECUSensorHistory(result);
     return result;
 }
+
+// Target start-to-start period for a complete SenOscRead, not a UART rate.
+// A minimum inter-batch pause still applies after a slow/overrunning cycle.
+const arrSensorPeriods=Object.freeze([200,250,500,1000]);
+const nSensorDefaultPeriod=250,nSensorMinGap=20;
+function sensorCycleDelay(nTarget,nDuration) {
+    if(!arrSensorPeriods.includes(nTarget)||!Number.isFinite(nDuration)||nDuration<0)
+        throw new RangeError("Период опроса датчиков");
+    return Math.max(nSensorMinGap,Math.ceil(nTarget-nDuration));
+}
+
+// Monotonic run-local metrics; the raw snapshot keeps its existing UTC
+// timestamps. A pause, mode change or restart resets the rate baseline.
+class TSensorCycleTiming {
+    constructor(){this.Reset();}
+    Reset(){
+        this.nLastEnd=null;this.arrPeriods=[];this.nFrames=0;this.nOverruns=0;
+        this.nDuration=null;this.nMaxDuration=null;this.nActualPeriod=null;this.nHz=null;this.nNextDelay=null;
+    }
+    Record(nStart,nEnd,nTarget){
+        if(!Number.isFinite(nStart)||!Number.isFinite(nEnd)||nEnd<nStart)throw new RangeError("Время цикла датчиков");
+        const nDuration=nEnd-nStart,nDelay=sensorCycleDelay(nTarget,nDuration);
+        if(this.nLastEnd!==null&&nEnd>this.nLastEnd){
+            this.arrPeriods.push(nEnd-this.nLastEnd);
+            if(this.arrPeriods.length>8)this.arrPeriods.shift();
+            this.nActualPeriod=this.arrPeriods.reduce((a,b)=>a+b,0)/this.arrPeriods.length;
+            this.nHz=1000/this.nActualPeriod;
+        }
+        this.nLastEnd=nEnd;this.nFrames++;
+        this.nDuration=nDuration;this.nMaxDuration=Math.max(this.nMaxDuration??0,nDuration);this.nNextDelay=nDelay;
+        if(nDuration+nSensorMinGap>nTarget)this.nOverruns++;
+        return nDelay;
+    }
+    View(){
+        return {nFrames:this.nFrames,nDuration:this.nDuration,nMaxDuration:this.nMaxDuration,
+            nActualPeriod:this.nActualPeriod,nHz:this.nHz,nOverruns:this.nOverruns,nNextDelay:this.nNextDelay};
+    }
+}

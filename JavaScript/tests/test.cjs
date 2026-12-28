@@ -2536,6 +2536,12 @@ vm.runInContext(`{
         t('Label97').textContent!=='включен'||t('Edit13').value!=='3.50'||!calls.some(t=>t.includes('37'))||
         objLatestSSCheck?.objSummary.nPass!==30||objLatestSSReview?.nFrames!==37||
         objLatestSSReview.objSource!==Form1.objData.objSensOsc)throw Error('full DOM');
+    // Verify the live-only drawing branch using the same known valid points.
+    objErrorForm.objData.bLiveSensorSweep=true;objErrorForm.objData.bCapturedSensorHistory=true;objErrorForm.objData.nSensorDropped=0;
+    fn();
+    if(!calls.includes("Развёртка 1: 37/256 · всего 37")||!q('PaintBox2').title.includes("0–512"))throw Error("live canvas sweep");
+    delete objErrorForm.objData.bLiveSensorSweep;delete objErrorForm.objData.bCapturedSensorHistory;delete objErrorForm.objData.nSensorDropped;
+    fn();if(q('PaintBox2').title.includes("0–512"))throw Error("offline canvas scale");
     q('CheckBox27').input.checked=false;arrSensOscSelected[0]=false;fn();
     if(q('Label71').textContent!==''||!q('Label101').hidden||q('Edit425').value!=='Ok')throw Error('local selection');
     objErrorForm.objData=loadDiagnosticSnapshot(objSensLampPartial,parseIni(strSensLampIni));fn();
@@ -5469,7 +5475,12 @@ vm.runInContext(`(async()=>{
         if(!download.raw.SensorRead||!download.raw.VDCRead||!download.raw.CANRead||!download.raw.MeasurementRead||!download.raw.IdentityRead)
             throw Error("sensor JSON export");
         if($("liveSensorStart").disabled||!$("liveSensorPause").disabled||$("liveSensorClear").disabled)throw Error("stream initial controls");
+        if($("liveSensorPeriod").value!=="250"||$("liveSensorPeriod").disabled)throw Error("default period UI");
+        $("liveSensorPeriod").value="500";$("liveSensorPeriod").onchange();
+        if(ret.objLive.nSensorPeriod!==500)throw Error("period UI selection");
+        $("liveSensorPeriod").value="250";$("liveSensorPeriod").onchange();
         $("liveSensorStart").onclick();
+        if(!$("liveSensorPeriod").disabled)throw Error("active period UI lock");
         if(!$("liveSensorStart").disabled||$("liveSensorPause").disabled||!$("liveSensorClear").disabled||
             !$("liveSave").disabled||!$("liveFull").disabled||!$("liveFullIdentity").disabled||!$("liveResume").disabled||
             !$("liveCAN").disabled||!$("liveVDC").disabled||!$("liveSensors").disabled||$("liveProgress").hidden)
@@ -5477,7 +5488,8 @@ vm.runInContext(`(async()=>{
         const oldDownload=download;
         $("liveSave").onclick();if(download!==oldDownload)throw Error("export during stream");
         for(let n=0;n<1000&&(ret.getData().objSensOsc?.arrHistory.length??0)<2;n++)await new Promise(r=>setTimeout(r,2));
-        if(!ret.getData().bCapturedSensorHistory||ret.getData().objSensOsc.arrHistory.length<2)throw Error("screen history");
+        if(!ret.getData().bCapturedSensorHistory||ret.getData().objSensOsc.arrHistory.length<2||!ret.getData().bLiveSensorSweep||
+            $("liveSensorTiming").hidden||!$("liveSensorTiming").textContent.includes("Гц"))throw Error("screen history and timing");
         $("liveSensorPause").onclick();
         if(!$("liveSensorPause").disabled||!$("liveSave").disabled||!$("liveSensorStart").disabled)throw Error("pause pending controls");
         for(let n=0;n<1000&&!ret.objLive.bFullFrozen;n++)await new Promise(r=>setTimeout(r,2));
@@ -5485,7 +5497,7 @@ vm.runInContext(`(async()=>{
             !$("liveProgress").hidden||!$("liveSensorStart").textContent.includes("Продолжить"))throw Error("paused controls");
         $("liveSave").onclick();
         const count=download.raw.SensorHistory.arrFrames.length;
-        if(count<2||!download.raw.VDCRead||!download.raw.CANRead||!download.raw.MeasurementRead||!download.raw.IdentityRead||
+        if(Object.hasOwn(download.raw,"bLiveSensorSweep")||count<2||!download.raw.VDCRead||!download.raw.CANRead||!download.raw.MeasurementRead||!download.raw.IdentityRead||
             !download.name.includes(latestDiagnosticCaptureAt(download.raw).replace(/[:.]/g,"-")))throw Error("history JSON export");
         $("liveSensorStart").onclick();
         for(let n=0;n<1000&&(ret.getData().objSensOsc?.arrHistory.length??0)<=count;n++)await new Promise(r=>setTimeout(r,2));
@@ -10751,3 +10763,88 @@ vm.runInContext(`(async()=>{
         }finally{await l.close();}
     }
 })()`,objBrowserContext).then(()=>console.log("6.4.1 exact 6D 00 keepalive wire exchange, echo-only timeout and no automatic retry passed")).catch(e=>{console.error(e);process.exitCode=1;});
+
+// 6.5.0 — sensor scheduling is based on duration, not an additional fixed delay.
+vm.runInContext(`{
+    const t=new TSensorCycleTiming(),check=(b,s)=>{if(!b)throw Error(s);};
+    check(sensorCycleDelay(250,120)===130&&sensorCycleDelay(250,300)===20&&sensorCycleDelay(200,181)===20,"sensor gap");
+    check(t.Record(0,130,250)===120&&t.View().nHz===null,"first timing");
+    check(t.Record(250,370,250)===130&&t.View().nActualPeriod===240&&Math.abs(t.View().nHz-1000/240)<1e-9,"measured rate");
+    check(t.Record(500,800,250)===20&&t.View().nOverruns===1&&t.View().nMaxDuration===300,"overrun");
+    for(let i=0;i<9;i++)t.Record(1000+i*250,1120+i*250,250);
+    check(t.View().nActualPeriod===250&&t.View().nHz===4&&t.View().nFrames===12,"rolling 8 periods");
+    t.Reset();check(t.View().nFrames===0&&t.View().nHz===null&&t.View().nOverruns===0,"timing reset");
+    let rejected=0;for(const [p,d] of [[249,100],[250,-1],[250,NaN]])try{sensorCycleDelay(p,d);}catch(_){rejected++;}
+    check(rejected===3,"invalid periods");
+}`,objBrowserContext);
+console.log("6.5.0 target period, minimum gap, rolling measured rate, overruns and reset passed");
+
+vm.runInContext(`{
+    const Form1=new TForm1();
+    const d=loadDiagnosticSnapshot(objLegacySensorOsc,parseIni(""));
+    Form1.objData=d;
+    const offline=Form1.SensOsc();
+    if(offline.objSweep||offline.nFrames!==12)throw Error("offline sweep");
+    d.bLiveSensorSweep=true;
+    const live=Form1.SensOsc();
+    if(live.objSweep.nCapacity!==256||live.objSweep.nFrames!==12||live.objSweep.nMax!==512||
+        JSON.stringify(live.arrSeries)!==JSON.stringify(offline.arrSeries))throw Error("live fixed scale and unchanged history");
+    const osc={nFrames:256,arrSeries:[{nChannel:1,arrValues:Array.from({length:256},(_,i)=>i)}]};
+    for(const [dropped,sweep,nVisible] of [[0,1,256],[1,2,1],[255,2,255],[256,2,256],[257,3,1]]){
+        const v=BuildSensorLiveSweep(osc,dropped);
+        if(v.nSweep!==sweep||v.nFrames!==nVisible||v.arrSeries[0].arrValues.length!==nVisible||
+            v.arrSeries[0].arrValues[0]!==256-nVisible||v.arrSeries[0].arrValues.at(-1)!==255||osc.arrSeries[0].arrValues.length!==256)
+            throw Error("fixed sweep boundary "+dropped);
+    }
+    const selected=Form1.SensOsc([false,true,true,true,true,true]);
+    if(selected.objSweep.arrSeries.length>=live.objSweep.arrSeries.length)throw Error("channel selection");
+    if(BuildSensorLiveSweep(osc,-1)!==null||BuildSensorLiveSweep({nFrames:0,arrSeries:[]},0)!==null)throw Error("invalid sweep input");
+}`,objBrowserContext);
+console.log("6.5.0 live fixed sweep, wrap, selection, offline compatibility and full history passed");
+
+vm.runInContext(`(async()=>{
+    const raw=objLegacySensorOsc,sim=createDiagnosticSimulator(raw),ini=parseIni(""),plan=ECUSensorReadPlan(raw);
+    let state={strState:"closed"},nClock=0,nLatency=25,calls=[],nBusy=0,nMax=0;
+    const link={View:()=>state,Baudrate:()=>true,
+        Open:async()=>{state={strState:"open"};return true;},
+        Init:async()=>{state={strState:"connected",Com_Connected_F:true,objIdent:raw.objIdentification};return true;},
+        Close:async()=>{state={strState:"closed",Com_Connected_F:false};return true;},
+        Command:async(c,o,a,s)=>{
+            nMax=Math.max(nMax,++nBusy);calls.push([c,o[2]*256+o[3],s]);
+            try{if(s==="SensorRead")nClock+=nLatency;return await sim(c,o,a,s);}finally{nBusy--;}
+        }};
+    const live=new TLiveDiagnostic(link,()=>{},()=>{},100000,100000,250,()=>nClock);
+    const settle=async()=>{await live.T1.objPending;await Promise.resolve();await Promise.resolve();live.T2.Execute();};
+    const next=async(nWait)=>{clearTimeout(live.T1.nTimer);live.T1.nTimer=null;nClock+=nWait;live.T1.Execute();await settle();};
+    const timing=()=>live.ViewState().objSensorTiming,check=(b,s)=>{if(!b)throw Error(s+" "+live.strError);};
+    try{
+        await live.Start(100000,10,ini,false,true);await settle();
+        check(live.bFullFrozen,"frozen");const base=live.objCapture;calls=[];
+        check(live.StartSensorOsc()&&!live.SetSensorPeriod(500),"start sensor / locked period");
+        await settle();
+        check(timing().nDuration===150&&timing().nFrames===1&&timing().nNextDelay===100&&timing().nHz===null&&live.T1.nIntervalMs===100,"first sensor cycle");
+        live.SetPagePollMode("sensors");live.SetPagePollMode("can");
+        check(timing().nFrames===1,"dedicated stream unaffected by tab navigation");
+        await next(100);
+        check(timing().nFrames===2&&timing().nActualPeriod===250&&timing().nHz===4&&calls.length===2*plan.length,"second cycle");
+        nLatency=50;await next(100);
+        check(timing().nOverruns===1&&timing().nDuration===300&&live.T1.nIntervalMs===20&&nMax===1&&
+            calls.length===3*plan.length&&calls.every(x=>x[0]===0x6f&&x[2]==="SensorRead")&&live.objCapture.RAMConfig===base.RAMConfig,"overrun and sequential complete batches");
+        check(live.PauseSensorOsc(),"pause");live.T2.Execute();
+        check(live.bFullFrozen&&live.nKeepAliveTimer!==null&&timing().nFrames===3,"paused retained rate");
+        check(live.SetSensorPeriod(500)&&timing().nFrames===0,"select period");
+        nLatency=25;check(live.StartSensorOsc(),"resume");await settle();
+        check(timing().nFrames===1&&timing().nDuration===150&&timing().nHz===null&&live.T1.nIntervalMs===350&&live.objCapture.SensorHistory.arrFrames.length===3,"resume history");
+        check(live.PauseSensorOsc(),"pause again");live.T2.Execute();
+        live.SetPagePollMode("sensors");
+        check(live.StartPagePoll()&&!live.SetSensorPeriod(200),"page sensor period lock");await settle();
+        check(timing().nFrames===1&&live.T1.nIntervalMs===350,"page sensor timing");
+        live.SetPagePollMode("idle");check(timing().nFrames===0,"mode reset");
+        const n=calls.length;await next(350);
+        check(calls.length===n+1&&calls.at(-1)[0]===0x6d&&live.T1.nIntervalMs===100000,"idle keepalive unchanged");
+        check(live.PausePagePoll(),"page pause");live.T2.Execute();
+        check(live.bFullFrozen&&live.ClearSensorOsc(),"clear");live.T2.Execute();
+        check(!live.objCapture.SensorHistory&&timing().nFrames===0,"clear reset");
+    }finally{await live.Stop();}
+    check(timing().nFrames===0&&live.nKeepAliveTimer===null,"stop reset");
+})()`,objBrowserContext).then(()=>console.log("6.5.0 simulated T1 sensor period, sequential batches, overrun, pause, resume, page modes and keepalive passed")).catch(e=>{console.error(e);process.exitCode=1;});

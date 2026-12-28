@@ -3,7 +3,12 @@
 // Physical diagnostic session uses the same read-only transport as the bench panel.
 // UI, file selection and download are deliberately outside this controller.
 class TLiveDiagnostic {
-    constructor(objLink, fnState, fnPublish, nInterval = 1000, nKeepAliveInterval = 1000) {
+    constructor(objLink, fnState, fnPublish, nInterval = 1000, nKeepAliveInterval = 1000,
+        nSensorPeriod=nSensorDefaultPeriod,fnNow=()=>globalThis.performance?.now?.()??Date.now()) {
+        if(!arrSensorPeriods.includes(nSensorPeriod)||typeof fnNow!=="function")throw new RangeError("Период опроса датчиков");
+        this.nSensorPeriod=nSensorPeriod;
+        this.fnNow=fnNow;
+        this.objSensorTiming=new TSensorCycleTiming();
         if(!Number.isInteger(nKeepAliveInterval)||nKeepAliveInterval<1)throw new RangeError("KeepAlive interval");
         this.nKeepAliveInterval=nKeepAliveInterval;
         this.nKeepAliveTimer=null;
@@ -49,7 +54,7 @@ class TLiveDiagnostic {
     }
     ViewState() {
         return {strState:this.strState,strError:this.strError,objCapture:this.objCapture,
-            objIdent:this.objIdent,bKeepAliveBusy:this.bKeepAliveBusy,nKeepAliveCount:this.nKeepAliveCount,strKeepAliveAt:this.strKeepAliveAt,strPagePollState:this.strPagePollState,strPagePollMode:this.strPagePollMode,
+            objIdent:this.objIdent,nSensorPeriod:this.nSensorPeriod,objSensorTiming:this.objSensorTiming.View(),bKeepAliveBusy:this.bKeepAliveBusy,nKeepAliveCount:this.nKeepAliveCount,strKeepAliveAt:this.strKeepAliveAt,strPagePollState:this.strPagePollState,strPagePollMode:this.strPagePollMode,
             arrPagePollSkipped:this.arrPagePollSkipped.slice(),bStartupBusy:this.bStartupBusy,arrStartupSkipped:this.arrStartupSkipped.slice(),nCycle:this.T1?.ThreadCounter??0,bFullBusy:this.bFullBusy,
             bFullFrozen:this.bFullFrozen,bFullIdentity:this.bFullIdentity,bFullBundle:this.bFullBundle,strFullPhase:this.strFullPhase,bMeasurementBusy:Boolean(this.objMeasurementBase),bCANBusy:Boolean(this.objCANBase),bVDCBusy:Boolean(this.objVDCBase),bSensorBusy:Boolean(this.objSensorBase),bLampBusy:Boolean(this.objLampBase),bPcbBusy:Boolean(this.objPcbBase),bMDTBusy:Boolean(this.objMDTBase),bCANRawBusy:Boolean(this.objCANRawBase),bFirmwareBusy:Boolean(this.objFirmwareBase),strSensorState:this.strSensorState,nFullDone:this.nFullDone,nFullTotal:this.nFullTotal};
     }
@@ -58,6 +63,32 @@ class TLiveDiagnostic {
         try { this.fnState(this.ViewState()); }
         catch (err) { console.error("USB/COM UI:",err); }
     }
+    SetSensorPeriod(nPeriod) {
+        if(!arrSensorPeriods.includes(nPeriod))return false;
+        if(this.strSensorState!=="idle"||(this.strPagePollState!=="idle"&&this.strPagePollMode==="sensors"))return false;
+        if(nPeriod===this.nSensorPeriod)return true;
+        this.nSensorPeriod=nPeriod;this.objSensorTiming.Reset();this.Notify();return true;
+    }
+    RecordSensorCycle(nStarted) {
+        const nEnd=this.fnNow();
+        // In actual browsers performance.now() is monotonic. In a fallback
+        // clock environment a rollback must not create a negative delay.
+        if(!Number.isFinite(nStarted)||!Number.isFinite(nEnd)||nEnd<nStarted||(this.objSensorTiming.nLastEnd!==null&&nStarted<this.objSensorTiming.nLastEnd)){
+            this.objSensorTiming.Reset();this.T1.nIntervalMs=this.nSensorPeriod;return;
+        }
+        this.T1.nIntervalMs=this.objSensorTiming.Record(nStarted,nEnd,this.nSensorPeriod);
+    }
+    async SensorStreamCycle(FormISO,active) {
+        const nStarted=this.fnNow();
+        this.nFullDone=0;this.Notify();
+        // One full result is the unit of publication. During fast polling
+        // don't repaint all UI controls after each individual RAM command.
+        const d=await readECUSensorStreamCapture(FormISO,this.objSensorStream,active,(done,total)=>{
+            if(active()){this.nFullDone=done;this.nFullTotal=total;}
+        });
+        if(active())this.RecordSensorCycle(nStarted);
+        return d;
+    }
     CancelKeepAliveTimer() {
         clearTimeout(this.nKeepAliveTimer);
         this.nKeepAliveTimer=null;
@@ -65,6 +96,7 @@ class TLiveDiagnostic {
     // Manual requests and continuous page reads always own this same T1.
     StartT1() {
         this.CancelKeepAliveTimer();
+        this.T1.nIntervalMs=this.nInterval;
         return this.T1.Start();
     }
     CanKeepAlive() {
@@ -105,7 +137,7 @@ class TLiveDiagnostic {
         if (!arrComBaudrates.includes(nBaudrate) || !comByte(code)) throw new RangeError("Параметры USB/COM");
         const nGeneration = ++this.nGeneration;
         const current = () => nGeneration === this.nGeneration;
-        this.CancelKeepAliveTimer();this.bKeepAliveBusy=false;this.nKeepAliveCount=0;this.strKeepAliveAt=null;
+        this.CancelKeepAliveTimer();this.bKeepAliveBusy=false;this.nKeepAliveCount=0;this.strKeepAliveAt=null;this.objSensorTiming.Reset();
         this.strError = ""; this.objCapture = null; this.objIdent = null;
         this.bFullBusy=false;this.bStartupBusy=false;this.arrStartupSkipped=[];this.bFullFrozen=false;this.bFullIdentity=false;this.bFullBundle=false;this.strFullPhase="";this.objMeasurementBase=null;this.objCANBase=null;this.objVDCBase=null;this.objSensorBase=null;this.objLampBase=null;this.objPcbBase=null;this.objMDTBase=null;this.objCANRawBase=null;this.objFirmwareBase=null;this.strSensorState="idle";this.objSensorStream=null;this.strPagePollState="idle";this.objPagePollBase=null;this.arrPagePollSkipped=[];this.nPagePollRevision++;this.nFullDone=0;this.nFullTotal=0;
         this.strState = "opening"; this.Notify();
@@ -160,13 +192,12 @@ class TLiveDiagnostic {
             },100,fail);
             this.T1 = new ComThread(
                 () => {
+                    // Every non-sensor cycle keeps the accepted 1000 ms interval.
+                    this.T1.nIntervalMs=this.nInterval;
                     const progress=(done,total,strPhase="")=>{if(!active())return;this.nFullDone=done;this.nFullTotal=total;this.strFullPhase=strPhase;this.Notify();};
                     if(this.bKeepAliveBusy)return this.FrozenKeepAliveCycle(FormISO,active);
                     if(this.strPagePollState!=="idle")return this.PagePollCycle(FormISO,objIni,active);
-                    if(this.strSensorState!=="idle"){
-                        this.nFullDone=0;this.Notify();
-                        return readECUSensorStreamCapture(FormISO,this.objSensorStream,active,progress);
-                    }
+                    if(this.strSensorState!=="idle")return this.SensorStreamCycle(FormISO,active);
                     if(this.objMeasurementBase)return readECUMeasurementCapture(FormISO,this.objMeasurementBase,active,progress);
                     if(this.objCANBase)return readECUCANCapture(FormISO,this.objCANBase,active,progress);
                     if(this.objFirmwareBase)return readECUFirmwareCapture(FormISO,this.objFirmwareBase,active,progress);
@@ -215,6 +246,7 @@ class TLiveDiagnostic {
     SetPagePollMode(strMode) {
         if(!Object.hasOwn(objPagePollNames,strMode))throw new RangeError("Page poll mode");
         if(strMode===this.strPagePollMode)return false;
+        if(this.strPagePollState!=="idle"&&(this.strPagePollMode==="sensors"||strMode==="sensors"))this.objSensorTiming.Reset();
         this.strPagePollMode=strMode;this.nPagePollRevision++;
         this.arrPagePollSkipped=[];
         // Never cancel a native read. Finish its validated batch, discard
@@ -225,6 +257,7 @@ class TLiveDiagnostic {
     }
     async PagePollCycle(FormISO,objIni,active) {
         const nRevision=this.nPagePollRevision,strMode=this.strPagePollMode;
+        const nStarted=strMode==="sensors"?this.fnNow():null;
         const arrSkipped=[];
         const d=await readPageDiagnosticCapture(FormISO,this.objPagePollBase,strMode,active,x=>arrSkipped.push(x));
         if(!active())return null;
@@ -238,7 +271,10 @@ class TLiveDiagnostic {
         const bCurrent=nRevision===this.nPagePollRevision;
         if(bCurrent){
             this.arrPagePollSkipped=arrSkipped;
-            if(d){loadDiagnosticSnapshot(d,objIni);this.objPagePollBase=d;}
+            if(d){
+                loadDiagnosticSnapshot(d,objIni);this.objPagePollBase=d;
+                if(strMode==="sensors")this.RecordSensorCycle(nStarted);
+            }
             this.Notify();
         }else if(d===null)this.Notify();
         // Also complete a pause when there was nothing to poll, or the
@@ -251,6 +287,7 @@ class TLiveDiagnostic {
             this.bFullBusy||!this.bFullFrozen||this.strSensorState!=="idle"||this.strPagePollState!=="idle"||
             !isFullDiagnosticSnapshot(this.objCapture)||!this.T1?.Terminated||this.T1.objPending)return false;
         this.objPagePollBase=this.objCapture;
+        this.objSensorTiming.Reset();
         this.strPagePollState="running";this.bFullFrozen=false;this.arrPagePollSkipped=[];
         this.nFullDone=0;this.nFullTotal=0;this.strFullPhase="";
         this.T2.Invalidate();this.StartT1();this.Notify();return true;
@@ -266,6 +303,7 @@ class TLiveDiagnostic {
         if(this.strState!=="connected"||!this.objLink.View().Com_Connected_F||
             !supportsFullDiagnostic(this.objIdent?.Tip_Block)||this.bFullBusy||this.bKeepAliveBusy||this.strSensorState!=="idle"||this.strPagePollState!=="idle"||!this.T1)return false;
         if(this.T1.Terminated&&this.T1.objPending)return false;
+        this.objSensorTiming.Reset();
         this.bFullBusy=true;this.bFullFrozen=false;this.bFullIdentity=bIdentity===true;this.bFullBundle=bBundle===true;this.strFullPhase="";
         this.nFullDone=0;this.nFullTotal=this.objIdent.Tip_Block===6?0:
             (objFullProfile.nRAMSize+objFullProfile.nEEPROMSize)/8+2+
@@ -310,6 +348,7 @@ class TLiveDiagnostic {
             this.bFullBusy||!this.bFullFrozen||!isFullDiagnosticSnapshot(this.objCapture)||
             !this.T1?.Terminated||this.T1.objPending)return false;
         this.objSensorBase=this.objCapture;
+        this.objSensorTiming.Reset();
         this.bFullBusy=true;this.bFullFrozen=false;this.bFullIdentity=false;this.bFullBundle=false;this.strFullPhase="";
         this.nFullDone=0;this.nFullTotal=this.objIdent.Tip_Block===6?6:5;
         this.objCapture=null;this.T2.Invalidate();
@@ -373,6 +412,7 @@ class TLiveDiagnostic {
         // Resume a paused recording; a previous one-shot capture is not part of it.
         if(base.SensorHistory===undefined)delete base.SensorRead;
         this.objSensorStream=base;
+        this.objSensorTiming.Reset();
         this.objCapture=base;
         this.bFullFrozen=false;this.bFullIdentity=false;this.bFullBundle=false;this.strFullPhase="";this.strSensorState="running";
         this.nFullDone=0;this.nFullTotal=this.objIdent.Tip_Block===6?6:5;
@@ -392,12 +432,14 @@ class TLiveDiagnostic {
             !this.T1?.Terminated||this.T1.objPending||!this.objCapture?.SensorRead)return false;
         const base={...this.objCapture};
         delete base.SensorRead;delete base.SensorHistory;
+        this.objSensorTiming.Reset();
         this.objCapture=base;this.bFullBundle=false;this.strFullPhase="";this.nFullDone=0;this.nFullTotal=0;
         this.T2.Invalidate();this.T2.Publish(base);this.Notify();return true;
     }
     ResumeActive() {
         if(this.strState!=="connected"||!this.objLink.View().Com_Connected_F||
             !this.bFullFrozen||this.bFullBusy||!this.T1?.Terminated||this.T1.objPending)return false;
+        this.objSensorTiming.Reset();
         this.objCapture=null;this.bFullFrozen=false;this.bFullIdentity=false;this.bFullBundle=false;this.strFullPhase="";this.nFullDone=0;this.nFullTotal=0;
         this.T2.Invalidate();this.StartT1();this.Notify();return true;
     }
@@ -411,7 +453,7 @@ class TLiveDiagnostic {
         this.strState = "stopping"; this.strError = strError;
         this.CancelKeepAliveTimer();
         this.T1?.Terminate(); this.T2?.Terminate();
-        this.bKeepAliveBusy=false;this.nKeepAliveCount=0;this.strKeepAliveAt=null;
+        this.bKeepAliveBusy=false;this.nKeepAliveCount=0;this.strKeepAliveAt=null;this.objSensorTiming.Reset();
         this.objCapture = null; this.objIdent = null;
         this.bFullBusy=false;this.bStartupBusy=false;this.arrStartupSkipped=[];this.bFullFrozen=false;this.bFullIdentity=false;this.bFullBundle=false;this.strFullPhase="";this.objMeasurementBase=null;this.objCANBase=null;this.objVDCBase=null;this.objSensorBase=null;this.objLampBase=null;this.objPcbBase=null;this.objMDTBase=null;this.objCANRawBase=null;this.objFirmwareBase=null;this.strSensorState="idle";this.objSensorStream=null;this.strPagePollState="idle";this.objPagePollBase=null;this.arrPagePollSkipped=[];this.nPagePollRevision++;this.nFullDone=0;this.nFullTotal=0;
         this.Notify();

@@ -203,7 +203,10 @@ class TForm1 {
     SensOsc_CheckReview() { return CreateSensOscCheckReview(this.objData); }
     SensOsc(arrSelected=[true,true,true,true,true,true]) {
         const d=this.objData;
-        return SensOscFields(d.objSensOsc,d.Tip_Block,d.objIdentification?.NumCh_Block,arrSelected);
+        const objOsc=SensOscFields(d.objSensOsc,d.Tip_Block,d.objIdentification?.NumCh_Block,arrSelected);
+        if(d.bLiveSensorSweep&&d.bCapturedSensorHistory)
+            objOsc.objSweep=BuildSensorLiveSweep(objOsc,d.nSensorDropped);
+        return objOsc;
     }
     LampOsc() {
         const d=this.objData;
