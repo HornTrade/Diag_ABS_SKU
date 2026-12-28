@@ -39,7 +39,7 @@ function comResponse(bufRequest,bufResponse,nReceive) {
 class TUSBComLink {
     #port=null; #reader=null; #writer=null; #rx=[]; #pump=null; #wake=null;
     #generation=0; #opening=null; #closing=null; #token=Symbol("ComBuf");
-    #busy=false; #breakActive=false; #disconnectHandler=null;
+    #busy=false; #breakActive=false; #disconnectHandler=null; #initRXQuiet=false;
     constructor(objSerial,nBaudrate,opts={}) {
         if(!objSerial||typeof objSerial.requestPort!=="function")throw new Error("Web Serial API недоступен");
         if(!arrComBaudrates.includes(nBaudrate))throw new RangeError("Com_Baudrate");
@@ -83,13 +83,26 @@ class TUSBComLink {
                 if(nGeneration!==this.#generation) {
                     await port.close();this.#port=null;return false;
                 }
-                this.#reader=port.readable.getReader();this.#writer=port.writable.getWriter();
                 this.#disconnectHandler=()=>{
                     if(nGeneration===this.#generation)void this.close("USB/COM адаптер отключён");
                 };
                 port.addEventListener?.("disconnect",this.#disconnectHandler);
+                // Delphi DCB leaves both host control lines deasserted. Web
+                // Serial may assert them internally during open(); explicitly
+                // clear them before any BREAK or access to the receive stream.
+                if(typeof port.setSignals!=="function")throw new Error("Драйвер не поддерживает сигналы COM");
+                try {
+                    await this.#limit(port.setSignals({requestToSend:false}),"CLR_RTS");
+                    this.#check(nGeneration);
+                    await this.#limit(port.setSignals({dataTerminalReady:false,break:false}),"CLR_DTR / BREAK off");
+                    this.#check(nGeneration);
+                }catch(err){throw new Error("Настройка RTS/DTR: "+(err.message||String(err)));}
+                this.#breakActive=false;
+                this.#writer=port.writable.getWriter();
+                // Do not even access port.readable yet: Chromium can start
+                // a driver read when creating that stream. The 5-baud BREAK
+                // pulses can be echoed by the adapter as receive errors.
                 this.#rx=[];this.strState="open";
-                this.#pump=this.#readLoop(nGeneration,this.#reader);
                 this.#notify();return true;
             } catch(err) {
                 if(this.#reader){try{await this.#reader.cancel();}catch(_e){}try{this.#reader.releaseLock();}catch(_e){}}
@@ -111,12 +124,29 @@ class TUSBComLink {
         return p.finally(()=>{if(this.#opening===p)this.#opening=null;this.#notify();});
     }
     async #readLoop(nGeneration,reader) {
+        let nQuietBreaks=0;
         try {
             while(nGeneration===this.#generation) {
-                const {value,done}=await reader.read();
+                let value,done;
+                try{({value,done}=await reader.read());}
+                catch(err){
+                    // Some drivers report a pending CE_BREAK only when the
+                    // next IRP_READ starts. During the post-init 200 ms quiet
+                    // window only, renew a nonfatal BREAK stream (at most twice).
+                    // Once 72 02 is about to be sent, every RX error is fatal.
+                    if(nGeneration!==this.#generation||!this.#initRXQuiet||
+                        err?.name!=="BreakError"||nQuietBreaks>=2)throw err;
+                    nQuietBreaks++;
+                    reader.releaseLock();
+                    this.#reader=null;
+                    const stream=this.#port.readable;
+                    if(!stream||stream.locked)throw new Error("LinkRead: поток после BREAK недоступен");
+                    reader=stream.getReader();this.#reader=reader;
+                    continue;
+                }
                 if(nGeneration!==this.#generation)break;
                 if(done)throw new Error("Порт отключён / поток закрыт");
-                if(!value)continue;
+                if(!value||this.#initRXQuiet)continue;
                 if(this.#rx.length+value.length>4096)throw new Error("Переполнение входного буфера");
                 for(const n of value){if(!comByte(n))throw new Error("Неверные данные порта");this.#rx.push(n);}
                 this.#signal();
@@ -195,8 +225,40 @@ class TUSBComLink {
             const elapsed=this.fnNow()-start;
             if(elapsed<180||elapsed>250)throw new Error("Нарушен интервал 5 бод");
         }
-        // Web Serial exposes no PurgeComm. Clear only the JS receive buffer.
-        this.#rx=[];
+    }
+    // Send5Baud ends with PurgeComm in Delphi. Cancel an unlocked Web Serial
+    // readable stream to request receive-buffer discard (not just the JS
+    // array). The subsequent access to port.readable creates a fresh stream.
+    // A BREAK error may already be pending from our own initialization; retry
+    // only that specific error, before sending any identification request.
+    async #purgeInitRX(nGeneration) {
+        let previous=null;
+        for(let i=0;i<3;i++) {
+            this.#check(nGeneration);
+            const stream=this.#port.readable;
+            if(!stream||stream===previous||stream.locked)
+                throw new Error("Очистка RX: нет нового доступного потока");
+            previous=stream;
+            try {
+                await this.#limit(stream.cancel(),"Очистка RX после 5 бод");
+                this.#check(nGeneration);
+                this.#rx=[];
+                return stream;
+            } catch(err) {
+                this.#check(nGeneration);
+                if(err?.name!=="BreakError"||i===2)
+                    throw new Error("Очистка RX после 5 бод: "+(err.message||String(err)));
+            }
+        }
+        throw new Error("Очистка RX: BREAK сохраняется");
+    }
+    #startReader(nGeneration,discardedStream) {
+        this.#check(nGeneration);
+        const stream=this.#port.readable;
+        if(!stream||stream===discardedStream||stream.locked)
+            throw new Error("LinkRead: не удалось открыть новый поток после очистки RX");
+        this.#reader=stream.getReader();
+        this.#pump=this.#readLoop(nGeneration,this.#reader);
     }
     async #run(fn) {
         if(this.#busy||!["open","connected"].includes(this.strState))return false;
@@ -214,7 +276,16 @@ class TUSBComLink {
             if(typeof this.#port.setSignals!=="function")throw new Error("Драйвер не поддерживает BREAK");
             this.objIdent=null;this.Com_Connected_F=false;
             await this.#Send5Baud(code,nGeneration);
+            const discardedStream=await this.#purgeInitRX(nGeneration);
+            // No command has been sent yet. Give the newly opened receiver
+            // Delphi's 200 ms guard period to discard residual init bytes and
+            // handle delayed nonfatal BREAK indications.
+            this.#initRXQuiet=true;
+            this.#startReader(nGeneration,discardedStream);
             await this.fnDelay(200);
+            this.#check(nGeneration);
+            this.#initRXQuiet=false;
+            this.#rx=[];
             const req=Uint8Array.of(0x72,2),raw=await this.#exchange(req,5,nGeneration);
             if(raw[0]!==req[0]||raw[1]!==req[1])throw new Error("Moto_Ident: неверное эхо");
             const keys=Array.from(raw.slice(2));
@@ -255,7 +326,7 @@ class TUSBComLink {
     close(strError="") {
         if(this.#closing)return this.#closing;
         if(strError)this.strError=strError;
-        ++this.#generation;this.Com_Connected_F=false;this.objIdent=null;
+        ++this.#generation;this.Com_Connected_F=false;this.objIdent=null;this.#initRXQuiet=false;
         this.strState="closing";this.#signal();
         const p=(async()=>{
             if(this.#opening)await this.#opening.catch(()=>{});

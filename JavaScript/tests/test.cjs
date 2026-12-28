@@ -3543,18 +3543,45 @@ objBrowserContext.ReadableStream=require('node:stream/web').ReadableStream;
 objBrowserContext.WritableStream=require('node:stream/web').WritableStream;
 objBrowserContext.strUSBMock=`
     function mockPort(fnReply,opts={}) {
-        let ctl,closed=false,opened=false;
-        const p={writes:[],signals:[],nClose:0,handlers:{},
+        let ctl,stream,closed=false,opened=false,bDead=true,arrPending=[],nBreakErrors=opts.nBreakErrors??0,
+            bStarted=false,nLateBreakErrors=opts.nLateBreakErrors??0;
+        const errBreak=()=>Object.assign(Error("Break received"),{name:"BreakError"});
+        const p={writes:[],signals:[],signalCalls:[],events:[],nClose:0,nReadStreams:0,nCancels:0,handlers:{},
             addEventListener(k,f){this.handlers[k]=f;},removeEventListener(k,f){if(this.handlers[k]===f)delete this.handlers[k];},
-            get closed(){return closed;},get opened(){return opened;},
-            async open(arg){if(opts.failOpen)throw Error("open failed");this.arg=arg;opened=true;},
-            async setSignals(x){this.signals.push(x.break);},
-            async close(){if(this.readable.locked||this.writable.locked)throw Error("streams locked");closed=true;this.nClose++;},
+            get closed(){return closed;},get opened(){return opened;},get lastReadStream(){return stream;},
+            get readable(){
+                if(!opened||closed)return null;
+                if(!stream||bDead){
+                    bDead=false;this.events.push("readable");this.nReadStreams++;
+                    stream=new ReadableStream({start(c){
+                        ctl=c;
+                        if(bStarted&&nBreakErrors>0){nBreakErrors--;bDead=true;ctl.error(errBreak());}
+                        else if(p.nCancels>0&&nLateBreakErrors>0){nLateBreakErrors--;bDead=true;ctl.error(errBreak());}
+                        else if(arrPending.length){ctl.enqueue(Uint8Array.from(arrPending));arrPending=[];}
+                    },cancel(){
+                        p.nCancels++;p.events.push("cancelRX");bDead=true;arrPending=[];
+                        if(opts.fnCancel)return opts.fnCancel();
+                    }});
+                }
+                return stream;
+            },
+            async open(arg){if(opts.failOpen)throw Error("open failed");this.arg=arg;opened=true;this.events.push("open");},
+            async setSignals(x){
+                this.signalCalls.push({...x});this.events.push("signals");
+                if(opts.failSignals===this.signalCalls.length)throw Error("setSignals failed");
+                if(Object.hasOwn(x,"break")){
+                    this.signals.push(x.break);
+                    if(x.break){bStarted=true;if(opts.bInitEcho){
+                        if(stream&&!bDead){ctl.enqueue(Uint8Array.of(0));this.fail(errBreak());}
+                        else arrPending.push(0);
+                    }}
+                }
+            },
+            async close(){if(stream?.locked||this.writable.locked)throw Error("streams locked");closed=true;this.nClose++;this.events.push("close");},
             emit(a){ctl.enqueue(Uint8Array.from(a));},
-            fail(){ctl.error(Error("disconnect"));}
+            fail(err=Error("disconnect")){bDead=true;ctl.error(err);}
         };
-        p.readable=new ReadableStream({start(c){ctl=c;}});
-        p.writable=new WritableStream({write(v){const a=Array.from(v);p.writes.push(a);return fnReply?.(a,p);}});
+        p.writable=new WritableStream({write(v){const a=Array.from(v);p.events.push("write");p.writes.push(a);return fnReply?.(a,p);}});
         return p;
     }
     function makeLink(p,opts={}) {
@@ -3594,7 +3621,7 @@ vm.runInContext(`(async()=>{
     const p=mockPort(reply()),l=makeLink(p);
     if(!await l.open()||l.ViewState().Com_Connected_F||p.writes.length||p.arg.baudRate!==38400||p.arg.parity!=="none"||p.arg.dataBits!==8||p.arg.stopBits!==1)throw Error("physical open must not transmit");
     if(!await l.initBlock(42,parseIni(""))||!l.ViewState().Com_Connected_F||l.ViewState().objIdent.Tip_Block!==8)throw Error("ident");
-    if(p.signals.join(",")!=="true,true,false,true,false,true,false,true,true,false"||p.writes[0].join(",")!=="114,2")throw Error("5 baud LSB/start/stop");
+    if(p.signals.join(",")!=="false,true,true,false,true,false,true,false,true,true,false"||p.writes[0].join(",")!=="114,2")throw Error("5 baud LSB/start/stop");
     const b=new Uint8Array(257),a=new Uint8Array(257).fill(77);
     b[2]=0x12;b[3]=0x34;
     if(!await l.command(0x6B,b,a)||a[0]!==77||a.slice(1,10).join(",")!=="1,2,3,4,5,6,7,8,85"||a[10]!==77||p.writes[1].length!==15)throw Error("one-based data");
@@ -3602,7 +3629,7 @@ vm.runInContext(`(async()=>{
     if(!await l.command(0x75,b,a)||a[16]!==16||a[17]!==85)throw Error("additive 16");
     const before=p.writes.length;
     if(await l.command(0x70,b,a)||p.writes.length!==before||await l.LinkWrite(0,b,3,{value:1})||!l.ViewState().Com_Connected_F)throw Error("write guards");
-    if(!await l.close()||!p.closed||p.readable.locked||p.writable.locked||l.ViewState().Com_Connected_F||p.handlers.disconnect)throw Error("close locks");
+    if(!await l.close()||!p.closed||p.lastReadStream?.locked||p.writable.locked||l.ViewState().Com_Connected_F||p.handlers.disconnect)throw Error("close locks");
 })()`,objBrowserContext).then(()=>console.log('3.0.0 Web Serial open/8N1, 5-baud signal order, identification, fragmented reads and locked-stream cleanup passed')).catch(e=>{console.error(e);process.exitCode=1;});
 
 vm.runInContext(`(async()=>{
@@ -3637,7 +3664,7 @@ vm.runInContext(`(async()=>{
         if(await l.command(0x6F,b,a)||a.some(n=>n!==77))throw Error("invalid reply modified buffer: "+kind);
         // Stream failure cleanup may be in progress at the time command returns.
         await l.close();
-        if(l.ViewState().Com_Connected_F||!p.closed||p.readable.locked||p.writable.locked)throw Error("fault cleanup "+kind);
+        if(l.ViewState().Com_Connected_F||!p.closed||p.lastReadStream?.locked||p.writable.locked)throw Error("fault cleanup "+kind);
     }
     let p=mockPort(reply()),l=makeLink(p,{fnDelay:async()=>{},fnNow:()=>0});
     await l.open();if(await l.initBlock(0,parseIni(""))||!p.closed||p.writes.length||p.signals.at(-1)!==false)throw Error("timing failure");
@@ -10052,3 +10079,115 @@ console.log("6.2.0 production v3/v4 retained timestamps and 256-frame window wit
     })()`,objBrowserContext);
     console.log("6.3.0 original sensor Dump buttons, parent overlay, grouped Motdump, exact tail/cell navigation, guarded export and source reset passed");
 }
+
+// 6.3.1 — trace parity with Delphi's USB/COM initialization.
+// The real Web Serial order is checked with streams that are replaced after
+// cancellation or a recoverable receive error, like the browser API.
+vm.runInContext(`(async()=>{
+    ${objBrowserContext.strUSBMock}
+    const p=mockPort(reply([85,151,17]),{bInitEcho:true}),arrDelay=[];
+    let time=0;
+    const l=new TUSBComLink({requestPort:async()=>p},100000,{
+        nTimeout:150,fnNow:()=>time,fnDelay:async n=>{arrDelay.push(n);time+=n;}
+    });
+    if(!await l.open()||p.arg.baudRate!==100000||p.arg.flowControl!=="none"||
+        p.signalCalls.length!==2||JSON.stringify(p.signalCalls[0])!==JSON.stringify({requestToSend:false})||
+        JSON.stringify(p.signalCalls[1])!==JSON.stringify({dataTerminalReady:false,break:false})||
+        p.nReadStreams!==0||p.writes.length)throw Error("open: CLR_RTS, CLR_DTR, idle TX, no read");
+    const ini=parseIni("[v8Key]\\nKeyByte2=151\\nKeyByte3=17");
+    // Captured Delphi bit pattern corresponds to code 0x0A, LSB first.
+    if(!await l.initBlock(10,ini)||!l.Com_Connected_F||l.ViewState().objIdent.Tip_Block!==8||
+        l.objIdent.KeyByte1!==85||l.objIdent.KeyByte2!==151||l.objIdent.KeyByte3!==17||
+        p.signals.slice(1).join(",")!=="true,true,false,true,false,true,true,true,true,false"||
+        p.signalCalls.slice(2).some(s=>Object.keys(s).length!==1||!Object.hasOwn(s,"break"))||
+        arrDelay.length!==11||arrDelay.some(n=>n!==200)||time!==2200||
+        p.writes.length!==1||p.writes[0].join(",")!=="114,2")
+        throw Error("5 baud, 200ms stop/guard, exact Moto_Ident");
+    const required=["open",...Array(12).fill("signals"),"readable","cancelRX","readable","write"];
+    if(JSON.stringify(p.events)!==JSON.stringify(required)||p.nReadStreams!==2||p.nCancels!==1)
+        throw Error("driver reads begin only after final BREAK, then cancel and fresh stream: "+p.events);
+    const a=new Uint8Array(257).fill(77),b=new Uint8Array(257);
+    if(!await l.command(0x6D,b,a)||a[1]!==1||a[26]!==26||a[27]!==85||p.nReadStreams!==2)
+        throw Error("strict read flow after initialization");
+    if(!await l.close()||!p.closed||p.lastReadStream?.locked||p.writable.locked)
+        throw Error("close fresh stream");
+})()`,objBrowserContext).then(()=>console.log("6.3.1 capture-order RTS/DTR clear, no RX during ten BREAK bits, purge/fresh stream and 72 02/55 97 11 passed")).catch(e=>{console.error(e);process.exitCode=1;});
+
+// A BreakError left over from our own waveform is allowed ONLY during
+// the bounded pre-identification purge. All other errors remain fatal.
+vm.runInContext(`(async()=>{
+    ${objBrowserContext.strUSBMock}
+    let p=mockPort(reply(),{bInitEcho:true,nBreakErrors:1}),l=makeLink(p);
+    if(!await l.open()||!await l.initBlock(42,parseIni(""))||
+        p.nReadStreams!==3||p.nCancels!==1||p.writes.length!==1||!l.Com_Connected_F)
+        throw Error("pending BreakError then new stream/purge, no lost response");
+    await l.close();
+    // The browser can report a stale CE_BREAK only when pulling the fresh
+    // stream. It must be renewed during the quiet window, before any TX.
+    const makeQuiet=p=>{
+        let t=0,n=0;return makeLink(p,{fnNow:()=>t,fnDelay:async ms=>{
+            t+=ms;if(++n===11)await new Promise(r=>setTimeout(r,1));
+        }});
+    };
+    p=mockPort(reply(),{nLateBreakErrors:1});l=makeQuiet(p);
+    if(!await l.open()||!await l.initBlock(42,parseIni(""))||p.nReadStreams!==3||
+        p.nCancels!==1||p.writes.length!==1||!l.Com_Connected_F)
+        throw Error("late BreakError during guard window");
+    await l.close();
+    p=mockPort(reply(),{nLateBreakErrors:3});l=makeQuiet(p);
+    await l.open();
+    if(await l.initBlock(42,parseIni(""))||p.writes.length||!p.closed||
+        !l.ViewState().strError.includes("Break received"))throw Error("persistent late BREAK must fail before TX");
+    p=mockPort(reply(),{nBreakErrors:3});l=makeLink(p);await l.open();
+    if(await l.initBlock(42,parseIni(""))||p.writes.length||p.nReadStreams!==3||
+        !p.closed||!l.ViewState().strError.includes("Break received")||p.signals.at(-1)!==false)
+        throw Error("persistent break must fail closed, no identification");
+    p=mockPort(reply(),{fnCancel(){throw Object.assign(Error("device gone"),{name:"NetworkError"});}});l=makeLink(p);
+    await l.open();
+    if(await l.initBlock(0,parseIni(""))||p.writes.length||p.nReadStreams!==1||!p.closed||
+        !l.ViewState().strError.includes("device gone"))throw Error("non-break purge error is fatal");
+    p=mockPort((a,p)=>{
+        if(a[0]===0x72)reply()(a,p);
+        else p.fail(Object.assign(Error("Break received"),{name:"BreakError"}));
+    });l=makeLink(p);
+    await l.open();if(!await l.initBlock(0,parseIni("")))throw Error("init");
+    const a=new Uint8Array(257).fill(77),b=new Uint8Array(257);
+    if(await l.command(0x6D,b,a)||a.some(x=>x!==77))throw Error("post-identification BREAK not ignored");
+    await l.close();
+    if(!p.closed||p.writes.length!==2||p.nReadStreams!==2||!l.ViewState().strError.includes("Break received"))
+        throw Error("strict connected receiver stops on BREAK");
+})()`,objBrowserContext).then(()=>console.log("6.3.1 bounded pending BreakError recovery only during purge, persistent/non-BREAK errors and strict post-init errors passed")).catch(e=>{console.error(e);process.exitCode=1;});
+
+// Signal setup and cancellation of the deliberate BREAK or purge must
+// never cause a late 72 02 or leave the port/read-write locks open.
+vm.runInContext(`(async()=>{
+    ${objBrowserContext.strUSBMock}
+    for(const n of [1,2]){
+        const p=mockPort(reply(),{failSignals:n}),l=makeLink(p);
+        if(await l.open()||!p.closed||p.writes.length||p.nReadStreams||
+            !l.ViewState().strError.includes("RTS/DTR")||l.ViewState().strState!=="closed"||p.handlers.disconnect)
+            throw Error("control signal failed: "+n);
+    }
+    let startDelay,releaseDelay,time=0;
+    let p=mockPort(reply()),l=makeLink(p,{fnNow:()=>time,fnDelay:n=>new Promise(r=>{
+        releaseDelay=()=>{time+=n;r();};startDelay?.();
+    })});
+    await l.open();
+    const delayed=new Promise(r=>startDelay=r),init=l.initBlock(10,parseIni(""));
+    await delayed;
+    if(p.nReadStreams||p.signals.at(-1)!==true)throw Error("break interval");
+    const closed=l.close();releaseDelay();
+    if(!await closed||await init||!p.closed||p.writes.length||p.nReadStreams||
+       p.signals.at(-1)!==false||p.writable.locked)throw Error("close while BREAK asserted");
+    let cancelStarted,finishCancel;
+    const waiting=new Promise(r=>cancelStarted=r);
+    p=mockPort(reply(),{fnCancel(){return new Promise(r=>{finishCancel=r;cancelStarted();});}});
+    l=makeLink(p);
+    await l.open();const pending=l.initBlock(10,parseIni(""));
+    await waiting;const stop=l.close();finishCancel();
+    if(!await stop||await pending||!p.closed||p.nReadStreams!==1||p.writes.length||p.writable.locked||
+       p.lastReadStream?.locked)throw Error("close while purge pending");
+    // Disconnect between open and initialization does not need a read pump.
+    p=mockPort(reply());l=makeLink(p);await l.open();p.handlers.disconnect();
+    await l.close();if(!p.closed||p.nReadStreams||p.writes.length||l.Com_Connected_F)throw Error("idle unplug");
+})()`,objBrowserContext).then(()=>console.log("6.3.1 RTS/DTR setup failure, stop during active BREAK/receive purge and idle disconnect passed")).catch(e=>{console.error(e);process.exitCode=1;});
