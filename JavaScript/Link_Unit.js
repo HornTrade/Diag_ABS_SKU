@@ -6,6 +6,7 @@
 const arrComBaudrates = Object.freeze([38400,57600,100000,115200]);
 const nComTxRxDelay=20; // Bench: minimum requested pause before logical LinkRead.
 const objReadCommands = Object.freeze({
+    0x63:{nSend:0,nReceive:0}, // Moto_OscFrame: profile-specific length and count byte below
     0x6B:{nSend:2,nReceive:8}, // Moto_ReadATEEPROM
     0x6D:{nSend:0,nReceive:26}, // Moto_ReadActiveErrors
     0x6F:{nSend:2,nReceive:8}, // Moto_RD_RAM, primary controller only
@@ -19,6 +20,14 @@ function comRequest(Command_Name,ArrayToSend,Tip_Block) {
     const c=objReadCommands[Command_Name],nSend=Tip_Block>=8?15:c.nSend+2;
     const bufRequest=new Uint8Array(nSend);
     bufRequest[0]=Command_Name;
+    if(Command_Name===0x63){
+        // Delphi OscRead assigns NumberOsc to ComBuf[2], even for the
+        // legacy two-byte request (BytesToSend=0). Never send selectors.
+        const nReceive=Tip_Block===6?20:24;
+        if(ArrayToSend?.[2]!==nReceive)throw new RangeError("Moto_OscFrame: NumberOsc");
+        bufRequest[1]=nReceive;
+        return {bufRequest,nReceive};
+    }
     for(let n=1;n<=c.nSend;n++) {
         const b=ArrayToSend?.[n+1];
         if(!comByte(b))throw new RangeError("ComBuf["+ (n+1) +"]");

@@ -207,6 +207,19 @@ class TFormISO {
         return this.enqueueCommand(() => this.xErrorATLoad(Adr_TimeErr_H, Adr_CorrKdec_H, fnProgress));
     }
 
+    // Delphi OscRead: one complete monitor frame, read only. The buffer
+    // count is validated again at the transport boundary.
+    async OscRead(NumberOsc) {
+        if(![20,24].includes(NumberOsc))throw new RangeError("OscRead: NumberOsc");
+        const arrOut=new Uint8Array(257),arrIn=new Array(257);
+        arrOut[2]=NumberOsc;
+        if(await this.executeTransport(0x63,arrOut,arrIn,"OscRead")!==true)
+            throw new Error("OscRead: обмен не завершён");
+        const Osc=Array.from({length:NumberOsc},(_,i)=>arrIn[i+1]);
+        if(!Osc.every(comByte))throw new RangeError("OscRead: неполный кадр");
+        return Uint8Array.from(Osc);
+    }
+
     // Timeout rejects the caller, but retains the transport lock until settlement.
     async executeTransport(Command_Name, ArrayToSend, ArrayToReceive,strSource) {
         if (this.bTransportBusy) throw new Error("Transport busy");

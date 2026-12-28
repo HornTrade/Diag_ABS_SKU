@@ -450,10 +450,13 @@ vm.runInContext(`(async () => {
     const seen=[];
     const screen=new ScreenRefreshThread(d=>seen.push(d),5);
     screen.Start(); screen.Publish(1); screen.Publish(2);
-    await delay(15); screen.Terminate();
+    for(let i=0;i<200&&!seen.length;i++)await delay(5);
+    screen.Terminate();
     if(String(seen)!=='2') throw Error('screen coalescing');
     const session=createDiagnosticSession(objDemo,()=>parseIni('[B0]\\nbit=15'),d=>seen.push(d),e=>{errors++;});
-    session.Start(); await delay(150); session.Terminate();
+    session.Start();
+    for(let i=0;i<200&&seen.length<2&&!errors;i++)await delay(5);
+    session.Terminate();
     if(errors || !session.FormISO.Fl_ATTime || session.T1.ThreadCounter!==1 || seen.length!==2) throw Error('session');
 })()`,ctx).then(()=>console.log('Communication and screen cycle tests passed'),e=>{console.error(e);process.exitCode=1;});
 
@@ -3612,7 +3615,7 @@ vm.runInContext(`{
         throw Error("frame length and zero padding");
     if(comRequest(0x6D,b,6).bufRequest.length!==2||comRequest(0x75,b,8).nReceive!==16)throw Error("error read lengths");
     if(comResponse(old.bufRequest,Uint8Array.from([...old.bufRequest,1,2,3,4,5,6,7,8,85]),8).join(",")!=="1,2,3,4,5,6,7,8,85")throw Error("response offset");
-    for(const n of [0x60,0x61,0x62,0x63,0x64,0x65,0x66,0x67,0x68,0x69,0x6A,0x6C,0x6E,0x70,0x71,0x73,0x74,0x76,0x77,0xF1,0xEF,256,"107"]){
+    for(const n of [0x60,0x61,0x62,0x64,0x65,0x66,0x67,0x68,0x69,0x6A,0x6C,0x6E,0x70,0x71,0x73,0x74,0x76,0x77,0xF1,0xEF,256,"107"]){
         let bad=false;try{comRequest(n,b,8);}catch(e){bad=true;}if(!bad)throw Error("non-read allowed");
     }
     let bad=false;try{comResponse(old.bufRequest,[0],8);}catch(e){bad=true;}if(!bad)throw Error("short response");
@@ -10848,3 +10851,229 @@ vm.runInContext(`(async()=>{
     }finally{await live.Stop();}
     check(timing().nFrames===0&&live.nKeepAliveTimer===null,"stop reset");
 })()`,objBrowserContext).then(()=>console.log("6.5.0 simulated T1 sensor period, sequential batches, overrun, pause, resume, page modes and keepalive passed")).catch(e=>{console.error(e);process.exitCode=1;});
+
+// 6.6.0 — original Moto_OscFrame: count byte on both profiles,
+// fixed response sizes, no new arbitrary selectors or secondary CPU.
+vm.runInContext(`{
+    for(const [tip,n,tx,rx] of [[6,20,2,23],[8,24,15,40],[9,24,15,40],[10,24,15,40]]){
+        const a=Array(257).fill(255);a[2]=n;
+        const p=comRequest(0x63,a,tip),r=Array.from({length:n},(_,i)=>i+1);
+        if(p.bufRequest.length!==tx||p.bufRequest[0]!==0x63||p.bufRequest[1]!==n||
+            p.bufRequest.slice(2).some(Boolean)||p.nReceive!==n||p.bufRequest.length+n+1!==rx||
+            comResponse(p.bufRequest,[...p.bufRequest,...r,0x80],n).join(",")!==[...r,0x80].join(","))
+            throw Error("OscRead exact frame "+tip);
+        for(const [c,b,t] of [[0x63,[0,0,n-1],tip],[0x63,[0,0,n===20?24:20],tip],
+            [0x62,a,tip],[0xe3,a,tip],[0x63,a,7],[0x63,[],tip]]){
+            let bad=false;try{comRequest(c,b,t);}catch(_){bad=true;}if(!bad)throw Error("OscRead unsafe request");
+        }
+    }
+}`,objBrowserContext);
+console.log("6.6.0 Delphi 63 14 / 63 18 frame lengths, exact payload and narrow command allowlist passed");
+
+vm.runInContext(`(async()=>{
+    ${objBrowserContext.strUSBMock}
+    for(const [keys,ini,n] of [[[85,151,17],parseIni(""),20],[[85,70,24],parseIni(""),24]]){
+        for(const kind of ["ok","short","echo","extra"]){
+            const p=mockPort((a,p)=>{
+                if(a[0]===0x72){p.emit(a);p.emit(keys);return;}
+                if(a[0]!==0x63||a.length!==(n===20?2:15)||a[1]!==n||a.slice(2).some(Boolean))
+                    throw Error("incorrect monitor TX");
+                const all=[...a,...Array.from({length:n},(_,i)=>i+20),0x80];
+                if(kind==="short")all.pop();if(kind==="echo")all[1]=0;if(kind==="extra")all.push(0);
+                p.emit(all.slice(0,1));p.emit(all.slice(1,7));p.emit(all.slice(7));
+            });
+            const l=makeLink(p,{nTimeout:1000});await l.open();
+            try{
+                if(!await l.initBlock(10,ini,true))throw Error("OscRead init "+l.ViewState().strError);
+                const a=new Uint8Array(257).fill(77),o=new Uint8Array(257);
+                o[2]=n===20?24:20;
+                if(await l.command(0x63,o,a)||p.writes.length!==1||!l.ViewState().Com_Connected_F)
+                    throw Error("wrong count reached COM");
+                o[2]=n;
+                if(kind==="ok"){
+                    const iso=new TFormISO((...a)=>l.command(...a));
+                    const x=await iso.OscRead(n);
+                    if(x.length!==n||x[0]!==20||x[n-1]!==19+n||p.writes.length!==2)
+                        throw Error("decoded monitor bytes");
+                    if(await l.command(0x62,o,a)||p.writes.length!==2)throw Error("monitor write transmitted");
+                }else if(await l.command(0x63,o,a)||a.some(v=>v!==77)||l.ViewState().Com_Connected_F)
+                    throw Error("invalid monitor reply committed "+kind);
+            }finally{await l.close();}
+            if(!p.closed||p.lastReadStream?.locked||p.writable.locked)throw Error("monitor port not closed");
+        }
+    }
+})()`,objBrowserContext).then(()=>console.log("6.6.0 real Web Serial adapter mock: both monitor profiles, fragmented frame, invalid replies, write guard and cleanup passed")).catch(e=>{console.error(e);process.exitCode=1;});
+
+vm.runInContext(`{
+    const p=new TOscRecording(),sel=Array(24).fill(true),colors=arrOscColors;
+    for(const n of [20,24]){
+        p.Reset();p.Begin(n);
+        for(let i=0;i<600;i++){
+            p.Append(Array(n).fill(i%256),i*100,i*100+20);
+            if(i===598&&p.View(sel,colors,"running",false).arrSweep.length!==599)throw Error("last sweep sample");
+        }
+        let v=p.View(sel,colors,"running",false);
+        if(v.arrSweep.length!==1||v.nTotal!==600||v.arrChannels.filter(c=>c.Available).length!==n||
+            v.arrCaptions[n-1]!==String(599%256)||p.arrFrames[0].TimerSynch!==0)throw Error("osc sweep wrap");
+        p.ClearSweep();if(p.View(sel,colors,"running",false).arrSweep.length||p.arrFrames.length!==600)
+            throw Error("scope clear altered recording");
+        p.Append(Array(n).fill(7),62000,62020);sel[0]=false;
+        v=p.View(sel,colors,"idle",true);
+        if(v.arrSweep.length!==1||v.arrCaptions[0]||v.arrCaptions[1]!=="7"||v.nTimestamp!==62000)
+            throw Error("selection or actual pause time");
+        const buf=p.Export(),d=decodeRoadRecording(buf,n),off=new OscPlayback(()=>0);
+        off.Load(d.arrFrames,d.NumberOsc);
+        if(d.nMarker!==undefined||d.NumberOsc!==n||d.arrFrames.length!==601||
+            d.arrFrames[0].TimerSynch!==0||d.arrFrames.at(-1).TimerSynch!==62000||d.arrFrames.at(-1).Osc[n-1]!==7)
+            throw Error("native export round-trip");
+        let failed=0;
+        for(const [a,b,c] of [[Array(n-1).fill(1),62100,62120],[Array(n).fill(256),62100,62120],[Array(n).fill(0),1,2]])
+            try{p.Append(a,b,c);}catch(_){failed++;}
+        if(failed!==3||p.arrFrames.length!==601)throw Error("invalid frame changed recording");
+        p.arrFrames.length=nOscLiveLimit;
+        try{p.Append(Array(n).fill(0),62100,62120);throw Error("capacity not enforced");}catch(e){if(e.message==="capacity not enforced")throw e;}
+        sel[0]=true;
+    }
+    p.Reset();if(p.NumberOsc||p.arrFrames.length||p.strStartedAt!==null)throw Error("record reset");
+    if(liveOscNumber(objLegacySensorOsc)!==20||liveOscNumber(objFullSensorOsc)!==24||
+        liveOscNumber({version:2,objIdentification:{Tip_Block:6}})!==0)throw Error("profile gate");
+}`,objBrowserContext);
+console.log("6.6.0 OscBox 599-frame wrap, independent trace clear, byte selection, recording limit and native 20/24-channel BIN round-trip passed");
+
+vm.runInContext(`(async()=>{
+    for(const raw of [objLegacyFirmware,objFullFirmware]){
+        const sim=createDiagnosticSimulator(raw),ini=parseIni(""),n=liveOscNumber(raw);
+        let state={strState:"closed"},nClock=0,nPackets=0,nBusy=0,nMax=0,calls=[],caps=[],gate=null,enter=null,fail=false;
+        const link={View:()=>state,Baudrate:()=>true,
+            Open:async()=>{state={strState:"open"};return true;},
+            Init:async()=>{state={strState:"connected",Com_Connected_F:true,objIdent:raw.objIdentification};return true;},
+            Close:async()=>{state={strState:"closed",Com_Connected_F:false};return true;},
+            Command:async(c,o,a,s)=>{
+                nMax=Math.max(nMax,++nBusy);calls.push([c,o[2],s]);
+                try{
+                    if(c!==0x63)return await sim(c,o,a,s);
+                    if(s!=="OscRead"||o[2]!==n)throw Error("wrong monitor request");
+                    if(enter){const cb=enter;enter=null;await new Promise(r=>{gate=r;cb();});gate=null;}
+                    nPackets++;nClock+=30;
+                    if(fail)return false;
+                    for(let i=1;i<=n;i++)a[i]=(i+nPackets)&255;
+                    return true;
+                }finally{nBusy--;}
+            }};
+        const live=new TLiveDiagnostic(link,()=>{},d=>caps.push(d),100000,100000,250,()=>nClock);
+        const settle=async()=>{await live.T1.objPending;await Promise.resolve();await Promise.resolve();live.T2.Execute();};
+        const next=()=>{clearTimeout(live.T1.nTimer);live.T1.nTimer=null;nClock+=70;live.T1.Execute();};
+        const until=async f=>{for(let i=0;i<3000;i++){if(f())return;await new Promise(r=>setTimeout(r,2));}throw Error("OscRead wait "+live.strError);};
+        const check=(x,s)=>{if(!x)throw Error(s+" "+live.strError);};
+        try{
+            await live.Start(100000,10,ini,false,true);await settle();
+            check(live.bFullFrozen&&live.CanStartOscRead(),"full base");
+            const base=live.objCapture,nCaps=caps.length;calls=[];
+            check(live.StartOscRead()&&!live.StartOscRead()&&!live.ReadFull()&&!live.StartSensorOsc()&&!live.StartPagePoll()&&
+                !live.ReadSensors()&&!live.ResumeActive()&&!live.ExportOscRecording()&&!live.ClearOscRecording(),"exclusive monitor");
+            await settle();
+            check(live.T1.nIntervalMs===70&&live.objOscRecording.arrFrames.length===1&&calls.length===1&&
+                live.objCapture===base&&caps.length===nCaps&&live.nKeepAliveTimer===null,"first monitor frame");
+            const entered=new Promise(r=>enter=r);next();await entered;
+            check(live.PauseOscRead()&&live.strOscState==="pausing"&&!live.bFullFrozen&&!live.ExportOscRecording(),"in-flight pause");
+            live.nKeepAliveInterval=15;gate();await settle();
+            check(live.bFullFrozen&&live.strOscState==="idle"&&live.objOscRecording.arrFrames.length===2&&
+                live.objOscRecording.arrFrames[1].TimerSynch===100&&live.nKeepAliveTimer!==null&&caps.length===nCaps,"complete final frame");
+            await until(()=>live.nKeepAliveCount>=1&&!live.T1.objPending);
+            check(calls.at(-1)[0]===0x6d&&live.objCapture===base&&nMax===1,"pause keepalive");
+            live.nKeepAliveInterval=100000;nClock+=120000;
+            check(live.StartOscRead(),"resume");await settle();
+            check(live.objOscRecording.arrFrames.length===3&&live.objOscRecording.arrFrames[2].TimerSynch>120000,
+                "resume actual gap");
+            check(live.ClearOscSweep()&&live.objOscRecording.arrFrames.length===3&&live.objOscRecording.nSweepStart===3,"clear graph only");
+            check(live.PauseOscRead(),"between-frame pause");live.T2.Execute();
+            const r=live.ExportOscRecording();
+            check(r.strFileName.includes(n+"ch")&&decodeRoadRecording(r.bufData,n).arrFrames.length===3,"paused export");
+            // Late response after Stop is never appended, but the completed
+            // record is retained for explicit export.
+            const entered2=new Promise(r=>enter=r);check(live.StartOscRead(),"last start");await entered2;
+            const pending=live.T1.objPending;await live.Stop();gate();await pending;await Promise.resolve();
+            check(live.objOscRecording.arrFrames.length===3&&live.ExportOscRecording()&&!live.objCapture&&nMax===1,"stop retention");
+            await live.Start(100000,10,ini,false,true);await settle();
+            check(live.objOscRecording.arrFrames.length===0&&live.CanStartOscRead(),"new-session reset");
+            fail=true;check(live.StartOscRead(),"failed frame start");await until(()=>live.strState==="idle");
+            check(live.objOscRecording.arrFrames.length===0&&!live.ExportOscRecording()&&live.strError.includes("OscRead"),"failed frame stop");
+        }finally{if(gate)gate();await live.Stop();}
+    }
+})()`,objBrowserContext).then(()=>console.log("6.6.0 T1/T2 monitor exclusivity, immutable JSON, final-frame pause, keepalive, resume, export, late stop and failure passed")).catch(e=>{console.error(e);process.exitCode=1;});
+
+// Exercise production live-panel and OscPage event handlers together, using
+// the same canvas/DOM mock that covers the previous local-file renderer.
+vm.runInContext(`(async()=>{
+    const raw=objLegacyFirmware,sim=createDiagnosticSimulator(raw),Form1=new TForm1();
+    const map=new Map(),handlers=new Map(),fields=new Map(),lines=[];
+    const $=id=>{if(!map.has(id))map.set(id,{value:"",disabled:false,textContent:"",checked:false,style:{}});return map.get(id);};
+    const field=n=>{
+        if(!fields.has(n)){
+            const input={checked:true,disabled:false};
+            fields.set(n,{style:{},textContent:"",input,dataset:{component:n},querySelector:()=>input});
+        }
+        return fields.get(n);
+    };
+    const ctx={fillRect(){},beginPath(){},moveTo(x,y){lines.push([x,y]);},lineTo(x,y){lines.push([x,y]);},stroke(){},setLineDash(){},fillText(){}};
+    const canvas={width:601,height:256,getContext:()=>ctx},msg={textContent:""},clear={},rewind={};
+    const overlay={querySelector(q){
+        if(q===".overlay-status")return msg;
+        if(q==="[data-live-page-poll]")return null;
+        if(q==="[data-osc-action='clear']")return clear;
+        if(q==="[data-osc-action='rewind']")return rewind;
+        const m=q.match(/data-component="([^"]+)"/);if(!m)return null;
+        return m[1]==="OscBox"?canvas:field(m[1]);
+    }};
+    const elCurrent={querySelector:q=>overlay.querySelector(q)},doc={hidden:false,addEventListener(){}};
+    const registry={register:(f,n,fn)=>handlers.set(f+"."+n,fn)};
+    let state={strState:"closed",Com_Connected_F:false},stateFn=()=>{},download=null,nOsc=0,nClock=0;
+    const draw=Function(strOscRender+";return renderOscilloscope;")();
+    const api=Function("Form1","$","elCurrent","document","EventRegistry","ViewUSBComLink","Com_Baudrate","Com_Init","Com_InitBlock","Com_Close","Com_Link_Command","downloadBinary","renderOscilloscope","setInterval","clearInterval",
+        'let strCurrent="Form1",objIni=parseIni(""),objRawSnapshot=null,objLiveCaptureForReview=null,nSnapshotGeneration=0,objErrorForm={objData:{}},bSerialAvailable=true,bUSBReadBusy=false,fnRefreshLiveUI=()=>{},fnChoicePortShow=()=>{},fnLiveUSBState=()=>{};'+
+        'let fnRefreshOsc,fnPauseOsc,fnClearOsc,fnRewindOsc,fnRefreshSensOsc=()=>{},fnLiveOscView=()=>null,fnLiveOscAction=()=>false;'+
+        'const usbState=s=>fnLiveUSBState(s),usbClear=()=>{},status=()=>{},fnRefreshSKUReview=()=>{},stopDiagnosticCycle=()=>{},refreshMainDiagnostic=()=>{},lifecycle=()=>{};'+
+        'function synchronizeConfiguration(){return ()=>{}}function show(){strCurrent=$("forms").value;fnRefreshLiveUI();}'+strOscEvents+strLiveUI+
+        ';return {objLive,loadOscRecording,fnRefreshOsc,fnPauseOsc,fnClearOsc,fnLiveOscView,pageOverlays};');
+    const set=s=>{state={...state,...s};stateFn(state);};
+    const ret=api(Form1,$,elCurrent,doc,registry,()=>state,()=>true,
+        async opts=>{stateFn=opts.fnState;set({strState:"open"});return true;},
+        async()=>{set({strState:"connected",Com_Connected_F:true,objIdent:raw.objIdentification});return true;},
+        async()=>{set({strState:"closed",Com_Connected_F:false,objIdent:null});return true;},
+        async(c,o,a,s)=>{if(c!==0x63)return await sim(c,o,a,s);nOsc++;nClock+=30;for(let i=1;i<=o[2];i++)a[i]=i+nOsc;return true;},
+        (name,buf)=>{download={name,buf};},draw,()=>1,()=>{});
+    const live=ret.objLive;
+    live.nInterval=100000;live.nKeepAliveInterval=100000;live.fnNow=()=>nClock;
+    const settle=async()=>{await live.T1.objPending;await Promise.resolve();await Promise.resolve();live.T2.Execute();};
+    const check=(x,s)=>{if(!x)throw Error(s+" "+live.strError);};
+    try{
+        ret.pageOverlays.set("OscPage",overlay);
+        const fileFrames=[{TimerSynch:0,Osc:Array(12).fill(42)}];
+        ret.loadOscRecording(fileFrames,12);
+        check($("liveOscStart").disabled&&!field("Button10").disabled&&!canvas.title.includes("COM"),"offline existing view");
+        await live.Start(100000,10,parseIni(""),false,true);await settle();
+        check(!$("liveOscStart").disabled&&$("liveOscPause").disabled,"ready control");
+        $("liveOscStart").onclick();await settle();
+        check($("liveOscStart").disabled&&!$("liveOscPause").disabled&&$("liveOscSave").disabled&&$("liveFull").disabled&&
+            $("livePageStart").disabled&&$("liveSensorStart").disabled&&ret.fnLiveOscView()?.NumberOsc===20&&canvas.title.includes("COM")&&
+            msg.textContent.includes("20 каналов")&&field("Label56").textContent==="2"&&field("CheckBox341").input.disabled&&
+            !field("CheckBox103").input.disabled&&rewind.disabled&&lines.some(([x,y])=>x===1&&y===253),"live controls/canvas");
+        field("CheckBox1").input.checked=false;
+        handlers.get("Form1.CheckBox1Click")(field("CheckBox1"));
+        check(!field("Label56").textContent&&field("Label57").textContent==="3"&&Form1.objOscPlayback.arrFrames===fileFrames,"selection preserves file");
+        ret.fnClearOsc();
+        check(clear.disabled&&live.objOscRecording.arrFrames.length===1,"graph clear");
+        handlers.get("Form1.Button10Click")();live.T2.Execute();
+        check(live.bFullFrozen&&!$("liveOscSave").disabled&&field("Button10").textContent==="Paused","Button10 pause");
+        $("liveOscSave").onclick();check(download.name.includes("20ch")&&decodeRoadRecording(download.buf,20).arrFrames.length===1,"BIN button");
+        $("liveOscOffline").onclick();check(!ret.fnLiveOscView()&&!canvas.title.includes("COM")&&Form1.objOscPlayback.arrFrames===fileFrames,"return to file");
+        $("liveOscShow").onclick();check(ret.fnLiveOscView()?.NumberOsc===20,"show recorded COM");
+        nClock+=70;handlers.get("Form1.Button10Click")();await settle();
+        check(live.objOscRecording.arrFrames.length===2&&!$("liveOscPause").disabled,"Button10 resume");
+        ret.fnPauseOsc();live.T2.Execute();
+        check(live.bFullFrozen&&live.strOscState==="idle","close overlay pause");
+        await live.Stop();check(!$("liveOscSave").disabled&&$("liveOscStart").disabled,"save retained after disconnect");
+        $("liveOscSave").onclick();check(decodeRoadRecording(download.buf,20).arrFrames.length===2,"stored COM after disconnect");
+        $("liveOscClear").onclick();check($("liveOscSave").disabled&&live.objOscRecording.arrFrames.length===0,"clear recording");
+    }finally{await live.Stop();}
+})()`,objBrowserContext).then(()=>console.log("6.6.0 actual live panel and OscPage DOM/canvas buttons, selection, file isolation, pause, export and reset passed")).catch(e=>{console.error(e);process.exitCode=1;});

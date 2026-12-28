@@ -211,6 +211,62 @@ class OscPlayback {
     }
 }
 
+// Real OscRead recording. Separate from the diagnostic JSON and from local
+// file playback. Every complete frame is retained until the explicit limit;
+// a sweep reset changes only the visible window, not the recorded bytes.
+const nOscLiveLimit=100000,nOscLivePeriod=100,nOscLiveMinGap=20;
+function liveOscNumber(objCapture) {
+    if(!isFullDiagnosticSnapshot(objCapture))return 0;
+    const nTip=objCapture.objIdentification?.Tip_Block;
+    // v4 legacy full capture has already validated Tip_CPU=21 / Adress_Ident.
+    if(nTip===6&&objCapture.version===4)return 20;
+    return [8,9,10].includes(nTip)&&objCapture.version===3?24:0;
+}
+class TOscRecording {
+    constructor(){this.Reset();}
+    Reset(){
+        this.NumberOsc=0;this.arrFrames=[];this.nSweepStart=0;this.nStart=null;this.nLastEnd=null;
+        this.strStartedAt=null;this.nDuration=null;
+    }
+    Begin(NumberOsc){
+        if(![20,24].includes(NumberOsc))throw new RangeError("OscRead: NumberOsc");
+        if(this.NumberOsc&&this.NumberOsc!==NumberOsc)throw new RangeError("OscRead: профиль изменён");
+        this.NumberOsc=NumberOsc;
+    }
+    Append(Osc,nStarted,nEnded){
+        if(![20,24].includes(this.NumberOsc)||Osc?.length!==this.NumberOsc||
+            !Array.from(Osc).every(n=>Number.isInteger(n)&&n>=0&&n<=255)||
+            !Number.isFinite(nStarted)||!Number.isFinite(nEnded)||nEnded<nStarted||
+            (this.nLastEnd!==null&&nStarted<this.nLastEnd)||this.arrFrames.length>=nOscLiveLimit)
+            throw new RangeError("OscRead: кадр, время или предел записи");
+        const nStart=this.nStart??nEnded,TimerSynch=Math.round(nEnded-nStart);
+        if(TimerSynch<0||TimerSynch>2147483647)throw new RangeError("OscRead: TimerSynch");
+        if(this.nStart===null){this.nStart=nStart;this.strStartedAt=new Date().toISOString();}
+        this.arrFrames.push({TimerSynch,Osc:Uint8Array.from(Osc)});
+        this.nDuration=nEnded-nStarted;this.nLastEnd=nEnded;
+        const nCount=this.arrFrames.length-this.nSweepStart;
+        if(nCount>599)this.nSweepStart+=Math.floor((nCount-1)/599)*599;
+    }
+    ClearSweep(){this.nSweepStart=this.arrFrames.length;}
+    Export(){
+        if(!this.arrFrames.length)throw new RangeError("OscRead: нет записи");
+        // Unmarked native format: preserve every TimerSynch, including the
+        // first sample and actual pauses. Select 20/24 on offline import.
+        return encodeRoad(this.arrFrames,this.NumberOsc);
+    }
+    View(arrSelected,arrColors,strState,bCanStart){
+        const arrChannels=arrOscChecks.map((n,i)=>({
+            CheckBox:"CheckBox"+n,OscLabel:"Label"+arrOscLabels[i],AddressEdit:"Edit"+arrOscAddressEdits[i],
+            Color:arrColors[i],Available:i<this.NumberOsc,Enabled:i<this.NumberOsc&&arrSelected[i]
+        }));
+        const arrSweep=this.arrFrames.slice(this.nSweepStart),f=this.arrFrames.at(-1);
+        return {bLive:true,NumberOsc:this.NumberOsc,arrChannels,arrSweep,OscPos:arrSweep.length||1,
+            nIndex:this.arrFrames.length,nTotal:this.arrFrames.length,bRunning:strState==="running",
+            bPausing:strState==="pausing",bCanStart,nTimestamp:f?.TimerSynch,nLimit:nOscLiveLimit,
+            arrCaptions:arrChannels.map((c,i)=>c.Enabled&&f?String(f.Osc[i]):"")};
+    }
+}
+
 // RoadTestPage: the three Delphi writers store a format marker in the first
 // TimerSynch, not an actual timestamp. The unmarked file format is explicit.
 // decodeRoad remains the exact low-level decoder (also used by CAN.js).

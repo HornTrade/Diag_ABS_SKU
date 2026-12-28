@@ -57,6 +57,7 @@ const UI = (() => {
     const setLampOscActions=new Set(["LampABS","LampASR","LampVDC"]);
     let fnRefreshSensOsc=()=>{},fnRefreshSensorMemoryButtons=()=>{};
     let fnRefreshOsc=()=>{},fnPauseOsc=()=>{},fnClearOsc=()=>{},fnRewindOsc=()=>{};
+    let fnLiveOscView=()=>null,fnLiveOscAction=()=>false;
     let fnRefreshCan=()=>{},fnPauseCan=()=>{},fnCanSelect=()=>{},fnCanChannel=()=>{},fnCanClear=()=>{},fnCanRewind=()=>{};
     let fnRefreshRoadReview=()=>{},fnLoadRoadFile=()=>{},fnRoadFormat=()=>{},fnRoadTimeStep=()=>{},fnRoadLeave=()=>{};
     const setOscAddressFields=new Set(arrOscIniAddresses.map(a=>a[0]));
@@ -328,17 +329,22 @@ const UI = (() => {
                 elLabel.ariaLabel=elLabel.title;
             }
         });
-        const elButton=get("Button10"),bReady=objView.nTotal>0;
+        const elButton=get("Button10"),bReady=objView.nTotal>0,bLive=objView.bLive===true;
         if (elButton) {
-            elButton.textContent=objView.bRunning?"Running":"Paused";
-            elButton.title=objView.bRunning?"Пауза":objView.nIndex===objView.nTotal&&bReady?"Воспроизвести сначала":"Воспроизвести / продолжить";
-            elButton.disabled=!bReady;
+            elButton.textContent=objView.bPausing?"Пауза…":objView.bRunning?"Running":"Paused";
+            elButton.title=bLive?(objView.bRunning?"Пауза после полного кадра COM":"Начать / продолжить чтение COM"):
+                objView.bRunning?"Пауза":objView.nIndex===objView.nTotal&&bReady?"Воспроизвести сначала":"Воспроизвести / продолжить";
+            elButton.disabled=bLive?(objView.bPausing||!objView.bRunning&&!objView.bCanStart):!bReady;
         }
         const elClear=elDialog.querySelector("[data-osc-action='clear']"),elRewind=elDialog.querySelector("[data-osc-action='rewind']");
         if (elClear) elClear.disabled=!bReady||!objView.arrSweep.length;
-        if (elRewind) elRewind.disabled=!bReady;
+        if (elRewind) elRewind.disabled=bLive||!bReady;
         const elMessage=elDialog.querySelector(".overlay-status");
-        if (elMessage) elMessage.textContent=(!bReady?"Загрузите дорожную запись в боковой панели (12/16/20/24 канала).":
+        if (elMessage&&bLive) elMessage.textContent="COM · "+(objView.bPausing?"завершение кадра":objView.bRunning?"чтение":"запись на паузе")+
+            " · "+objView.NumberOsc+" каналов · "+objView.nTotal+"/"+objView.nLimit+" кадров"+
+            (objView.nTimestamp===undefined?"":" · TimerSynch "+objView.nTimestamp+" ms")+
+            " · X: отсчёты · Y: 0–255 · назначение каналов по настройке ЭБУ";
+        else if (elMessage) elMessage.textContent=(!bReady?"Загрузите дорожную запись в боковой панели (12/16/20/24 канала).":
             "Кадр "+objView.nIndex+"/"+objView.nTotal+
             (objView.nTimestamp===undefined?"":" · TimerSynch "+objView.nTimestamp+" ms")+
             " · "+(objView.bRunning?"воспроизведение":objView.nIndex===objView.nTotal?"завершено":"пауза")+
@@ -366,9 +372,10 @@ const UI = (() => {
         });
         if (!objView.arrSweep.length) {
             ctx.font="12px Arial";ctx.fillStyle="#555";
-            ctx.fillText(bReady?(objView.bRunning?"Развёртка очищена":objView.nIndex?"Развёртка очищена · пауза":"Нажмите Paused для запуска"):"Нет загруженной записи",12,18);
+            ctx.fillText(bLive?(bReady?"Развёртка очищена":"Ожидание полного кадра COM"):bReady?(objView.bRunning?"Развёртка очищена":objView.nIndex?"Развёртка очищена · пауза":"Нажмите Paused для запуска"):"Нет загруженной записи",12,18);
         }
-        elCanvas.title="OscBox: сохранённые байты · 599 отсчётов на развёртку";
+        elCanvas.title=bLive?"OscBox: COM · исходные байты · 599 отсчётов на развёртку":
+            "OscBox: сохранённые байты · 599 отсчётов на развёртку";
     }
 
     // CANOssBox: original raw byte view; Graph switches to local D0–D7.
@@ -1951,24 +1958,30 @@ const UI = (() => {
             clearInterval(nOscTimer);
             nOscTimer=null;
         }
-        fnRefreshOsc=()=>renderOscilloscope(pageOverlays.get("OscPage"),objOscPlayback.View());
+        const liveOscView=()=>typeof fnLiveOscView==="function"?fnLiveOscView():null;
+        const liveOscAction=str=>typeof fnLiveOscAction==="function"&&fnLiveOscAction(str);
+        fnRefreshOsc=()=>renderOscilloscope(pageOverlays.get("OscPage"),liveOscView()??objOscPlayback.View());
         fnPauseOsc=()=>{
+            if(liveOscAction("pause"))return;
             objOscPlayback.Pause();
             stopOscTimer();
             fnRefreshOsc();
         };
         fnClearOsc=()=>{
+            if(liveOscAction("clear"))return;
             Form1.Osc();
             if (!objOscPlayback.bRunning) stopOscTimer();
             Form1.OscStartPos();
             fnRefreshOsc();
         };
         fnRewindOsc=()=>{
+            if(liveOscAction("rewind"))return;
             stopOscTimer();
             objOscPlayback.Rewind();
             fnRefreshOsc();
         };
         EventRegistry.register("Form1","Button10Click",()=>{
+            if(liveOscAction("toggle"))return;
             Form1.Button10Click();
             stopOscTimer();
             fnRefreshOsc();
@@ -1978,6 +1991,7 @@ const UI = (() => {
             },20);
         });
         function loadOscRecording(arrFrames=[],NumberOsc=0) {
+            liveOscAction("offline");
             stopOscTimer();
             try {
                 objOscPlayback.Load(arrFrames,NumberOsc);
@@ -1996,7 +2010,8 @@ const UI = (() => {
             else if (arrOscChecks.some(n=>Sender?.dataset?.component==="CheckBox"+n)) {
                 const elDialog=pageOverlays.get("OscPage");
                 if (!elDialog) return;
-                const arrSelected=arrOscChecks.map((n,i)=>i<objOscPlayback.NumberOsc?
+                const nChannels=(typeof fnLiveOscView==="function"?fnLiveOscView()?.NumberOsc:undefined)??objOscPlayback.NumberOsc;
+                const arrSelected=arrOscChecks.map((n,i)=>i<nChannels?
                     Boolean(elDialog.querySelector(`[data-component="CheckBox${n}"]`)?.querySelector(":scope > input")?.checked):
                     objOscPlayback.arrSelected[i]);
                 Form1.Osc_Deffinition(arrSelected);
@@ -3562,6 +3577,29 @@ const UI = (() => {
             refreshMainDiagnostic();
             if(strCurrent==="FormError")lifecycle("OnShow");
         });
+        let bShowLiveOsc=false,strLastLiveOscView="";
+        function selectLiveOsc(bLive){
+            if(!bLive&&objLive.strOscState==="running")objLive.PauseOscRead();
+            if(bLive&&typeof objOscPlayback!=="undefined"){
+                objOscPlayback.Pause();stopOscTimer();
+            }
+            bShowLiveOsc=bLive;strLastLiveOscView="";
+            if(typeof fnRefreshOsc==="function")fnRefreshOsc();
+            fnRefreshLiveUI();
+        }
+        if(typeof fnLiveOscView!=="undefined")fnLiveOscView=()=>bShowLiveOsc?
+            objLive.objOscRecording.View(objOscPlayback.arrSelected,objOscPlayback.arrColors,objLive.strOscState,objLive.CanStartOscRead()):null;
+        if(typeof fnLiveOscAction!=="undefined")fnLiveOscAction=str=>{
+            if(!bShowLiveOsc)return false;
+            if(str==="offline"){selectLiveOsc(false);return true;}
+            if(str==="pause")objLive.PauseOscRead();
+            if(str==="clear")objLive.ClearOscSweep();
+            if(str==="toggle"){
+                if(objLive.strOscState==="running")objLive.PauseOscRead();
+                else if(objLive.strOscState==="idle")objLive.StartOscRead();
+            }
+            return true;
+        };
         const liveOwned=()=>objLive.strState!=="idle";
         fnUpdateLivePage=()=>{
             let strPage=strCurrent==="FormError"?"FormError":strCurrent==="Form1"?strMainPage:"",strSub="";
@@ -3649,6 +3687,16 @@ const UI = (() => {
         $("liveSensorStart").onclick=()=>{if(objLive.StartSensorOsc())status("Опрос датчиков колёс…");};
         $("liveSensorPause").onclick=()=>{if(objLive.PauseSensorOsc())status("Пауза после завершения текущего отсчёта…");};
         $("liveSensorClear").onclick=()=>{if(objLive.ClearSensorOsc())status("История датчиков очищена");};
+        $("liveOscStart").onclick=()=>{
+            if(objLive.StartOscRead()){selectLiveOsc(true);status("OscRead: откройте вкладку Осциллограф");}
+        };
+        $("liveOscPause").onclick=()=>{if(objLive.PauseOscRead())status("OscRead: пауза после полного кадра");};
+        $("liveOscSave").onclick=()=>{
+            const r=objLive.ExportOscRecording();if(r)downloadBinary(r.strFileName,r.bufData);
+        };
+        $("liveOscClear").onclick=()=>{if(objLive.ClearOscRecording())status("Запись OscRead очищена");};
+        $("liveOscShow").onclick=()=>selectLiveOsc(true);
+        $("liveOscOffline").onclick=()=>selectLiveOsc(false);
         $("livePcb").onclick=()=>{if(objLive.Read_PcbTest())status("Чтение сохранённых значений платы…");};
         $("liveMDT").onclick=()=>{if(objLive.Read_MDT_Var())status("Чтение сохранённых данных MDT…");};
         $("liveCANRaw").onclick=()=>{if(objLive.CANRead())status("Чтение исходных буферов CAN/ADC/Test…");};
@@ -3667,7 +3715,7 @@ const UI = (() => {
         $("livePageStart").onclick=()=>{if(objLive.strPagePollState==="idle")fnPagePollToggle();};
         $("livePagePause").onclick=()=>{if(objLive.strPagePollState==="running")fnPagePollToggle();};
         $("liveSave").onclick=()=>{
-            if(!objLive.objCapture||objLive.strState!=="connected"||objLive.bFullBusy||objLive.strSensorState!=="idle"||objLive.strPagePollState!=="idle")return;
+            if(!objLive.objCapture||objLive.strState!=="connected"||objLive.bFullBusy||objLive.strSensorState!=="idle"||objLive.strPagePollState!=="idle"||objLive.strOscState!=="idle")return;
             downloadBinary("diagnostic-usb-"+latestDiagnosticCaptureAt(objLive.objCapture).replace(/[:.]/g,"-")+".json",
                 new TextEncoder().encode(JSON.stringify(objLive.objCapture,null,2)+"\n"));
         };
@@ -3678,8 +3726,24 @@ const UI = (() => {
             $("liveStart").disabled=!bReady;
             $("liveActiveOnly").disabled=bOwn||l.strState!=="closed";
             $("liveStop").disabled=!bOwn||s.strState==="stopping";
-            const bSensorCycle=s.strSensorState!=="idle",bPageCycle=s.strPagePollState!=="idle",bKeepAlive=s.bKeepAliveBusy;
-            $("livePageStart").disabled=s.strState!=="connected"||!s.bFullFrozen||s.bFullBusy||bSensorCycle||bPageCycle||bKeepAlive||
+            const bSensorCycle=s.strSensorState!=="idle",bPageCycle=s.strPagePollState!=="idle",bKeepAlive=s.bKeepAliveBusy,bOscCycle=s.strOscState!=="idle";
+            const bOscStart=objLive.CanStartOscRead();
+            $("liveOscStart").disabled=!bOscStart;
+            $("liveOscStart").textContent=s.nOscFrames?"Продолжить OscBox (COM)":"Начать OscBox (COM)";
+            $("liveOscPause").disabled=s.strOscState!=="running";
+            $("liveOscSave").disabled=bOscCycle||!s.nOscFrames;
+            $("liveOscClear").disabled=bOscCycle||!s.nOscRecordedChannels;
+            $("liveOscShow").disabled=bShowLiveOsc||!s.nOscChannels&&!s.nOscRecordedChannels;
+            $("liveOscOffline").disabled=!bShowLiveOsc;
+            $("liveOscStatus").textContent=(bShowLiveOsc?"OscBox: COM":"OscBox: файл")+
+                (s.nOscRecordedChannels?" · "+s.nOscRecordedChannels+" кан. · "+s.nOscFrames+" кадров":"")+
+                (s.strOscState==="pausing"?" · завершение кадра":bOscCycle?" · чтение":s.bOscLimit?" · предел записи, сохраните BIN и очистите":s.nOscFrames?" · запись на паузе":"")+
+                (s.nOscDuration===null?"":" · пакет "+Math.round(s.nOscDuration)+" мс");
+            if(bShowLiveOsc&&typeof fnRefreshOsc==="function"){
+                const key=[s.strOscState,s.strState,s.nOscFrames,s.nOscRecordedChannels,s.nOscSweepStart,bOscStart].join("/");
+                if(strLastLiveOscView!==key){strLastLiveOscView=key;fnRefreshOsc();}
+            }
+            $("livePageStart").disabled=s.strState!=="connected"||!s.bFullFrozen||s.bFullBusy||bSensorCycle||bPageCycle||bOscCycle||bKeepAlive||
                 !isFullDiagnosticSnapshot(s.objCapture)||Boolean(objLive.T1?.objPending);
             $("livePagePause").disabled=s.strPagePollState!=="running";
             for(const el of pageOverlays.values()){
@@ -3689,10 +3753,10 @@ const UI = (() => {
                 b.disabled=bPageCycle?$("livePagePause").disabled:$("livePageStart").disabled;
                 b.title=bPageCycle?objPagePollNames[s.strPagePollMode]:"Пассивное чтение активной вкладки";
             }
-            $("liveErrors").disabled=s.strState!=="connected"||!s.objCapture||s.bFullBusy||bSensorCycle;
+            $("liveErrors").disabled=s.strState!=="connected"||!s.objCapture||s.bFullBusy||bSensorCycle||bOscCycle;
             $("liveSave").disabled=$("liveErrors").disabled||bPageCycle;
             $("liveErrors").textContent=isFullDiagnosticSnapshot(s.objCapture)?"Активные и пассивные ошибки (FormError)":"Активные ошибки (FormError)";
-            $("liveFull").disabled=s.strState!=="connected"||s.bFullBusy||bSensorCycle||bPageCycle||bKeepAlive||!supportsFullDiagnostic(s.objIdent?.Tip_Block);
+            $("liveFull").disabled=s.strState!=="connected"||s.bFullBusy||bSensorCycle||bPageCycle||bOscCycle||bKeepAlive||!supportsFullDiagnostic(s.objIdent?.Tip_Block);
             $("liveFull").title=s.objIdent?.Tip_Block===6?"Tip_Block 6: сначала проверка Adress_Ident (Tip_CPU=21) и указателей памяти":"Считать EEPROM и конфигурацию; активный цикл будет приостановлен после снимка";
             $("liveFullIdentity").disabled=$("liveFull").disabled;
             $("liveComplete").disabled=$("liveFull").disabled;
@@ -3739,7 +3803,7 @@ const UI = (() => {
             $("errorSnapshot").disabled=bOwn;
             $("ini").disabled=bOwn;
             const names={idle:"Диагностический цикл остановлен",opening:"Выбор / открытие COM…",initializing:"5-бодовая инициализация…",connected:"Связь: чтение активных ошибок",stopping:"Остановка и закрытие COM…"};
-            const str=(bPageCycle?(s.strPagePollState==="pausing"?"Пауза после текущего чтения":"Опрос вкладки")+": "+objPagePollNames[s.strPagePollMode]:bSensorCycle?(s.strSensorState==="pausing"?"Пауза после текущего отсчёта":"Опрос датчиков колёс")+": "+s.nFullDone+"/"+s.nFullTotal+" запросов · отсчёты "+(s.objCapture?.SensorRead?(s.objCapture.SensorHistory?.arrFrames.length??0)+1:0)+"/"+nSensorHistoryLimit:s.bFullBusy?(s.nFullTotal?(s.bStartupBusy?"Старт — "+(s.strFullPhase||"Конфигурация")+": ":s.bFullBundle?"Расширенный снимок — "+(s.strFullPhase||"Полный снимок")+": ":s.bFirmwareBusy?"CRC/PA: ":s.bCANRawBusy?"Буферы CAN/ADC/Test: ":s.bMDTBusy?"Данные MDT: ":s.bPcbBusy?"Данные платы: ":s.bLampBusy?"Лампы и флаги СКУ: ":s.bSensorBusy?"Датчики колёс: ":s.bVDCBusy?"VDC / EBL / UTIL: ":s.bCANBusy?"CAN / TCO / Body Controller: ":s.bMeasurementBusy?"AGS/EBS и лампы: ":s.bFullIdentity?"Снимок + данные ЭБУ: ":"Полный снимок: ")+s.nFullDone+"/"+s.nFullTotal+" запросов":"Проверка Adress_Ident: "+s.nFullDone+" запросов"):
+            const str=(bOscCycle?(s.strOscState==="pausing"?"Пауза после кадра OscRead":"OscRead: COM")+" · "+s.nOscFrames+" кадров":bPageCycle?(s.strPagePollState==="pausing"?"Пауза после текущего чтения":"Опрос вкладки")+": "+objPagePollNames[s.strPagePollMode]:bSensorCycle?(s.strSensorState==="pausing"?"Пауза после текущего отсчёта":"Опрос датчиков колёс")+": "+s.nFullDone+"/"+s.nFullTotal+" запросов · отсчёты "+(s.objCapture?.SensorRead?(s.objCapture.SensorHistory?.arrFrames.length??0)+1:0)+"/"+nSensorHistoryLimit:s.bFullBusy?(s.nFullTotal?(s.bStartupBusy?"Старт — "+(s.strFullPhase||"Конфигурация")+": ":s.bFullBundle?"Расширенный снимок — "+(s.strFullPhase||"Полный снимок")+": ":s.bFirmwareBusy?"CRC/PA: ":s.bCANRawBusy?"Буферы CAN/ADC/Test: ":s.bMDTBusy?"Данные MDT: ":s.bPcbBusy?"Данные платы: ":s.bLampBusy?"Лампы и флаги СКУ: ":s.bSensorBusy?"Датчики колёс: ":s.bVDCBusy?"VDC / EBL / UTIL: ":s.bCANBusy?"CAN / TCO / Body Controller: ":s.bMeasurementBusy?"AGS/EBS и лампы: ":s.bFullIdentity?"Снимок + данные ЭБУ: ":"Полный снимок: ")+s.nFullDone+"/"+s.nFullTotal+" запросов":"Проверка Adress_Ident: "+s.nFullDone+" запросов"):
                 s.bFullFrozen?(s.bFullBundle?"Расширенный снимок готов; цикл на паузе":s.objCapture?.SensorHistory?"Опрос датчиков на паузе · отсчёты "+(s.objCapture.SensorHistory.arrFrames.length+1)+"/"+nSensorHistoryLimit:s.objCapture?.FirmwareRead?"CRC/PA и сохранённые снимки: цикл на паузе":s.objCapture?.CANRawRead?"Буферы CAN/ADC/Test и сохранённые снимки: цикл на паузе":s.objCapture?.MDTRead?"Данные MDT и сохранённые снимки: цикл на паузе":s.objCapture?.PcbRead?"Данные платы и сохранённые снимки: цикл на паузе":s.objCapture?.LampRead?"Лампы/флаги СКУ и сохранённые снимки: цикл на паузе":s.objCapture?.SensorRead?"Датчики колёс и сохранённые снимки: цикл на паузе":s.objCapture?.VDCRead?"VDC и дополнительные снимки: цикл на паузе":s.objCapture?.CANRead?(s.objCapture.MeasurementRead?"CAN и AGS/EBS: снимки; цикл на паузе":"CAN / TCO: снимок; цикл на паузе"):s.objCapture?.MeasurementRead?"AGS/EBS и лампы: снимок; цикл на паузе":s.objCapture?.IdentityRead?"Полный снимок + данные ЭБУ готов; цикл на паузе":"Полный снимок готов; цикл на паузе"):(names[s.strState]||s.strState))+(s.objIdent?" · Tip_Block "+s.objIdent.Tip_Block:"")+
                 (s.objCapture?" · цикл "+s.nCycle+(bPageCycle?
                     (pagePollCaptureAt(s.objCapture,s.strPagePollMode)?" · последний отсчёт "+new Date(pagePollCaptureAt(s.objCapture,s.strPagePollMode)).toLocaleTimeString():""):
@@ -3752,7 +3816,7 @@ const UI = (() => {
                 s.arrStartupSkipped?.length?"Не считаны разделы: "+s.arrStartupSkipped.join("; "):"",
                 s.arrPagePollSkipped?.length?"Недоступно при опросе: "+s.arrPagePollSkipped.join("; "):""
             ].filter(Boolean).join(" · ");
-            if(bPageCycle||bSensorCycle){
+            if((bPageCycle||bSensorCycle)&&!(strMainPage==="OscPage"&&bShowLiveOsc)){
                 const el=pageOverlays.get(strMainPage),msg=el?.querySelector(".overlay-status");
                 if(msg)msg.textContent=str+(bSensorTiming?" · "+strSensorTiming:"")+
                     (s.arrPagePollSkipped?.length?" · "+s.arrPagePollSkipped.join("; "):"");

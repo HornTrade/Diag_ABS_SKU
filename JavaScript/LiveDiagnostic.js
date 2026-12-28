@@ -9,6 +9,8 @@ class TLiveDiagnostic {
         this.nSensorPeriod=nSensorPeriod;
         this.fnNow=fnNow;
         this.objSensorTiming=new TSensorCycleTiming();
+        this.objOscRecording=new TOscRecording();
+        this.strOscState="idle";
         if(!Number.isInteger(nKeepAliveInterval)||nKeepAliveInterval<1)throw new RangeError("KeepAlive interval");
         this.nKeepAliveInterval=nKeepAliveInterval;
         this.nKeepAliveTimer=null;
@@ -54,7 +56,10 @@ class TLiveDiagnostic {
     }
     ViewState() {
         return {strState:this.strState,strError:this.strError,objCapture:this.objCapture,
-            objIdent:this.objIdent,nSensorPeriod:this.nSensorPeriod,objSensorTiming:this.objSensorTiming.View(),bKeepAliveBusy:this.bKeepAliveBusy,nKeepAliveCount:this.nKeepAliveCount,strKeepAliveAt:this.strKeepAliveAt,strPagePollState:this.strPagePollState,strPagePollMode:this.strPagePollMode,
+            objIdent:this.objIdent,strOscState:this.strOscState,nOscChannels:liveOscNumber(this.objCapture),
+            nOscFrames:this.objOscRecording.arrFrames.length,nOscRecordedChannels:this.objOscRecording.NumberOsc,
+            nOscDuration:this.objOscRecording.nDuration,nOscSweepStart:this.objOscRecording.nSweepStart,
+            bOscLimit:this.objOscRecording.arrFrames.length>=nOscLiveLimit,nSensorPeriod:this.nSensorPeriod,objSensorTiming:this.objSensorTiming.View(),bKeepAliveBusy:this.bKeepAliveBusy,nKeepAliveCount:this.nKeepAliveCount,strKeepAliveAt:this.strKeepAliveAt,strPagePollState:this.strPagePollState,strPagePollMode:this.strPagePollMode,
             arrPagePollSkipped:this.arrPagePollSkipped.slice(),bStartupBusy:this.bStartupBusy,arrStartupSkipped:this.arrStartupSkipped.slice(),nCycle:this.T1?.ThreadCounter??0,bFullBusy:this.bFullBusy,
             bFullFrozen:this.bFullFrozen,bFullIdentity:this.bFullIdentity,bFullBundle:this.bFullBundle,strFullPhase:this.strFullPhase,bMeasurementBusy:Boolean(this.objMeasurementBase),bCANBusy:Boolean(this.objCANBase),bVDCBusy:Boolean(this.objVDCBase),bSensorBusy:Boolean(this.objSensorBase),bLampBusy:Boolean(this.objLampBase),bPcbBusy:Boolean(this.objPcbBase),bMDTBusy:Boolean(this.objMDTBase),bCANRawBusy:Boolean(this.objCANRawBase),bFirmwareBusy:Boolean(this.objFirmwareBase),strSensorState:this.strSensorState,nFullDone:this.nFullDone,nFullTotal:this.nFullTotal};
     }
@@ -89,6 +94,49 @@ class TLiveDiagnostic {
         if(active())this.RecordSensorCycle(nStarted);
         return d;
     }
+    CanStartOscRead() {
+        const n=liveOscNumber(this.objCapture);
+        return this.strState==="connected"&&this.objLink.View().Com_Connected_F&&!this.objLink.View().bBusy&&
+            this.bFullFrozen&&!this.bFullBusy&&!this.bKeepAliveBusy&&this.strOscState==="idle"&&
+            this.strSensorState==="idle"&&this.strPagePollState==="idle"&&n!==0&&
+            (!this.objOscRecording.NumberOsc||this.objOscRecording.NumberOsc===n)&&
+            this.objOscRecording.arrFrames.length<nOscLiveLimit&&Boolean(this.T1?.Terminated)&&!this.T1.objPending;
+    }
+    StartOscRead() {
+        if(!this.CanStartOscRead())return false;
+        this.objOscRecording.Begin(liveOscNumber(this.objCapture));
+        this.bFullFrozen=false;this.strOscState="running";
+        this.T2.Invalidate();
+        this.StartT1();this.Notify();return true;
+    }
+    PauseOscRead(){
+        if(this.strState!=="connected"||this.strOscState!=="running"||!this.T1)return false;
+        this.strOscState="pausing";
+        if(!this.T1.objPending){this.T1.Terminate();this.T2.Publish(this.objCapture);}
+        this.Notify();return true;
+    }
+    ClearOscSweep(){
+        if(!this.objOscRecording.arrFrames.length)return false;
+        this.objOscRecording.ClearSweep();this.Notify();return true;
+    }
+    ClearOscRecording(){
+        if(this.strOscState!=="idle"||!this.objOscRecording.NumberOsc)return false;
+        this.objOscRecording.Reset();this.Notify();return true;
+    }
+    ExportOscRecording(){
+        if(this.strOscState!=="idle"||!this.objOscRecording.arrFrames.length)return null;
+        return {strFileName:"osc-usb-"+this.objOscRecording.NumberOsc+"ch-"+
+            this.objOscRecording.strStartedAt.replace(/[:.]/g,"-")+".bin",bufData:this.objOscRecording.Export()};
+    }
+    async OscReadCycle(FormISO,active){
+        const nStarted=this.fnNow(),Osc=await FormISO.OscRead(this.objOscRecording.NumberOsc);
+        if(!active())return null;
+        const nEnded=this.fnNow();
+        if(!Number.isFinite(nStarted)||!Number.isFinite(nEnded)||nEnded<nStarted)
+            throw new RangeError("OscRead: время цикла");
+        this.T1.nIntervalMs=Math.max(nOscLiveMinGap,Math.ceil(nOscLivePeriod-(nEnded-nStarted)));
+        return {Osc,nStarted,nEnded};
+    }
     CancelKeepAliveTimer() {
         clearTimeout(this.nKeepAliveTimer);
         this.nKeepAliveTimer=null;
@@ -102,7 +150,7 @@ class TLiveDiagnostic {
     CanKeepAlive() {
         return this.strState==="connected"&&this.objLink.View().Com_Connected_F&&
             this.bFullFrozen&&!this.bFullBusy&&!this.bKeepAliveBusy&&
-            this.strPagePollState==="idle"&&this.strSensorState==="idle"&&
+            this.strPagePollState==="idle"&&this.strSensorState==="idle"&&this.strOscState==="idle"&&
             isFullDiagnosticSnapshot(this.objCapture)&&this.T1?.Terminated;
     }
     ScheduleKeepAlive() {
@@ -138,6 +186,7 @@ class TLiveDiagnostic {
         const nGeneration = ++this.nGeneration;
         const current = () => nGeneration === this.nGeneration;
         this.CancelKeepAliveTimer();this.bKeepAliveBusy=false;this.nKeepAliveCount=0;this.strKeepAliveAt=null;this.objSensorTiming.Reset();
+        this.objOscRecording.Reset();this.strOscState="idle";
         this.strError = ""; this.objCapture = null; this.objIdent = null;
         this.bFullBusy=false;this.bStartupBusy=false;this.arrStartupSkipped=[];this.bFullFrozen=false;this.bFullIdentity=false;this.bFullBundle=false;this.strFullPhase="";this.objMeasurementBase=null;this.objCANBase=null;this.objVDCBase=null;this.objSensorBase=null;this.objLampBase=null;this.objPcbBase=null;this.objMDTBase=null;this.objCANRawBase=null;this.objFirmwareBase=null;this.strSensorState="idle";this.objSensorStream=null;this.strPagePollState="idle";this.objPagePollBase=null;this.arrPagePollSkipped=[];this.nPagePollRevision++;this.nFullDone=0;this.nFullTotal=0;
         this.strState = "opening"; this.Notify();
@@ -165,6 +214,14 @@ class TLiveDiagnostic {
             const fail = err => { if (current()) void this.Stop(err.message); };
             this.T2 = new ScreenRefreshThread(objCapture => {
                 if (!active()) return;
+                // OscRead never changes the validated diagnostic base. T2
+                // only acknowledges the most recent complete recorded frame.
+                if(this.strOscState!=="idle"){
+                    if(this.strOscState==="pausing"&&this.T1.Terminated){
+                        this.strOscState="idle";this.bFullFrozen=true;
+                    }
+                    this.ScheduleKeepAlive();this.Notify();return;
+                }
                 // Suppress an active pair already in flight when full acquisition was requested.
                 if(this.bFullBusy&&!isFullDiagnosticSnapshot(objCapture))return;
                 this.objCapture = objCapture;
@@ -196,6 +253,7 @@ class TLiveDiagnostic {
                     this.T1.nIntervalMs=this.nInterval;
                     const progress=(done,total,strPhase="")=>{if(!active())return;this.nFullDone=done;this.nFullTotal=total;this.strFullPhase=strPhase;this.Notify();};
                     if(this.bKeepAliveBusy)return this.FrozenKeepAliveCycle(FormISO,active);
+                    if(this.strOscState!=="idle")return this.OscReadCycle(FormISO,active);
                     if(this.strPagePollState!=="idle")return this.PagePollCycle(FormISO,objIni,active);
                     if(this.strSensorState!=="idle")return this.SensorStreamCycle(FormISO,active);
                     if(this.objMeasurementBase)return readECUMeasurementCapture(FormISO,this.objMeasurementBase,active,progress);
@@ -220,6 +278,12 @@ class TLiveDiagnostic {
                 },
                 objCapture => {
                     if(!active()|| (this.bFullBusy&&!isFullDiagnosticSnapshot(objCapture)))return;
+                    if(this.strOscState!=="idle"){
+                        this.objOscRecording.Append(objCapture.Osc,objCapture.nStarted,objCapture.nEnded);
+                        if(this.objOscRecording.arrFrames.length>=nOscLiveLimit)this.strOscState="pausing";
+                        if(this.strOscState==="pausing")this.T1.Terminate();
+                        this.T2.Publish(this.objCapture);return;
+                    }
                     if(this.strPagePollState!=="idle"){
                         this.objPagePollBase=objCapture;
                         if(this.strPagePollState==="pausing")this.T1.Terminate();
@@ -301,7 +365,7 @@ class TLiveDiagnostic {
     ReadComplete() {return this.ReadFull(false,true);}
     ReadFull(bIdentity=false,bBundle=false) {
         if(this.strState!=="connected"||!this.objLink.View().Com_Connected_F||
-            !supportsFullDiagnostic(this.objIdent?.Tip_Block)||this.bFullBusy||this.bKeepAliveBusy||this.strSensorState!=="idle"||this.strPagePollState!=="idle"||!this.T1)return false;
+            !supportsFullDiagnostic(this.objIdent?.Tip_Block)||this.bFullBusy||this.bKeepAliveBusy||this.strSensorState!=="idle"||this.strPagePollState!=="idle"||this.strOscState!=="idle"||!this.T1)return false;
         if(this.T1.Terminated&&this.T1.objPending)return false;
         this.objSensorTiming.Reset();
         this.bFullBusy=true;this.bFullFrozen=false;this.bFullIdentity=bIdentity===true;this.bFullBundle=bBundle===true;this.strFullPhase="";
@@ -451,6 +515,9 @@ class TLiveDiagnostic {
         if (this.strState === "idle" || this.strState === "stopping") return false;
         ++this.nGeneration;
         this.strState = "stopping"; this.strError = strError;
+        // Keep the last completed recording available for explicit export,
+        // including after adapter failure. The next connection resets it.
+        this.strOscState="idle";
         this.CancelKeepAliveTimer();
         this.T1?.Terminate(); this.T2?.Terminate();
         this.bKeepAliveBusy=false;this.nKeepAliveCount=0;this.strKeepAliveAt=null;this.objSensorTiming.Reset();
