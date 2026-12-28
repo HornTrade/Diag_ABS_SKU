@@ -101,7 +101,7 @@ async function readECUCANCapture(objISO,d,fnContinue=()=>true,fnProgress=()=>{})
 }
 
 function latestDiagnosticCaptureAt(d) {
-    return [d.capturedAt,d.IdentityRead?.capturedAt,d.MeasurementRead?.capturedAt,d.CANRead?.capturedAt,d.VDCRead?.capturedAt,d.SensorRead?.capturedAt,d.LampRead?.capturedAt,d.PcbRead?.capturedAt,d.MDTRead?.capturedAt,d.CANRawRead?.capturedAt,d.FirmwareRead?.capturedAt]
+    return [d.capturedAt,d.activeErrorsCapturedAt,d.IdentityRead?.capturedAt,d.MeasurementRead?.capturedAt,d.CANRead?.capturedAt,d.VDCRead?.capturedAt,d.SensorRead?.capturedAt,d.LampRead?.capturedAt,d.PcbRead?.capturedAt,d.MDTRead?.capturedAt,d.CANRawRead?.capturedAt,d.FirmwareRead?.capturedAt]
         .filter(t=>typeof t==="string"&&Number.isFinite(Date.parse(t)))
         .reduce((a,b)=>Date.parse(b)>Date.parse(a)?b:a,d.capturedAt);
 }

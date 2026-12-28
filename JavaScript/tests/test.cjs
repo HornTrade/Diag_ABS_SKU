@@ -1866,7 +1866,7 @@ console.log('2.0.0 actual refresh deferred mount, labels, colors and reset passe
         const dispatchPageTree=e=>calls.push(['tree',e.dataset.component]);
         const canCalls=[];
         const actual=Function('document','forms','objComponentState','EventRegistry','dispatchPageTree','text','fnRefreshCan','fnPauseCan',strTabNavigation.strHelper+
-            ';let elMainTabs=null,strMainPage="DataSheet",fnMainPage=n=>{};'+
+            ';let elMainTabs=null,strMainPage="DataSheet",fnMainPage=n=>{},fnUpdateLivePage=()=>{};'+
             'function openPage(n,p){fnMainPage(n.name);}'+
             'function render(n,root=false,doc=document,strForm="Form1"){const p=n.props,t=n.type,e=doc.createElement("div"),make=tag=>doc.createElement(tag);e.dataset.component=n.name;'+
             strTabNavigation.strRender+
@@ -1909,7 +1909,7 @@ console.log('2.0.0 actual refresh deferred mount, labels, colors and reset passe
         const pc=forms.Form1.children.find(c=>c.name==='PageControl1');
         const fn=Function('document','forms','objComponentState','Form1','objSession','refreshMainDiagnostic','pageOverlays','text',
             strTabNavigation.strHelper+
-            ';let elMainTabs=null,strMainPage="DataSheet",fnMainPage=()=>{};'+strTabNavigation.strMain+
+            ';let elMainTabs=null,strMainPage="DataSheet",fnMainPage=()=>{},fnUpdateLivePage=()=>{};'+strTabNavigation.strMain+
             'function openPage(n){fnMainPage(n.name);} function render(n,doc=document,strForm="Form1"){const p=n.props,t=n.type,e=doc.createElement("div"),make=tag=>doc.createElement(tag);'+
             strTabNavigation.strRender+';return e;} function close(){'+strTabNavigation.strClose+'}return {render,close,mainTabs:()=>elMainTabs};')
             (document,forms,objComponentState,Form1,objSession,refreshMainDiagnostic,pageOverlays,text);
@@ -3840,7 +3840,7 @@ vm.runInContext(`(async()=>{
 
 {
     const src=fs.readFileSync(path.join(__dirname,"../UI.js"),"utf8");
-    objBrowserContext.strLiveUI=src.slice(src.indexOf("        // Live USB/COM session"),src.indexOf("        // Local SKU configuration review"));
+    objBrowserContext.strLiveUI='let fnUpdateLivePage=()=>{},fnPagePollToggle=()=>{},strMainPage="DataSheet";const pageOverlays=new Map();'+src.slice(src.indexOf("        // Live USB/COM session"),src.indexOf("        // Local SKU configuration review"));
     vm.runInContext(`(async()=>{
         const map=new Map(),handlers=new Map();
         const $=id=>{if(!map.has(id))map.set(id,{value:"",disabled:false,textContent:"",checked:false,style:{}});return map.get(id);};
@@ -10502,3 +10502,160 @@ vm.runInContext(`(async()=>{
     if(oldCapture.ResetVectorAddress!==undefined||oldCapture.ResetVector.join(",")!==old.join(","))
         throw Error("old FFF8 replay");
 })()`,objBrowserContext).then(()=>console.log("6.3.5 new raw v4 vector metadata, replay, optional measurements, memory map, signature rejection and old snapshot compatibility passed")).catch(e=>{console.error(e);process.exitCode=1;});
+
+// 6.4.0 — passive mode mapping and exact request plans. These are the
+// already accepted readers, not Delphi actuator/test commands.
+vm.runInContext(`(async()=>{
+    const pairs=[
+        ["DataSheet","","info"],["ErrorSheet","","errors"],["FormError","","errors"],
+        ["TabSheet4","TabSheet5","lamps"],["TabSheet4","TabSheet6","sensors"],
+        ["TabSheet4","TabSheet7","can"],["TabSheet4","TabSheet11","can"],
+        ["TabSheet4","PropKl","measurements"],["TabSheet4","TabSheet16","vdc"],
+        ["TabSheet4","TabSheet17","vdc"],["TabSheet4","TabSheet23","vdc"],
+        ["TabSheet8","TabSheet30","vdc"],["TabSheet8","TabSheet29","idle"],
+        ["RoadTestPage","","idle"],["OscPage","","idle"],["TabSheet1","","idle"],["TabSheet12","","idle"],["pol","","idle"]
+    ];
+    for(const [p,s,m] of pairs)if(diagnosticPagePollMode(p,s)!==m)throw Error("mode "+p+"/"+s);
+    for(const src of [objLegacyFirmware,objFullFirmware]){
+        const sim=createDiagnosticSimulator(src),calls=[],iso=new TFormISO(async(c,o,a,s)=>{
+            calls.push([c,o[2]*256+o[3],s]);return sim(c,o,a,s);
+        });
+        let d=src;
+        const expected=[
+            ["idle",[],null],["errors",[[0x6d,0],[0x75,0]],"ReadAllError"],
+            ["lamps",ECULampReadPlan(d).map(x=>[0x6f,x.nAddress]),"LampRead"],
+            ["measurements",ECUMeasurementReadPlan(d).map(x=>[0x6f,x.nAddress]),"MeasurementRead"],
+            ["can",ECUCANReadPlan(d).map(x=>[0x6f,x.nAddress]),"CANRead"],
+            ["vdc",ECUVDCReadPlan(d).map(x=>[0x6f,x.nAddress]),"VDCRead"],
+            ["sensors",ECUSensorReadPlan(d).map(x=>[0x6f,x.nAddress]),"SensorRead"],
+            ["sensors",ECUSensorReadPlan(d).map(x=>[0x6f,x.nAddress]),"SensorRead"],
+            ["info",[[0x6d,0],[0x75,0],...ECULampReadPlan(d).map(x=>[0x6f,x.nAddress])],"LampRead"]
+        ];
+        for(const [m,plan,key] of expected){
+            calls.length=0;const old=d,next=await readPageDiagnosticCapture(iso,d,m);
+            if(JSON.stringify(calls.map(x=>x.slice(0,2)))!==JSON.stringify(plan))throw Error("wrong plan "+m+" "+calls);
+            if(!key){if(next!==null)throw Error("idle returned a capture");continue;}
+            if(!next||next[key]===old[key]||next.RAMConfig!==src.RAMConfig||next.DumpEPROM!==src.DumpEPROM||
+                next.capturedAt!==src.capturedAt||next.IdentityRead!==src.IdentityRead)throw Error("base or section changed "+m);
+            d=next;
+        }
+        if(d.SensorHistory.arrFrames.length!==src.SensorHistory.arrFrames.length+2||!d.activeErrorsCapturedAt||
+            !loadDiagnosticSnapshot(d,parseIni("")).bCapturedSensors)throw Error("sensor history / new active timestamp");
+        const memory=BuildSnapshotMemory(d,parseIni(""));
+        if(memory.arrRegions.find(x=>x.strId==="ReadAllError").strCapturedAt!==d.activeErrorsCapturedAt)
+            throw Error("error time distinct from base");
+        const decoded=await acquireDiagnosticSnapshot(new TFormISO(createDiagnosticSimulator(d)),d,parseIni(""));
+        if(decoded.activeErrorsCapturedAt!==d.activeErrorsCapturedAt||decoded.capturedAt!==src.capturedAt||
+            latestDiagnosticCaptureAt(d)!==[d.activeErrorsCapturedAt,d.LampRead.capturedAt].sort().at(-1))
+            throw Error("replay timestamps");
+        let bad=false;try{loadDiagnosticSnapshot({...d,activeErrorsCapturedAt:"bad"},parseIni(""));}catch(_){bad=true;}
+        if(!bad)throw Error("invalid timestamp accepted");
+    }
+    // An invalid legacy pointer must not produce any guessed RAM request.
+    const raw=JSON.parse(JSON.stringify(objLegacyFirmware));
+    for(const k of ["IdentityRead","MeasurementRead","CANRead","VDCRead","SensorRead","SensorHistory","LampRead","PcbRead","MDTRead","CANRawRead","FirmwareRead"])delete raw[k];
+    raw.Adress_Ident[95]=raw.Adress_Ident[96]=0;
+    let n=0,notice=[];
+    const bad=await readPageDiagnosticCapture(new TFormISO(()=>{n++;return false;}),raw,"can",()=>true,x=>notice.push(x));
+    if(bad!==null||n||notice.length!==1||!notice[0].includes("CAN"))throw Error("unsafe preflight");
+})()`,objBrowserContext).then(()=>console.log("6.4.0 passive exact page plans, idle tabs, per-section timestamps and bounded sensor history, old/new replay and invalid pointer guard passed")).catch(e=>{console.error(e);process.exitCode=1;});
+
+vm.runInContext(`(async()=>{
+    const raw=objLegacyFirmware,sim=createDiagnosticSimulator(raw),ini=parseIni("");
+    let state={strState:"closed"},calls=[],caps=[],gate=null,signal=null,hold=false,fail=false,nBusy=0,nMax=0;
+    const prepare=()=>{hold=true;return new Promise(r=>signal=r);};
+    const link={View:()=>state,Baudrate:()=>true,
+        Open:async()=>{state={strState:"open"};return true;},
+        Init:async()=>{state={strState:"connected",Com_Connected_F:true,objIdent:raw.objIdentification};return true;},
+        Close:async()=>{state={strState:"closed",Com_Connected_F:false};return true;},
+        Command:async(c,o,a,s)=>{
+            nMax=Math.max(nMax,++nBusy);calls.push([c,o[2]*256+o[3],s]);
+            try{if(hold){hold=false;await new Promise(r=>{gate=r;signal();});gate=null;}if(fail)return false;return await sim(c,o,a,s);}
+            finally{nBusy--;}
+        }};
+    const live=new TLiveDiagnostic(link,()=>{},d=>caps.push(d),100000),settle=async p=>{await p;await Promise.resolve();await Promise.resolve();};
+    async function execute(){const t=live.T1;clearTimeout(t.nTimer);t.nTimer=null;t.Execute();await settle(t.objPending);}
+    try{
+        await live.Start(100000,10,ini,false,true);await settle(live.T1.objPending);live.T2.Execute();
+        if(!live.bFullFrozen||!live.objCapture.SensorRead||!live.T1.Terminated)throw Error("startup");
+        const base=live.objCapture,nBase=calls.length,ready=prepare();
+        live.SetPagePollMode("sensors");
+        if(!live.StartPagePoll()||live.StartPagePoll()||live.ReadFull()||live.ReadSensors()||live.StartSensorOsc()||live.ResumeActive())throw Error("exclusivity");
+        await ready;
+        const pending=live.T1.objPending;
+        live.SetPagePollMode("can");gate();await settle(pending);live.T2.Execute();
+        if(live.objCapture!==base||live.objPagePollBase!==base||calls.length!==nBase+ECUSensorReadPlan(base).length)
+            throw Error("obsolete page published");
+        const count=calls.length;
+        await execute();live.T2.Execute();
+        if(live.objCapture.CANRead===base.CANRead||live.objCapture.SensorRead!==base.SensorRead||
+            live.objCapture.RAMConfig!==base.RAMConfig||calls.length!==count+ECUCANReadPlan(base).length)
+            throw Error("fresh CAN publication");
+        live.SetPagePollMode("idle");const idleCount=calls.length;await execute();live.T2.Execute();
+        if(calls.length!==idleCount||!live.PausePagePoll())throw Error("idle page / pause");
+        live.T2.Execute();
+        if(!live.bFullFrozen||live.strPagePollState!=="idle"||!live.T1.Terminated)throw Error("paused idle");
+        live.SetPagePollMode("errors");const awaited=prepare();if(!live.StartPagePoll())throw Error("restart");
+        await awaited;const inFlight=live.T1.objPending;
+        if(!live.PausePagePoll()||live.ReadFull())throw Error("pause in flight reservation");
+        gate();await settle(inFlight);live.T2.Execute();
+        if(live.strPagePollState!=="idle"||!live.bFullFrozen||!live.objCapture.activeErrorsCapturedAt||
+            live.objCapture.RAMConfig!==base.RAMConfig||nMax!==1)throw Error("pause commit or concurrency");
+        // Stop while a serial read is pending: no later group or screen publish.
+        const lateReady=prepare();live.SetPagePollMode("sensors");live.StartPagePoll();await lateReady;
+        const late=live.T1.objPending,n=caps.length,k=calls.length;
+        await live.Stop();gate();await late.catch(()=>{});await Promise.resolve();
+        if(live.objCapture||live.strPagePollState!=="idle"||calls.length!==k||caps.length!==n||nMax!==1)
+            throw Error("late stop");
+        await live.Start(100000,10,ini,false,true);await settle(live.T1.objPending);live.T2.Execute();
+        live.SetPagePollMode("errors");fail=true;live.StartPagePoll();
+        await live.T1.objPending.catch(()=>{});for(let i=0;i<100&&live.strState!=="idle";i++)await Promise.resolve();
+        if(live.strState!=="idle"||live.objCapture||!live.strError||nMax!==1)throw Error("failure did not close");
+    }finally{if(gate)gate();await live.Stop();}
+})()`,objBrowserContext).then(()=>console.log("6.4.0 physical T1/T2 page switch discards obsolete batch, exclusive serial reads, pause/resume, idle pages, stop and failure passed")).catch(e=>{console.error(e);process.exitCode=1;});
+
+// Actual UI wiring, extracted from UI.js as in the preceding live UI tests.
+vm.runInContext(`(async()=>{
+    const raw=objLegacyFirmware,cmd=createDiagnosticSimulator(raw),map=new Map(),handlers=new Map();
+    const $=id=>{if(!map.has(id))map.set(id,{value:"",disabled:false,textContent:"",checked:false,style:{}});return map.get(id);};
+    const nodes=new Map(),elCurrent={querySelector:q=>{const id=q.match(/data-component="([^"]+)"/)[1];if(!nodes.has(id)){const input={checked:false,disabled:false};nodes.set(id,{querySelector:()=>input,style:{},disabled:false});}return nodes.get(id);}};
+    const doc={hidden:false,addEventListener(){}},registry={register:(f,n,fn)=>handlers.set(f+"."+n,fn)};
+    let state={strState:"closed",Com_Connected_F:false},stateFn=()=>{},nApply=0,nRestore=0,calls=[];
+    const api=Function("$","elCurrent","document","EventRegistry","ViewUSBComLink","Com_Baudrate","Com_Init","Com_InitBlock","Com_Close","Com_Link_Command","onApply","onRestore",
+        'let strCurrent="Form1",objIni=parseIni(""),objRawSnapshot=null,objLiveCaptureForReview=null,nSnapshotGeneration=0,objErrorForm={objData:{}},bSerialAvailable=true,bUSBReadBusy=false,fnRefreshLiveUI=()=>{},fnChoicePortShow=()=>{},fnLiveUSBState=()=>{};'+
+        'const usbState=s=>fnLiveUSBState(s),usbClear=()=>{},status=()=>{},fnRefreshSKUReview=()=>{},stopDiagnosticCycle=()=>{},refreshMainDiagnostic=()=>{},lifecycle=()=>{};'+
+        'function synchronizeConfiguration(d,b){onApply(d,b);return onRestore;}function show(){strCurrent=$("forms").value;if(strCurrent==="ChoicePort")fnChoicePortShow();fnUpdateLivePage();fnRefreshLiveUI();}'+strLiveUI+
+        ';return {objLive,getData:()=>objErrorForm.objData,select:(page,el)=>{strMainPage=page;if(el)pageOverlays.set(page,el);fnUpdateLivePage();}};');
+    const set=s=>{state={...state,...s};stateFn(state);};
+    $("usbBaud").value="100000";$("usbCode").value="10";$("errorTag").value="0";
+    const ret=api($,elCurrent,doc,registry,()=>state,()=>true,
+        async o=>{stateFn=o.fnState;set({strState:"open"});return true;},
+        async()=>{set({strState:"connected",Com_Connected_F:true,objIdent:raw.objIdentification});return true;},
+        async()=>{set({strState:"closed",Com_Connected_F:false,objIdent:null});return true;},
+        async(c,o,a,s)=>{calls.push([c,o[2]*256+o[3]]);return cmd(c,o,a,s);},
+        ()=>nApply++,()=>nRestore++);
+    const wait=async f=>{for(let i=0;i<1500;i++){if(f())return;await new Promise(r=>setTimeout(r,2));}throw Error("page UI "+ret.objLive.strError);};
+    const live=ret.objLive;
+    try{
+        handlers.get("Form1.BtnStartClick")();
+        handlers.get("ChoicePort.Button1Click")();
+        handlers.get("Form1.BtnStartClick")();
+        await wait(()=>live.bFullFrozen&&!live.T1.objPending);
+        if($("livePageStart").disabled||!$("livePagePause").disabled||nApply!==1)throw Error("start gate");
+        const btn={},msg={},nested={dataset:{activePage:"TabSheet6"}};
+        const overlay={querySelector:q=>q.includes("PageControl3")?nested:q==="[data-live-page-poll]"?btn:q===".overlay-status"?msg:null};
+        ret.select("TabSheet4",overlay);
+        if(live.strPagePollMode!=="sensors"||btn.disabled||btn.textContent!=="Опрос вкладки")throw Error("sensor mode on overlay");
+        $("livePageStart").onclick();const p=live.T1.objPending;await p;await Promise.resolve();live.T2.Execute();
+        if(live.strPagePollState!=="running"||$("livePagePause").disabled||!$("liveFull").disabled||!$("liveSave").disabled||
+            !ret.getData().bCapturedSensors||btn.textContent!=="Пауза опроса"||!msg.textContent.includes("Датчики колёс")||nApply!==1)
+            throw Error("running UI state");
+        nested.dataset.activePage="TabSheet7";ret.select("TabSheet4",overlay);
+        if(live.strPagePollMode!=="can"||!$("liveStatus").textContent.includes("Body Controller"))throw Error("nested page changed");
+        $("livePagePause").onclick();await wait(()=>live.bFullFrozen);
+        if($("liveSave").disabled||$("liveMeasurements").disabled||!$("livePagePause").disabled||nRestore)throw Error("pause enables manual");
+        ret.select("OscPage");if(live.strPagePollMode!=="idle")throw Error("offline page idle");
+        handlers.get("Form1.BtnStopClick")();await wait(()=>live.strState==="idle");
+        if(nRestore!==1||!$("livePageStart").disabled||!$("livePagePause").disabled||ret.getData().bCapturedFull)throw Error("stop reset");
+    }finally{await live.Stop();}
+})()`,objBrowserContext).then(()=>console.log("6.4.0 actual live UI start/pause buttons, overlay nested modes, passive status, manual gate and configuration restore passed")).catch(e=>{console.error(e);process.exitCode=1;});

@@ -79,7 +79,7 @@ const UI = (() => {
     let strDumpName = "dump.bin";
     let objRoadFile = null;
     let fnConnectPolygon = () => {};
-    let fnMainPage = () => {};
+    let fnMainPage = () => {},fnUpdateLivePage=()=>{},fnPagePollToggle=()=>{};
     let strMainPage = "DataSheet";
     let elMainTabs = null;
 
@@ -989,7 +989,13 @@ const UI = (() => {
                 $("zoom").value = zoom.value;
                 $("zoom").onchange();
             };
-            bar.append(title, zoom, close);
+            bar.append(title, zoom);
+            if(["DataSheet","ErrorSheet","TabSheet4","TabSheet8"].includes(n.name)){
+                const poll=document.createElement("button");poll.type="button";poll.dataset.livePagePoll="true";
+                poll.textContent="Опрос вкладки";poll.disabled=true;poll.onclick=()=>fnPagePollToggle();
+                bar.append(poll);
+            }
+            bar.append(close);
             const body = document.createElement("div");
             body.className = "overlay-body";
             mountForm(body, render({ ...n, props: { ...n.props, ClientWidth: String(width), ClientHeight: String(height) } }, true, document, "Form1"));
@@ -1319,7 +1325,10 @@ const UI = (() => {
                         children.forEach((x, j) => x.hidden = j !== i);
                         selectTabButton(tabs, e.dataset.activePage);
                         if (p.OnChange) EventRegistry.dispatch(strForm, p.OnChange, e);
-                        if (strForm === "Form1") dispatchPageTree(children[i]);
+                        if (strForm === "Form1") {
+                            dispatchPageTree(children[i]);
+                            if(["PageControl3","PageControl2","PageControl5"].includes(n.name))fnUpdateLivePage();
+                        }
                         if (strForm==="Form1"&&n.name==="PageControl3") {
                             if (e.dataset.activePage==="TabSheet11") fnRefreshCan();
                             else if (bLeavingCan) fnPauseCan();
@@ -1620,6 +1629,7 @@ const UI = (() => {
             lifecycle("OnShow");
             if (strCurrent==="Form1") refreshMainDiagnostic();
             if (strCurrent==="ChoicePort") fnChoicePortShow();
+            fnUpdateLivePage();
             fnRefreshLiveUI();
         }
 
@@ -2005,6 +2015,7 @@ const UI = (() => {
             strMainPage = strPage;
             selectTabButton(elMainTabs, strMainPage);
             objSession?.PageControl1Change();
+            fnUpdateLivePage();
             refreshMainDiagnostic();
         };
         let objRawSnapshot = null;
@@ -3544,6 +3555,16 @@ const UI = (() => {
             if(strCurrent==="FormError")lifecycle("OnShow");
         });
         const liveOwned=()=>objLive.strState!=="idle";
+        fnUpdateLivePage=()=>{
+            let strPage=strCurrent==="FormError"?"FormError":strCurrent==="Form1"?strMainPage:"",strSub="";
+            const el=pageOverlays.get(strPage);
+            if(strPage==="TabSheet4")
+                strSub=el?.querySelector('[data-component="PageControl3"]')?.dataset.activePage||"";
+            if(strPage==="TabSheet8"&&el?.querySelector('[data-component="PageControl2"]')?.dataset.activePage==="TabSheet22")
+                strSub=el.querySelector('[data-component="PageControl5"]')?.dataset.activePage||"";
+            objLive.SetPagePollMode(diagnosticPagePollMode(strPage,strSub));
+            fnRefreshLiveUI();
+        };
         function restoreLiveConfig(){
             if(fnRestoreLiveConfig)fnRestoreLiveConfig();
             fnRestoreLiveConfig=null;objLiveConfigRAM=null;
@@ -3599,6 +3620,7 @@ const UI = (() => {
                 status("USB/COM: проверьте codinit (0–255) и скорость.");return;
             }
             clearLiveView();usbClear();
+            fnUpdateLivePage();
             $("usbPanel").open=true;
             void objLive.Start(baud,code,objIni,$("usbLegacy").checked,!$("liveActiveOnly").checked);
         }
@@ -3625,8 +3647,18 @@ const UI = (() => {
         $("liveLamps").onclick=()=>{if(objLive.ReadLamps())status("Чтение ламп и флагов СКУ…");};
         $("liveVDC").onclick=()=>{if(objLive.ReadVDC())status("Чтение VDC / EBL / UTIL…");};
         $("liveResume").onclick=()=>{if(objLive.ResumeActive())status("Возобновлён цикл активных ошибок");};
+        fnPagePollToggle=()=>{
+            if(objLive.strPagePollState==="running"){
+                if(objLive.PausePagePoll())status("Пауза после текущего чтения вкладки…");
+            }else if(objLive.strPagePollState==="idle"){
+                fnUpdateLivePage();
+                if(objLive.StartPagePoll())status("Включён циклический опрос активной вкладки");
+            }
+        };
+        $("livePageStart").onclick=()=>{if(objLive.strPagePollState==="idle")fnPagePollToggle();};
+        $("livePagePause").onclick=()=>{if(objLive.strPagePollState==="running")fnPagePollToggle();};
         $("liveSave").onclick=()=>{
-            if(!objLive.objCapture||objLive.strState!=="connected"||objLive.bFullBusy||objLive.strSensorState!=="idle")return;
+            if(!objLive.objCapture||objLive.strState!=="connected"||objLive.bFullBusy||objLive.strSensorState!=="idle"||objLive.strPagePollState!=="idle")return;
             downloadBinary("diagnostic-usb-"+latestDiagnosticCaptureAt(objLive.objCapture).replace(/[:.]/g,"-")+".json",
                 new TextEncoder().encode(JSON.stringify(objLive.objCapture,null,2)+"\n"));
         };
@@ -3637,10 +3669,21 @@ const UI = (() => {
             $("liveStart").disabled=!bReady;
             $("liveActiveOnly").disabled=bOwn||l.strState!=="closed";
             $("liveStop").disabled=!bOwn||s.strState==="stopping";
-            const bSensorCycle=s.strSensorState!=="idle";
-            $("liveSave").disabled=$("liveErrors").disabled=s.strState!=="connected"||!s.objCapture||s.bFullBusy||bSensorCycle;
+            const bSensorCycle=s.strSensorState!=="idle",bPageCycle=s.strPagePollState!=="idle";
+            $("livePageStart").disabled=s.strState!=="connected"||!s.bFullFrozen||s.bFullBusy||bSensorCycle||bPageCycle||
+                !isFullDiagnosticSnapshot(s.objCapture)||Boolean(objLive.T1?.objPending);
+            $("livePagePause").disabled=s.strPagePollState!=="running";
+            for(const el of pageOverlays.values()){
+                const b=el.querySelector('[data-live-page-poll]');
+                if(!b)continue;
+                b.textContent=bPageCycle?(s.strPagePollState==="pausing"?"Пауза…":"Пауза опроса"):"Опрос вкладки";
+                b.disabled=bPageCycle?$("livePagePause").disabled:$("livePageStart").disabled;
+                b.title=bPageCycle?objPagePollNames[s.strPagePollMode]:"Пассивное чтение активной вкладки";
+            }
+            $("liveErrors").disabled=s.strState!=="connected"||!s.objCapture||s.bFullBusy||bSensorCycle;
+            $("liveSave").disabled=$("liveErrors").disabled||bPageCycle;
             $("liveErrors").textContent=isFullDiagnosticSnapshot(s.objCapture)?"Активные и пассивные ошибки (FormError)":"Активные ошибки (FormError)";
-            $("liveFull").disabled=s.strState!=="connected"||s.bFullBusy||bSensorCycle||!supportsFullDiagnostic(s.objIdent?.Tip_Block);
+            $("liveFull").disabled=s.strState!=="connected"||s.bFullBusy||bSensorCycle||bPageCycle||!supportsFullDiagnostic(s.objIdent?.Tip_Block);
             $("liveFull").title=s.objIdent?.Tip_Block===6?"Tip_Block 6: сначала проверка Adress_Ident (Tip_CPU=21) и указателей памяти":"Считать EEPROM и конфигурацию; активный цикл будет приостановлен после снимка";
             $("liveFullIdentity").disabled=$("liveFull").disabled;
             $("liveComplete").disabled=$("liveFull").disabled;
@@ -3677,14 +3720,22 @@ const UI = (() => {
             $("errorSnapshot").disabled=bOwn;
             $("ini").disabled=bOwn;
             const names={idle:"Диагностический цикл остановлен",opening:"Выбор / открытие COM…",initializing:"5-бодовая инициализация…",connected:"Связь: чтение активных ошибок",stopping:"Остановка и закрытие COM…"};
-            const str=(bSensorCycle?(s.strSensorState==="pausing"?"Пауза после текущего отсчёта":"Опрос датчиков колёс")+": "+s.nFullDone+"/"+s.nFullTotal+" запросов · отсчёты "+(s.objCapture?.SensorRead?(s.objCapture.SensorHistory?.arrFrames.length??0)+1:0)+"/"+nSensorHistoryLimit:s.bFullBusy?(s.nFullTotal?(s.bStartupBusy?"Старт — "+(s.strFullPhase||"Конфигурация")+": ":s.bFullBundle?"Расширенный снимок — "+(s.strFullPhase||"Полный снимок")+": ":s.bFirmwareBusy?"CRC/PA: ":s.bCANRawBusy?"Буферы CAN/ADC/Test: ":s.bMDTBusy?"Данные MDT: ":s.bPcbBusy?"Данные платы: ":s.bLampBusy?"Лампы и флаги СКУ: ":s.bSensorBusy?"Датчики колёс: ":s.bVDCBusy?"VDC / EBL / UTIL: ":s.bCANBusy?"CAN / TCO / Body Controller: ":s.bMeasurementBusy?"AGS/EBS и лампы: ":s.bFullIdentity?"Снимок + данные ЭБУ: ":"Полный снимок: ")+s.nFullDone+"/"+s.nFullTotal+" запросов":"Проверка Adress_Ident: "+s.nFullDone+" запросов"):
+            const str=(bPageCycle?(s.strPagePollState==="pausing"?"Пауза после текущего чтения":"Опрос вкладки")+": "+objPagePollNames[s.strPagePollMode]:bSensorCycle?(s.strSensorState==="pausing"?"Пауза после текущего отсчёта":"Опрос датчиков колёс")+": "+s.nFullDone+"/"+s.nFullTotal+" запросов · отсчёты "+(s.objCapture?.SensorRead?(s.objCapture.SensorHistory?.arrFrames.length??0)+1:0)+"/"+nSensorHistoryLimit:s.bFullBusy?(s.nFullTotal?(s.bStartupBusy?"Старт — "+(s.strFullPhase||"Конфигурация")+": ":s.bFullBundle?"Расширенный снимок — "+(s.strFullPhase||"Полный снимок")+": ":s.bFirmwareBusy?"CRC/PA: ":s.bCANRawBusy?"Буферы CAN/ADC/Test: ":s.bMDTBusy?"Данные MDT: ":s.bPcbBusy?"Данные платы: ":s.bLampBusy?"Лампы и флаги СКУ: ":s.bSensorBusy?"Датчики колёс: ":s.bVDCBusy?"VDC / EBL / UTIL: ":s.bCANBusy?"CAN / TCO / Body Controller: ":s.bMeasurementBusy?"AGS/EBS и лампы: ":s.bFullIdentity?"Снимок + данные ЭБУ: ":"Полный снимок: ")+s.nFullDone+"/"+s.nFullTotal+" запросов":"Проверка Adress_Ident: "+s.nFullDone+" запросов"):
                 s.bFullFrozen?(s.bFullBundle?"Расширенный снимок готов; цикл на паузе":s.objCapture?.SensorHistory?"Опрос датчиков на паузе · отсчёты "+(s.objCapture.SensorHistory.arrFrames.length+1)+"/"+nSensorHistoryLimit:s.objCapture?.FirmwareRead?"CRC/PA и сохранённые снимки: цикл на паузе":s.objCapture?.CANRawRead?"Буферы CAN/ADC/Test и сохранённые снимки: цикл на паузе":s.objCapture?.MDTRead?"Данные MDT и сохранённые снимки: цикл на паузе":s.objCapture?.PcbRead?"Данные платы и сохранённые снимки: цикл на паузе":s.objCapture?.LampRead?"Лампы/флаги СКУ и сохранённые снимки: цикл на паузе":s.objCapture?.SensorRead?"Датчики колёс и сохранённые снимки: цикл на паузе":s.objCapture?.VDCRead?"VDC и дополнительные снимки: цикл на паузе":s.objCapture?.CANRead?(s.objCapture.MeasurementRead?"CAN и AGS/EBS: снимки; цикл на паузе":"CAN / TCO: снимок; цикл на паузе"):s.objCapture?.MeasurementRead?"AGS/EBS и лампы: снимок; цикл на паузе":s.objCapture?.IdentityRead?"Полный снимок + данные ЭБУ готов; цикл на паузе":"Полный снимок готов; цикл на паузе"):(names[s.strState]||s.strState))+(s.objIdent?" · Tip_Block "+s.objIdent.Tip_Block:"")+
-                (s.objCapture?" · цикл "+s.nCycle+" · "+new Date(latestDiagnosticCaptureAt(s.objCapture)).toLocaleTimeString():"")+
+                (s.objCapture?" · цикл "+s.nCycle+(bPageCycle?
+                    (pagePollCaptureAt(s.objCapture,s.strPagePollMode)?" · последний отсчёт "+new Date(pagePollCaptureAt(s.objCapture,s.strPagePollMode)).toLocaleTimeString():""):
+                    " · "+new Date(latestDiagnosticCaptureAt(s.objCapture)).toLocaleTimeString()):"")+
                 (s.objCapture?.SensorHistory?.nDropped?" · вытеснено "+s.objCapture.SensorHistory.nDropped+" отсч.":"")+
                 (s.strError?" · "+s.strError:"");
             $("liveStatus").textContent=str;
-            $("liveStartupNotice").textContent=s.arrStartupSkipped?.length?
-                "Не считаны разделы: "+s.arrStartupSkipped.join("; "):"";
+            $("liveStartupNotice").textContent=[
+                s.arrStartupSkipped?.length?"Не считаны разделы: "+s.arrStartupSkipped.join("; "):"",
+                s.arrPagePollSkipped?.length?"Недоступно при опросе: "+s.arrPagePollSkipped.join("; "):""
+            ].filter(Boolean).join(" · ");
+            if(bPageCycle){
+                const el=pageOverlays.get(strMainPage),msg=el?.querySelector(".overlay-status");
+                if(msg)msg.textContent=str+(s.arrPagePollSkipped?.length?" · "+s.arrPagePollSkipped.join("; "):"");
+            }
             if(strCurrent==="Form1"){
                 for(const [name,disable] of [["BtnStart",!bReady],["BtnStop",!bOwn||s.strState==="stopping"]]){
                     const e=elComponent(name);if(e){e.disabled=disable;e.inert=disable;e.style.opacity=disable?".55":"1";}

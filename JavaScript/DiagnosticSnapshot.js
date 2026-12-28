@@ -95,6 +95,9 @@ function loadActiveDiagnosticSnapshot(d,objIni) {
     if (!d || d.version!==2 || d.source!=="USB/COM" || d.capture!=="active" ||
         ![6,8,9,10].includes(d.Tip_Block) || typeof d.capturedAt!=="string" ||
         !Number.isFinite(Date.parse(d.capturedAt))) throw new RangeError("Активный снимок: формат");
+    if(d.activeErrorsCapturedAt!==undefined&&
+        (typeof d.activeErrorsCapturedAt!=="string"||!Number.isFinite(Date.parse(d.activeErrorsCapturedAt))||
+         Date.parse(d.activeErrorsCapturedAt)<Date.parse(d.capturedAt)))throw new RangeError("Время активных ошибок");
     const i=d.objIdentification;
     if (!i || i.Tip_Block!==d.Tip_Block || ![i.KeyByte1,i.KeyByte2,i.KeyByte3].every(comByte) ||
         (i.Plata_SKU_DUE!==undefined && typeof i.Plata_SKU_DUE!=="boolean") ||
@@ -110,7 +113,7 @@ function loadActiveDiagnosticSnapshot(d,objIni) {
     const objIdentification={KeyByte1:i.KeyByte1,KeyByte2:i.KeyByte2,KeyByte3:i.KeyByte3,Tip_Block:i.Tip_Block,
         bFallbackProfile:i.bFallbackProfile===true,Plata_SKU_DUE:i.Plata_SKU_DUE===true};
     return {Tag:0,Tip_Block:d.Tip_Block,bOfflineSnapshot:true,bActiveOnly:true,Com_Connected_F:false,
-        capturedAt:d.capturedAt,objIdentification,DiagIni:objIni,objFormConfig:{},
+        capturedAt:d.capturedAt,activeErrorsCapturedAt:d.activeErrorsCapturedAt??d.capturedAt,objIdentification,DiagIni:objIni,objFormConfig:{},
         Active_Errors_Array:objISO.Active_Errors_Array.slice()};
 }
 
@@ -385,6 +388,7 @@ function acquireDiagnosticSnapshot(objISO, objConfig, objIni) {
             if(objConfig.CANRawRead!==undefined)raw=await readECUCANRawCapture(objISO,raw);
             if(objConfig.FirmwareRead!==undefined)raw=await readECUFirmwareCapture(objISO,raw);
             const objReplay={...raw,capturedAt:objConfig.capturedAt,captureStartedAt:objConfig.captureStartedAt};
+            if(objConfig.activeErrorsCapturedAt!==undefined)objReplay.activeErrorsCapturedAt=objConfig.activeErrorsCapturedAt;
             if(raw.IdentityRead)objReplay.IdentityRead={...raw.IdentityRead,
                 startedAt:objConfig.IdentityRead.startedAt,capturedAt:objConfig.IdentityRead.capturedAt};
             if(raw.MeasurementRead)objReplay.MeasurementRead={...raw.MeasurementRead,

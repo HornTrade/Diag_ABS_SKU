@@ -1,10 +1,10 @@
 <!doctype html><html lang="ru">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width">
-<title>ABS Diag — JavaScript Static 6.3.5</title>
+<title>ABS Diag — JavaScript Static 6.4.0</title>
 <link rel="stylesheet" href="styles.css">
 <body>
-<header><strong>ABS Diag v26.29 / JavaScript Static 6.3.5</strong><div class="zoom-tools"><label for="zoom">Масштаб</label><select id="zoom"><option value="auto">По ширине</option><option value="0.75">75%</option><option value="1" selected>100%</option><option value="1.25">125%</option><option value="1.5">150%</option><option value="2">200%</option></select></div><span>Офлайн / USB-COM · чтение на стенде</span>
+<header><strong>ABS Diag v26.29 / JavaScript Static 6.4.0</strong><div class="zoom-tools"><label for="zoom">Масштаб</label><select id="zoom"><option value="auto">По ширине</option><option value="0.75">75%</option><option value="1" selected>100%</option><option value="1.25">125%</option><option value="1.5">150%</option><option value="2">200%</option></select></div><span>Офлайн / USB-COM · чтение на стенде</span>
 </header>
 <main>
 <aside><label>Форма <select id="forms"></select></label><p id="status" role="status">Обработчики диагностики не реализованы.</p><details id="usbPanel" class="usb-panel">
@@ -31,6 +31,7 @@
 <button type="button" id="liveVDC" disabled>Считать VDC / EBL / UTIL</button>
 <progress id="liveProgress" hidden max="1" value="0" aria-label="Чтение полного снимка"></progress>
 <button type="button" id="liveResume" disabled>Возобновить активный цикл</button>
+<div class="usb-actions"><button type="button" id="livePageStart" disabled>Опрос активной вкладки</button><button type="button" id="livePagePause" disabled>Пауза опроса вкладок</button></div>
 <p class="usb-note">Полный снимок: EEPROM, RAM конфигурации и ошибки. Расширенный снимок добавляет все реализованные для профиля разделы (один отсчёт датчиков; буферы CAN/ADC/Test только для блока 6 / CPU21). После чтения цикл на паузе; сохраните JSON или возобновите чтение.</p></div>
 <hr>
 <label>Скорость <select id="usbBaud"><option>38400</option><option>57600</option><option>100000</option><option>115200</option></select></label>
@@ -207,6 +208,7 @@
 <script src="ECUFirmwareRead.js"></script>
 <script src="DiagnosticSnapshot.js"></script>
 <script src="ECUCompleteRead.js"></script>
+<script src="ECUPagePoll.js"></script>
 <script src="PrepRep.js"></script>
 <script src="Com_Thread.js"></script>
 <script src="Screen_Thread.js"></script>

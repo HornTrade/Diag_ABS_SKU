@@ -38,7 +38,9 @@ function BuildSnapshotMemory(d,DiagIni,strSource="Принятый снимок"
             strStartedAt:objTime.strStartedAt??null,strCapturedAt:objTime.strCapturedAt??null,arrBytes};
         arrRegions.push(Object.freeze(r));return r;
     };
-    const errors=(name,arr)=>add(name,"Errors",name,arr,"offset",null,"Ответ команды");
+    const errors=(name,arr)=>add(name,"Errors",name,arr,"offset",null,"Ответ команды",
+        d.activeErrorsCapturedAt!==undefined&&["ReadAllError","ReadAddError"].includes(name)?
+            {strStartedAt:null,strCapturedAt:d.activeErrorsCapturedAt}:time);
     // Keep command replies distinct from memory regions; no address inferred.
     errors("ReadAllError",d.ReadAllError);
     if(v!==1||d.Tip_Block>3)errors("ReadAddError",d.ReadAddError);
