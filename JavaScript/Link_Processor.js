@@ -13,6 +13,9 @@ class TFormISO {
         this.bDumpBusy = false;
         this.objTransportPending = null;
         this.fnCommand = fnCommand;
+        // Old v4 captures lack a vector address and store an FFF8 response.
+        // Real USB/COM and new replay transports explicitly declare FFFE.
+        this.nResetVectorAddress = fnCommand.nResetVectorAddress ?? 0xFFF8;
         this.DumpEPROM = new Uint8Array(2048);
         this.Fl_ATTime = false;
         this.bErrorLoadBusy = false;
@@ -109,7 +112,9 @@ class TFormISO {
     }
 
     async readRAMBlock(nAddress,strSource) {
-        if (!Number.isInteger(nAddress) || nAddress < 0 || nAddress > 65528) throw new RangeError("RAM address");
+        if (!Number.isInteger(nAddress) || nAddress < 0 ||
+            (nAddress > 65528 && !(nAddress === 0xFFFE && strSource === "ResetVector" &&
+                this.nResetVectorAddress === 0xFFFE))) throw new RangeError("RAM address");
         const arrOut = new Uint8Array(257);
         const arrIn = new Array(257);
         arrOut[2] = nAddress >>> 8;

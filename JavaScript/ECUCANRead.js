@@ -13,7 +13,7 @@ function ECUCANReadPlan(d,arrMeasurementPlan,arrIdentityPlan) {
     if(d.version===3&&supportsFixedDiagnostic(d.Tip_Block))
         return Object.entries(objFixedCANAddresses).map(([strName,nAddress])=>({strName,nAddress}));
     if(d.version!==4||d.Tip_Block!==6)throw new RangeError("CAN: профиль снимка");
-    parseLegacyHeader(d.ResetVector,d.Adress_Ident);
+    parseLegacyHeader(d.ResetVector,d.Adress_Ident,d.ResetVectorAddress);
     parseLegacyEEPROMMap(d.EEPROMMap);
     const h=d.Adress_Ident,CAN_Buff_Adr=word16(h,95),TCO_Koef_Adr=word16(h,97),
         CAN_HDRH_Adr=word16(h,99),CAN_VAR4_Adr=word16(h,105);

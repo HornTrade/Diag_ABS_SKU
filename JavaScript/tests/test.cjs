@@ -10420,3 +10420,85 @@ vm.runInContext(`(async()=>{
     handlers.get("Form1.BtnStopClick")();await wait(()=>ret.objLive.strState==="idle");
     if(nRestore!==1||ret.getData().bCapturedFull||$("liveActiveOnly").disabled)throw Error("config restore on stop");
 })()`,objBrowserContext).then(()=>console.log("6.3.4 actual BtnStart default configuration route, one-time tab apply, measurement availability and stop restore passed")).catch(e=>{console.error(e);process.exitCode=1;});
+
+// 6.3.5: real Delphi FFFE frame (from the bench). The rest of the
+// response map is synthetic and reused solely for regression.
+vm.runInContext(`(async()=>{
+    ${objBrowserContext.strUSBMock}
+    const raw=JSON.parse(JSON.stringify(objLegacyFirmware));
+    raw.ResetVectorAddress=0xFFFE;
+    raw.ResetVector=[0x2b,0,0x50,0,0xc0,0,0xe0,0];
+    raw.Adress_Ident.splice(0,40,...("CC 2B 75 2B 00 2B 03 FB FE 19 00 19 7E 1C 00 25 92 25 95 25 4B 00 01 00 02 00 03 00 04 0F 42 40 2A 07 12 15 06 04 07 06".split(" ").map(x=>parseInt(x,16))));
+    raw.objIdentification.KeyByte1=85;raw.objIdentification.KeyByte2=151;raw.objIdentification.KeyByte3=17;
+    const sim=createDiagnosticSimulator(raw);
+    const frame=(c,address,t)=>comRequest(c,[0,0,address>>>8,address&255],t);
+    if(frame(0x6F,0xFFFE,6).bufRequest.join(",")!=="111,255,254,0"||
+        new TFormISO(Com_Link_Command).nResetVectorAddress!==0xFFFE||
+        sim.nResetVectorAddress!==0xFFFE)throw Error("exact transport frame");
+    for(const [c,a,t] of [[0x6F,0xFFF9,6],[0x6F,0xFFFF,6],[0x6B,0xFFFE,6],[0x6F,0xFFFE,8],[0x6F,0xFFFE,9],[0x6F,0xFFFE,10]]){
+        let failed=false;try{frame(c,a,t);}catch(_){failed=true;}if(!failed)throw Error("unexpected range exception");
+    }
+    const p=mockPort(async(a,p)=>{
+        if(a[0]===0x72){p.emit([0x72,2]);p.emit([0x55,0x97,0x11]);return;}
+        const b=[],o=[0,0,a[1],a[2]];
+        if(!await sim(a[0],o,b))throw Error("unrecorded address "+a);
+        const payload=b.slice(1);if(a[0]===0x75&&payload.length===15)payload.push(0);
+        const all=[...a,...payload,0x80];
+        p.emit(all.slice(0,1));p.emit(all.slice(1));
+    });
+    const l=makeLink(p);
+    await l.open();
+    try{
+        if(!await l.initBlock(10,parseIni(""),true)||l.ViewState().objIdent.Tip_Block!==6)
+            throw Error("init "+l.ViewState().strError);
+        const fn=(...a)=>l.command(...a);
+        Object.defineProperty(fn,"nResetVectorAddress",{value:Com_Link_Command.nResetVectorAddress});
+        const iso=new TFormISO(fn);
+        let denied=false;try{await iso.readRAMBlock(0xFFFE);}catch(_){denied=true;}
+        if(!denied||p.writes.length!==1)throw Error("manual RAM boundary");
+        const d=await readFullDiagnosticCapture(iso,l.ViewState().objIdent);
+        if(p.writes.slice(0,5).map(a=>a.map(x=>x.toString(16).padStart(2,"0")).join(" ")).join(";")!==
+            "72 02;6f ff fe 00;6f 2b 00 00;6f 2b 08 00;6f 2b 10 00"||
+            p.writes.length!==250||d.ResetVectorAddress!==0xFFFE||
+            d.ResetVector.join(",")!==raw.ResetVector.join(",")||
+            d.Adress_Ident.join(",")!==raw.Adress_Ident.join(",")||
+            loadDiagnosticSnapshot(d,parseIni("")).objLegacyMap.Program_Start!==0x2b00)
+            throw Error("exact real-frame full capture");
+    }finally{await l.close();}
+})()`,objBrowserContext).then(()=>console.log("6.3.5 USB/COM exact Delphi FFFE wire frame and 249-read acquisition, narrow address exception passed")).catch(e=>{console.error(e);process.exitCode=1;});
+
+vm.runInContext(`(async()=>{
+    const raw=JSON.parse(JSON.stringify(objLegacyFirmware));
+    const old=raw.ResetVector.slice();
+    raw.ResetVectorAddress=0xFFFE;raw.ResetVector=[old[6],old[7],0x50,0,0xc0,0,0xe0,0];
+    const decoded=loadDiagnosticSnapshot(raw,parseIni(""));
+    const sim=createDiagnosticSimulator(raw),iso=new TFormISO(sim);
+    const capture=await readStartupDiagnosticCapture(iso,raw.objIdentification);
+    if(capture.ResetVectorAddress!==0xFFFE||capture.ResetVector.join(",")!==raw.ResetVector.join(",")||
+        !capture.IdentityRead||!capture.MeasurementRead||!capture.CANRead||!capture.VDCRead||!capture.SensorRead||!capture.LampRead)
+        throw Error("new snapshot optional sections");
+    const replay=await acquireDiagnosticSnapshot(new TFormISO(createDiagnosticSimulator(capture)),capture,parseIni(""));
+    if(replay.objLegacyMap.Program_Start!==decoded.objLegacyMap.Program_Start||!replay.bCapturedFull||!replay.bCapturedSensors)
+        throw Error("new snapshot replay");
+    const catalog=BuildSnapshotMemory(capture,parseIni(""));
+    const r=catalog.arrRegions.find(x=>x.strId==="ResetVector"),tail=catalog.arrRegions.find(x=>x.strId==="ResetVectorTail");
+    if(r.nBase!==0xFFFE||r.arrBytes.length!==2||tail.strKind!=="offset"||tail.arrBytes.join(",")!==raw.ResetVector.slice(2).join(","))
+        throw Error("no invented addresses for tail");
+    const out=[],a=[0,0,0xff,0xf8];
+    if(await sim(0x6f,a,out))throw Error("old FFF8 must not be invented");
+    for(const n of [null,0xFFF9,"65534",0x10000]){
+        let rejected=false;try{loadDiagnosticSnapshot({...raw,ResetVectorAddress:n},parseIni(""));}catch(_){rejected=true;}
+        if(!rejected)throw Error("invalid address marker");
+    }
+    const calls=[];
+    const bad=async(c,o,i,s)=>{calls.push(o[2]*256+o[3]);const b=await sim(c,o,i,s);
+        if(c===0x6F&&o[2]*256+o[3]===decoded.objLegacyMap.Program_Start)i[4]^=1;
+        return b;};
+    Object.defineProperty(bad,"nResetVectorAddress",{value:0xFFFE});
+    let error="";
+    try{await readFullDiagnosticCapture(new TFormISO(bad),raw.objIdentification);}catch(e){error=e.message;}
+    if(!error.includes("сигнатура Adress_Ident")||calls.length!==3)throw Error("invalid header must stop immediately");
+    const oldCapture=await readFullDiagnosticCapture(new TFormISO(createDiagnosticSimulator(objLegacyFirmware)),objLegacyFirmware.objIdentification);
+    if(oldCapture.ResetVectorAddress!==undefined||oldCapture.ResetVector.join(",")!==old.join(","))
+        throw Error("old FFF8 replay");
+})()`,objBrowserContext).then(()=>console.log("6.3.5 new raw v4 vector metadata, replay, optional measurements, memory map, signature rejection and old snapshot compatibility passed")).catch(e=>{console.error(e);process.exitCode=1;});

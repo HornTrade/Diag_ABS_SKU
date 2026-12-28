@@ -19,7 +19,7 @@ function ECUIdentityReadPlan(d) {
         return Object.entries(objFixedIdentityAddresses).map(([strName,nAddress])=>({strName,nAddress}));
     }
     if(d.version!==4||d.Tip_Block!==6)throw new RangeError("Данные ЭБУ: профиль снимка");
-    const l=parseLegacyHeader(d.ResetVector,d.Adress_Ident);
+    const l=parseLegacyHeader(d.ResetVector,d.Adress_Ident,d.ResetVectorAddress);
     parseLegacyEEPROMMap(d.EEPROMMap);
     const h=d.Adress_Ident;
     // Source offsets in Adress_Ident, before the explicit Delphi corrections.

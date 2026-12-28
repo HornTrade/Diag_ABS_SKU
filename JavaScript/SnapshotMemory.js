@@ -74,9 +74,12 @@ function BuildSnapshotMemory(d,DiagIni,strSource="Принятый снимок"
             add("RAMConfig","Configuration","RAMConfig",d.RAMConfig,"address",objFullProfile.nRAMBase,"RAM-конфигурация (исходные 400 байт)");
             add("DumpMOT","Configuration","DumpMOT",snapshotConfigLogical(d),"offset",null,"Логическая конфигурация: RAMConfig[1..399]",time,true);
         }else{
-            const l=parseLegacyHeader(d.ResetVector,d.Adress_Ident);
+            const l=parseLegacyHeader(d.ResetVector,d.Adress_Ident,d.ResetVectorAddress);
             add("RAMConfig","Configuration","RAMConfig / DumpMOT",d.RAMConfig,"address",l.DumpMOTStart,"Область конфигурации из Adress_Ident");
-            add("ResetVector","LegacyHeader","ResetVector",d.ResetVector,"address",0xFFF8,"Вектор (сохранённый блок)");
+            if(d.ResetVectorAddress===0xFFFE){
+                add("ResetVector","LegacyHeader","ResetVector",d.ResetVector.slice(0,2),"address",0xFFFE,"Вектор запуска FFFE–FFFF");
+                add("ResetVectorTail","LegacyHeader","ResetVector (хвост ответа)",d.ResetVector.slice(2),"offset",null,"Остальные 6 байт ответа FFFE; физические адреса не подтверждены");
+            }else add("ResetVector","LegacyHeader","ResetVector",d.ResetVector,"address",0xFFF8,"Вектор (сохранённый блок)");
             add("Adress_Ident","LegacyHeader","Adress_Ident",d.Adress_Ident,"address",l.Program_Start,"Заголовок идентификации");
             add("EEPROMMap","LegacyHeader","EEPROMMap",d.EEPROMMap,"address",l.adrEEPROM_ATMEGA,"Таблица адресов EEPROM (не данные EEPROM)");
             add("ROMChecksum","LegacyHeader","ROMChecksum",d.ROMChecksum,"address",l.adrCheckSumRom,"Сохранённые контрольные суммы (не образ ROM)");

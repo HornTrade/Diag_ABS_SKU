@@ -14,7 +14,7 @@ function ECUMeasurementReadPlan(d,arrIdentityPlan) {
     if(d.version===3&&supportsFixedDiagnostic(d.Tip_Block))
         return Object.entries(objFixedMeasurementAddresses).map(([strName,nAddress])=>({strName,nAddress}));
     if(d.version!==4||d.Tip_Block!==6)throw new RangeError("AGS/EBS: профиль снимка");
-    parseLegacyHeader(d.ResetVector,d.Adress_Ident);
+    parseLegacyHeader(d.ResetVector,d.Adress_Ident,d.ResetVectorAddress);
     parseLegacyEEPROMMap(d.EEPROMMap);
     const h=d.Adress_Ident,AGS_Buf_Adr=word16(h,73),EBS22_Buf_Adr=word16(h,91),
         VDCTestVAR_Adr=word16(h,93),Test_VAR5_Adr=word16(h,103),AdrStop=word16(h,51),AdrLamp=word16(h,43);

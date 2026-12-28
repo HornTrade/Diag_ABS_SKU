@@ -13,7 +13,7 @@ function ECUPcbReadPlan(d,objPlans={}) {
     if(d.version===3&&supportsFixedDiagnostic(d.Tip_Block))
         return Object.entries(objFixedPcbAddresses).map(([strName,nAddress])=>({strName,nAddress}));
     if(d.version!==4||d.Tip_Block!==6)throw new RangeError("Read_PcbTest: профиль снимка");
-    parseLegacyHeader(d.ResetVector,d.Adress_Ident);parseLegacyEEPROMMap(d.EEPROMMap);
+    parseLegacyHeader(d.ResetVector,d.Adress_Ident,d.ResetVectorAddress);parseLegacyEEPROMMap(d.EEPROMMap);
     const h=d.Adress_Ident,W0_Gap_Value=word16(h,61),AdrPcb_Test_1=word16(h,115);
     for(const [strName,nAddress] of Object.entries({W0_Gap_Value,AdrPcb_Test_1}))
         if(nAddress<0x80||nAddress>=nLegacyROMMin)throw new RangeError("Read_PcbTest: неверный указатель "+strName);

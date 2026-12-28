@@ -146,9 +146,9 @@ function isFullDiagnosticSnapshot(d) {return d?.version===3||d?.version===4;}
 function snapshotConfigWire(d) {return isFullDiagnosticSnapshot(d)?d.RAMConfig:d?.DumpMOT;}
 function snapshotConfigLogical(d) {return d?.version===3?d.RAMConfig.slice(1):d?.version===4?d.RAMConfig:d?.DumpMOT;}
 function snapshotConfigBase(d) {
-    return d?.version===4?parseLegacyHeader(d.ResetVector,d.Adress_Ident).DumpMOTStart:d?.Tip_Block>=8?0x8000:0;
+    return d?.version===4?parseLegacyHeader(d.ResetVector,d.Adress_Ident,d.ResetVectorAddress).DumpMOTStart:d?.Tip_Block>=8?0x8000:0;
 }
-function snapshotSpeedConst(d) {return d?.version===4?parseLegacyHeader(d.ResetVector,d.Adress_Ident).SpeedConst:d?.SpeedConst??0;}
+function snapshotSpeedConst(d) {return d?.version===4?parseLegacyHeader(d.ResetVector,d.Adress_Ident,d.ResetVectorAddress).SpeedConst:d?.SpeedConst??0;}
 function canReadSnapshotConfig(d) {const a=snapshotConfigWire(d);return Boolean(a&&a.length%8===0);}
 
 function loadFullDiagnosticSnapshot(d,objIni) {
@@ -255,8 +255,12 @@ function legacyROMRange(start,length,name) {
         start+length>nLegacyROMEnd)throw new RangeError("Tip_Block 6: границы "+name);
     return {start,end:start+length,name};
 }
-function legacyProgramStart(a) {
-    const vec=legacyBytes(a,8,"ResetVector (8)"),start=word16(vec,6);
+function legacyVectorAddress(nAddress=0xFFF8) {
+    if(nAddress!==0xFFF8&&nAddress!==0xFFFE)throw new RangeError("Tip_Block 6: ResetVectorAddress");
+    return nAddress;
+}
+function legacyProgramStart(a,nAddress=0xFFF8) {
+    const vec=legacyBytes(a,8,"ResetVector (8)"),start=word16(vec,legacyVectorAddress(nAddress)===0xFFFE?0:6);
     legacyROMRange(start,128,"Adress_Ident");
     return start;
 }
@@ -264,8 +268,8 @@ function legacySignature(start,a) {
     if(word16(a,3)!==start||word16(a,5)!==start+3)
         throw new RangeError("Tip_Block 6: сигнатура Adress_Ident не совпадает");
 }
-function parseLegacyHeader(vec,a) {
-    const Program_Start=legacyProgramStart(vec),h=legacyBytes(a,128,"Adress_Ident (128)");
+function parseLegacyHeader(vec,a,nVectorAddress=0xFFF8) {
+    const Program_Start=legacyProgramStart(vec,nVectorAddress),h=legacyBytes(a,128,"Adress_Ident (128)");
     legacySignature(Program_Start,h);
     const Tip_CPU=h[35],Tip_Block=h[36],NumCh_Block=h[37];
     if(Tip_Block!==6)throw new RangeError("Tip_Block 6: несоответствие типа в Adress_Ident");
@@ -308,7 +312,7 @@ function loadLegacyDiagnosticSnapshot(d,objIni) {
         typeof d.captureStartedAt!=="string"||!Number.isFinite(Date.parse(d.captureStartedAt))||
         Date.parse(d.captureStartedAt)>Date.parse(d.capturedAt))throw new RangeError("Legacy снимок: формат или профиль");
     const active=loadActiveDiagnosticSnapshot({...d,version:2,capture:"active"},objIni);
-    const legacy=parseLegacyHeader(d.ResetVector,d.Adress_Ident),p=parseLegacyEEPROMMap(d.EEPROMMap);
+    const legacy=parseLegacyHeader(d.ResetVector,d.Adress_Ident,d.ResetVectorAddress),p=parseLegacyEEPROMMap(d.EEPROMMap);
     const arrEEPROM=legacyBytes(d.DumpEPROM,p.nEEPROMSize,"DumpEPROM (1024)");
     const DumpMOT=legacyBytes(d.RAMConfig,legacy.nRAMSize,"RAMConfig");
     legacyBytes(d.ROMChecksum,8,"ROMChecksum (8)");
@@ -322,14 +326,15 @@ async function readLegacyDiagnosticCapture(objISO,objIdent,fnContinue=()=>true,f
     const check=()=>{if(!fnContinue())throw new Error("Чтение USB/COM отменено");};
     let nDone=0,nTotal=0;
     const progress=()=>{check();fnProgress(++nDone,nTotal);};
-    async function ram(n){check();const a=Array.from(await objISO.readRAMBlock(n));progress();return a;}
-    const ResetVector=await ram(0xFFF8),start=legacyProgramStart(ResetVector);
-    // FFFE is prohibited by the unchanged transport (8-byte block would wrap).
-    // The last two bytes of the FFF8 block contain precisely the vector.
+    async function ram(n,strSource){check();const a=Array.from(await objISO.readRAMBlock(n,strSource));progress();return a;}
+    const nVectorAddress=legacyVectorAddress(objISO.nResetVectorAddress);
+    const ResetVector=await ram(nVectorAddress,"ResetVector"),start=legacyProgramStart(ResetVector,nVectorAddress);
+    // FFFE response: first two payload bytes are Program_Start. The following
+    // six bytes are retained verbatim, without inventing addresses beyond FFFF.
     const Adress_Ident=[...await ram(start),...await ram(start+8)];
     legacySignature(start,Adress_Ident);
     for(let i=16;i<128;i+=8)Adress_Ident.push(...await ram(start+i));
-    const l=parseLegacyHeader(ResetVector,Adress_Ident);
+    const l=parseLegacyHeader(ResetVector,Adress_Ident,nVectorAddress);
     nTotal=1+16+5+1+l.nRAMSize/8+128+2;check();fnProgress(nDone,nTotal);
     const EEPROMMap=[];
     for(let i=0;i<32;i+=8)EEPROMMap.push(...await ram(l.adrEEPROM_ATMEGA+i));
@@ -347,6 +352,7 @@ async function readLegacyDiagnosticCapture(objISO,objIdent,fnContinue=()=>true,f
     const active=await readActiveDiagnosticCapture(objISO,objIdent,fnContinue);
     check();fnProgress(nTotal,nTotal);
     return {...active,version:4,capture:"full",captureStartedAt,ResetVector,Adress_Ident,
+        ...(nVectorAddress===0xFFFE?{ResetVectorAddress:nVectorAddress}:{}),
         EEPROMMap,ROMChecksum,RAMConfig,DumpEPROM};
 }
 
@@ -498,12 +504,13 @@ function createDiagnosticSimulator(objSnapshot) {
         const {plan,objRaw}=validateECUFirmwareRead(objSnapshot);
         firmwareRecords=new Map(plan.map(r=>[r.nAddress,objRaw[r.strName]]));
     }
-    let legacyRegions=null;
+    let legacyRegions=null,nVectorAddress=0xFFF8,arrVector=null;
     if(objSnapshot.version===4){
-        const l=parseLegacyHeader(objSnapshot.ResetVector,objSnapshot.Adress_Ident);
+        const l=parseLegacyHeader(objSnapshot.ResetVector,objSnapshot.Adress_Ident,objSnapshot.ResetVectorAddress);
         parseLegacyEEPROMMap(objSnapshot.EEPROMMap);
+        nVectorAddress=legacyVectorAddress(objSnapshot.ResetVectorAddress);
+        arrVector=legacyBytes(objSnapshot.ResetVector,8,"ResetVector");
         legacyRegions=[
-            [0xFFF8,legacyBytes(objSnapshot.ResetVector,8,"ResetVector")],
             [l.Program_Start,legacyBytes(objSnapshot.Adress_Ident,128,"Adress_Ident")],
             [l.adrEEPROM_ATMEGA,legacyBytes(objSnapshot.EEPROMMap,36,"EEPROMMap")],
             [l.adrCheckSumRom,legacyBytes(objSnapshot.ROMChecksum,8,"ROMChecksum")],
@@ -511,7 +518,7 @@ function createDiagnosticSimulator(objSnapshot) {
         ];
         legacyBytes(objSnapshot.DumpEPROM,1024,"DumpEPROM");
     }
-    return async (Command_Name, ArrayToSend, ArrayToReceive,strSource) => {
+    const fnSimulator=async (Command_Name, ArrayToSend, ArrayToReceive,strSource) => {
         let arrBytes;
         switch (Command_Name) {
             case 0x72: if (!Array.isArray(objSnapshot.Moto_Ident)) return false; arrBytes = objSnapshot.Moto_Ident.slice(); break;
@@ -519,6 +526,10 @@ function createDiagnosticSimulator(objSnapshot) {
             case 0x75: arrBytes = arrAdd; break;
             case 0x6F: {
                 const addr=ArrayToSend[2]*256+ArrayToSend[3];
+                if(legacyRegions&&addr===nVectorAddress&&(strSource===undefined||strSource==="ResetVector")){
+                    arrBytes=arrVector;break;
+                }
+                if(strSource==="ResetVector"||(legacyRegions&&addr>0xFFF8))return false;
                 if(strSource==="FirmwareRead"){if(!firmwareRecords?.has(addr))return false;arrBytes=firmwareRecords.get(addr);break;}
                 if(strSource==="CANRawRead"){if(!canRawRecords?.has(addr))return false;arrBytes=canRawRecords.get(addr);break;}
                 if(strSource==="MDTRead"){if(!mdtRecords?.has(addr))return false;arrBytes=mdtRecords.get(addr);break;}
@@ -557,4 +568,6 @@ function createDiagnosticSimulator(objSnapshot) {
         arrBytes.forEach((nByte, nIndex) => { ArrayToReceive[nIndex + 1] = nByte; });
         return true;
     };
+    Object.defineProperty(fnSimulator,"nResetVectorAddress",{value:nVectorAddress});
+    return fnSimulator;
 }

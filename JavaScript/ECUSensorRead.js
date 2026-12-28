@@ -10,7 +10,7 @@ function ECUSensorReadPlan(d,objPlans={}) {
     if(d.version===3&&supportsFixedDiagnostic(d.Tip_Block))
         return Object.entries(objFixedSensorAddresses).map(([strName,nAddress])=>({strName,nAddress}));
     if(d.version!==4||d.Tip_Block!==6)throw new RangeError("SenOscRead: профиль снимка");
-    parseLegacyHeader(d.ResetVector,d.Adress_Ident);
+    parseLegacyHeader(d.ResetVector,d.Adress_Ident,d.ResetVectorAddress);
     parseLegacyEEPROMMap(d.EEPROMMap);
     const h=d.Adress_Ident,Wheel0_Speed=word16(h,63),W0_Gap_Value=word16(h,61);
     const arr=[

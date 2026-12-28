@@ -12,7 +12,7 @@ function ECUMDTReadPlan(d,objPlans={}) {
     if(d.version===3&&supportsFixedDiagnostic(d.Tip_Block))
         return [0,1,2,3].map(nPtr=>({strName:"VarMDT_"+nPtr,nAddress:40+nPtr,nPtr}));
     if(d.version!==4||d.Tip_Block!==6)throw new RangeError("Read_MDT_Var: профиль снимка");
-    parseLegacyHeader(d.ResetVector,d.Adress_Ident);parseLegacyEEPROMMap(d.EEPROMMap);
+    parseLegacyHeader(d.ResetVector,d.Adress_Ident,d.ResetVectorAddress);parseLegacyEEPROMMap(d.EEPROMMap);
     const adrTRIM_PA_ICS_C3=word16(d.Adress_Ident,85);
     if(adrTRIM_PA_ICS_C3<0x80||adrTRIM_PA_ICS_C3>=nLegacyROMMin)
         throw new RangeError("Read_MDT_Var: неверный указатель adrTRIM_PA_ICS_C3");

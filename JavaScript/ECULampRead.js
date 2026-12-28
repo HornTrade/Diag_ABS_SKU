@@ -9,7 +9,7 @@ function ECULampReadPlan(d,objPlans={}) {
     if(d.version===3&&supportsFixedDiagnostic(d.Tip_Block))
         return Object.entries(objFixedLampAddresses).map(([strName,nAddress])=>({strName,nAddress}));
     if(d.version!==4||d.Tip_Block!==6)throw new RangeError("LampOscRead: профиль снимка");
-    parseLegacyHeader(d.ResetVector,d.Adress_Ident);parseLegacyEEPROMMap(d.EEPROMMap);
+    parseLegacyHeader(d.ResetVector,d.Adress_Ident,d.ResetVectorAddress);parseLegacyEEPROMMap(d.EEPROMMap);
     const h=d.Adress_Ident;
     const arr=Object.entries({AdrStop:word16(h,51),AdrLamp:word16(h,43),AdrDSC_Flags:word16(h,113)})
         .map(([strName,nAddress])=>({strName,nAddress}));

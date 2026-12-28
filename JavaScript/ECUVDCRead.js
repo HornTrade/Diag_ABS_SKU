@@ -13,7 +13,7 @@ function ECUVDCReadPlan(d,objPlans={}) {
     if(d.version===3&&supportsFixedDiagnostic(d.Tip_Block))
         return Object.entries(objFixedVDCAddresses).map(([strName,nAddress])=>({strName,nAddress}));
     if(d.version!==4||d.Tip_Block!==6)throw new RangeError("VDC: профиль снимка");
-    parseLegacyHeader(d.ResetVector,d.Adress_Ident);
+    parseLegacyHeader(d.ResetVector,d.Adress_Ident,d.ResetVectorAddress);
     parseLegacyEEPROMMap(d.EEPROMMap);
     const h=d.Adress_Ident,VDCTestVAR_Adr=word16(h,93),Test_VAR5_Adr=word16(h,103);
     for(const [strName,nAddress] of Object.entries({VDCTestVAR_Adr,Test_VAR5_Adr}))

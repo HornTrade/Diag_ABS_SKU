@@ -24,7 +24,11 @@ function comRequest(Command_Name,ArrayToSend,Tip_Block) {
         if(!comByte(b))throw new RangeError("ComBuf["+ (n+1) +"]");
         bufRequest[n]=b;
     }
-    if(c.nSend===2&&bufRequest[1]*256+bufRequest[2]>65528)throw new RangeError("Адрес чтения 8 байт");
+    const nAddress=bufRequest[1]*256+bufRequest[2];
+    // Delphi DefConfigLoad, Tip_Block 6: the exact FFFE vector command.
+    // No general relaxation of the RAM/EEPROM eight-byte range.
+    if(c.nSend===2&&nAddress>65528&&
+        !(Command_Name===0x6F&&Tip_Block===6&&nAddress===0xFFFE))throw new RangeError("Адрес чтения 8 байт");
     // Unused request bytes are deliberately zeroed instead of reusing an old
     // Delphi global buffer. Reply = echoed request + data + trailing byte.
     return {bufRequest,nReceive:c.nReceive};
@@ -395,6 +399,8 @@ function Com_InitBlock(code,DiagIni,bAllowLegacy=false){return objUSBComLink?obj
 function Com_Link_Command(Command_Name,ArrayToSend,ArrayToReceive){
     return objUSBComLink?.Com_Connected_F?objUSBComLink.command(Command_Name,ArrayToSend,ArrayToReceive):false;
 }
+// Physical USB/COM uses the command address observed in Delphi.
+Object.defineProperty(Com_Link_Command,"nResetVectorAddress",{value:0xFFFE});
 // Set next open rate. Web Serial cannot change an open port's settings
 // in place; this release requires explicit close + open before changing it.
 function Com_Baudrate(Com_Baudrate){

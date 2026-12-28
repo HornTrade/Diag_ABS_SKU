@@ -11,7 +11,7 @@ function ECUFirmwareReadPlan(d,objPlans={}) {
     if(!isFullDiagnosticSnapshot(d))throw new RangeError("ReadFPROT: требуется полный снимок");
     if(d.version===3&&supportsFixedDiagnostic(d.Tip_Block))return [{strName:"CRC32_MC3",nAddress:7}];
     if(d.version!==4||d.Tip_Block!==6)throw new RangeError("ReadFPROT: профиль снимка");
-    parseLegacyHeader(d.ResetVector,d.Adress_Ident);parseLegacyEEPROMMap(d.EEPROMMap);
+    parseLegacyHeader(d.ResetVector,d.Adress_Ident,d.ResetVectorAddress);parseLegacyEEPROMMap(d.EEPROMMap);
     const h=d.Adress_Ident,AdrCRC32_MC3=word16(h,89),adrTRIM_PA_ICS_C3=word16(h,85);
     for(const [strName,nAddress] of Object.entries({AdrCRC32_MC3,adrTRIM_PA_ICS_C3}))
         if(!Number.isInteger(nAddress)||nAddress<0x80||nAddress>=nLegacyROMMin)

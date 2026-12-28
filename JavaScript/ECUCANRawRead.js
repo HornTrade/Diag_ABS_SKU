@@ -6,7 +6,7 @@ const nCANRawReadCount=8;
 function ECUCANRawReadPlan(d,objPlans={}) {
     if(!isFullDiagnosticSnapshot(d)||d.version!==4||d.Tip_Block!==6)
         throw new RangeError("CANRead (буферы): только полный снимок Tip_Block=6 / CPU21");
-    parseLegacyHeader(d.ResetVector,d.Adress_Ident);parseLegacyEEPROMMap(d.EEPROMMap);
+    parseLegacyHeader(d.ResetVector,d.Adress_Ident,d.ResetVectorAddress);parseLegacyEEPROMMap(d.EEPROMMap);
     const h=d.Adress_Ident,CANAddress=word16(h,59),ADCDataBuffer=word16(h,65),GndD_On_Val=word16(h,67);
     for(const [strName,nAddress] of Object.entries({CANAddress,ADCDataBuffer,GndD_On_Val}))
         if(!Number.isInteger(nAddress)||nAddress<0x80||nAddress>=nLegacyROMMin)
