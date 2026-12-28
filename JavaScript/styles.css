@@ -802,3 +802,50 @@ button[data-lamp-state="on"] { background: #ffcc54; color: #17120a; border: 1px 
 [data-osc-selector-grid="true"] > button:focus-visible { outline: 2px solid #263b50; outline-offset: -2px; }
 [data-osc-selector-grid="true"] > span { display: block; font-size: 10px; padding: 3px; }
 .osc-selector-toolbar { flex: none; }
+
+.osc-ram-panel {
+    z-index: 2;
+    background: #e5e8eb;
+    border: 1px solid #8594a1;
+}
+.osc-ram-tools {
+    position: absolute;
+    left: 347px;
+    top: 16px;
+    width: 243px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font: 11px Arial, sans-serif;
+}
+.osc-ram-tools p { margin: 0; overflow-wrap: anywhere; }
+.osc-ram-tools [data-osc-ram-target] { font-weight: bold; min-height: 14px; }
+.osc-ram-tools [data-osc-ram-state] { min-height: 26px; max-height: 45px; overflow: auto; }
+.osc-ram-tools label { display: grid; gap: 2px; }
+.osc-ram-tools input { min-width: 0; width: 100%; height: 23px; }
+.osc-ram-tools button { align-self: start; min-height: 21px; }
+.osc-ram-nav { display: flex; align-items: center; gap: 8px; }
+.osc-ram-nav button { width: 30px; }
+[data-osc-ram-grid] { display: block; overflow: auto; background: #fff; }
+[data-osc-ram-grid] > button {
+    display: grid;
+    grid-template-columns: minmax(0,1fr) 54px 54px;
+    align-items: center;
+    gap: 3px;
+    width: 100%;
+    min-height: 18px;
+    border: 0;
+    border-bottom: 1px solid #dce1e5;
+    background: #fff;
+    color: #17212b;
+    text-align: left;
+    cursor: pointer;
+}
+[data-osc-ram-grid] > button span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+[data-osc-ram-grid] > button span:nth-child(n+2) { font-family: monospace; }
+[data-osc-ram-grid] > button[aria-pressed="true"] { background: #c5daf1; color: #142e4a; font-weight: bold; }
+[data-osc-ram-grid] > button:focus-visible { outline: 2px solid #263b50; outline-offset: -2px; }
+[data-osc-ram-grid] > span { display: block; padding: 6px; color: #475569; }
+[data-osc-ram-field="true"] { cursor: pointer; background: #f3f8fe; }
+[data-osc-ram-field="true"]:focus-visible { outline: 2px solid #365b83; }
+.osc-ram-tools [data-osc-ram-target] { max-height: 28px; overflow: auto; }

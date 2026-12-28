@@ -123,7 +123,7 @@ Name occurrence in JS is not proof of implementation. Pascal comments removed le
 | DumpMOTcopy_to_DumpMOT | not found |
 | Edit14Click | not found |
 | Edit175Click | not found |
-| Edit1KeyPress | not found |
+| Edit1KeyPress | partial (5.7.0: local RAM map selection, no hardware commands) |
 | Edit229Change | not found |
 | Edit22Click | not found |
 | Edit264Enter | present (1.5.0; see scope below) |
@@ -141,7 +141,7 @@ Name occurrence in JS is not proof of implementation. Pascal comments removed le
 | Edit438DblClick | not found |
 | Edit440DblClick | not found |
 | Edit447Change | not found |
-| EditAdrOssClick | not found |
+| EditAdrOssClick | partial (5.7.0: local RAM map selection, no hardware commands) |
 | EditATOnClick | not found |
 | ELM2Click | not found |
 | ELMbutClick | not found |
@@ -174,8 +174,8 @@ Name occurrence in JS is not proof of implementation. Pascal comments removed le
 | LoadMotoRAM | present (2.7.0, literal RamStart/org/ds map, no device read) |
 | LProbegClick | not found |
 | mOtchetClick | partial (4.6.0: read-only report preparation, no MS Word/OLE) |
-| MotoGridOssClick | not found |
-| MotoGridOssKeyPress | not found |
+| MotoGridOssClick | partial (5.7.0: local RAM map selection, no hardware commands) |
+| MotoGridOssKeyPress | partial (5.7.0: local RAM map selection, no hardware commands) |
 | mParametrClick | not found |
 | mQuitClick | not found |
 | N2Click | not found |
@@ -542,3 +542,7 @@ Label56Click / ColorDialog1 — все 24 исходных Label, двойной
 ## 5.6.0
 
 Локальные каталоги Selector_Oss / Selector_Oss_Old / RoadTest_VAR, профиль Delphi по Tip_Block и ручной просмотр, условная видимость Road, изменение только двух Sel_OSC значений. Сохранение исходных названий. Вызовы DownLoadOscAddress и аппаратная часть PageControl1Change не переносились. 267/267 групп тестов (включая тестовый DOM и CP1251); ручная браузерная/стендовая приёмка ожидается.
+
+## 5.7.0
+
+Локальная карта Motorola с существующим LoadMotoRAM, исходными 24 Edit, Panel8, MotoGridOss и четырьмя процедурами. Адреса меняются только в локальном OSC_Address, не в записи и не на ECU. Файл выбирается вручную; ATMEL и Update OSC Adr не активированы. 270/270 групп тестов. Реальная браузерная/стендовая приёмка ожидается.

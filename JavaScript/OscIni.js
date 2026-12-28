@@ -153,3 +153,43 @@ function SetOscSelector(objSettings,nTipBlock,strMode,strGrid,nRow) {
     return Object.freeze({...objSettings,arrAddressValues:Object.freeze(arrAddressValues),
         arrWarnings:Object.freeze(objSettings.arrWarnings.filter(s=>s!==strKey))});
 }
+
+// View a bounded page of the original LoadMotoRAM row indices. The map is
+// local metadata only and has no relationship to stored road byte offsets.
+const nOscRAMPageSize=64;
+function ViewOscRAMMap(objMap,strFilter="",nPage=0) {
+    const strQuery=strFilter.trim().toLowerCase(),arrIndices=[];
+    if(objMap) {
+        for(let nRow=0;nRow<objMap.arrRows.length;nRow++) {
+            const r=objMap.arrRows[nRow],strHex=r.nAddress.toString(16).padStart(4,"0");
+            if(!strQuery||r.strName.toLowerCase().includes(strQuery)||
+                String(r.nAddress).includes(strQuery)||("$"+strHex).includes(strQuery)||
+                ("0x"+strHex).includes(strQuery))
+                arrIndices.push(nRow);
+        }
+    }
+    const nPages=Math.max(1,Math.ceil(arrIndices.length/nOscRAMPageSize));
+    const nCurrent=Math.max(0,Math.min(nPages-1,Number.isInteger(nPage)?nPage:0));
+    const arrRows=arrIndices.slice(nCurrent*nOscRAMPageSize,(nCurrent+1)*nOscRAMPageSize).map(nRow=>{
+        const r=objMap.arrRows[nRow];
+        return {nRow,strName:r.strName,nAddress:r.nAddress,strHex:r.nAddress.toString(16).toUpperCase().padStart(4,"0")};
+    });
+    return {nPage:nCurrent,nPages,nMatches:arrIndices.length,arrRows};
+}
+
+// MotoGridOssClick: replace only the target channel address in OSC_Address.
+// Other selectors, ATMEL addresses, colors and mask preferences are unchanged.
+function SetOscRAMAddress(objSettings,objMap,strEdit,nRow) {
+    const nChannel=arrOscAddressEdits.findIndex(n=>"Edit"+n===strEdit);
+    if(nChannel<0)throw Error("Неизвестное поле адреса осциллографа");
+    if(!Number.isInteger(nRow)||nRow<0||!objMap||nRow>=objMap.arrRows.length)
+        throw new RangeError("Неверная строка карты RAM");
+    const nAddress=objMap.arrRows[nRow].nAddress;
+    if(!Number.isInteger(nAddress)||nAddress<0||nAddress>0xffff||nAddress!==objMap.RamStart+nRow)
+        throw new RangeError("Неверный адрес карты RAM");
+    const arrAddressValues=objSettings.arrAddressValues.slice();
+    arrAddressValues[nChannel]=nAddress;
+    const strKey="OSC_Address.Osc_Adr_"+(nChannel+1);
+    return Object.freeze({...objSettings,arrAddressValues:Object.freeze(arrAddressValues),
+        arrWarnings:Object.freeze(objSettings.arrWarnings.filter(s=>s!==strKey))});
+}

@@ -2768,7 +2768,7 @@ console.log('2.4.0 actual OscBox DOM/canvas path, labels, controls, selection an
         f.fnRewindOsc();if(timers.size||Form1.objOscPlayback.nIndex)throw Error('rewind clears timer');
         f.loadOscRecording();if(Form1.objOscPlayback.NumberOsc||Form1.objOscPlayback.View().nTotal||renderCount<7)throw Error('format reset');
     }`,objBrowserContext);
-    assert.match(source,/if \(n.name==="OscPage"\) fnPauseOsc\(\)/);
+    assert.match(source,/if \(n.name==="OscPage"\) \{fnCloseOscRAMPicker\(false\);fnPauseOsc\(\);\}/);
     assert.match(source,/if \(n.name==="OscPage"\) fnRefreshOsc\(\)/);
     assert.match(source,/setOscAddressFields.has\(n.name\)\) \{\s*e.readOnly=true;\s*e.disabled=true;/);
     assert.match(source,/setOscHardwareControls.has\(n.name\)\) componentProperties\(e\).Enabled=false/);
@@ -8492,7 +8492,7 @@ vm.runInContext(`(async()=>{
         const road=decodeRoad(Uint8Array.from(arrRoadFixture),24);
         objOscPlayback.Load(road,24);objRoadReview.Load(road,24);
         let fnRefreshOscIniAddresses, nOsc=0,nRoad=0,nSens=0,output=null,strStatus="";
-        const fnRefreshOscSelectors=()=>{};
+        const fnRefreshOscSelectors=()=>{},fnCloseOscRAMPicker=()=>false;
         function fnRefreshOsc(){nOsc++;}
         function fnRefreshRoadReview(){nRoad++;}
         function fnRefreshSensOsc(){nSens++;}
@@ -8657,7 +8657,7 @@ vm.runInContext(`(async()=>{
         const frames=decodeRoad(Uint8Array.from(arrRoadFixture),24);
         objOscPlayback.Load(frames,24);objRoadReview.Load(frames,24);
         let nOsc=0,nRoad=0,nSens=0,output,fnRefreshOscIniAddresses;
-        const fnRefreshOscSelectors=()=>{};
+        const fnRefreshOscSelectors=()=>{},fnCloseOscRAMPicker=()=>false;
         const fnRefreshOsc=()=>nOsc++,fnRefreshRoadReview=()=>nRoad++,fnRefreshSensOsc=()=>nSens++;
         const status=()=>{},downloadBinary=(n,b)=>{output=decodeIni(b);};
         ${block}
@@ -8817,7 +8817,7 @@ vm.runInContext(`(async()=>{
         slice('        $("saveIni").onclick','        // Separate passive memory viewer');
     assert.match(ui,/if \(n.name==="OscPage"\) fnRefreshOscSelectors\(\)/);
     assert.match(ui,/if\(pageOverlays.get\("OscPage"\)\?\.open\)fnRefreshOscSelectors\(\)/);
-    assert.match(ui,/setOscHardwareControls=new Set\(\["Panel8","Button3","rg3"\]\)/);
+    assert.match(ui,/setOscHardwareControls=new Set\(\["Button3","rg3"\]\)/);
     vm.runInContext(`(()=>{
         const vals=new Map(),els=new Map(),pageOverlays=new Map(),states=new Map();
         const doc={createElement(tag){
@@ -8840,6 +8840,7 @@ vm.runInContext(`(async()=>{
         const frames=decodeRoad(Uint8Array.from(arrRoadFixture),24);
         objOscPlayback.Load(frames,24);objRoadReview.Load(frames,24);objOscPlayback.Start();
         let fnRefreshOscIniAddresses,fnRefreshOscSelectors,fnSelectOscProfile,nOsc=0,nRoad=0,nSens=0,output=null;
+        const fnRefreshOscRAMAccess=()=>{},fnCloseOscRAMPicker=()=>false;
         const fnRefreshOsc=()=>nOsc++,fnRefreshRoadReview=()=>nRoad++,fnRefreshSensOsc=()=>nSens++;
         function status(s){}function downloadBinary(n,b){output=decodeIni(b);}
         $("modelSpeed").value="36";
@@ -8905,4 +8906,216 @@ vm.runInContext(`(async()=>{
         page.open=false;o.children[1].click();if(objOscIniSettings!==stable)throw Error("closed page selection");
     })()`,c);
     console.log("5.6.0 actual selector grid handlers, keyboard, automatic/manual profiles, stale row guards, no playback reset and combined INI save passed");
+}
+
+// 5.7.0: local RAM address selection with the original Motorola map grammar.
+{
+    const c=vm.createContext({TextDecoder,TextEncoder});
+    for(const f of ["Ini.js","RoadTest.js","OscIni.js","dump.js","Chart.js","PolygonIni.js","EventRegistry.js","Forms.js"])
+        vm.runInContext(fs.readFileSync(path.join(__dirname,"..",f),"utf8"),c);
+    c.arrFixture=Array.from(fs.readFileSync(path.join(__dirname,"..","examples","osc-selectors-demo.ini")));
+    c.arrMapFixture=Array.from(fs.readFileSync(path.join(__dirname,"..","examples","Abs_Regs-demo.inc")));
+    c.arrRoadFixture=Array.from(fs.readFileSync(path.join(__dirname,"..","examples","road-demo-24.bin")));
+    vm.runInContext(`(()=>{
+        const m=LoadMotoRAM(new TextDecoder("windows-1251").decode(Uint8Array.from(arrMapFixture)));
+        const a=ViewOscRAMMap(m);
+        if(m.RamStart!==0x2000||a.nMatches!==32||a.nPages!==1||a.arrRows[0].strName!=="TestWord_1"||
+           a.arrRows[2].strName!=="TestFlag"||a.arrRows[2].nAddress!==8194||a.arrRows[2].strHex!=="2002"||
+           a.arrRows.at(-1).strName!=="TestBuffer_29")throw Error("actual original INC map");
+        for(const s of ["TestFLAG","$2002","0x2002","8194"]){
+            const v=ViewOscRAMMap(m,s);
+            if(v.nMatches!==1||v.arrRows[0].nRow!==2||v.arrRows[0].nAddress!==8194)throw Error("search "+s);
+        }
+        if(ViewOscRAMMap(null).nMatches!==0||ViewOscRAMMap(m,"not found").nMatches!==0||
+           ViewOscRAMMap(m,"",99).nPage!==0)throw Error("empty or out of page");
+        const big=LoadMotoRAM("RamStart equ $3000\\norg RamStart\\nVar ds 130T");
+        const b=ViewOscRAMMap(big,"",0),d=ViewOscRAMMap(big,"",1),e=ViewOscRAMMap(big,"",99);
+        if(b.nPages!==3||b.arrRows.length!==64||d.arrRows[0].nRow!==64||
+           e.nPage!==2||e.arrRows.length!==2||e.arrRows[1].nRow!==129||e.arrRows[1].strName!=="Var_130")
+            throw Error("bounded pagination preserves source indices");
+        const end=LoadMotoRAM("RamStart equ $fffe\\norg RamStart\\nLast ds 2");
+        if(ViewOscRAMMap(end).arrRows[1].nAddress!==65535)throw Error("16 bit end");
+        const before=JSON.stringify(m);
+        ViewOscRAMMap(m,"buffer",1);
+        if(JSON.stringify(m)!==before)throw Error("map view mutated source");
+    })()`,c);
+    console.log("5.7.0 existing LoadMotoRAM fixture, expanded symbols, HEX/DEC/name search, source indices and bounded pages passed");
+
+    vm.runInContext(`(()=>{
+        const page=forms.Form1.children.find(x=>x.name==="PageControl1").children.find(x=>x.name==="OscPage");
+        const list=[],visit=n=>{if(n.props.OnClick==="EditAdrOssClick")list.push(n);n.children.forEach(visit);};visit(page);
+        if(list.length!==24||arrOscAddressEdits.some(n=>!list.some(e=>e.name==="Edit"+n&&e.props.OnKeyPress==="Edit1KeyPress")))
+            throw Error("DFM all 24 original address fields");
+        const src=decodeIni(Uint8Array.from(arrFixture)),before=src.exportText(),p=LoadOscIniSettings(src);
+        const map=LoadMotoRAM(new TextDecoder("windows-1251").decode(Uint8Array.from(arrMapFixture)));
+        for(let i=0;i<24;i++){
+            const q=SetOscRAMAddress(p,map,"Edit"+arrOscAddressEdits[i],i);
+            if(q===p||!Object.isFrozen(q.arrAddressValues)||q.arrAddressValues[i]!==8192+i||
+               q.arrAddressValues.some((v,j)=>i!==j&&v!==p.arrAddressValues[j])||
+               q.arrColors!==p.arrColors||q.arrRawColors!==p.arrRawColors||q.arrOscEnabled!==p.arrOscEnabled||
+               q.arrRoadEnabled!==p.arrRoadEnabled||q.arrSensEnabled!==p.arrSensEnabled||q.objSelectorCatalogs!==p.objSelectorCatalogs)
+                throw Error("single channel edit "+i);
+            const out=decodeIni(encodeIni(SaveOscIniSettings(src,q)));
+            if(out.ReadInteger("OSC_Address","Osc_Adr_"+(i+1))!==8192+i||
+               out.ReadInteger("Sel_OSC","Sel_OSC_1")!==0||out.ReadInteger("OSC_Address_AT1","Osc_Adr_5")!==201||
+               out.ReadString("Selector_Oss","0")!=="Дорожная запись"||out.ReadString("Проверка","Пример")!=="Сохранить"||
+               src.exportText()!==before)throw Error("round trip "+i);
+        }
+        for(const [m,edit,n] of [[map,"Edit18",0],[map,"Edit100",0],[map,"Edit999",0],[map,"Edit1",-1],
+             [map,"Edit1",32],[map,"Edit1",0.5],[map,"Edit1","0"],[null,"Edit1",0],
+             [{RamStart:65536,arrRows:[{nAddress:65536}]},"Edit1",0],
+             [{RamStart:8192,arrRows:[{nAddress:8193}]},"Edit1",0]]){
+            let rejected=false;try{SetOscRAMAddress(p,m,edit,n);}catch{rejected=true;}
+            if(!rejected||src.exportText()!==before)throw Error("invalid address selection "+edit);
+        }
+        const bad=LoadOscIniSettings(parseIni("[OSC_Address]\\nOsc_Adr_1=bad\\nOsc_Adr_10=bad"));
+        const q=SetOscRAMAddress(bad,map,"Edit1",1);
+        if(q.arrWarnings.includes("OSC_Address.Osc_Adr_1")||!q.arrWarnings.includes("OSC_Address.Osc_Adr_10"))
+            throw Error("exact warning repair");
+    })()`,c);
+    console.log("5.7.0 all 24 Delphi address fields, isolated OSC_Address edits, 16-bit validation, unrelated settings and CP1251 round trip passed");
+
+    const ui=fs.readFileSync(path.join(__dirname,"..","UI.js"),"utf8");
+    const slice=(a,b)=>ui.slice(ui.indexOf(a),ui.indexOf(b,ui.indexOf(a)));
+    const block=slice("    function renderOscSelectorGrid(","    function openPage(")+
+        slice("        fnRefreshOscIniAddresses=()=>{","        fnRefreshRoadReview=()=>renderRoadReview")+
+        slice("        // Local RAM map chooser.","        // Local equivalent of Delphi ColorDialog1.Execute")+
+        slice('        $("saveIni").onclick','        // Separate passive memory viewer');
+    c.wire=slice('        if(strForm==="Form1"&&t==="TEdit"&&p.OnClick==="EditAdrOssClick"','        for (const [strDom, strVcl]');
+    assert.match(ui,/setOscHardwareControls=new Set\(\["Button3","rg3"\]\)/);
+    assert.match(ui,/componentProperties\(elATMEL\).Enabled=false;elATMEL.hidden=true/);
+    assert.match(ui,/componentProperties\(elUpdate\).Enabled=false/);
+    assert.match(ui,/if\(fnCloseOscRAMPicker\(\)\)objEvent.preventDefault\(\)/);
+    vm.runInContext(`(async()=>{
+        const vals=new Map(),pageOverlays=new Map(),states=new Map();
+        const doc={createElement(tag){
+            const e={tagName:tag.toUpperCase(),children:[],dataset:{},style:{},attrs:{},textContent:"",value:"",
+              hidden:false,disabled:false,readOnly:false,selectedIndex:0,ownerDocument:doc,offsetTop:0,files:[],
+              listeners:new Map(),classList:{add(){}},
+              addEventListener(k,fn){this.listeners.set(k,fn);},
+              append(...a){for(const x of a){x.parentElement=this;x.offsetTop=this.children.length*18;this.children.push(x);}},
+              replaceChildren(...a){this.children.forEach(x=>x.parentElement=null);this.children=[];this.append(...a);},
+              setAttribute(k,v){this.attrs[k]=v;},focus(){this.focused=true;},click(){this.onclick?.();this.listeners.get("click")?.({target:this});},
+              querySelector(s){
+                const match=x=>{
+                    if(s==="button")return x.tagName==="BUTTON";
+                    if(s==='button[aria-pressed="true"]')return x.tagName==="BUTTON"&&x.attrs["aria-pressed"]==="true";
+                    const m=s.match(/^\\[data-([a-z-]+)(?:="([^"]*)")?\\]$/);
+                    if(!m)return false;
+                    const k=m[1].replace(/-([a-z])/g,(_,a)=>a.toUpperCase());
+                    return m[2]===undefined?x.dataset[k]!==undefined:x.dataset[k]===m[2];
+                };
+                for(const x of this.children){if(match(x))return x;const r=x.querySelector(s);if(r)return r;}
+                return null;
+              }};
+            return e;
+        }};
+        const $=id=>{if(!vals.has(id))vals.set(id,doc.createElement("div"));return vals.get(id);};
+        const objComponentState={properties(f,n){if(!states.has(n))states.set(n,{});return states.get(n);}};
+        const componentProperties=e=>({set Enabled(v){e.inert=!v;e.disabled=!v;}});
+        let objIni=decodeIni(Uint8Array.from(arrFixture)),objOscIniSettings=LoadOscIniSettings(objIni);
+        let arrSensOscSelected=objOscIniSettings.arrSensEnabled.slice(),objPolygonIni=LoadABSIniFile(objIni),objCarIni=null,FileCarName="";
+        const setHiddenSeries=new Set(objPolygonIni.arrHiddenSeries),arrSenOscChecks=[27,28,29,30,46,47];
+        const objOscPlayback=new OscPlayback(()=>0),objRoadReview=new RoadReview();
+        const Form1={objData:{Tip_Block:8},objOscPlayback,objRoadReview,Osc_Deffinition:a=>objOscPlayback.Osc_Deffinition(a)};
+        const frames=decodeRoad(Uint8Array.from(arrRoadFixture),24);
+        objOscPlayback.Load(frames,24);objRoadReview.Load(frames,24);objOscPlayback.Start();
+        objRoadReview.RoadTestBoxMouseDown(1,100);objRoadReview.RoadTestBoxMouseMove(3,90);
+        const page=doc.createElement("dialog");page.open=true;
+        const field=(n,parent=page,tag="div")=>{const e=doc.createElement(tag);e.dataset.component=n;parent.append(e);return e;};
+        const panel=field("Panel8");panel.hidden=true;
+        const group=field("GroupBox4",panel),inner=field("GroupBox14",group),grid=field("MotoGridOss",inner);
+        const atmel=field("GroupBox17",panel),update=field("Button3",panel,"button");
+        field("Edit18",atmel,"input");field("Edit19",atmel,"input");
+        field("GroupBox1107");field("_SelOss_Grid");field("_SelRoad_Grid");
+        for(const [n] of arrOscIniAddresses)if(!page.querySelector('[data-component="'+n+'"]'))field(n,page,"input");
+        for(const k of ["oscSelectorProfile","oscSelectorInfo"]){const e=doc.createElement("span");e.dataset[k]="";page.append(e);}
+        let fnRefreshOscIniAddresses,fnRefreshOscSelectors,fnSelectOscProfile,fnRefreshOscRAMAccess,fnCloseOscRAMPicker,
+            fnLoadOscRAMFile,fnFilterOscRAM,fnPageOscRAM,nOsc=0,nRoad=0,nSens=0,output;
+        const fnRefreshOsc=()=>nOsc++,fnRefreshRoadReview=()=>nRoad++,fnRefreshSensOsc=()=>nSens++;
+        function status(s){}function downloadBinary(n,b){output=decodeIni(b);}
+        $("modelSpeed").value="36";
+        ${block}
+        mountOscRAMTools(panel);
+        pageOverlays.set("OscPage",page);
+        const get=n=>page.querySelector('[data-component="'+n+'"]'),ram=s=>panel.querySelector("[data-osc-ram-"+s+"]");
+        for(const no of arrOscAddressEdits){
+            const e=get("Edit"+no),n={name:"Edit"+no},t="TEdit",strForm="Form1",
+                p={OnClick:"EditAdrOssClick",OnKeyPress:"Edit1KeyPress"},ownsEvent=evt=>evt.target===e;
+            Function("e","n","t","strForm","p","ownsEvent",wire)(e,n,t,strForm,p,ownsEvent);
+        }
+        const original=objOscIniSettings;applyOscIniSettings(original);
+        const one=get("Edit1"),two=get("Edit2"),thirteen=get("Edit14");
+        one.click();
+        if(!panel.hidden||!one.disabled||!atmel.hidden||!atmel.inert||!update.disabled)
+            throw Error("modern profile and hardware gate");
+        fnSelectOscProfile("legacy");
+        if(one.disabled||!one.readOnly||two.disabled||!thirteen.readOnly||!get("Edit18").disabled||
+           !get("Edit100").disabled||!get("Edit427").disabled)throw Error("only 24 local fields interactive");
+        const idx=objOscPlayback.nIndex,pos=objOscPlayback.OscPos,anchor=objRoadReview.objAnchor,cursor=objRoadReview.objCursor;
+        one.click();
+        if(panel.hidden||!ram("target").textContent.includes("Edit1 (Ch1)")||!ram("file").focused)
+            throw Error("actual EditAdrOssClick opens panel");
+        const file={name:"Abs_Regs-demo.inc",size:arrMapFixture.length,arrayBuffer:async()=>Uint8Array.from(arrMapFixture).buffer};
+        ram("file").files=[file];await ram("file").onchange();
+        if(grid.children.length!==32||!ram("state").textContent.includes("32 адресов")||one.value!=="101"||
+            objOscIniSettings!==original)throw Error("load does not assign");
+        ram("filter").value="TestFlag";ram("filter").oninput();
+        if(grid.children.length!==1||grid.children[0].dataset.ramRow!=="2"||
+           !grid.children[0].title.includes("HEX $2002 · DEC 8194"))throw Error("actual searchable map");
+        const stale=grid.children[0];stale.click();
+        if(one.value!=="8194"||grid.children[0]!==stale||stale.attrs["aria-pressed"]!=="true"||
+           !ram("target").textContent.includes("TestFlag")||panel.hidden)throw Error("actual MotoGridOssClick");
+        thirteen.listeners.get("keydown")({target:thirteen,key:"Enter",preventDefault(){}});
+        if(!ram("target").textContent.includes("Edit14 (Ch13)")||grid.children.length!==32)throw Error("actual Edit1KeyPress");
+        ram("filter").value="$2001";ram("filter").oninput();
+        grid.children[0].onkeydown({key:"Enter",preventDefault(){}});
+        if(thirteen.value!=="8193"||!panel.hidden||!thirteen.focused)throw Error("actual MotoGridOssKeyPress");
+        stale.click();if(one.value!=="8194"||thirteen.value!=="8193")throw Error("stale row changed target");
+        two.click();
+        const bigText="RamStart equ $3000\\norg RamStart\\nVar ds 130T";
+        const big={name:"big.inc",size:bigText.length,arrayBuffer:async()=>new TextEncoder().encode(bigText).buffer};
+        await fnLoadOscRAMFile(big);
+        if(grid.children.length!==64||ram("next").disabled||!ram("prev").disabled)throw Error("page 1");
+        ram("next").click();if(grid.children[0].dataset.ramRow!=="64")throw Error("page 2");
+        ram("next").click();if(grid.children.length!==2||!ram("next").disabled)throw Error("page 3");
+        grid.children[1].click();
+        if(two.value!=="12417"||!ram("target").textContent.includes("Var_130"))throw Error("original row from page 3");
+        const selected=objOscIniSettings,oldButton=grid.children[1];
+        let releaseFirst;
+        const pending=fnLoadOscRAMFile({name:"late.inc",size:1,arrayBuffer:()=>new Promise(r=>releaseFirst=r)});
+        if(objOscRAMMap!==null||grid.children[0].textContent!=="Загрузите карту RAM")throw Error("old map not cleared");
+        oldButton.click();if(objOscIniSettings!==selected)throw Error("stale map selected");
+        await fnLoadOscRAMFile(file);releaseFirst(new TextEncoder().encode(bigText).buffer);await pending;
+        if(objOscRAMMap.arrRows.length!==32||!ram("state").textContent.includes("Abs_Regs-demo.inc"))throw Error("late file wins");
+        const malformed="RamStart equ $FFFF\\norg RamStart\\nX ds 2";
+        await fnLoadOscRAMFile({name:"bad.inc",size:malformed.length,arrayBuffer:async()=>new TextEncoder().encode(malformed).buffer});
+        if(objOscRAMMap!==null||!ram("state").textContent.includes("Ошибка карты")||objOscIniSettings!==selected)
+            throw Error("malformed map preserved stale rows or changed settings");
+        await fnLoadOscRAMFile({name:"huge.inc",size:4*1024*1024+1,arrayBuffer:()=>{throw Error("should not read");}});
+        if(!ram("state").textContent.includes("4 МиБ"))throw Error("file size guard");
+        ram("clear").click();
+        if(objOscRAMMap!==null||!ram("filter").disabled||ram("state").textContent!=="Выберите локальную карту RAM")
+            throw Error("clear map");
+        await fnLoadOscRAMFile(file);
+        const foreign=grid.children[0];
+        fnSelectOscProfile("modern");
+        if(!panel.hidden||!one.disabled||objOscIniSettings!==selected)throw Error("profile closes picker without resetting selection");
+        foreign.click();one.click();if(!panel.hidden||objOscIniSettings!==selected)throw Error("modern stale choice");
+        fnSelectOscProfile("legacy");one.click();if(panel.hidden||objOscRAMMap.arrRows.length!==32)throw Error("independent map retained");
+        fnCloseOscRAMPicker();
+        if(!one.focused||!panel.hidden||nOsc!==1||nRoad!==1||nSens!==1||!objOscPlayback.bRunning||
+           objOscPlayback.nIndex!==idx||objOscPlayback.OscPos!==pos||objOscPlayback.arrFrames!==frames||
+           objRoadReview.objAnchor!==anchor||objRoadReview.objCursor!==cursor||objOscIniSettings.arrColors!==original.arrColors||
+           objOscIniSettings.arrOscEnabled!==original.arrOscEnabled)
+            throw Error("address editing changed playback or masks");
+        $("saveIni").onclick();
+        if(output.ReadInteger("OSC_Address","Osc_Adr_1")!==8194||output.ReadInteger("OSC_Address","Osc_Adr_2")!==12417||
+           output.ReadInteger("OSC_Address","Osc_Adr_13")!==8193||output.ReadInteger("OSC_Address_AT1","Osc_Adr_5")!==201||
+           output.ReadString("Selector_Oss","0")!=="Дорожная запись")throw Error("actual combined INI export");
+        one.click();objIni=parseIni("");applyOscIniSettings(LoadOscIniSettings(objIni));
+        if(!panel.hidden||one.value!=="—"||objOscRAMMap.arrRows.length!==32||
+           objOscIniSettings.arrAddressValues[0]!==null)throw Error("INI replacement closes picker, not map");
+        page.open=false;fnCloseOscRAMPicker(false);one.click();if(!panel.hidden)throw Error("closed page");
+    })()`,c).then(()=>console.log("5.7.0 actual Panel8, four original handlers, map load/search/page, stale and invalid load guards, profile gate, graph isolation and INI save passed")).catch(e=>{console.error(e);process.exitCode=1;});
 }

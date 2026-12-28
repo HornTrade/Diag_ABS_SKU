@@ -349,30 +349,30 @@ Static inventory; explicit registry matches only, direct DOM bindings not counte
 | Form1 | Label689 | OnDblClick | Label56Click | registered (5.5.0, local color selection) |
 | Form1 | Label690 | OnDblClick | Label56Click | registered (5.5.0, local color selection) |
 | Form1 | Label691 | OnDblClick | Label56Click | registered (5.5.0, local color selection) |
-| Form1 | Edit1 | OnClick | EditAdrOssClick | not found |
-| Form1 | Edit1 | OnKeyPress | Edit1KeyPress | not found |
-| Form1 | Edit2 | OnClick | EditAdrOssClick | not found |
-| Form1 | Edit2 | OnKeyPress | Edit1KeyPress | not found |
-| Form1 | Edit3 | OnClick | EditAdrOssClick | not found |
-| Form1 | Edit3 | OnKeyPress | Edit1KeyPress | not found |
-| Form1 | Edit4 | OnClick | EditAdrOssClick | not found |
-| Form1 | Edit4 | OnKeyPress | Edit1KeyPress | not found |
-| Form1 | Edit5 | OnClick | EditAdrOssClick | not found |
-| Form1 | Edit5 | OnKeyPress | Edit1KeyPress | not found |
-| Form1 | Edit6 | OnClick | EditAdrOssClick | not found |
-| Form1 | Edit6 | OnKeyPress | Edit1KeyPress | not found |
-| Form1 | Edit7 | OnClick | EditAdrOssClick | not found |
-| Form1 | Edit7 | OnKeyPress | Edit1KeyPress | not found |
-| Form1 | Edit8 | OnClick | EditAdrOssClick | not found |
-| Form1 | Edit8 | OnKeyPress | Edit1KeyPress | not found |
-| Form1 | Edit9 | OnClick | EditAdrOssClick | not found |
-| Form1 | Edit9 | OnKeyPress | Edit1KeyPress | not found |
-| Form1 | Edit10 | OnClick | EditAdrOssClick | not found |
-| Form1 | Edit10 | OnKeyPress | Edit1KeyPress | not found |
-| Form1 | Edit11 | OnClick | EditAdrOssClick | not found |
-| Form1 | Edit11 | OnKeyPress | Edit1KeyPress | not found |
-| Form1 | Edit12 | OnClick | EditAdrOssClick | not found |
-| Form1 | Edit12 | OnKeyPress | Edit1KeyPress | not found |
+| Form1 | Edit1 | OnClick | EditAdrOssClick | registered (5.7.0, local RAM map only) |
+| Form1 | Edit1 | OnKeyPress | Edit1KeyPress | registered (5.7.0, local RAM map only) |
+| Form1 | Edit2 | OnClick | EditAdrOssClick | registered (5.7.0, local RAM map only) |
+| Form1 | Edit2 | OnKeyPress | Edit1KeyPress | registered (5.7.0, local RAM map only) |
+| Form1 | Edit3 | OnClick | EditAdrOssClick | registered (5.7.0, local RAM map only) |
+| Form1 | Edit3 | OnKeyPress | Edit1KeyPress | registered (5.7.0, local RAM map only) |
+| Form1 | Edit4 | OnClick | EditAdrOssClick | registered (5.7.0, local RAM map only) |
+| Form1 | Edit4 | OnKeyPress | Edit1KeyPress | registered (5.7.0, local RAM map only) |
+| Form1 | Edit5 | OnClick | EditAdrOssClick | registered (5.7.0, local RAM map only) |
+| Form1 | Edit5 | OnKeyPress | Edit1KeyPress | registered (5.7.0, local RAM map only) |
+| Form1 | Edit6 | OnClick | EditAdrOssClick | registered (5.7.0, local RAM map only) |
+| Form1 | Edit6 | OnKeyPress | Edit1KeyPress | registered (5.7.0, local RAM map only) |
+| Form1 | Edit7 | OnClick | EditAdrOssClick | registered (5.7.0, local RAM map only) |
+| Form1 | Edit7 | OnKeyPress | Edit1KeyPress | registered (5.7.0, local RAM map only) |
+| Form1 | Edit8 | OnClick | EditAdrOssClick | registered (5.7.0, local RAM map only) |
+| Form1 | Edit8 | OnKeyPress | Edit1KeyPress | registered (5.7.0, local RAM map only) |
+| Form1 | Edit9 | OnClick | EditAdrOssClick | registered (5.7.0, local RAM map only) |
+| Form1 | Edit9 | OnKeyPress | Edit1KeyPress | registered (5.7.0, local RAM map only) |
+| Form1 | Edit10 | OnClick | EditAdrOssClick | registered (5.7.0, local RAM map only) |
+| Form1 | Edit10 | OnKeyPress | Edit1KeyPress | registered (5.7.0, local RAM map only) |
+| Form1 | Edit11 | OnClick | EditAdrOssClick | registered (5.7.0, local RAM map only) |
+| Form1 | Edit11 | OnKeyPress | Edit1KeyPress | registered (5.7.0, local RAM map only) |
+| Form1 | Edit12 | OnClick | EditAdrOssClick | registered (5.7.0, local RAM map only) |
+| Form1 | Edit12 | OnKeyPress | Edit1KeyPress | registered (5.7.0, local RAM map only) |
 | Form1 | CheckBox1 | OnClick | CheckBox1Click | registered (2.4.0: local oscilloscope selection) |
 | Form1 | CheckBox2 | OnClick | CheckBox1Click | registered (2.4.0: local oscilloscope selection) |
 | Form1 | CheckBox3 | OnClick | CheckBox1Click | registered (2.4.0: local oscilloscope selection) |
@@ -387,47 +387,47 @@ Static inventory; explicit registry matches only, direct DOM bindings not counte
 | Form1 | CheckBox12 | OnClick | CheckBox1Click | registered (2.4.0: local oscilloscope selection) |
 | Form1 | Button10 | OnClick | Button10Click | registered (2.4.0: local pause/run) |
 | Form1 | CheckBox86 | OnClick | CheckBox1Click | registered (2.4.0: local oscilloscope selection) |
-| Form1 | Edit14 | OnClick | EditAdrOssClick | not found |
-| Form1 | Edit14 | OnKeyPress | Edit1KeyPress | not found |
+| Form1 | Edit14 | OnClick | EditAdrOssClick | registered (5.7.0, local RAM map only) |
+| Form1 | Edit14 | OnKeyPress | Edit1KeyPress | registered (5.7.0, local RAM map only) |
 | Form1 | CheckBox87 | OnClick | CheckBox1Click | registered (2.4.0: local oscilloscope selection) |
-| Form1 | Edit15 | OnClick | EditAdrOssClick | not found |
-| Form1 | Edit15 | OnKeyPress | Edit1KeyPress | not found |
+| Form1 | Edit15 | OnClick | EditAdrOssClick | registered (5.7.0, local RAM map only) |
+| Form1 | Edit15 | OnKeyPress | Edit1KeyPress | registered (5.7.0, local RAM map only) |
 | Form1 | CheckBox88 | OnClick | CheckBox1Click | registered (2.4.0: local oscilloscope selection) |
-| Form1 | Edit16 | OnClick | EditAdrOssClick | not found |
-| Form1 | Edit16 | OnKeyPress | Edit1KeyPress | not found |
+| Form1 | Edit16 | OnClick | EditAdrOssClick | registered (5.7.0, local RAM map only) |
+| Form1 | Edit16 | OnKeyPress | Edit1KeyPress | registered (5.7.0, local RAM map only) |
 | Form1 | CheckBox89 | OnClick | CheckBox1Click | registered (2.4.0: local oscilloscope selection) |
-| Form1 | Edit17 | OnClick | EditAdrOssClick | not found |
-| Form1 | Edit17 | OnKeyPress | Edit1KeyPress | not found |
+| Form1 | Edit17 | OnClick | EditAdrOssClick | registered (5.7.0, local RAM map only) |
+| Form1 | Edit17 | OnKeyPress | Edit1KeyPress | registered (5.7.0, local RAM map only) |
 | Form1 | CheckBox100 | OnClick | CheckBox1Click | registered (2.4.0: local oscilloscope selection) |
-| Form1 | Edit88 | OnClick | EditAdrOssClick | not found |
-| Form1 | Edit88 | OnKeyPress | Edit1KeyPress | not found |
+| Form1 | Edit88 | OnClick | EditAdrOssClick | registered (5.7.0, local RAM map only) |
+| Form1 | Edit88 | OnKeyPress | Edit1KeyPress | registered (5.7.0, local RAM map only) |
 | Form1 | CheckBox101 | OnClick | CheckBox1Click | registered (2.4.0: local oscilloscope selection) |
-| Form1 | Edit89 | OnClick | EditAdrOssClick | not found |
-| Form1 | Edit89 | OnKeyPress | Edit1KeyPress | not found |
+| Form1 | Edit89 | OnClick | EditAdrOssClick | registered (5.7.0, local RAM map only) |
+| Form1 | Edit89 | OnKeyPress | Edit1KeyPress | registered (5.7.0, local RAM map only) |
 | Form1 | CheckBox102 | OnClick | CheckBox1Click | registered (2.4.0: local oscilloscope selection) |
-| Form1 | Edit90 | OnClick | EditAdrOssClick | not found |
-| Form1 | Edit90 | OnKeyPress | Edit1KeyPress | not found |
+| Form1 | Edit90 | OnClick | EditAdrOssClick | registered (5.7.0, local RAM map only) |
+| Form1 | Edit90 | OnKeyPress | Edit1KeyPress | registered (5.7.0, local RAM map only) |
 | Form1 | CheckBox103 | OnClick | CheckBox1Click | registered (2.4.0: local oscilloscope selection) |
-| Form1 | Edit91 | OnClick | EditAdrOssClick | not found |
-| Form1 | Edit91 | OnKeyPress | Edit1KeyPress | not found |
+| Form1 | Edit91 | OnClick | EditAdrOssClick | registered (5.7.0, local RAM map only) |
+| Form1 | Edit91 | OnKeyPress | Edit1KeyPress | registered (5.7.0, local RAM map only) |
 | Form1 | _SelOss_Grid | OnSelectCell | _SelOss_GridSelectCell | registered (5.6.0, local selector only) |
 | Form1 | CheckBox341 | OnClick | CheckBox1Click | registered (2.4.0: local oscilloscope selection) |
-| Form1 | Edit452 | OnClick | EditAdrOssClick | not found |
-| Form1 | Edit452 | OnKeyPress | Edit1KeyPress | not found |
+| Form1 | Edit452 | OnClick | EditAdrOssClick | registered (5.7.0, local RAM map only) |
+| Form1 | Edit452 | OnKeyPress | Edit1KeyPress | registered (5.7.0, local RAM map only) |
 | Form1 | CheckBox342 | OnClick | CheckBox1Click | registered (2.4.0: local oscilloscope selection) |
-| Form1 | Edit453 | OnClick | EditAdrOssClick | not found |
-| Form1 | Edit453 | OnKeyPress | Edit1KeyPress | not found |
+| Form1 | Edit453 | OnClick | EditAdrOssClick | registered (5.7.0, local RAM map only) |
+| Form1 | Edit453 | OnKeyPress | Edit1KeyPress | registered (5.7.0, local RAM map only) |
 | Form1 | CheckBox343 | OnClick | CheckBox1Click | registered (2.4.0: local oscilloscope selection) |
-| Form1 | Edit457 | OnClick | EditAdrOssClick | not found |
-| Form1 | Edit457 | OnKeyPress | Edit1KeyPress | not found |
+| Form1 | Edit457 | OnClick | EditAdrOssClick | registered (5.7.0, local RAM map only) |
+| Form1 | Edit457 | OnKeyPress | Edit1KeyPress | registered (5.7.0, local RAM map only) |
 | Form1 | CheckBox346 | OnClick | CheckBox1Click | registered (2.4.0: local oscilloscope selection) |
-| Form1 | Edit458 | OnClick | EditAdrOssClick | not found |
-| Form1 | Edit458 | OnKeyPress | Edit1KeyPress | not found |
+| Form1 | Edit458 | OnClick | EditAdrOssClick | registered (5.7.0, local RAM map only) |
+| Form1 | Edit458 | OnKeyPress | Edit1KeyPress | registered (5.7.0, local RAM map only) |
 | Form1 | _SelRoad_Grid | OnSelectCell | _SelRoad_GridSelectCell | registered (5.6.0, local selector only) |
 | Form1 | rg3 | OnClick | rg3Click | not found |
 | Form1 | Button3 | OnClick | Button3Click | not found |
-| Form1 | MotoGridOss | OnClick | MotoGridOssClick | not found |
-| Form1 | MotoGridOss | OnKeyPress | MotoGridOssKeyPress | not found |
+| Form1 | MotoGridOss | OnClick | MotoGridOssClick | registered (5.7.0, local RAM map only) |
+| Form1 | MotoGridOss | OnKeyPress | MotoGridOssKeyPress | registered (5.7.0, local RAM map only) |
 | Form1 | RAM_adr | OnSelectCell | Select | not found |
 | Form1 | Edit19 | OnClick | Edit14Click | not found |
 | Form1 | Edit18 | OnClick | Edit14Click | not found |
@@ -1234,3 +1234,7 @@ Button26Click открывает локальное окно памяти сни
 ## 5.6.0 — селекторы осциллографа
 
 _SelOss_GridSelectCell и _SelRoad_GridSelectCell зарегистрированы для исходных сеток. Обновляются только локальные Sel_OSC_1 / Sel_RoadVAR; аппаратные вызовы Delphi исключены.
+
+## 5.7.0 — локальный MotoGridOss
+
+24 OnClick EditAdrOssClick, 24 OnKeyPress Edit1KeyPress и обработчики MotoGridOssClick/MotoGridOssKeyPress зарегистрированы. Локальные адреса только из карты LoadMotoRAM, без аппаратного Button3Click.

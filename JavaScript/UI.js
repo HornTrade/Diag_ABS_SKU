@@ -43,9 +43,11 @@ const UI = (() => {
     let fnRefreshRoadReview=()=>{},fnLoadRoadFile=()=>{},fnRoadFormat=()=>{},fnRoadTimeStep=()=>{},fnRoadLeave=()=>{};
     const setOscAddressFields=new Set(arrOscIniAddresses.map(a=>a[0]));
     let fnRefreshOscIniAddresses=()=>{},fnRefreshOscSelectors=()=>{},fnSelectOscProfile=()=>{};
-    // The two selector group boxes contain only local lists and read-only edits.
-    // Panel8, Button3 and rg3 remain inert exactly as before.
-    const setOscHardwareControls=new Set(["Panel8","Button3","rg3"]);
+    // Panel8 now contains an isolated local RAM-map chooser. Only the
+    // Motorola list is interactive; the update button and ATMEL remain inert.
+    const setOscHardwareControls=new Set(["Button3","rg3"]);
+    let fnRefreshOscRAMAccess=()=>{},fnCloseOscRAMPicker=()=>false,fnLoadOscRAMFile=()=>{},
+        fnFilterOscRAM=()=>{},fnPageOscRAM=()=>{};
     let nRadioGroupId = 0;
 
     let objDumpEditor = null, objDumpInspection=null, nDumpSelected=-1;
@@ -574,6 +576,92 @@ const UI = (() => {
             }
     }
 
+    // The original Panel8 and MotoGridOss retain their component identities.
+    // Rearrange the two columns to show the full symbol name and numeric address.
+    function mountOscRAMTools(elPanel) {
+        const get=n=>elPanel.querySelector(`[data-component="${n}"]`);
+        const elGrid=get("MotoGridOss"),elGroup=get("GroupBox4"),elInner=get("GroupBox14"),
+            elATMEL=get("GroupBox17"),elUpdate=get("Button3");
+        if(!elGrid||!elGroup||!elInner||!elATMEL||!elUpdate)return;
+        elPanel.classList.add("osc-ram-panel");
+        elPanel.setAttribute("data-caption","Карта RAM — локальный выбор");
+        elGroup.style.left="10px";elGroup.style.width="325px";
+        elInner.style.width="307px";elGrid.style.width="287px";
+        elGrid.dataset.oscRamGrid="";
+        elGrid.setAttribute("role","group");elGrid.setAttribute("aria-label","MotoGridOss: переменные RAM");
+        componentProperties(elATMEL).Enabled=false;elATMEL.hidden=true;
+        componentProperties(elUpdate).Enabled=false;elUpdate.style.left="486px";elUpdate.style.top="253px";
+        elUpdate.title="Аппаратное обновление адресов недоступно";
+        const doc=elPanel.ownerDocument,make=tag=>doc.createElement(tag);
+        const elTools=make("div");elTools.className="osc-ram-tools";
+        const elTarget=make("p");elTarget.dataset.oscRamTarget="";elTarget.setAttribute("role","status");
+        const elFileLabel=make("label"),elFile=make("input");
+        elFileLabel.textContent="Карта Abs_Regs.inc";elFile.type="file";elFile.accept=".inc";
+        elFile.dataset.oscRamFile="";elFile.onchange=()=>fnLoadOscRAMFile(elFile.files[0]||null);
+        elFileLabel.append(elFile);
+        const elClear=make("button");elClear.type="button";elClear.textContent="Очистить карту";
+        elClear.dataset.oscRamClear="";elClear.onclick=()=>{elFile.value="";fnLoadOscRAMFile(null);};
+        const elSearchLabel=make("label"),elSearch=make("input");
+        elSearchLabel.textContent="Поиск имени, HEX или DEC";
+        elSearch.type="search";elSearch.maxLength=80;elSearch.dataset.oscRamFilter="";
+        elSearch.oninput=()=>fnFilterOscRAM(elSearch.value);elSearchLabel.append(elSearch);
+        const elState=make("p");elState.dataset.oscRamState="";elState.setAttribute("role","status");
+        const elNav=make("div");elNav.className="osc-ram-nav";
+        const prev=make("button"),next=make("button"),elCount=make("span");
+        prev.type=next.type="button";prev.textContent="‹";next.textContent="›";
+        prev.setAttribute("aria-label","Предыдущая страница карты");next.setAttribute("aria-label","Следующая страница карты");
+        prev.dataset.oscRamPrev="";next.dataset.oscRamNext="";elCount.dataset.oscRamCount="";
+        prev.onclick=()=>fnPageOscRAM(-1);next.onclick=()=>fnPageOscRAM(1);
+        elNav.append(prev,elCount,next);
+        const elClose=make("button");elClose.type="button";elClose.textContent="Закрыть";
+        elClose.dataset.oscRamClose="";elClose.onclick=()=>fnCloseOscRAMPicker();
+        elTools.append(elTarget,elFileLabel,elClear,elSearchLabel,elState,elNav,elClose);
+        elPanel.append(elTools);
+    }
+
+    function renderOscRAMGrid(elGrid,objMap,v,strFilter,nAddress) {
+        if(!elGrid)return;
+        const bRebuild=elGrid.objOscRAMMap!==objMap||elGrid.strOscRAMFilter!==strFilter||elGrid.nOscRAMPage!==v.nPage;
+        if(bRebuild) {
+            elGrid.objOscRAMMap=objMap;elGrid.strOscRAMFilter=strFilter;elGrid.nOscRAMPage=v.nPage;
+            const doc=elGrid.ownerDocument;
+            const arrButtons=v.arrRows.map(r=>{
+                const elRow=doc.createElement("button"),elName=doc.createElement("span"),elHex=doc.createElement("span"),elDec=doc.createElement("span");
+                elRow.type="button";elRow.dataset.ramRow=String(r.nRow);elRow.dataset.ramAddress=String(r.nAddress);
+                elName.textContent=r.strName;elHex.textContent="$"+r.strHex;elDec.textContent=String(r.nAddress);
+                elRow.title=r.strName+" · HEX $"+r.strHex+" · DEC "+r.nAddress;
+                elRow.append(elName,elHex,elDec);
+                const fnIsCurrent=()=>elGrid.objOscRAMMap===objMap&&elRow.parentElement===elGrid;
+                elRow.onclick=()=>{if(fnIsCurrent())EventRegistry.dispatch("Form1","MotoGridOssClick",elGrid,{nRow:r.nRow,objMap});};
+                elRow.onkeydown=objEvent=>{
+                    if(!fnIsCurrent())return;
+                    if(objEvent.key==="Enter") {
+                        objEvent.preventDefault();
+                        EventRegistry.dispatch("Form1","MotoGridOssKeyPress",elGrid,{key:"Enter",nRow:r.nRow,objMap});
+                    } else if(["ArrowUp","ArrowDown","Home","End"].includes(objEvent.key)) {
+                        objEvent.preventDefault();
+                        const i=Array.from(elGrid.children).indexOf(elRow),
+                            j=objEvent.key==="Home"?0:objEvent.key==="End"?elGrid.children.length-1:
+                                Math.max(0,Math.min(elGrid.children.length-1,i+(objEvent.key==="ArrowUp"?-1:1)));
+                        elGrid.children[j]?.focus();
+                    }
+                };
+                return elRow;
+            });
+            if(!arrButtons.length) {
+                const elEmpty=doc.createElement("span");
+                elEmpty.textContent=objMap?"Нет совпадений":"Загрузите карту RAM";
+                elGrid.replaceChildren(elEmpty);
+            } else elGrid.replaceChildren(...arrButtons);
+        }
+        const arrButtons=Array.from(elGrid.children).filter(e=>e.dataset.ramRow!==undefined);
+        const elSelected=arrButtons.find(e=>Number(e.dataset.ramAddress)===nAddress&&nAddress!==null);
+        for(const elRow of arrButtons) {
+            elRow.setAttribute("aria-pressed",String(elRow===elSelected));
+            elRow.tabIndex=elRow===(elSelected||arrButtons[0])?0:-1;
+        }
+    }
+
     function openPage(n, parent) {
         let dialog = pageOverlays.get(n.name);
         if (!dialog) {
@@ -582,10 +670,13 @@ const UI = (() => {
             dialog.className = "page-overlay";
             dialog.addEventListener("close", () => {
                 if (dialog.open) return;
-                if (n.name==="OscPage") fnPauseOsc();
+                if (n.name==="OscPage") {fnCloseOscRAMPicker(false);fnPauseOsc();}
                 if (n.name==="TabSheet4") fnPauseCan();
                 if (n.props.OnExit) EventRegistry.dispatch("Form1", n.props.OnExit, dialog);
                 if (![...pageOverlays.values()].some(el => el.open)) fnMainPage("DataSheet");
+            });
+            if(n.name==="OscPage")dialog.addEventListener("cancel",objEvent=>{
+                if(fnCloseOscRAMPicker())objEvent.preventDefault();
             });
             dialog.dataset.page = n.name;
             const title = document.createElement("h2");
@@ -824,6 +915,14 @@ const UI = (() => {
                 }
             });
         }
+        if(strForm==="Form1"&&t==="TEdit"&&p.OnClick==="EditAdrOssClick"&&p.OnKeyPress==="Edit1KeyPress") {
+            e.addEventListener("keydown",objEvent=>{
+                if(ownsEvent(objEvent)&&objEvent.key==="Enter"&&!e.disabled) {
+                    objEvent.preventDefault();
+                    if(!objEvent.repeat)EventRegistry.dispatch(strForm,"Edit1KeyPress",e,objEvent);
+                }
+            });
+        }
         if (p.OnClick && e.tagName !== "BUTTON") {
             e.addEventListener(/^(TCheckBox|TRadioButton|TRadioGroup)$/.test(t) ? "change" : "click", objEvent => {
                 if (ownsEvent(objEvent)) EventRegistry.dispatch(strForm, p.OnClick, e, objEvent);
@@ -948,6 +1047,7 @@ const UI = (() => {
         if (strForm==="Form1" && n.name==="Edit100"){e.style.left="79px";e.style.width="29px";}
         if (strForm==="Form1" && n.name==="Edit418")e.style.width="30px";
         if (strForm==="Form1" && setOscHardwareControls.has(n.name)) componentProperties(e).Enabled=false;
+        if(strForm==="Form1"&&n.name==="Panel8"&&e.querySelector('[data-component="MotoGridOss"]'))mountOscRAMTools(e);
         if (strForm==="Form1" && n.name==="Panel6") {
             for (const [strAction,strCaption,nLeft,fnAction] of [
                 ["clear","Очистить",304,()=>fnClearOsc()],
@@ -2416,6 +2516,7 @@ const UI = (() => {
         function applyOscIniSettings(objSettings) {
             // An asynchronous INI load supersedes an unconfirmed color edit.
             if($("ColorDialog1")?.open) $("ColorDialog1").close();
+            fnCloseOscRAMPicker(false);
             objOscIniSettings=objSettings;
             objOscPlayback.SetColors(objSettings.arrColors);
             Form1.Osc_Deffinition(objSettings.arrOscEnabled);
@@ -2439,6 +2540,131 @@ const UI = (() => {
         }
         fnRefreshRoadReview=()=>renderRoadReview(pageOverlays.get("RoadTestPage"),Form1.DrawRoadTest(),
             Number($("roadOsc").value),$("roadState").textContent);
+        // Local RAM map chooser. The file is explicitly selected and is
+        // independent of the Gdump map, road bytes and diagnostic snapshots.
+        let objOscRAMMap=null,strOscRAMState="Выберите локальную карту RAM",strOscRAMFilter="",
+            nOscRAMPage=0,nOscRAMGeneration=0,strOscRAMTarget="",bOscRAMLoading=false;
+        const fnOscRAMPage=()=>pageOverlays.get("OscPage");
+        const fnOscRAMGet=(elPage,strName)=>elPage?.querySelector(`[data-component="${strName}"]`);
+        const fnOscRAMPanel=()=>fnOscRAMGet(fnOscRAMPage(),"Panel8");
+        function fnRenderOscRAMPicker() {
+            const elPanel=fnOscRAMPanel();
+            if(!elPanel||elPanel.hidden||!strOscRAMTarget)return;
+            const get=s=>elPanel.querySelector(s),nChannel=arrOscAddressEdits.findIndex(n=>"Edit"+n===strOscRAMTarget);
+            const nAddress=objOscIniSettings.arrAddressValues[nChannel];
+            const elTarget=get("[data-osc-ram-target]"),elState=get("[data-osc-ram-state]"),elSearch=get("[data-osc-ram-filter]");
+            const v=ViewOscRAMMap(objOscRAMMap,strOscRAMFilter,nOscRAMPage);
+            nOscRAMPage=v.nPage;
+            const elGrid=fnOscRAMGet(elPanel,"MotoGridOss");
+            renderOscRAMGrid(elGrid,objOscRAMMap,v,strOscRAMFilter,nAddress);
+            const r=objOscRAMMap?.arrRows[nAddress-objOscRAMMap.RamStart];
+            elTarget.textContent=strOscRAMTarget+" (Ch"+(nChannel+1)+"): "+
+                (nAddress===null?"—":nAddress+(r?.nAddress===nAddress?" · "+r.strName:""));
+            elTarget.title=elTarget.textContent;
+            elState.textContent=strOscRAMState;
+            if(elSearch.value!==strOscRAMFilter)elSearch.value=strOscRAMFilter;
+            elSearch.disabled=!objOscRAMMap;
+            get("[data-osc-ram-clear]").disabled=!objOscRAMMap&&!bOscRAMLoading&&strOscRAMState==="Выберите локальную карту RAM";
+            get("[data-osc-ram-prev]").disabled=nOscRAMPage===0;
+            get("[data-osc-ram-next]").disabled=nOscRAMPage>=v.nPages-1;
+            get("[data-osc-ram-count]").textContent=v.nMatches+" · "+(v.nPage+1)+"/"+v.nPages;
+        }
+        fnCloseOscRAMPicker=(bFocus=true)=>{
+            const elPage=fnOscRAMPage(),elPanel=fnOscRAMPanel();
+            const bOpen=!!elPanel&&!elPanel.hidden&&!!strOscRAMTarget;
+            const elTarget=fnOscRAMGet(elPage,strOscRAMTarget);
+            strOscRAMTarget="";
+            if(elPanel)elPanel.hidden=true;
+            if(bOpen&&bFocus&&elPage?.open&&!elTarget?.disabled)elTarget?.focus();
+            return bOpen;
+        };
+        fnRefreshOscRAMAccess=bLegacy=>{
+            const elPage=fnOscRAMPage();
+            if(!elPage?.open)return;
+            for(const [i,n] of arrOscAddressEdits.entries()) {
+                const el=fnOscRAMGet(elPage,"Edit"+n);
+                if(!el)continue;
+                const nAddress=objOscIniSettings.arrAddressValues[i];
+                el.readOnly=true;el.disabled=!bLegacy;el.dataset.oscRamField=String(bLegacy);
+                el.title="Edit"+n+": OSC_Address/Osc_Adr_"+(i+1)+(nAddress===null?" — нет в INI":" = "+nAddress)+
+                    (bLegacy?"; щелчок или Enter — локальная карта RAM, без команд ECU":"; выбор RAM доступен в старом профиле");
+            }
+            if(!bLegacy)fnCloseOscRAMPicker(false);
+        };
+        function EditAdrOssClick(Sender) {
+            const elPage=fnOscRAMPage(),elPanel=fnOscRAMPanel(),strName=Sender?.dataset?.component;
+            if(!elPage?.open||!elPanel||!Sender||!arrOscAddressEdits.some(n=>"Edit"+n===strName)||
+                Sender!==fnOscRAMGet(elPage,strName)||Sender.disabled||
+                ViewOscSelectors(objOscIniSettings,Form1.objData?.Tip_Block,strOscSelectorMode).strProfile!=="legacy")return;
+            strOscRAMTarget=strName;strOscRAMFilter="";nOscRAMPage=0;
+            const nAddress=objOscIniSettings.arrAddressValues[arrOscAddressEdits.findIndex(n=>"Edit"+n===strName)];
+            if(objOscRAMMap&&nAddress!==null) {
+                const i=nAddress-objOscRAMMap.RamStart;
+                if(i>=0&&i<objOscRAMMap.arrRows.length)nOscRAMPage=Math.floor(i/nOscRAMPageSize);
+            }
+            elPanel.hidden=false;fnRenderOscRAMPicker();
+            const elGrid=fnOscRAMGet(elPanel,"MotoGridOss");
+            const elFocus=elGrid?.querySelector('button[aria-pressed="true"]')||elGrid?.querySelector("button")||
+                elPanel.querySelector("[data-osc-ram-file]");
+            elFocus?.focus();
+        }
+        function Edit1KeyPress(Sender,objEvent) {
+            if(objEvent?.key==="Enter")EditAdrOssClick(Sender);
+        }
+        fnLoadOscRAMFile=async objFile=>{
+            const nGeneration=++nOscRAMGeneration;
+            objOscRAMMap=null;strOscRAMFilter="";nOscRAMPage=0;
+            bOscRAMLoading=!!objFile;
+            strOscRAMState=objFile?"Чтение карты RAM…":"Выберите локальную карту RAM";
+            fnRenderOscRAMPicker();
+            if(!objFile)return;
+            try {
+                if(objFile.size>4*1024*1024)throw Error("Размер файла превышает 4 МиБ");
+                const bufData=new Uint8Array(await objFile.arrayBuffer());
+                if(nGeneration!==nOscRAMGeneration)return;
+                if(bufData.length>4*1024*1024)throw Error("Размер файла превышает 4 МиБ");
+                const objMap=LoadMotoRAM(new TextDecoder("windows-1251").decode(bufData));
+                objOscRAMMap=objMap;
+                strOscRAMState=objFile.name+" · RamStart $"+objMap.RamStart.toString(16).toUpperCase().padStart(4,"0")+
+                    " · "+objMap.arrRows.length+" адресов";
+                const nChannel=arrOscAddressEdits.findIndex(n=>"Edit"+n===strOscRAMTarget);
+                const nAddress=objOscIniSettings.arrAddressValues[nChannel];
+                const i=nAddress===null?-1:nAddress-objMap.RamStart;
+                if(Number.isInteger(i)&&i>=0&&i<objMap.arrRows.length)nOscRAMPage=Math.floor(i/nOscRAMPageSize);
+            } catch(objError) {
+                if(nGeneration!==nOscRAMGeneration)return;
+                objOscRAMMap=null;strOscRAMState="Ошибка карты: "+objError.message;
+            }
+            if(nGeneration!==nOscRAMGeneration)return;
+            bOscRAMLoading=false;fnRenderOscRAMPicker();
+        };
+        fnFilterOscRAM=strFilter=>{strOscRAMFilter=strFilter;nOscRAMPage=0;fnRenderOscRAMPicker();};
+        fnPageOscRAM=nDelta=>{nOscRAMPage+=nDelta;fnRenderOscRAMPicker();};
+        function MotoGridOssClick(Sender,objEvent) {
+            const elPage=fnOscRAMPage(),elPanel=fnOscRAMPanel();
+            if(!elPage?.open||!elPanel||elPanel.hidden||!strOscRAMTarget||Sender!==fnOscRAMGet(elPanel,"MotoGridOss")||
+               !objOscRAMMap||objEvent?.objMap!==objOscRAMMap||
+               ViewOscSelectors(objOscIniSettings,Form1.objData?.Tip_Block,strOscSelectorMode).strProfile!=="legacy")return false;
+            try {
+                objOscIniSettings=SetOscRAMAddress(objOscIniSettings,objOscRAMMap,strOscRAMTarget,objEvent.nRow);
+            } catch(objError) {
+                const elState=elPanel.querySelector("[data-osc-ram-state]");
+                elState.textContent=objError.message;return false;
+            }
+            fnRefreshOscIniAddresses();fnRefreshOscSelectors();fnRenderOscRAMPicker();
+            const elStatus=$("oscIniState");
+            elStatus.hidden=false;
+            elStatus.textContent=strOscRAMTarget+": адрес выбран локально. Для сохранения нажмите «Сохранить INI»."+
+                (objOscIniSettings.arrWarnings.length?" Предупреждения INI: "+objOscIniSettings.arrWarnings.join(", "):"");
+            return true;
+        }
+        function MotoGridOssKeyPress(Sender,objEvent) {
+            if(objEvent?.key==="Enter"&&MotoGridOssClick(Sender,objEvent))fnCloseOscRAMPicker();
+        }
+        EventRegistry.register("Form1","EditAdrOssClick",EditAdrOssClick);
+        EventRegistry.register("Form1","Edit1KeyPress",Edit1KeyPress);
+        EventRegistry.register("Form1","MotoGridOssClick",MotoGridOssClick);
+        EventRegistry.register("Form1","MotoGridOssKeyPress",MotoGridOssKeyPress);
         // Delphi uses Tip_Block<8 for the old selector. A manual profile
         // override is only a preview; it does not change Tip_Block or recording format.
         let strOscSelectorMode="auto";
@@ -2447,6 +2673,7 @@ const UI = (() => {
             if(!elPage?.open)return;
             const get=n=>elPage.querySelector(`[data-component="${n}"]`);
             const v=ViewOscSelectors(objOscIniSettings,Form1.objData?.Tip_Block,strOscSelectorMode);
+            fnRefreshOscRAMAccess(v.strProfile==="legacy");
             const elProfile=elPage.querySelector("[data-osc-selector-profile]");
             if(elProfile)elProfile.value=strOscSelectorMode;
             const elRoad=get("GroupBox1107"),elEdit418=get("Edit418");
@@ -2463,7 +2690,8 @@ const UI = (() => {
                 const strInfo=(v.strMode==="auto"?"Авто, ":"Просмотр, ")+strType+" · "+
                     fnCaption(v.objOscCatalog,v.nOscSelected,v.nOscRaw)+
                     (v.bRoadVisible?" · "+fnCaption(v.objRoadCatalog,v.nRoadSelected,v.nRoadRaw):"")+
-                    (v.arrWarnings.length?" · "+v.arrWarnings.join("; "):"");
+                    (v.arrWarnings.length?" · "+v.arrWarnings.join("; "):"")+
+                    (v.strProfile==="legacy"?" · Адреса: щелчок/Enter — карта RAM":" · Карта RAM: старый профиль");
                 if(elInfo.textContent!==strInfo)elInfo.textContent=strInfo;
             }
         };
