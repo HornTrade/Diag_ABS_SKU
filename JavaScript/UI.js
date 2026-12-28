@@ -748,6 +748,17 @@ const UI = (() => {
         save.type="button";save.textContent="CSV — все строки";save.disabled=true;save.dataset.ssCheckSave="";
         info.className="ss-check-info";info.setAttribute("role","status");info.dataset.ssCheckInfo="";
         controls.append(label,save);note.className="ss-check-note";
+        const history=make("div"),prev=make("button"),next=make("button"),first=make("button"),last=make("button"),
+            slider=make("input"),frameStatus=make("p");
+        history.className="ss-check-history";history.hidden=true;history.dataset.ssCheckHistory="";
+        first.type=prev.type=next.type=last.type="button";
+        first.textContent="Первый";prev.textContent="◀";next.textContent="▶";last.textContent="Последний";
+        prev.setAttribute("aria-label","Предыдущий отсчёт");next.setAttribute("aria-label","Следующий отсчёт");
+        slider.type="range";slider.min="1";slider.max="1";slider.step="1";slider.value="1";slider.dataset.ssCheckFrame="";
+        slider.setAttribute("aria-label","Номер сохранённого отсчёта");
+        frameStatus.className="ss-check-frame-status";frameStatus.setAttribute("role","status");frameStatus.dataset.ssCheckFrameStatus="";
+        for(const el of [first,prev,slider,next,last])el.disabled=true;
+        history.append(first,prev,slider,next,last,frameStatus);controls.append(history);
         const scroll=make("div");scroll.className="ss-check-scroll";
         const table=make("table");table.className="ss-check-table";
         const head=make("thead"),hr=make("tr"),body=make("tbody");
@@ -756,7 +767,12 @@ const UI = (() => {
         }
         head.append(hr);table.append(head,body);scroll.append(table);
         detail.append(bar,controls,info,note,scroll);section.append(detail);elPage.append(section);
-        let objCurrent=null,strRendered="";
+        let objCurrent=null,objLatest=null,objReview=null,objFrameInfo=null,nSelected=-1,strRendered="";
+        const resetHistory=()=>{
+            objReview=null;objFrameInfo=null;nSelected=-1;history.hidden=true;
+            slider.max="1";slider.value="1";frameStatus.textContent="";
+            for(const el of [first,prev,slider,next,last])el.disabled=true;
+        };
         const fmt=v=>v===null||v===undefined?"—":Number.isFinite(v)?String(Number(v.toPrecision(10))):String(v);
         const update=(el,s)=>{if(el.textContent!==s)el.textContent=s;};
         const strSummary=v=>"Ok "+v.nPass+" · False "+v.nFail+" · нет данных "+v.nUnknown+" / "+v.nTotal;
@@ -767,6 +783,7 @@ const UI = (() => {
                 strFilter==="fail"&&r.nResult===0||strFilter==="unknown"&&r.nResult===null||strFilter==="pass"&&r.nResult===1);
             update(info,"Tip_Block "+objCurrent.nTipBlock+" · "+strSummary(objSummary)+" · показано "+rows.length);
             update(note,"Пороги: [PcbSS_Test_Result]. Только сохранённые/прочитанные отсчёты; не оценка исправности тормозной системы."+
+                (objReview?" Edit425 и PaintBox2 на основной вкладке не меняются. Новый набор данных возвращает выбор к последнему отсчёту.":"")+
                 (objCurrent.nTipBlock>=8?" Для теста биения SS_Check использует 256/слово, а индикация на вкладке — 1+слово/100.":""));
             const signature=JSON.stringify([strFilter,rows]);
             if(strRendered===signature)return;
@@ -792,6 +809,28 @@ const UI = (() => {
             if(!trList.length){const tr=make("tr"),td=make("td");td.colSpan=8;td.textContent="Нет строк для выбранного фильтра";tr.append(td);trList.push(tr);}
             body.replaceChildren(...trList);
         }
+        function setFrame(nIndex) {
+            const f=SensOscCheckFrameInfo(objReview,nIndex);
+            if(!f||!objLatest)return false;
+            const r=f.bLatest?{objCheck:objLatest,objFrameInfo:f}:SensOscCheckAt(objReview,nIndex);
+            if(!r)return false;
+            nSelected=nIndex;objCurrent=r.objCheck;objFrameInfo=r.objFrameInfo;
+            history.hidden=false;slider.max=String(f.nRetainedCount);slider.value=String(f.nRetainedIndex);
+            first.disabled=prev.disabled=nIndex===0;next.disabled=last.disabled=f.bLatest;
+            slider.disabled=f.nRetainedCount<=1;
+            update(frameStatus,"Отсчёт "+f.nRetainedIndex+"/"+f.nRetainedCount+(f.bLatest?" — последний":" — сохранённый")+
+                (f.nOrdinal!==null?" · № "+f.nOrdinal+" с учётом вытеснения ("+f.nDropped+")":"")+
+                (f.strCapturedAt?" · "+f.strCapturedAt:" · время не указано"));
+            slider.setAttribute("aria-valuetext",frameStatus.textContent);
+            // Full selected frame export, independent of the row filter.
+            save.textContent="CSV — все строки отсчёта";
+            renderDetail();return true;
+        }
+        first.onclick=()=>{if(detail.open)setFrame(0);};
+        prev.onclick=()=>{if(detail.open)setFrame(nSelected-1);};
+        next.onclick=()=>{if(detail.open)setFrame(nSelected+1);};
+        last.onclick=()=>{if(detail.open&&objReview)setFrame(objReview.nFrames-1);};
+        slider.oninput=()=>{if(detail.open&&!setFrame(Number(slider.value)-1)&&nSelected>=0)slider.value=String(nSelected+1);};
         btn.onclick=()=>{
             if(!objCurrent||section.hidden||btn.disabled||detail.open)return;
             detail.showModal();strRendered="";renderDetail();
@@ -799,21 +838,31 @@ const UI = (() => {
         filter.onchange=()=>renderDetail();
         save.onclick=()=>{
             if(!detail.open||!objCurrent||save.disabled)return;
-            const s=ExportSensOscCheckCSV(objCurrent);
-            if(s)downloadBinary("ss-check.csv",new TextEncoder().encode(s));
+            const s=ExportSensOscCheckCSV(objCurrent,objFrameInfo);
+            const strName=objFrameInfo&&!objFrameInfo.bLatest?
+                "ss-check-frame-"+String(objFrameInfo.nOrdinal??objFrameInfo.nRetainedIndex).padStart(4,"0")+".csv":"ss-check.csv";
+            if(s)downloadBinary(strName,new TextEncoder().encode(s));
         };
         elPage.fnCloseSSCheckDetail=()=>{if(detail.open)detail.close();};
-        elPage.fnRefreshSSCheckDetail=objCheck=>{
+        elPage.fnRefreshSSCheckDetail=(objCheck,objNewReview=null)=>{
             const bChecked=Boolean(objCheck?.objFields?.Edit425?.Visible);
             const bData=bChecked&&Boolean(objCheck?.arrRows?.length);
             section.hidden=!bChecked;btn.disabled=!bData;save.disabled=!bData;
             if(!bData){
-                objCurrent=null;strRendered="";elPage.fnCloseSSCheckDetail();body.replaceChildren();
+                objCurrent=objLatest=null;strRendered="";resetHistory();elPage.fnCloseSSCheckDetail();body.replaceChildren();
                 filter.value="all";info.textContent="";note.textContent="";
                 update(summary,bChecked?"Нет данных датчиков":"");return;
             }
-            objCurrent=objCheck;
-            update(summary,strSummary(objCheck.objSummary));renderDetail();
+            objLatest=objCheck;
+            update(summary,strSummary(objCheck.objSummary)); // the original Edit425 always shows the latest
+            if(objNewReview) {
+                const bChanged=!objReview||objReview.objSource!==objNewReview.objSource||
+                    objReview.nFrames!==objNewReview.nFrames||objReview.nTipBlock!==objNewReview.nTipBlock;
+                objReview=objNewReview;
+                if(setFrame(bChanged||nSelected<0?objReview.nFrames-1:nSelected))return;
+                if(setFrame(objReview.nFrames-1))return;
+            }
+            resetHistory();save.textContent="CSV — все строки";objCurrent=objLatest;renderDetail();
         };
     }
 
@@ -1711,7 +1760,7 @@ const UI = (() => {
                     }
                 });
                 const objCheck=Form1.SensOsc_Check(Boolean(input(331)?.checked));
-                elSensOsc.fnRefreshSSCheckDetail?.(objCheck);
+                elSensOsc.fnRefreshSSCheckDetail?.(objCheck,objCheck.objFields.Edit425.Visible?Form1.SensOsc_CheckReview():null);
                 for (const [strName,objProps] of Object.entries({...objOsc.objFields,...objCheck.objFields})) {
                     const el=get(strName);
                     if (!el) continue;

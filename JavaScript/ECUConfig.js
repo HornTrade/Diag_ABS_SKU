@@ -1109,9 +1109,44 @@ function SensOsc_CheckFields(objSensOsc,Tip_Block,DiagIni,bChecked) {
             Color:bChecked&&strResult==="Ok"?"clmoneygreen":bChecked&&strResult==="False"?"clred":"clwindow"}}};
 }
 
+// Passive history view: retain a reference to the already validated snapshot,
+// not a second mutable recording. Versions 1 and 3/4 share the same
+// normalized sequence: arrHistory, then SenOscData. No interpolation.
+function CreateSensOscCheckReview(objData) {
+    const s=objData?.objSensOsc;
+    if (!s||![4,6].includes(s.NumCh_Block)||!Array.isArray(s.arrHistory)||
+        s.arrHistory.length>2048||!Array.isArray(s.SenOscData)||s.SenOscData.length!==s.NumCh_Block*5) return null;
+    const nFrames=s.arrHistory.length+1;
+    const nDropped=objData.bCapturedSensorHistory&&Number.isSafeInteger(objData.nSensorDropped)&&
+        objData.nSensorDropped>=0&&Number.isSafeInteger(objData.nSensorDropped+nFrames)?objData.nSensorDropped:null;
+    const arrTimes=Array.isArray(objData.arrSensorFrameCapturedAt)&&objData.arrSensorFrameCapturedAt.length===nFrames?
+        objData.arrSensorFrameCapturedAt:null;
+    return Object.freeze({objSource:s,objIni:objData.DiagIni,nTipBlock:objData.Tip_Block,nFrames,nDropped,
+        arrTimes,strLatestCapturedAt:objData.sensorCapturedAt??""});
+}
+
+function SensOscCheckFrameInfo(objReview,nIndex) {
+    if (!objReview||!Number.isInteger(nIndex)||nIndex<0||nIndex>=objReview.nFrames) return null;
+    const nRetainedIndex=nIndex+1,bLatest=nRetainedIndex===objReview.nFrames;
+    const s=objReview.arrTimes?.[nIndex]??(bLatest?objReview.strLatestCapturedAt:"");
+    const strCapturedAt=typeof s==="string"&&Number.isFinite(Date.parse(s))?s:"";
+    return Object.freeze({nIndex,nRetainedIndex,nRetainedCount:objReview.nFrames,
+        nOrdinal:objReview.nDropped===null?null:objReview.nDropped+nRetainedIndex,
+        nDropped:objReview.nDropped,bLatest,strCapturedAt});
+}
+
+function SensOscCheckAt(objReview,nIndex,bChecked=true) {
+    const objFrameInfo=SensOscCheckFrameInfo(objReview,nIndex);
+    if (!objFrameInfo) return null;
+    const s=objReview.objSource,a=objFrameInfo.bLatest?s.SenOscData:s.arrHistory[nIndex];
+    if (!Array.isArray(a)||a.length!==s.NumCh_Block*5||!Array.from(a).every(v=>v===null||
+        Number.isInteger(v)&&v>=0&&v<=65535)) return null;
+    return {objCheck:SensOsc_CheckFields({SenOscData:a},objReview.nTipBlock,objReview.objIni,bChecked),objFrameInfo};
+}
+
 // Report only the evaluated snapshot, never raw INI strings or new samples.
 // Semicolon-delimited UTF-8 text; numeric values retain their JS precision.
-function ExportSensOscCheckCSV(objCheck) {
+function ExportSensOscCheckCSV(objCheck,objFrameInfo=null) {
     if (!objCheck?.objFields?.Edit425?.Visible || !objCheck.arrRows?.length) return "";
     const s=v=>v===null||v===undefined?"":String(v);
     const cell=v=>'"'+s(v).replaceAll('"','""')+'"';
@@ -1119,6 +1154,11 @@ function ExportSensOscCheckCSV(objCheck) {
         "Порог INI","Нижняя граница","Верхняя граница","Правило","Результат","Пояснение"]];
     for(const r of objCheck.arrRows) arr.push([objCheck.nTipBlock,r.nIndex,r.nSensor,r.strParam,r.strLabel,r.nRaw,r.nValue,
         r.nThreshold,r.nLow,r.nHigh,r.strRule==="exact"?"=":"< x <",r.nResult===1?"Ok":r.nResult===0?"False":"Нет данных",r.strReason]);
+    if(objFrameInfo) {
+        arr[0].push("№ сохранённого отсчёта","Всего сохранено","№ с учётом вытеснения","Вытеснено","Последний","Время получения");
+        for(const row of arr.slice(1))row.push(objFrameInfo.nRetainedIndex,objFrameInfo.nRetainedCount,
+            objFrameInfo.nOrdinal,objFrameInfo.nDropped,objFrameInfo.bLatest?"Да":"Нет",objFrameInfo.strCapturedAt);
+    }
     return "\uFEFF"+arr.map(row=>row.map(cell).join(";")).join("\r\n")+"\r\n";
 }
 

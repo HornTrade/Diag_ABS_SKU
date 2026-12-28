@@ -115,6 +115,9 @@ function decodeECUSensorRead(d,objData) {
     const history=d.SensorHistory!==undefined?validateECUSensorHistory(d,validated):null;
     const arrHistory=history?history.arrFrames.map(frame=>decodeSensorFrame(frame,d.Tip_Block,nChannels)):[];
     objData.objSensOsc=decodeSensOsc({SenOscData:decodeSensorFrame(x,d.Tip_Block,nChannels),arrHistory},nChannels);
+    // Preserve exact timestamps of the already validated retained frames for
+    // local review only. The acquisition plan and snapshot format are unchanged.
+    objData.arrSensorFrameCapturedAt=Object.freeze([...(history?history.arrFrames.map(f=>f.capturedAt):[]),x.capturedAt]);
     if(history){
         objData.bCapturedSensorHistory=true;
         objData.nSensorDropped=history.nDropped;

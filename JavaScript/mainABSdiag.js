@@ -200,6 +200,7 @@ class TForm1 {
         const d=this.objData;
         return SensOsc_CheckFields(d.objSensOsc,d.Tip_Block,d.DiagIni,bChecked);
     }
+    SensOsc_CheckReview() { return CreateSensOscCheckReview(this.objData); }
     SensOsc(arrSelected=[true,true,true,true,true,true]) {
         const d=this.objData;
         return SensOscFields(d.objSensOsc,d.Tip_Block,d.objIdentification?.NumCh_Block,arrSelected);

@@ -2515,9 +2515,9 @@ vm.runInContext(`{
         }
         return map.get(n);
     }
-    let objLatestSSCheck;
+    let objLatestSSCheck,objLatestSSReview;
     const sensor={dataset:{component:'TabSheet6'},querySelector:q=>field(sensorFields,q.slice(17,-2)),
-        fnRefreshSSCheckDetail(obj){objLatestSSCheck=obj;}};
+        fnRefreshSSCheckDetail(obj,review){objLatestSSCheck=obj;objLatestSSReview=review;}};
     const overlay=(p,map)=>({dataset:{page:p},msg:{textContent:''},querySelector(s){
         if(s==='.overlay-status')return this.msg;
         if(s==='[data-component="TabSheet6"]')return sensor;
@@ -2534,21 +2534,24 @@ vm.runInContext(`{
     const q=n=>sensorFields.get(n),t=n=>testFields.get(n);
     if(q('Edit425').value!=='Ok'||q('Edit425').style.backgroundColor!=='#c0dcc0'||q('Label71').textContent!=='1.96'||
         t('Label97').textContent!=='включен'||t('Edit13').value!=='3.50'||!calls.some(t=>t.includes('37'))||
-        objLatestSSCheck?.objSummary.nPass!==30)throw Error('full DOM');
+        objLatestSSCheck?.objSummary.nPass!==30||objLatestSSReview?.nFrames!==37||
+        objLatestSSReview.objSource!==Form1.objData.objSensOsc)throw Error('full DOM');
     q('CheckBox27').input.checked=false;arrSensOscSelected[0]=false;fn();
     if(q('Label71').textContent!==''||!q('Label101').hidden||q('Edit425').value!=='Ok')throw Error('local selection');
     objErrorForm.objData=loadDiagnosticSnapshot(objSensLampPartial,parseIni(strSensLampIni));fn();
     if(!q('CheckBox46').input.disabled||!q('Label217').hidden||q('Edit425').value!=='Нет данных'||
         t('Label143').textContent!=='включен'||t('Edit13').value!==''||rootFields.get('LampVDC').dataset.lampState!=='unknown'||
-        objLatestSSCheck?.objSummary.nUnknown!==18||objLatestSSCheck.objSummary.nTotal!==20)throw Error('partial DOM');
+        objLatestSSCheck?.objSummary.nUnknown!==18||objLatestSSCheck.objSummary.nTotal!==20||
+        objLatestSSReview?.nFrames!==1)throw Error('partial DOM');
     objErrorForm.objData=loadDiagnosticSnapshot(objSensLampDemo,parseIni(strSensLampIni));fn();
     if(q('CheckBox46').input.disabled||!q('CheckBox46').input.checked||!q('CheckBox47').input.checked||q('CheckBox27').input.checked)
         throw Error('six channel preferences after short capture');
-    q('CheckBox331').input.checked=false;fn();if(!q('Edit425').hidden||objLatestSSCheck.objFields.Edit425.Visible)throw Error('SS_Check visibility');
+    q('CheckBox331').input.checked=false;fn();if(!q('Edit425').hidden||objLatestSSCheck.objFields.Edit425.Visible||
+        objLatestSSReview!==null)throw Error('SS_Check visibility');
     objErrorForm.objData={};fn();
     if(q('Label75').textContent!==''||t('Label143').textContent!=='Нет информации'||
         rootFields.get('LampABS').dataset.lampState!=='unknown'||!calls.includes('Нет данных датчиков')||
-        objLatestSSCheck.arrRows.length!==0)throw Error('DOM reset');
+        objLatestSSCheck.arrRows.length!==0||objLatestSSReview!==null)throw Error('DOM reset');
 }`,objBrowserContext);
 console.log('2.3.0 actual refreshMainDiagnostic: root lamps, SS_Check, canvas, selection and partial/closed resets passed');
 
@@ -9507,7 +9510,7 @@ vm.runInContext(`(async()=>{
     const ui=fs.readFileSync(path.join(__dirname,"..","UI.js"),"utf8");
     const block=ui.slice(ui.indexOf("    function mountSensOscCheckDetail("),ui.indexOf("    function openPage("));
     assert.match(ui,/n\.name==="TabSheet6"\)mountSensOscCheckDetail\(e\)/);
-    assert.match(ui,/elSensOsc\.fnRefreshSSCheckDetail\?\.\(objCheck\)/);
+    assert.match(ui,/elSensOsc\.fnRefreshSSCheckDetail\?\.\(objCheck,/);
     assert.match(ui,/dialog\.querySelector\('\[data-component="TabSheet6"\]'\)\?\.fnCloseSSCheckDetail\?\.\(\)/);
     vm.runInContext(`(()=>{
         const doc={createElement(tag){
@@ -9563,4 +9566,180 @@ vm.runInContext(`(async()=>{
         if(detail.open||!section.hidden||!btn.disabled||body.children.length)throw Error("unchecked reset");
     })()`,c);
     console.log("6.0.0 actual SS_Check detail mounting, filters, full CSV, INI/partial updates, close and stale export reset passed");
+}
+
+// 6.1.0: a frame review is pure, order-preserving, and never reassigns the
+// snapshot's current SenOscData or its original SS_Check result.
+{
+    const c=vm.createContext({TextDecoder});
+    for(const f of ["Delphi.js","Ini.js","ECUConfig.js"])
+        vm.runInContext(fs.readFileSync(path.join(__dirname,"..",f),"utf8"),c);
+    c.full=JSON.parse(fs.readFileSync(path.join(__dirname,"..","examples","diagnostic-sens-lamp-demo.json"),"utf8")).objSensOsc;
+    c.partial=JSON.parse(fs.readFileSync(path.join(__dirname,"..","examples","diagnostic-sens-lamp-partial-demo.json"),"utf8")).objSensOsc;
+    c.iniBytes=Array.from(fs.readFileSync(path.join(__dirname,"..","examples","diagnostic-sens-lamp-demo.ini")));
+    vm.runInContext(`(()=>{
+        const ini=decodeIni(Uint8Array.from(iniBytes)),source=decodeSensOsc(full,6),d={objSensOsc:source,Tip_Block:8,DiagIni:ini},
+            before=JSON.stringify(source),review=CreateSensOscCheckReview(d);
+        if(!Object.isFrozen(review)||review.nFrames!==37||review.nDropped!==null||review.objSource!==source)
+            throw Error("v1 retained sequence");
+        const first=SensOscCheckAt(review,0),gap=SensOscCheckAt(review,10),latest=SensOscCheckAt(review,36);
+        if(first.objFrameInfo.nRetainedIndex!==1||first.objFrameInfo.nOrdinal!==null||
+            first.objFrameInfo.strCapturedAt!==""||first.objFrameInfo.bLatest||first.objCheck.arrRows[0].nRaw!==91||
+            gap.objFrameInfo.nRetainedIndex!==11||gap.objCheck.arrRows[0].nRaw!==null||
+            gap.objCheck.arrRows[0].nResult!==null||latest.objFrameInfo.nRetainedIndex!==37||
+            !latest.objFrameInfo.bLatest||latest.objCheck.arrRows[0].nRaw!==100||
+            latest.objCheck.objSummary.nPass!==30)throw Error("exact first, missing and last");
+        for(let i=0;i<37;i++){
+            const f=i===36?source.SenOscData:source.arrHistory[i],r=SensOscCheckAt(review,i);
+            if(JSON.stringify(r.objCheck)!==JSON.stringify(SensOsc_CheckFields({SenOscData:f},8,ini,true))||
+                r.objCheck.arrRows.some((x,j)=>x.nRaw!==f[j]))throw Error("same rule and exact frame "+i);
+        }
+        for(const n of [-1,37,1.5,NaN,"0",null])
+            if(SensOscCheckAt(review,n)!==null||SensOscCheckFrameInfo(review,n)!==null)throw Error("invalid index");
+        if(JSON.stringify(source)!==before||SensOsc_CheckFields(source,8,ini,true).objSummary.nPass!==30||
+            CreateSensOscCheckReview({})!==null)throw Error("snapshot remains latest");
+        const csv=ExportSensOscCheckCSV(gap.objCheck,gap.objFrameInfo),lines=csv.slice(1).trimEnd().split("\\r\\n");
+        if(lines.length!==31||!lines[0].includes('"№ сохранённого отсчёта"')||
+           !lines[1].endsWith(';"11";"37";"";"";"Нет";""')||
+           !lines[1].includes('"Нет данных";"Нет отсчёта"'))
+            throw Error("history CSV metadata and unknown");
+        const p=CreateSensOscCheckReview({objSensOsc:decodeSensOsc(partial,4),Tip_Block:6,DiagIni:ini});
+        if(p.nFrames!==1||SensOscCheckAt(p,0).objCheck.arrRows.length!==20||
+            !SensOscCheckAt(p,0).objFrameInfo.bLatest||SensOscCheckAt(p,1)!==null)throw Error("partial/single frame");
+        const large=decodeSensOsc({SenOscData:Array(20).fill(0),arrHistory:Array.from({length:2048},(_,i)=>Array(20).fill(i))});
+        const big=CreateSensOscCheckReview({objSensOsc:large,Tip_Block:6,DiagIni:ini});
+        if(big.nFrames!==2049||SensOscCheckAt(big,2047).objCheck.arrRows[0].nRaw!==2047||
+            SensOscCheckAt(big,2048).objCheck.arrRows[0].nRaw!==0)
+            throw Error("bounded 2049 frames");
+    })()`,c);
+    console.log("6.1.0 exact 37 historical/last samples, v1 unknown time and words, frame CSV, partial and 2049-frame bounds passed");
+}
+
+// Exercise the production v3/v4 decoder, retained timestamps and dropped
+// count. SensorRead and its wire plan are not modified by local review.
+vm.runInContext(`(()=>{
+    const ini=parseIni(strSensLampIni);
+    for(const raw of [objFullSensorOsc,objLegacySensorOsc]){
+        const original=JSON.stringify(raw),d=loadDiagnosticSnapshot(raw,ini),f=new TForm1();
+        f.objData=d;
+        const r=f.SensOsc_CheckReview(),expected=raw.SensorHistory.arrFrames.map(x=>x.capturedAt).concat(raw.SensorRead.capturedAt);
+        if(r.nFrames!==12||r.nDropped!==0||!Object.isFrozen(d.arrSensorFrameCapturedAt)||
+            JSON.stringify(d.arrSensorFrameCapturedAt)!==JSON.stringify(expected))throw Error("decoded source timestamps");
+        for(let i=0;i<12;i++){
+            const sample=SensOscCheckAt(r,i),meta=sample.objFrameInfo;
+            if(meta.strCapturedAt!==expected[i]||meta.nOrdinal!==i+1||meta.nDropped!==0||
+                meta.bLatest!==(i===11))throw Error("actual retained timestamp "+raw.version+"/"+i);
+        }
+        const latest=SensOscCheckAt(r,11).objCheck;
+        if(JSON.stringify(latest)!==JSON.stringify(f.SensOsc_Check(true))||JSON.stringify(raw)!==original)
+            throw Error("latest original unchanged");
+        const single=JSON.parse(original);delete single.SensorHistory;
+        const one=loadDiagnosticSnapshot(single,ini),review=CreateSensOscCheckReview(one);
+        if(review.nFrames!==1||review.nDropped!==null||SensOscCheckAt(review,0).objFrameInfo.strCapturedAt!==single.SensorRead.capturedAt)
+            throw Error("single shot exact time");
+    }
+    const raw=JSON.parse(JSON.stringify(objFullSensorOsc)),src=raw.SensorHistory.arrFrames[0],t=Date.parse(src.startedAt);
+    raw.SensorHistory.arrFrames=Array.from({length:255},(_,i)=>({...src,
+        startedAt:new Date(t+i*1000).toISOString(),capturedAt:new Date(t+i*1000+150).toISOString()}));
+    raw.SensorHistory.nDropped=23;
+    raw.SensorRead.startedAt=new Date(t+255000).toISOString();raw.SensorRead.capturedAt=new Date(t+255150).toISOString();
+    const d=loadDiagnosticSnapshot(raw,ini),r=CreateSensOscCheckReview(d);
+    const first=SensOscCheckAt(r,0).objFrameInfo,last=SensOscCheckAt(r,255).objFrameInfo;
+    if(r.nFrames!==256||r.nDropped!==23||first.nOrdinal!==24||last.nOrdinal!==279||
+        first.strCapturedAt!==raw.SensorHistory.arrFrames[0].capturedAt||last.strCapturedAt!==raw.SensorRead.capturedAt)
+        throw Error("rolling window exact ordinals, no reconstruction");
+    const csv=ExportSensOscCheckCSV(SensOscCheckAt(r,0).objCheck,first);
+    if(!csv.split("\\r\\n")[1].endsWith(';"1";"256";"24";"23";"Нет";"'+first.strCapturedAt+'"'))
+        throw Error("rolling provenance CSV");
+    const edge=CreateSensOscCheckReview({...d,nSensorDropped:Number.MAX_SAFE_INTEGER});
+    if(edge.nDropped!==null||SensOscCheckAt(edge,0).objFrameInfo.nOrdinal!==null)throw Error("ordinal overflow guard");
+})()`,objBrowserContext);
+console.log("6.1.0 production v3/v4 exact per-frame capture times, single-shot, rolling window ordinals and CSV provenance passed");
+
+// Actual detail UI: navigation changes only the selected local comparison;
+// the outside aggregate remains the latest and incoming data resets review.
+{
+    const c=vm.createContext({TextDecoder,TextEncoder});
+    for(const f of ["Delphi.js","Ini.js","ECUConfig.js"])
+        vm.runInContext(fs.readFileSync(path.join(__dirname,"..",f),"utf8"),c);
+    c.full=JSON.parse(fs.readFileSync(path.join(__dirname,"..","examples","diagnostic-sens-lamp-demo.json"),"utf8")).objSensOsc;
+    c.partial=JSON.parse(fs.readFileSync(path.join(__dirname,"..","examples","diagnostic-sens-lamp-partial-demo.json"),"utf8")).objSensOsc;
+    c.iniBytes=Array.from(fs.readFileSync(path.join(__dirname,"..","examples","diagnostic-sens-lamp-demo.ini")));
+    const ui=fs.readFileSync(path.join(__dirname,"..","UI.js"),"utf8");
+    const block=ui.slice(ui.indexOf("    function mountSensOscCheckDetail("),ui.indexOf("    function openPage("));
+    assert.match(ui,/objCheck\.objFields\.Edit425\.Visible\?Form1\.SensOsc_CheckReview\(\):null/);
+    vm.runInContext(`(()=>{
+        const doc={createElement(tag){
+            return {tagName:tag.toUpperCase(),ownerDocument:doc,children:[],dataset:{},attrs:{},textContent:"",
+                value:"",hidden:false,disabled:false,open:false,
+                append(...a){this.children.push(...a);},replaceChildren(...a){this.children=[...a];},
+                setAttribute(k,v){this.attrs[k]=v;},showModal(){this.open=true;},close(){this.open=false;},
+                click(){if(!this.disabled)this.onclick?.();}
+            };
+        }};
+        let downloads=[];
+        const downloadBinary=(n,b)=>downloads.push([n,new TextDecoder("utf-8",{ignoreBOM:true}).decode(b)]);
+        ${block}
+        const page=doc.createElement("div");mountSensOscCheckDetail(page);
+        const section=page.children[0],[btn,summary,detail]=section.children;
+        const [bar,controls,info,note,scroll]=detail.children,filter=controls.children[0].children[0],
+            save=controls.children[1],history=controls.children[2],body=scroll.children[0].children[1],close=bar.children[1];
+        const [first,prev,slider,next,last,frameStatus]=history.children;
+        const ini=decodeIni(Uint8Array.from(iniBytes)),a=decodeSensOsc(full,6),d={objSensOsc:a,Tip_Block:8,DiagIni:ini};
+        const publish=(d,b=true)=>page.fnRefreshSSCheckDetail(SensOsc_CheckFields(d.objSensOsc,d.Tip_Block,d.DiagIni,b),
+            b?CreateSensOscCheckReview(d):null);
+        const review=CreateSensOscCheckReview(d);
+        publish(d);btn.click();
+        if(history.hidden||slider.max!=="37"||slider.value!=="37"||slider.disabled||
+            !next.disabled||!last.disabled||first.disabled||!frameStatus.textContent.includes("37/37 — последний")||
+            !frameStatus.textContent.includes("время не указано")||body.children[0].children[3].textContent!=="100"||
+            !summary.textContent.includes("Ok 30"))throw Error("latest navigation");
+        save.click();
+        const latest=SensOscCheckAt(review,36);
+        if(downloads[0][0]!=="ss-check.csv"||downloads[0][1]!==ExportSensOscCheckCSV(latest.objCheck,latest.objFrameInfo))
+            throw Error("latest metadata export");
+        first.click();
+        if(slider.value!=="1"||!prev.disabled||!first.disabled||next.disabled||
+            body.children[0].children[3].textContent!=="91"||!summary.textContent.includes("Ok 30")||
+            info.textContent===summary.textContent||!frameStatus.textContent.includes("1/37 — сохранённый"))
+            throw Error("historical frame without main aggregate changes");
+        next.click();if(slider.value!=="2")throw Error("next");
+        prev.click();if(slider.value!=="1")throw Error("prev");
+        slider.value="11";slider.oninput();
+        if(body.children[0].children[3].textContent!=="—"||body.children[0].dataset.ssCheckResult!=="unknown")
+            throw Error("slider missing raw");
+        slider.value="99";slider.oninput();if(slider.value!=="11")throw Error("invalid slider rejected");
+        filter.value="unknown";filter.onchange();
+        const gap=SensOscCheckAt(review,10);save.click();
+        if(downloads[1][0]!=="ss-check-frame-0011.csv"||
+           downloads[1][1]!==ExportSensOscCheckCSV(gap.objCheck,gap.objFrameInfo)||
+           downloads[1][1].split("\\r\\n").length!==32)
+            throw Error("all 30 selected frame rows regardless of filter");
+        const ini2=decodeIni(Uint8Array.from(iniBytes));ini2.WriteString("PcbSS_Test_Result","5","999");
+        publish({...d,DiagIni:ini2});filter.value="all";filter.onchange();
+        if(slider.value!=="11"||body.children[4].children[5].textContent!=="999"||
+            !summary.textContent.includes("False 1"))throw Error("same source new INI stays on selected frame");
+        close.click();btn.click();if(!detail.open||slider.value!=="11")throw Error("reopen same source");
+        publish({...d,objSensOsc:decodeSensOsc(full,6)});
+        if(slider.value!=="37"||body.children[0].children[3].textContent!=="100"||
+            !frameStatus.textContent.includes("последний"))throw Error("new source while open resets");
+        const arrTimes=Array.from({length:37},(_,i)=>new Date(Date.UTC(2000,0,1,0,0,i)).toISOString());
+        const timed={...d,bCapturedSensorHistory:true,nSensorDropped:10,arrSensorFrameCapturedAt:arrTimes};
+        publish(timed);first.click();
+        if(!frameStatus.textContent.includes("№ 11")||!frameStatus.textContent.includes(arrTimes[0]))throw Error("time/ordinal UI");
+        save.click();if(downloads[2][0]!=="ss-check-frame-0011.csv"||!downloads[2][1].includes(arrTimes[0]))
+            throw Error("actual ordinal filename and timestamp");
+        last.click();if(slider.value!=="37"||!frameStatus.textContent.includes(arrTimes[36]))throw Error("last");
+        publish({objSensOsc:decodeSensOsc(partial,4),Tip_Block:6,DiagIni:ini});
+        if(slider.value!=="1"||slider.max!=="1"||!slider.disabled||!first.disabled||!prev.disabled||
+            !next.disabled||!last.disabled||body.children.length!==20||!frameStatus.textContent.includes("1/1"))
+            throw Error("partial one frame");
+        publish({Tip_Block:6,DiagIni:ini});
+        if(detail.open||!history.hidden||!btn.disabled||body.children.length||frameStatus.textContent)throw Error("source reset");
+        save.click();if(downloads.length!==3)throw Error("stale export blocked");
+        publish(d);btn.click();first.click();publish(d,false);
+        if(detail.open||!history.hidden||!section.hidden||!btn.disabled)throw Error("uncheck reset");
+        publish(d);btn.click();if(slider.value!=="37")throw Error("reenable latest");
+    })()`,c);
+    console.log("6.1.0 actual SS_Check history controls, chosen frame export, source/INI/partial reset, latest isolation and stale export guard passed");
 }
