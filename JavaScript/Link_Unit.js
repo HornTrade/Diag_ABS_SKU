@@ -4,6 +4,7 @@
 // ComBuf is 1-based. This is a separate bench/read-only session; none of the
 // original programming, actuator, security or WiFi/TCP paths are enabled.
 const arrComBaudrates = Object.freeze([38400,57600,100000,115200]);
+const nComTxRxDelay=20; // Bench: minimum requested pause before logical LinkRead.
 const objReadCommands = Object.freeze({
     0x6B:{nSend:2,nReceive:8}, // Moto_ReadATEEPROM
     0x6D:{nSend:0,nReceive:26}, // Moto_ReadActiveErrors
@@ -174,17 +175,22 @@ class TUSBComLink {
             }
         } finally {try{reader.releaseLock();}catch(_e){}}
     }
+    #readTimeout(nCount) {
+        const strHex=this.#rx.slice(0,32).map(b=>b.toString(16).toUpperCase().padStart(2,"0")).join(" ");
+        return new Error("LinkRead: тайм-аут (получено "+this.#rx.length+"/"+nCount+
+            " байт"+(strHex?": "+strHex+(this.#rx.length>32?" …":""):"")+")");
+    }
     async #readExact(nCount,nGeneration) {
         const end=Date.now()+this.nTimeout;
         while(this.#rx.length<nCount) {
             this.#check(nGeneration);
             const left=end-Date.now();
-            if(left<=0)throw new Error("LinkRead: тайм-аут");
+            if(left<=0)throw this.#readTimeout(nCount);
             let t;
             try{
                 await new Promise((resolve,reject)=>{
                     this.#wake=resolve;
-                    t=setTimeout(()=>reject(new Error("LinkRead: тайм-аут")),left);
+                    t=setTimeout(()=>reject(this.#readTimeout(nCount)),left);
                 });
             }finally{clearTimeout(t);this.#wake=null;}
         }
@@ -218,6 +224,15 @@ class TUSBComLink {
         const Bytes={value:0},bufIn=new Uint8Array(nReply+1);
         if(!await this.LinkWrite(this.#token,[0,...bufRequest],bufRequest.length,Bytes))throw new Error("LinkWrite");
         this.#check(nGeneration);
+        // The RX pump remains active to buffer all bytes, including an
+        // immediate echo. Delay logical LinkRead, not the native driver read.
+        const bIdent=bufRequest[0]===0x72;
+        if(bIdent)this.#trace("Moto_Ident: TX завершён, пауза "+nComTxRxDelay+" мс перед LinkRead");
+        this.#check(nGeneration);
+        await this.fnDelay(nComTxRxDelay);
+        this.#check(nGeneration);
+        if(bIdent)this.#trace("Moto_Ident: LinkRead "+nReply+" байт; в RX уже "+this.#rx.length);
+        this.#check(nGeneration);
         if(!await this.LinkRead(this.#token,bufIn,nReply,Bytes)||Bytes.value!==nReply)throw new Error("LinkRead");
         this.#check(nGeneration);
         if(this.#rx.length)throw new Error("Лишние байты ответа");
@@ -230,18 +245,27 @@ class TUSBComLink {
         this.#trace("Send5Baud: "+this.nBaudrate+" бод, codinit="+code+
             " (0x"+code.toString(16).toUpperCase().padStart(2,"0")+
             "), BREAK "+arrBits.map(b=>b?"ON":"OFF").join(" "));
-        for(const bBreak of arrBits) {
+        // Delphi PreciseDelay(StartTime, NextTime - StartTime): all ten
+        // deadlines are measured from the same origin rather than adding
+        // event-loop overshoot to the next 200 ms bit.
+        const nStart=this.fnNow(),arrElapsed=[];
+        for(let i=0;i<arrBits.length;i++) {
             this.#check(nGeneration);
-            const start=this.fnNow();
+            const bBreak=arrBits[i],nBitStart=this.fnNow(),nNext=nStart+(i+1)*200;
             this.#breakActive=bBreak||this.#breakActive;
             await this.#limit(this.#port.setSignals({break:bBreak}),"BREAK");
             this.#breakActive=bBreak;
             this.#check(nGeneration);
-            await this.fnDelay(Math.max(0,200-(this.fnNow()-start)));
+            await this.fnDelay(Math.max(0,nNext-this.fnNow()));
             this.#check(nGeneration);
-            const elapsed=this.fnNow()-start;
-            if(elapsed<180||elapsed>250)throw new Error("Нарушен интервал 5 бод");
+            const nNow=this.fnNow(),elapsed=nNow-nBitStart;
+            if(elapsed<180||elapsed>250||Math.abs(nNow-nNext)>30)
+                throw new Error("Нарушен интервал 5 бод (бит "+i+": "+Math.round(elapsed)+
+                    " мс, отклонение от цели "+Math.round(nNow-nNext)+" мс)");
+            arrElapsed.push(Math.round(elapsed));
         }
+        this.#trace("Send5Baud: интервалы "+arrElapsed.join("/")+" мс; всего "+
+            Math.round(this.fnNow()-nStart)+" мс");
     }
     // After Send5Baud, drain residual RX bytes by ordinary reads, without
     // cancelling a newly created, unlocked stream. A native renderer crash
@@ -268,7 +292,11 @@ class TUSBComLink {
         const nGeneration=this.#generation;
         try{await fn(nGeneration);this.#check(nGeneration);return true;}
         catch(err){
-            if(nGeneration===this.#generation)await this.close(err.message||String(err));
+            if(nGeneration===this.#generation){
+                const strError=err.message||String(err);
+                try{globalThis.console?.info?.("[ABS Diag USB/COM] "+strError);}catch(_err){}
+                await this.close(strError);
+            }
             return false;
         }finally{this.#busy=false;this.#strInitPhase="";this.#notify();}
     }

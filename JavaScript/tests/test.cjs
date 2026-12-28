@@ -10106,7 +10106,7 @@ vm.runInContext(`(async()=>{
         l.objIdent.KeyByte1!==85||l.objIdent.KeyByte2!==151||l.objIdent.KeyByte3!==17||
         p.signals.slice(1).join(",")!=="true,true,false,true,false,true,true,true,true,false"||
         p.signalCalls.slice(2).some(s=>Object.keys(s).length!==1||!Object.hasOwn(s,"break"))||
-        arrDelay.length!==11||arrDelay.some(n=>n!==200)||time!==2200||
+        arrDelay.length!==12||arrDelay.slice(0,11).some(n=>n!==200)||arrDelay.at(-1)!==20||time!==2220||
         p.writes.length!==1||p.writes[0].join(",")!=="114,2")
         throw Error("5 baud, 200ms stop/guard, exact Moto_Ident");
     const required=["open",...Array(12).fill("signals"),"readable","write"];
@@ -10116,11 +10116,13 @@ vm.runInContext(`(async()=>{
         !phases.some(x=>x==="RX: получение port.readable")||
         !phases.some(x=>x==="RX: getReader()")||
         !phases.some(x=>x.includes("отброшено RX байт: 7"))||
+        !phases.some(x=>x==="Moto_Ident: TX завершён, пауза 20 мс перед LinkRead")||
+        !phases.some(x=>x.startsWith("Moto_Ident: LinkRead 5 байт"))||
         !phases.some(x=>x==="Moto_Ident: RX 72 02 55 97 11"))
         throw Error("one reader after final BREAK; no init cancel; logged phases: "+p.events+" / "+phases);
     const a=new Uint8Array(257).fill(77),b=new Uint8Array(257);
-    if(!await l.command(0x6D,b,a)||a[1]!==1||a[26]!==26||a[27]!==85||p.nReadStreams!==1)
-        throw Error("strict read flow after initialization");
+    if(!await l.command(0x6D,b,a)||a[1]!==1||a[26]!==26||a[27]!==85||p.nReadStreams!==1||arrDelay.at(-1)!==20||time!==2240)
+        throw Error("strict read flow after initialization, 20 ms for commands");
     if(!await l.close()||!p.closed||p.lastReadStream?.locked||p.writable.locked)
         throw Error("close fresh stream");
 })()`,objBrowserContext).then(()=>console.log("6.3.2 capture-order RTS/DTR clear, exact code 10, no RX during BREAK, drain without cancel and 72 02/55 97 11 passed")).catch(e=>{console.error(e);process.exitCode=1;});
@@ -10209,3 +10211,85 @@ vm.runInContext(`(async()=>{
     assert.doesNotMatch(src,/purgeInitRX|stream\.cancel\(\)/);
 }
 console.log("6.3.2 bench codinit default 10, no temporary stream.cancel initialization passed");
+
+
+// 6.3.3 — Delphi absolute deadlines, with simulated Windows timer overshoot.
+vm.runInContext(`(async()=>{
+    ${objBrowserContext.strUSBMock}
+    let time=0,n=0,arrTimes=[],arrPhases=[],arrDelays=[];
+    let p=mockPort(reply([85,151,17])),l=makeLink(p,{
+        fnNow:()=>time,fnState:s=>{if(s.strInitPhase)arrPhases.push(s.strInitPhase);},
+        fnDelay:async ms=>{arrDelays.push(ms);time+=ms+(++n<=10?8:0);}
+    });
+    await l.open();
+    const set=p.setSignals.bind(p);
+    p.setSignals=async x=>{if(Object.hasOwn(x,"break"))arrTimes.push(time);await set(x);time+=3;};
+    if(!await l.initBlock(10,parseIni("[v8Key]\\nKeyByte2=151\\nKeyByte3=17")))
+        throw Error("absolute timing init: "+l.ViewState().strError);
+    if(arrTimes.join(",")!=="0,208,408,608,808,1008,1208,1408,1608,1808"||
+        arrDelays[0]!==197||arrDelays.slice(1,10).some(x=>x!==189)||
+        time!==2228||!arrPhases.some(x=>x==="Send5Baud: интервалы 208/200/200/200/200/200/200/200/200/200 мс; всего 2008 мс"))
+        throw Error("absolute timing accumulated drift: "+arrTimes+" / "+arrDelays+" / "+time+" / "+arrPhases);
+    await l.close();
+    time=0;n=0;p=mockPort(reply());l=makeLink(p,{fnNow:()=>time,fnDelay:async ms=>{time+=ms+(++n===1?35:0);}});
+    await l.open();
+    if(await l.initBlock(10,parseIni(""))||p.writes.length||p.nReadStreams||!p.closed||
+       p.signals.at(-1)!==false||!l.ViewState().strError.includes("отклонение от цели 35 мс"))
+        throw Error("absolute deadline overrun must fail closed");
+})()`,objBrowserContext).then(()=>console.log("6.3.3 absolute 5-baud timing compensates drift, reports intervals and rejects missed deadline passed")).catch(e=>{console.error(e);process.exitCode=1;});
+
+// Test 20 ms between logical TX/RX without losing immediate echo, while
+// keeping the native RX pump and strict frame validation.
+vm.runInContext(`(async()=>{
+    ${objBrowserContext.strUSBMock}
+    let time=0,arrWrites=[],arrReads=[],arrWait=[];
+    const p=mockPort((a,p)=>{arrWrites.push(time);p.emit(a);});
+    const l=makeLink(p,{fnNow:()=>time,fnDelay:async ms=>{
+        time+=ms;
+        if(ms===20&&p.writes.length){
+            arrWait.push(time);
+            if(p.writes.at(-1)[0]===0x72)p.emit([85,70,24]);
+            else p.emit([...Array.from({length:8},(_,i)=>i+1),85]);
+        }
+    }});
+    const read=l.LinkRead.bind(l);
+    l.LinkRead=(...args)=>{arrReads.push(time);return read(...args);};
+    await l.open();
+    if(!await l.initBlock(10,parseIni(""))||p.nCancels||p.nReadStreams!==1)throw Error("early echo retained");
+    const a=new Uint8Array(257),b=new Uint8Array(257);
+    if(!await l.command(0x6F,a,b)||b[1]!==1||b[9]!==85||arrWrites.length!==2||
+        arrReads.some((t,i)=>t-arrWrites[i]!==20)||arrReads.join(",")!==arrWait.join(",")||p.nCancels)
+        throw Error("20 ms per exchange, valid early/late response: "+arrWrites+" / "+arrReads);
+    await l.close();
+})()`,objBrowserContext).then(()=>console.log("6.3.3 20 ms logical TX/RX pause for identification and commands, immediate echo and response retained passed")).catch(e=>{console.error(e);process.exitCode=1;});
+
+// Reproduce the real capture: only echo 72 02, missing the 3 key bytes.
+vm.runInContext(`(async()=>{
+    ${objBrowserContext.strUSBMock}
+    for(const n of [0,2]){
+        const p=mockPort((a,p)=>{if(n){p.emit([a[0]]);p.emit([a[1]]);}}),l=makeLink(p,{nTimeout:60});
+        await l.open();
+        if(await l.initBlock(10,parseIni(""))||!p.closed||p.writes.length!==1||
+            l.ViewState().objIdent||l.Com_Connected_F||
+            !l.ViewState().strError.includes("LinkRead: тайм-аут (получено "+n+"/5 байт"+(n?": 72 02":"")+")"))
+            throw Error("partial timeout diagnostics: "+l.ViewState().strError);
+    }
+    for(const bInit of [true,false]){
+        let time=0,started,release,arm=bInit,nRead=0;
+        const waiting=new Promise(r=>started=r);
+        const p=mockPort(reply()),l=makeLink(p,{fnNow:()=>time,fnDelay:async ms=>{
+            time+=ms;
+            if(ms===20&&arm)await new Promise(r=>{release=r;started();});
+        }});
+        const read=l.LinkRead.bind(l);l.LinkRead=(...args)=>{nRead++;return read(...args);};
+        await l.open();
+        const a=new Uint8Array(257).fill(77),b=new Uint8Array(257);
+        let pending;
+        if(bInit)pending=l.initBlock(10,parseIni(""));
+        else{if(!await l.initBlock(10,parseIni("")))throw Error("initialization");arm=true;pending=l.command(0x6F,b,a);}
+        await waiting;const count=nRead;
+        const close=l.close();release();
+        if(!await close||await pending||nRead!==count||!p.closed||p.writes.length!==(bInit?1:2)||
+            a.some(x=>x!==77)||l.Com_Connected_F)throw Error("stop during post-TX pause");
+    }
+})()`,objBrowserContext).then(()=>console.log("6.3.3 echo-only and absent reply report exact partial timeout; close during TX/RX pause prevents stale read passed")).catch(e=>{console.error(e);process.exitCode=1;});
