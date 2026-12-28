@@ -3854,10 +3854,10 @@ vm.runInContext(`(async()=>{
         const api=Function("$","elCurrent","document","EventRegistry","ViewUSBComLink","Com_Baudrate","Com_Init","Com_InitBlock","Com_Close","Com_Link_Command","downloadBinary","recordRefresh", 
             'let strCurrent="Form1",objIni=parseIni(""),objRawSnapshot={},objLiveCaptureForReview=null,nSnapshotGeneration=0,objErrorForm={objData:{}},bSerialAvailable=true,bUSBReadBusy=false,fnRefreshLiveUI=()=>{},fnChoicePortShow=()=>{},fnLiveUSBState=()=>{};'+
             'const usbState=s=>fnLiveUSBState(s),usbClear=()=>{},status=()=>{},fnRefreshSKUReview=()=>{},stopDiagnosticCycle=()=>{},refreshMainDiagnostic=()=>recordRefresh(),lifecycle=()=>{};'+
-            'function show(){strCurrent=$("forms").value;if(strCurrent==="ChoicePort")fnChoicePortShow();fnRefreshLiveUI();}'+strLiveUI+
+            'function synchronizeConfiguration(){return ()=>{}} function show(){strCurrent=$("forms").value;if(strCurrent==="ChoicePort")fnChoicePortShow();fnRefreshLiveUI();}'+strLiveUI+
             ';return {objLive,show,getData:()=>objErrorForm.objData};');
         const set=s=>{state={...state,...s};stateFn(state);};
-        $("usbBaud").value="38400";$("usbCode").value="42";$("errorTag").value="0";
+        $("usbBaud").value="38400";$("usbCode").value="42";$("errorTag").value="0";$("liveActiveOnly").checked=true;
         const ret=api($,elCurrent,document,EventRegistry,()=>state,()=>true,
             async opts=>{opened++;stateFn=opts.fnState;set({strState:"open"});return true;},
             async()=>{set({strState:"connected",Com_Connected_F:true,objIdent:objActiveDemo.objIdentification});return true;},
@@ -3977,10 +3977,10 @@ vm.runInContext(`(async()=>{
         const api=Function("$","elCurrent","document","EventRegistry","ViewUSBComLink","Com_Baudrate","Com_Init","Com_InitBlock","Com_Close","Com_Link_Command","downloadBinary","recordRefresh", 
             'let strCurrent="Form1",objIni=parseIni(""),objRawSnapshot={},objLiveCaptureForReview=null,nSnapshotGeneration=0,objErrorForm={objData:{}},bSerialAvailable=true,bUSBReadBusy=false,fnRefreshLiveUI=()=>{},fnChoicePortShow=()=>{},fnLiveUSBState=()=>{};'+
             'const usbState=s=>fnLiveUSBState(s),usbClear=()=>{},status=()=>{},fnRefreshSKUReview=()=>{},stopDiagnosticCycle=()=>{},refreshMainDiagnostic=()=>recordRefresh(),lifecycle=()=>{};'+
-            'function show(){strCurrent=$("forms").value;if(strCurrent==="ChoicePort")fnChoicePortShow();fnRefreshLiveUI();}'+strLiveUI+
+            'function synchronizeConfiguration(){return ()=>{}} function show(){strCurrent=$("forms").value;if(strCurrent==="ChoicePort")fnChoicePortShow();fnRefreshLiveUI();}'+strLiveUI+
             ';return {objLive,show,getData:()=>objErrorForm.objData};');
         const set=s=>{state={...state,...s};stateFn(state);};
-        $("usbBaud").value="38400";$("usbCode").value="42";$("errorTag").value="0";
+        $("usbBaud").value="38400";$("usbCode").value="42";$("errorTag").value="0";$("liveActiveOnly").checked=true;
         const ret=api($,elCurrent,document,EventRegistry,()=>state,()=>true,
             async opts=>{opened++;stateFn=opts.fnState;set({strState:"open"});return true;},
             async()=>{set({strState:"connected",Com_Connected_F:true,objIdent:objFullUSB.objIdentification});return true;},
@@ -4130,10 +4130,10 @@ vm.runInContext(`(async()=>{
         const api=Function("$","elCurrent","document","EventRegistry","ViewUSBComLink","Com_Baudrate","Com_Init","Com_InitBlock","Com_Close","Com_Link_Command","downloadBinary","recordRefresh", 
             'let strCurrent="Form1",objIni=parseIni(""),objRawSnapshot={},objLiveCaptureForReview=null,nSnapshotGeneration=0,objErrorForm={objData:{}},bSerialAvailable=true,bUSBReadBusy=false,fnRefreshLiveUI=()=>{},fnChoicePortShow=()=>{},fnLiveUSBState=()=>{};'+
             'const usbState=s=>fnLiveUSBState(s),usbClear=()=>{},status=()=>{},fnRefreshSKUReview=()=>{},stopDiagnosticCycle=()=>{},refreshMainDiagnostic=()=>recordRefresh(),lifecycle=()=>{};'+
-            'function show(){strCurrent=$("forms").value;if(strCurrent==="ChoicePort")fnChoicePortShow();fnRefreshLiveUI();}'+strLiveUI+
+            'function synchronizeConfiguration(){return ()=>{}} function show(){strCurrent=$("forms").value;if(strCurrent==="ChoicePort")fnChoicePortShow();fnRefreshLiveUI();}'+strLiveUI+
             ';return {objLive,show,getData:()=>objErrorForm.objData};');
         const set=s=>{state={...state,...s};stateFn(state);};
-        $("usbBaud").value="38400";$("usbCode").value="42";$("errorTag").value="0";
+        $("usbBaud").value="38400";$("usbCode").value="42";$("errorTag").value="0";$("liveActiveOnly").checked=true;
         const ret=api($,elCurrent,document,EventRegistry,()=>state,()=>true,
             async opts=>{opened++;stateFn=opts.fnState;set({strState:"open"});return true;},
             async()=>{set({strState:"connected",Com_Connected_F:true,objIdent:objLegacyUSB.objIdentification});return true;},
@@ -4291,10 +4291,10 @@ vm.runInContext(`(async()=>{
         const api=Function("$","elCurrent","document","EventRegistry","ViewUSBComLink","Com_Baudrate","Com_Init","Com_InitBlock","Com_Close","Com_Link_Command","downloadBinary","recordRefresh", 
             'let strCurrent="Form1",objIni=parseIni(""),objRawSnapshot={},objLiveCaptureForReview=null,nSnapshotGeneration=0,objErrorForm={objData:{}},bSerialAvailable=true,bUSBReadBusy=false,fnRefreshLiveUI=()=>{},fnChoicePortShow=()=>{},fnLiveUSBState=()=>{};'+
             'const usbState=s=>fnLiveUSBState(s),usbClear=()=>{},status=()=>{},fnRefreshSKUReview=()=>{},stopDiagnosticCycle=()=>{},refreshMainDiagnostic=()=>recordRefresh(),lifecycle=()=>{};'+
-            'function show(){strCurrent=$("forms").value;if(strCurrent==="ChoicePort")fnChoicePortShow();fnRefreshLiveUI();}'+strLiveUI+
+            'function synchronizeConfiguration(){return ()=>{}} function show(){strCurrent=$("forms").value;if(strCurrent==="ChoicePort")fnChoicePortShow();fnRefreshLiveUI();}'+strLiveUI+
             ';return {objLive,show,getData:()=>objErrorForm.objData};');
         const set=s=>{state={...state,...s};stateFn(state);};
-        $("usbBaud").value="38400";$("usbCode").value="42";$("errorTag").value="0";
+        $("usbBaud").value="38400";$("usbCode").value="42";$("errorTag").value="0";$("liveActiveOnly").checked=true;
         const ret=api($,elCurrent,document,EventRegistry,()=>state,()=>true,
             async opts=>{opened++;stateFn=opts.fnState;set({strState:"open"});return true;},
             async()=>{set({strState:"connected",Com_Connected_F:true,objIdent:objLegacyInfo.objIdentification});return true;},
@@ -4473,10 +4473,10 @@ vm.runInContext(`(async()=>{
         const api=Function("$","elCurrent","document","EventRegistry","ViewUSBComLink","Com_Baudrate","Com_Init","Com_InitBlock","Com_Close","Com_Link_Command","downloadBinary","recordRefresh", 
             'let strCurrent="Form1",objIni=parseIni(""),objRawSnapshot={},objLiveCaptureForReview=null,nSnapshotGeneration=0,objErrorForm={objData:{}},bSerialAvailable=true,bUSBReadBusy=false,fnRefreshLiveUI=()=>{},fnChoicePortShow=()=>{},fnLiveUSBState=()=>{};'+
             'const usbState=s=>fnLiveUSBState(s),usbClear=()=>{},status=()=>{},fnRefreshSKUReview=()=>{},stopDiagnosticCycle=()=>{},refreshMainDiagnostic=()=>recordRefresh(),lifecycle=()=>{};'+
-            'function show(){strCurrent=$("forms").value;if(strCurrent==="ChoicePort")fnChoicePortShow();fnRefreshLiveUI();}'+strLiveUI+
+            'function synchronizeConfiguration(){return ()=>{}} function show(){strCurrent=$("forms").value;if(strCurrent==="ChoicePort")fnChoicePortShow();fnRefreshLiveUI();}'+strLiveUI+
             ';return {objLive,show,getData:()=>objErrorForm.objData};');
         const set=s=>{state={...state,...s};stateFn(state);};
-        $("usbBaud").value="38400";$("usbCode").value="42";$("errorTag").value="0";
+        $("usbBaud").value="38400";$("usbCode").value="42";$("errorTag").value="0";$("liveActiveOnly").checked=true;
         const ret=api($,elCurrent,document,EventRegistry,()=>state,()=>true,
             async opts=>{opened++;stateFn=opts.fnState;set({strState:"open"});return true;},
             async()=>{set({strState:"connected",Com_Connected_F:true,objIdent:objLegacyMeasurements.objIdentification});return true;},
@@ -4682,10 +4682,10 @@ vm.runInContext(`(async()=>{
         const api=Function("$","elCurrent","document","EventRegistry","ViewUSBComLink","Com_Baudrate","Com_Init","Com_InitBlock","Com_Close","Com_Link_Command","downloadBinary","recordRefresh", 
             'let strCurrent="Form1",objIni=parseIni(""),objRawSnapshot={},objLiveCaptureForReview=null,nSnapshotGeneration=0,objErrorForm={objData:{}},bSerialAvailable=true,bUSBReadBusy=false,fnRefreshLiveUI=()=>{},fnChoicePortShow=()=>{},fnLiveUSBState=()=>{};'+
             'const usbState=s=>fnLiveUSBState(s),usbClear=()=>{},status=()=>{},fnRefreshSKUReview=()=>{},stopDiagnosticCycle=()=>{},refreshMainDiagnostic=()=>recordRefresh(),lifecycle=()=>{};'+
-            'function show(){strCurrent=$("forms").value;if(strCurrent==="ChoicePort")fnChoicePortShow();fnRefreshLiveUI();}'+strLiveUI+
+            'function synchronizeConfiguration(){return ()=>{}} function show(){strCurrent=$("forms").value;if(strCurrent==="ChoicePort")fnChoicePortShow();fnRefreshLiveUI();}'+strLiveUI+
             ';return {objLive,show,getData:()=>objErrorForm.objData};');
         const set=s=>{state={...state,...s};stateFn(state);};
-        $("usbBaud").value="38400";$("usbCode").value="42";$("errorTag").value="0";
+        $("usbBaud").value="38400";$("usbCode").value="42";$("errorTag").value="0";$("liveActiveOnly").checked=true;
         const ret=api($,elCurrent,document,EventRegistry,()=>state,()=>true,
             async opts=>{opened++;stateFn=opts.fnState;set({strState:"open"});return true;},
             async()=>{set({strState:"connected",Com_Connected_F:true,objIdent:objLegacyCAN.objIdentification});return true;},
@@ -4913,10 +4913,10 @@ vm.runInContext(`(async()=>{
         const api=Function("$","elCurrent","document","EventRegistry","ViewUSBComLink","Com_Baudrate","Com_Init","Com_InitBlock","Com_Close","Com_Link_Command","downloadBinary","recordRefresh", 
             'let strCurrent="Form1",objIni=parseIni(""),objRawSnapshot={},objLiveCaptureForReview=null,nSnapshotGeneration=0,objErrorForm={objData:{}},bSerialAvailable=true,bUSBReadBusy=false,fnRefreshLiveUI=()=>{},fnChoicePortShow=()=>{},fnLiveUSBState=()=>{};'+
             'const usbState=s=>fnLiveUSBState(s),usbClear=()=>{},status=()=>{},fnRefreshSKUReview=()=>{},stopDiagnosticCycle=()=>{},refreshMainDiagnostic=()=>recordRefresh(),lifecycle=()=>{};'+
-            'function show(){strCurrent=$("forms").value;if(strCurrent==="ChoicePort")fnChoicePortShow();fnRefreshLiveUI();}'+strLiveUI+
+            'function synchronizeConfiguration(){return ()=>{}} function show(){strCurrent=$("forms").value;if(strCurrent==="ChoicePort")fnChoicePortShow();fnRefreshLiveUI();}'+strLiveUI+
             ';return {objLive,show,getData:()=>objErrorForm.objData};');
         const set=s=>{state={...state,...s};stateFn(state);};
-        $("usbBaud").value="38400";$("usbCode").value="42";$("errorTag").value="0";
+        $("usbBaud").value="38400";$("usbCode").value="42";$("errorTag").value="0";$("liveActiveOnly").checked=true;
         const ret=api($,elCurrent,document,EventRegistry,()=>state,()=>true,
             async opts=>{opened++;stateFn=opts.fnState;set({strState:"open"});return true;},
             async()=>{set({strState:"connected",Com_Connected_F:true,objIdent:objLegacyVDC.objIdentification});return true;},
@@ -5140,10 +5140,10 @@ vm.runInContext(`(async()=>{
         const api=Function("$","elCurrent","document","EventRegistry","ViewUSBComLink","Com_Baudrate","Com_Init","Com_InitBlock","Com_Close","Com_Link_Command","downloadBinary","recordRefresh", 
             'let strCurrent="Form1",objIni=parseIni(""),objRawSnapshot={},objLiveCaptureForReview=null,nSnapshotGeneration=0,objErrorForm={objData:{}},bSerialAvailable=true,bUSBReadBusy=false,fnRefreshLiveUI=()=>{},fnChoicePortShow=()=>{},fnLiveUSBState=()=>{};'+
             'const usbState=s=>fnLiveUSBState(s),usbClear=()=>{},status=()=>{},fnRefreshSKUReview=()=>{},stopDiagnosticCycle=()=>{},refreshMainDiagnostic=()=>recordRefresh(),lifecycle=()=>{};'+
-            'function show(){strCurrent=$("forms").value;if(strCurrent==="ChoicePort")fnChoicePortShow();fnRefreshLiveUI();}'+strLiveUI+
+            'function synchronizeConfiguration(){return ()=>{}} function show(){strCurrent=$("forms").value;if(strCurrent==="ChoicePort")fnChoicePortShow();fnRefreshLiveUI();}'+strLiveUI+
             ';return {objLive,show,getData:()=>objErrorForm.objData};');
         const set=s=>{state={...state,...s};stateFn(state);};
-        $("usbBaud").value="38400";$("usbCode").value="42";$("errorTag").value="0";
+        $("usbBaud").value="38400";$("usbCode").value="42";$("errorTag").value="0";$("liveActiveOnly").checked=true;
         const ret=api($,elCurrent,document,EventRegistry,()=>state,()=>true,
             async opts=>{opened++;stateFn=opts.fnState;set({strState:"open"});return true;},
             async()=>{set({strState:"connected",Com_Connected_F:true,objIdent:objLegacySensors.objIdentification});return true;},
@@ -5395,10 +5395,10 @@ vm.runInContext(`(async()=>{
         const api=Function("$","elCurrent","document","EventRegistry","ViewUSBComLink","Com_Baudrate","Com_Init","Com_InitBlock","Com_Close","Com_Link_Command","downloadBinary","recordRefresh", 
             'let strCurrent="Form1",objIni=parseIni(""),objRawSnapshot={},objLiveCaptureForReview=null,nSnapshotGeneration=0,objErrorForm={objData:{}},bSerialAvailable=true,bUSBReadBusy=false,fnRefreshLiveUI=()=>{},fnChoicePortShow=()=>{},fnLiveUSBState=()=>{};'+
             'const usbState=s=>fnLiveUSBState(s),usbClear=()=>{},status=()=>{},fnRefreshSKUReview=()=>{},stopDiagnosticCycle=()=>{},refreshMainDiagnostic=()=>recordRefresh(),lifecycle=()=>{};'+
-            'function show(){strCurrent=$("forms").value;if(strCurrent==="ChoicePort")fnChoicePortShow();fnRefreshLiveUI();}'+strLiveUI+
+            'function synchronizeConfiguration(){return ()=>{}} function show(){strCurrent=$("forms").value;if(strCurrent==="ChoicePort")fnChoicePortShow();fnRefreshLiveUI();}'+strLiveUI+
             ';return {objLive,show,getData:()=>objErrorForm.objData};');
         const set=s=>{state={...state,...s};stateFn(state);};
-        $("usbBaud").value="38400";$("usbCode").value="42";$("errorTag").value="0";
+        $("usbBaud").value="38400";$("usbCode").value="42";$("errorTag").value="0";$("liveActiveOnly").checked=true;
         const ret=api($,elCurrent,document,EventRegistry,()=>state,()=>true,
             async opts=>{opened++;stateFn=opts.fnState;set({strState:"open"});return true;},
             async()=>{set({strState:"connected",Com_Connected_F:true,objIdent:objLegacySensorOsc.objIdentification});return true;},
@@ -5718,10 +5718,10 @@ console.log('4.0.0 actual Form1 flags panel, lamps, sensor history, legacy and c
         const api=Function("$","elCurrent","document","EventRegistry","ViewUSBComLink","Com_Baudrate","Com_Init","Com_InitBlock","Com_Close","Com_Link_Command","downloadBinary","recordRefresh", 
             'let strCurrent="Form1",objIni=parseIni(""),objRawSnapshot={},objLiveCaptureForReview=null,nSnapshotGeneration=0,objErrorForm={objData:{}},bSerialAvailable=true,bUSBReadBusy=false,fnRefreshLiveUI=()=>{},fnChoicePortShow=()=>{},fnLiveUSBState=()=>{};'+
             'const usbState=s=>fnLiveUSBState(s),usbClear=()=>{},status=()=>{},fnRefreshSKUReview=()=>{},stopDiagnosticCycle=()=>{},refreshMainDiagnostic=()=>recordRefresh(),lifecycle=()=>{};'+
-            'function show(){strCurrent=$("forms").value;if(strCurrent==="ChoicePort")fnChoicePortShow();fnRefreshLiveUI();}'+strLiveUI+
+            'function synchronizeConfiguration(){return ()=>{}} function show(){strCurrent=$("forms").value;if(strCurrent==="ChoicePort")fnChoicePortShow();fnRefreshLiveUI();}'+strLiveUI+
             ';return {objLive,show,getData:()=>objErrorForm.objData};');
         const set=s=>{state={...state,...s};stateFn(state);};
-        $("usbBaud").value="38400";$("usbCode").value="42";$("errorTag").value="0";
+        $("usbBaud").value="38400";$("usbCode").value="42";$("errorTag").value="0";$("liveActiveOnly").checked=true;
         const ret=api($,elCurrent,document,EventRegistry,()=>state,()=>true,
             async opts=>{opened++;stateFn=opts.fnState;set({strState:"open"});return true;},
             async()=>{set({strState:"connected",Com_Connected_F:true,objIdent:objLegacyLampFlags.objIdentification});return true;},
@@ -6052,10 +6052,10 @@ console.log('4.1.0 actual Form1 PCB panel, profile-specific values, previous fla
         const api=Function("$","elCurrent","document","EventRegistry","ViewUSBComLink","Com_Baudrate","Com_Init","Com_InitBlock","Com_Close","Com_Link_Command","downloadBinary","recordRefresh", 
             'let strCurrent="Form1",objIni=parseIni(""),objRawSnapshot={},objLiveCaptureForReview=null,nSnapshotGeneration=0,objErrorForm={objData:{}},bSerialAvailable=true,bUSBReadBusy=false,fnRefreshLiveUI=()=>{},fnChoicePortShow=()=>{},fnLiveUSBState=()=>{};'+
             'const usbState=s=>fnLiveUSBState(s),usbClear=()=>{},status=()=>{},fnRefreshSKUReview=()=>{},stopDiagnosticCycle=()=>{},refreshMainDiagnostic=()=>recordRefresh(),lifecycle=()=>{};'+
-            'function show(){strCurrent=$("forms").value;if(strCurrent==="ChoicePort")fnChoicePortShow();fnRefreshLiveUI();}'+strLiveUI+
+            'function synchronizeConfiguration(){return ()=>{}} function show(){strCurrent=$("forms").value;if(strCurrent==="ChoicePort")fnChoicePortShow();fnRefreshLiveUI();}'+strLiveUI+
             ';return {objLive,show,getData:()=>objErrorForm.objData};');
         const set=s=>{state={...state,...s};stateFn(state);};
-        $("usbBaud").value="38400";$("usbCode").value="42";$("errorTag").value="0";
+        $("usbBaud").value="38400";$("usbCode").value="42";$("errorTag").value="0";$("liveActiveOnly").checked=true;
         const ret=api($,elCurrent,document,EventRegistry,()=>state,()=>true,
             async opts=>{opened++;stateFn=opts.fnState;set({strState:"open"});return true;},
             async()=>{set({strState:"connected",Com_Connected_F:true,objIdent:objLegacyPcb.objIdentification});return true;},
@@ -6387,10 +6387,10 @@ console.log('4.2.0 actual Form1 MDT panel, profile-specific values, previous fla
         const api=Function("$","elCurrent","document","EventRegistry","ViewUSBComLink","Com_Baudrate","Com_Init","Com_InitBlock","Com_Close","Com_Link_Command","downloadBinary","recordRefresh", 
             'let strCurrent="Form1",objIni=parseIni(""),objRawSnapshot={},objLiveCaptureForReview=null,nSnapshotGeneration=0,objErrorForm={objData:{}},bSerialAvailable=true,bUSBReadBusy=false,fnRefreshLiveUI=()=>{},fnChoicePortShow=()=>{},fnLiveUSBState=()=>{};'+
             'const usbState=s=>fnLiveUSBState(s),usbClear=()=>{},status=()=>{},fnRefreshSKUReview=()=>{},stopDiagnosticCycle=()=>{},refreshMainDiagnostic=()=>recordRefresh(),lifecycle=()=>{};'+
-            'function show(){strCurrent=$("forms").value;if(strCurrent==="ChoicePort")fnChoicePortShow();fnRefreshLiveUI();}'+strLiveUI+
+            'function synchronizeConfiguration(){return ()=>{}} function show(){strCurrent=$("forms").value;if(strCurrent==="ChoicePort")fnChoicePortShow();fnRefreshLiveUI();}'+strLiveUI+
             ';return {objLive,show,getData:()=>objErrorForm.objData};');
         const set=s=>{state={...state,...s};stateFn(state);};
-        $("usbBaud").value="38400";$("usbCode").value="42";$("errorTag").value="0";
+        $("usbBaud").value="38400";$("usbCode").value="42";$("errorTag").value="0";$("liveActiveOnly").checked=true;
         const ret=api($,elCurrent,document,EventRegistry,()=>state,()=>true,
             async opts=>{opened++;stateFn=opts.fnState;set({strState:"open"});return true;},
             async()=>{set({strState:"connected",Com_Connected_F:true,objIdent:objLegacyMDT.objIdentification});return true;},
@@ -6735,10 +6735,10 @@ console.log('4.3.0 actual Form1 CANRaw panel, profile-specific values, previous 
         const api=Function("$","elCurrent","document","EventRegistry","ViewUSBComLink","Com_Baudrate","Com_Init","Com_InitBlock","Com_Close","Com_Link_Command","downloadBinary","recordRefresh", 
             'let strCurrent="Form1",objIni=parseIni(""),objRawSnapshot={},objLiveCaptureForReview=null,nSnapshotGeneration=0,objErrorForm={objData:{}},bSerialAvailable=true,bUSBReadBusy=false,fnRefreshLiveUI=()=>{},fnChoicePortShow=()=>{},fnLiveUSBState=()=>{};'+
             'const usbState=s=>fnLiveUSBState(s),usbClear=()=>{},status=()=>{},fnRefreshSKUReview=()=>{},stopDiagnosticCycle=()=>{},refreshMainDiagnostic=()=>recordRefresh(),lifecycle=()=>{};'+
-            'function show(){strCurrent=$("forms").value;if(strCurrent==="ChoicePort")fnChoicePortShow();fnRefreshLiveUI();}'+strLiveUI+
+            'function synchronizeConfiguration(){return ()=>{}} function show(){strCurrent=$("forms").value;if(strCurrent==="ChoicePort")fnChoicePortShow();fnRefreshLiveUI();}'+strLiveUI+
             ';return {objLive,show,getData:()=>objErrorForm.objData};');
         const set=s=>{state={...state,...s};stateFn(state);};
-        $("usbBaud").value="38400";$("usbCode").value="42";$("errorTag").value="0";
+        $("usbBaud").value="38400";$("usbCode").value="42";$("errorTag").value="0";$("liveActiveOnly").checked=true;
         const ret=api($,elCurrent,document,EventRegistry,()=>state,()=>true,
             async opts=>{opened++;stateFn=opts.fnState;set({strState:"open"});return true;},
             async()=>{set({strState:"connected",Com_Connected_F:true,objIdent:objLegacyCANRaw.objIdentification});return true;},
@@ -7103,10 +7103,10 @@ vm.runInContext(`(async()=>{
         const api=Function("$","elCurrent","document","EventRegistry","ViewUSBComLink","Com_Baudrate","Com_Init","Com_InitBlock","Com_Close","Com_Link_Command","downloadBinary","recordRefresh", 
             'let strCurrent="Form1",objIni=parseIni(""),objRawSnapshot={},objLiveCaptureForReview=null,nSnapshotGeneration=0,objErrorForm={objData:{}},bSerialAvailable=true,bUSBReadBusy=false,fnRefreshLiveUI=()=>{},fnChoicePortShow=()=>{},fnLiveUSBState=()=>{};'+
             'const usbState=s=>fnLiveUSBState(s),usbClear=()=>{},status=()=>{},fnRefreshSKUReview=()=>{},stopDiagnosticCycle=()=>{},refreshMainDiagnostic=()=>recordRefresh(),lifecycle=()=>{};'+
-            'function show(){strCurrent=$("forms").value;if(strCurrent==="ChoicePort")fnChoicePortShow();fnRefreshLiveUI();}'+strLiveUI+
+            'function synchronizeConfiguration(){return ()=>{}} function show(){strCurrent=$("forms").value;if(strCurrent==="ChoicePort")fnChoicePortShow();fnRefreshLiveUI();}'+strLiveUI+
             ';return {objLive,show,getData:()=>objErrorForm.objData};');
         const set=s=>{state={...state,...s};stateFn(state);};
-        $("usbBaud").value="38400";$("usbCode").value="42";$("errorTag").value="0";
+        $("usbBaud").value="38400";$("usbCode").value="42";$("errorTag").value="0";$("liveActiveOnly").checked=true;
         const ret=api($,elCurrent,document,EventRegistry,()=>state,()=>true,
             async opts=>{opened++;stateFn=opts.fnState;set({strState:"open"});return true;},
             async()=>{set({strState:"connected",Com_Connected_F:true,objIdent:objLegacyFirmware.objIdentification});return true;},
@@ -10293,3 +10293,130 @@ vm.runInContext(`(async()=>{
             a.some(x=>x!==77)||l.Com_Connected_F)throw Error("stop during post-TX pause");
     }
 })()`,objBrowserContext).then(()=>console.log("6.3.3 echo-only and absent reply report exact partial timeout; close during TX/RX pause prevents stale read passed")).catch(e=>{console.error(e);process.exitCode=1;});
+
+
+// 6.3.4 — simulate the confirmed legacy capture prefix. The remaining
+// memory is the existing synthetic fixture, not data inferred from the ECU.
+vm.runInContext(`(async()=>{
+    const raw=JSON.parse(JSON.stringify(objLegacyFirmware));
+    raw.ResetVector.splice(6,2,0x2b,0);
+    raw.Adress_Ident.splice(0,40,...("CC 2B 75 2B 00 2B 03 FB FE 19 00 19 7E 1C 00 25 92 25 95 25 4B 00 01 00 02 00 03 00 04 0F 42 40 2A 07 12 15 06 04 07 06".split(" ").map(x=>parseInt(x,16))));
+    raw.objIdentification.KeyByte1=85;raw.objIdentification.KeyByte2=151;raw.objIdentification.KeyByte3=17;
+    const map=parseLegacyHeader(raw.ResetVector,raw.Adress_Ident);
+    if(map.Program_Start!==0x2b00||map.DumpMOTStart!==0x1900||map.DumpMOTEnd!==0x1c00||
+        map.adrEEPROM_ATMEGA!==0x254b||map.adrCheckSumRom!==0x2592||map.Tip_CPU!==21||map.NumCh_Block!==4||map.SpeedConst!==1000000)
+        throw Error("real capture header parity");
+    const cmd=createDiagnosticSimulator(raw),calls=[],stages=[],skipped=[],progress=[];
+    const iso=new TFormISO(async(c,o,a,s)=>{calls.push([c,o[2]*256+o[3],s]);return cmd(c,o,a,s);});
+    const d=await readStartupDiagnosticCapture(iso,raw.objIdentification,()=>true,(...p)=>progress.push(p),
+        x=>stages.push(x),(a,b)=>skipped.push([a,b]));
+    if(calls.slice(0,4).map(x=>x.slice(0,2).join(":")).join(",")!=="111:65528,111:11008,111:11016,111:11024"||
+        calls.findIndex(x=>x[0]===0x6D)!==247||stages[0].RAMConfig.length!==768||
+        stages[0].DumpEPROM.length!==1024||stages[0].IdentityRead||skipped.length||
+        !d.IdentityRead||!d.MeasurementRead||!d.CANRead||!d.VDCRead||!d.SensorRead||!d.LampRead||
+        d.PcbRead||d.MDTRead||d.FirmwareRead||d.CANRawRead||
+        stages.some(x=>x.RAMConfig!==d.RAMConfig)||progress.at(-1)[0]!==calls.length||
+        progress.at(-1)[1]!==calls.length)throw Error("startup order/staged display: "+JSON.stringify(skipped));
+    const decoded=loadDiagnosticSnapshot(d,parseIni(""));
+    if(!decoded.bCapturedFull||!decoded.bExtendedIdentity||!decoded.bCapturedSensors||
+        !decoded.bCapturedCAN||!decoded.bCapturedVDC||!decoded.bCapturedLamp||
+        decoded.objLegacyMap.Program_Start!==0x2b00)throw Error("startup decode");
+})()`,objBrowserContext).then(()=>console.log("6.3.4 actual legacy header fragment, safe reset vector first, config/EEPROM before errors and startup measurement sections passed")).catch(e=>{console.error(e);process.exitCode=1;});
+
+vm.runInContext(`(async()=>{
+    const raw=objLegacyFirmware,cmd=createDiagnosticSimulator(raw),start=parseLegacyHeader(raw.ResetVector,raw.Adress_Ident).Program_Start;
+    let calls=[],skipped=[],stages=[];
+    const iso=new TFormISO(async(c,o,a,s)=>{
+        const n=o[2]*256+o[3];calls.push([c,n,s]);const ok=await cmd(c,o,a,s);
+        // CAN pointer at 95/96 deliberately invalid; other groups should
+        // still be read, and no guessed request from the CAN plan is sent.
+        if(c===0x6f&&n>=start&&n<start+128)for(const i of [95,96])
+            if(i>=n-start&&i<n-start+8)a[i-(n-start)+1]=0;
+        return ok;
+    });
+    const d=await readStartupDiagnosticCapture(iso,raw.objIdentification,()=>true,()=>{},x=>stages.push(x),(a,b)=>skipped.push([a,b]));
+    if(!skipped.some(x=>x[0]==="CAN / TCO")||calls.slice(249).some(x=>ECUCANReadPlan(raw).some(r=>r.nAddress===x[1]))||d.CANRead||
+        !d.SensorRead||!d.LampRead||!d.RAMConfig||!stages[0].RAMConfig)throw Error("skip invalid optional plan without losing base");
+    for(const nStop of [1,249,250]){
+        let n=0,failed=false;
+        try{await readStartupDiagnosticCapture(new TFormISO(async(c,o,a,s)=>{if(++n===nStop)return false;return cmd(c,o,a,s);}),raw.objIdentification);}
+        catch(_){failed=true;}
+        if(!failed||n!==nStop)throw Error("transport failure must stop "+nStop);
+    }
+})()`,objBrowserContext).then(()=>console.log("6.3.4 unsupported optional address skipped without guessed read, valid base retained and transport failures stop passed")).catch(e=>{console.error(e);process.exitCode=1;});
+
+// Exercise actual VCL component state (mounted or unmounted) and rollback.
+vm.runInContext(`{
+    const cs=new ComponentState(forms),get=n=>cs.properties("Form1",n),local={Com_Connected_F:false,FrontAxis_EmptyLoad:123};
+    get("Edit26").Text="987";get("Edit169").Text="321";get("Button1").Enabled=true;
+    const d=loadDiagnosticSnapshot(objLegacyFirmware,parseIni(""));
+    const v=d.objFormConfig,orig=[get("Edit26").Text,get("Edit169").Text,get("Button1").Enabled,local.FrontAxis_EmptyLoad];
+    const rollback=applyLiveDiagnosticConfiguration(v,local,get);
+    if(get("Edit26").Text!==String(v.Edit26.Text)||get("Edit169").Text!==String(v.Edit169.Text)||
+        get("Button1").Enabled||!cs.mapPatches.has("Form1.Edit26"))throw Error("live components not populated");
+    rollback();rollback();
+    if(JSON.stringify([get("Edit26").Text,get("Edit169").Text,get("Button1").Enabled,local.FrontAxis_EmptyLoad])!==JSON.stringify(orig))
+        throw Error("live config rollback");
+}`,objBrowserContext);
+console.log("6.3.4 actual Delphi component values and unmounted patches populated, local configuration restored passed");
+
+vm.runInContext(`(async()=>{
+    const raw=objLegacyFirmware,cmd=createDiagnosticSimulator(raw),ini=parseIni("");
+    let state={strState:"closed"},calls=[],caps=[],gate,hold=true,notifyEntered,entered;
+    const prepare=()=>{entered=new Promise(r=>notifyEntered=r);};prepare();
+    const link={View:()=>state,Baudrate:()=>true,Open:async()=>{state={strState:"open"};return true;},
+        Init:async()=>{state={strState:"connected",Com_Connected_F:true,objIdent:raw.objIdentification};return true;},
+        Close:async()=>{state={strState:"closed",Com_Connected_F:false};return true;},
+        Command:async(c,o,a,s)=>{calls.push([c,o[2]*256+o[3],s]);if(hold&&calls.length===250){await new Promise(r=>{gate=r;notifyEntered();});}return cmd(c,o,a,s);}};
+    const live=new TLiveDiagnostic(link,()=>{},d=>caps.push(d),10);
+    try{
+        if(!await live.Start(100000,10,ini,false,true))throw Error("start");
+        await entered;
+        // Drive the coalescing screen thread deterministically: other
+        // full-suite tests share the VM event loop and can delay timers.
+        live.T2.Execute();
+        if(calls[0][0]!==0x6f||calls[0][1]!==0xfff8||!live.bStartupBusy||!live.bFullBusy||
+            live.bFullFrozen||!live.objCapture||live.objCapture.IdentityRead||live.ReadFull()||live.ReadSensors()||live.ResumeActive())
+            throw Error("base displayed while optional read reserved");
+        const pending=live.T1.objPending;
+        hold=false;gate();gate=null;await pending;await Promise.resolve();live.T2.Execute();
+        if(live.bStartupBusy||live.bFullBusy||!live.bFullFrozen||!live.objCapture.SensorRead||!live.objCapture.LampRead||!live.T1.Terminated||
+            caps.length<2||caps.some(d=>d.RAMConfig!==live.objCapture.RAMConfig))throw Error("final startup freeze");
+        await live.Stop();if(live.objCapture||live.bStartupBusy||live.arrStartupSkipped.length)throw Error("reset");
+        hold=true;calls=[];prepare();await live.Start(100000,10,ini,false,true);await entered;live.T2.Execute();
+        const n=caps.length,late=live.T1.objPending;await live.Stop();gate();gate=null;await late.catch(()=>{});await Promise.resolve();
+        if(live.objCapture||caps.length!==n||live.bStartupBusy)throw Error("late startup publication");
+    }finally{if(gate)gate();await live.Stop();}
+})()`,objBrowserContext).then(()=>console.log("6.3.4 live startup publishes base before optional sections, exclusive progress, frozen final result and stop cancellation passed")).catch(e=>{console.error(e);process.exitCode=1;});
+
+// The actual Start button must default to the new path and apply config exactly once.
+vm.runInContext(`(async()=>{
+    const raw=objLegacyFirmware,cmd=createDiagnosticSimulator(raw),map=new Map(),handlers=new Map();
+    const $=id=>{if(!map.has(id))map.set(id,{value:"",disabled:false,textContent:"",checked:false,style:{}});return map.get(id);};
+    const nodes=new Map(),elCurrent={querySelector:q=>{const id=q.match(/data-component="([^"]+)"/)[1];if(!nodes.has(id)){const input={checked:false,disabled:false};nodes.set(id,{querySelector:()=>input,style:{},disabled:false});}return nodes.get(id);}};
+    const doc={hidden:false,addEventListener(){}},registry={register:(f,n,fn)=>handlers.set(f+"."+n,fn)};
+    let state={strState:"closed",Com_Connected_F:false},stateFn=()=>{},nApply=0,nRestore=0,calls=[];
+    const api=Function("$","elCurrent","document","EventRegistry","ViewUSBComLink","Com_Baudrate","Com_Init","Com_InitBlock","Com_Close","Com_Link_Command","onApply","onRestore",
+        'let strCurrent="Form1",objIni=parseIni(""),objRawSnapshot=null,objLiveCaptureForReview=null,nSnapshotGeneration=0,objErrorForm={objData:{}},bSerialAvailable=true,bUSBReadBusy=false,fnRefreshLiveUI=()=>{},fnChoicePortShow=()=>{},fnLiveUSBState=()=>{};'+
+        'const usbState=s=>fnLiveUSBState(s),usbClear=()=>{},status=()=>{},fnRefreshSKUReview=()=>{},stopDiagnosticCycle=()=>{},refreshMainDiagnostic=()=>{},lifecycle=()=>{};'+
+        'function synchronizeConfiguration(d,b){onApply(d,b);return onRestore;}function show(){strCurrent=$("forms").value;if(strCurrent==="ChoicePort")fnChoicePortShow();fnRefreshLiveUI();}'+strLiveUI+
+        ';return {objLive,getData:()=>objErrorForm.objData};');
+    const set=s=>{state={...state,...s};stateFn(state);};
+    $("usbBaud").value="100000";$("usbCode").value="10";$("errorTag").value="0";
+    const ret=api($,elCurrent,doc,registry,()=>state,()=>true,
+        async o=>{stateFn=o.fnState;set({strState:"open"});return true;},
+        async()=>{set({strState:"connected",Com_Connected_F:true,objIdent:raw.objIdentification});return true;},
+        async()=>{set({strState:"closed",Com_Connected_F:false,objIdent:null});return true;},
+        async(c,o,a,s)=>{calls.push([c,o[2]*256+o[3]]);return cmd(c,o,a,s);},
+        (d,b)=>{if(!d.bCapturedFull||!b)throw Error("config callback");nApply++;},()=>nRestore++);
+    handlers.get("Form1.BtnStartClick")();
+    handlers.get("ChoicePort.Button1Click")();
+    handlers.get("Form1.BtnStartClick")();
+    const wait=async f=>{for(let i=0;i<1500;i++){if(f())return;await new Promise(r=>setTimeout(r,2));}throw Error("UI startup "+ret.objLive.strError);};
+    await wait(()=>ret.objLive.bFullFrozen);
+    if(calls[0].join(":")!=="111:65528"||nApply!==1||nRestore||!ret.getData().bCapturedFull||!ret.getData().bCapturedSensors||
+        $("liveSave").disabled||$("liveMeasurements").disabled||!$("configStatus").textContent.includes("конфигурация применена"))
+        throw Error("default Start did not populate live tabs");
+    handlers.get("Form1.BtnStopClick")();await wait(()=>ret.objLive.strState==="idle");
+    if(nRestore!==1||ret.getData().bCapturedFull||$("liveActiveOnly").disabled)throw Error("config restore on stop");
+})()`,objBrowserContext).then(()=>console.log("6.3.4 actual BtnStart default configuration route, one-time tab apply, measurement availability and stop restore passed")).catch(e=>{console.error(e);process.exitCode=1;});

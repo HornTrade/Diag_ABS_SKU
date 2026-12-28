@@ -507,3 +507,31 @@ function applyDiagnosticConfiguration(objValues, objLocalParams, fnGet) {
     }
     fnGet("Button1").Enabled = false;
 }
+
+
+// Apply live configuration to the same VCL state as local snapshots,
+// including unmounted pages. Record every actual write by the dependency
+// cascade so that the former local state can be restored on disconnect.
+function applyLiveDiagnosticConfiguration(objValues,objLocalParams,fnGet) {
+    const mapUndo=new Map(),objLocalBefore={...objLocalParams};
+    let bRestored=false;
+    const restore=()=>{
+        if(bRestored)return;
+        bRestored=true;
+        for(const [name,props] of mapUndo)for(const [prop,value] of props)
+            fnGet(name)[prop]=value;
+        for(const key of Object.keys(objLocalParams))if(!Object.hasOwn(objLocalBefore,key))delete objLocalParams[key];
+        Object.assign(objLocalParams,objLocalBefore);
+    };
+    const get=name=>new Proxy(fnGet(name),{
+        set(target,prop,value){
+            if(!mapUndo.has(name))mapUndo.set(name,new Map());
+            if(!mapUndo.get(name).has(prop))mapUndo.get(name).set(prop,target[prop]);
+            target[prop]=value;
+            return true;
+        }
+    });
+    try{applyDiagnosticConfiguration(objValues,objLocalParams,get);}
+    catch(err){restore();throw err;}
+    return restore;
+}

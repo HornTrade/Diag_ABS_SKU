@@ -1658,8 +1658,10 @@ const UI = (() => {
                 ParamChange(Sender, objLocalParams, strName => objComponentState.properties("Form1", strName), true);
             } catch (objError) { status("Локальные параметры: " + objError.message); }
         });
-        function synchronizeConfiguration(objData) {
+        function synchronizeConfiguration(objData,bLive=false) {
             const objValues = objData.objFormConfig;
+            if(bLive)return applyLiveDiagnosticConfiguration(objValues,objLocalParams,
+                strName => objComponentState.properties("Form1", strName));
             applyDiagnosticConfiguration(objValues, objLocalParams,
                 strName => objComponentState.properties("Form1", strName));
             $("configStatus").textContent = "При загрузке применено компонентов: " + Object.keys(objValues).length +
@@ -3512,30 +3514,42 @@ const UI = (() => {
 
 
         // Live USB/COM session — original ChoicePort, BtnStart, BtnStop.
-        let bChoiceConfirmed=false,objLastPresentedLive=null;
+        let bChoiceConfirmed=false,objLastPresentedLive=null,objLiveConfigRAM=null,fnRestoreLiveConfig=null;
         const objLive=new TLiveDiagnostic({
             View:ViewUSBComLink,Baudrate:Com_Baudrate,
             Open:nBaudrate=>Com_Init({nBaudrate,fnState:usbState}),
             Init:Com_InitBlock,Command:Com_Link_Command,Close:Com_Close
         },s=>{
-            if(s.strState==="stopping"||(!s.objCapture&&objLastPresentedLive)) clearLiveView();
+            if(s.strState==="stopping"||(!s.objCapture&&objLastPresentedLive)) clearLiveView(s.strState==="stopping"||!s.bFullBusy);
             fnRefreshLiveUI();
             usbState(ViewUSBComLink());
         },objCapture=>{
             const d=loadDiagnosticSnapshot(objCapture,objIni);
             d.Tag=Number($("errorTag").value);
+            // RAMConfig is shared by subsequent measurement snapshots.
+            // Apply a new base once; do not overwrite the form on every sample.
+            if(d.bCapturedFull&&objCapture.RAMConfig!==objLiveConfigRAM){
+                restoreLiveConfig();
+                fnRestoreLiveConfig=synchronizeConfiguration(d,true);
+                objLiveConfigRAM=objCapture.RAMConfig;
+            }else if(!d.bCapturedFull)restoreLiveConfig();
             objLastPresentedLive=objCapture;objLiveCaptureForReview=objCapture;
             objErrorForm.objData=d;
             $("errorTag").disabled=false;
             $("configStatus").textContent=d.bCapturedFull?
-                "USB/COM: активные и пассивные ошибки, EEPROM "+d.DumpEPROM.length+" и RAM "+snapshotConfigWire(objCapture).length+". Конфигурация — «Конфигурация СКУ (просмотр)»; локальные параметры не изменены.":
+                "USB/COM: конфигурация применена к вкладкам ("+Object.keys(d.objFormConfig).length+" компонентов); EEPROM "+d.DumpEPROM.length+", RAM "+snapshotConfigWire(objCapture).length+". Исходные локальные параметры восстановятся при остановке.":
                 "USB/COM: только активные ошибки. Конфигурация и история не считаны.";
             fnRefreshSKUReview();
             refreshMainDiagnostic();
             if(strCurrent==="FormError")lifecycle("OnShow");
         });
         const liveOwned=()=>objLive.strState!=="idle";
-        function clearLiveView(){
+        function restoreLiveConfig(){
+            if(fnRestoreLiveConfig)fnRestoreLiveConfig();
+            fnRestoreLiveConfig=null;objLiveConfigRAM=null;
+        }
+        function clearLiveView(bRestoreConfig=true){
+            if(bRestoreConfig)restoreLiveConfig();
             objLastPresentedLive=null;objLiveCaptureForReview=null;
             ++nSnapshotGeneration;
             objRawSnapshot=null;
@@ -3586,7 +3600,7 @@ const UI = (() => {
             }
             clearLiveView();usbClear();
             $("usbPanel").open=true;
-            void objLive.Start(baud,code,objIni,$("usbLegacy").checked);
+            void objLive.Start(baud,code,objIni,$("usbLegacy").checked,!$("liveActiveOnly").checked);
         }
         function BtnStopClick(){if(liveOwned())void objLive.Stop();}
         EventRegistry.register("Form1","BtnStartClick",BtnStartClick);
@@ -3621,6 +3635,7 @@ const UI = (() => {
             const bReady=bSerialAvailable&&!bOwn&&!bUSBReadBusy&&l.strState==="closed"&&!l.bBusy&&!l.bOpening&&!l.bClosing;
             $("liveChoice").disabled=bOwn||l.strState!=="closed";
             $("liveStart").disabled=!bReady;
+            $("liveActiveOnly").disabled=bOwn||l.strState!=="closed";
             $("liveStop").disabled=!bOwn||s.strState==="stopping";
             const bSensorCycle=s.strSensorState!=="idle";
             $("liveSave").disabled=$("liveErrors").disabled=s.strState!=="connected"||!s.objCapture||s.bFullBusy||bSensorCycle;
@@ -3662,12 +3677,14 @@ const UI = (() => {
             $("errorSnapshot").disabled=bOwn;
             $("ini").disabled=bOwn;
             const names={idle:"Диагностический цикл остановлен",opening:"Выбор / открытие COM…",initializing:"5-бодовая инициализация…",connected:"Связь: чтение активных ошибок",stopping:"Остановка и закрытие COM…"};
-            const str=(bSensorCycle?(s.strSensorState==="pausing"?"Пауза после текущего отсчёта":"Опрос датчиков колёс")+": "+s.nFullDone+"/"+s.nFullTotal+" запросов · отсчёты "+(s.objCapture?.SensorRead?(s.objCapture.SensorHistory?.arrFrames.length??0)+1:0)+"/"+nSensorHistoryLimit:s.bFullBusy?(s.nFullTotal?(s.bFullBundle?"Расширенный снимок — "+(s.strFullPhase||"Полный снимок")+": ":s.bFirmwareBusy?"CRC/PA: ":s.bCANRawBusy?"Буферы CAN/ADC/Test: ":s.bMDTBusy?"Данные MDT: ":s.bPcbBusy?"Данные платы: ":s.bLampBusy?"Лампы и флаги СКУ: ":s.bSensorBusy?"Датчики колёс: ":s.bVDCBusy?"VDC / EBL / UTIL: ":s.bCANBusy?"CAN / TCO / Body Controller: ":s.bMeasurementBusy?"AGS/EBS и лампы: ":s.bFullIdentity?"Снимок + данные ЭБУ: ":"Полный снимок: ")+s.nFullDone+"/"+s.nFullTotal+" запросов":"Проверка Adress_Ident: "+s.nFullDone+" запросов"):
+            const str=(bSensorCycle?(s.strSensorState==="pausing"?"Пауза после текущего отсчёта":"Опрос датчиков колёс")+": "+s.nFullDone+"/"+s.nFullTotal+" запросов · отсчёты "+(s.objCapture?.SensorRead?(s.objCapture.SensorHistory?.arrFrames.length??0)+1:0)+"/"+nSensorHistoryLimit:s.bFullBusy?(s.nFullTotal?(s.bStartupBusy?"Старт — "+(s.strFullPhase||"Конфигурация")+": ":s.bFullBundle?"Расширенный снимок — "+(s.strFullPhase||"Полный снимок")+": ":s.bFirmwareBusy?"CRC/PA: ":s.bCANRawBusy?"Буферы CAN/ADC/Test: ":s.bMDTBusy?"Данные MDT: ":s.bPcbBusy?"Данные платы: ":s.bLampBusy?"Лампы и флаги СКУ: ":s.bSensorBusy?"Датчики колёс: ":s.bVDCBusy?"VDC / EBL / UTIL: ":s.bCANBusy?"CAN / TCO / Body Controller: ":s.bMeasurementBusy?"AGS/EBS и лампы: ":s.bFullIdentity?"Снимок + данные ЭБУ: ":"Полный снимок: ")+s.nFullDone+"/"+s.nFullTotal+" запросов":"Проверка Adress_Ident: "+s.nFullDone+" запросов"):
                 s.bFullFrozen?(s.bFullBundle?"Расширенный снимок готов; цикл на паузе":s.objCapture?.SensorHistory?"Опрос датчиков на паузе · отсчёты "+(s.objCapture.SensorHistory.arrFrames.length+1)+"/"+nSensorHistoryLimit:s.objCapture?.FirmwareRead?"CRC/PA и сохранённые снимки: цикл на паузе":s.objCapture?.CANRawRead?"Буферы CAN/ADC/Test и сохранённые снимки: цикл на паузе":s.objCapture?.MDTRead?"Данные MDT и сохранённые снимки: цикл на паузе":s.objCapture?.PcbRead?"Данные платы и сохранённые снимки: цикл на паузе":s.objCapture?.LampRead?"Лампы/флаги СКУ и сохранённые снимки: цикл на паузе":s.objCapture?.SensorRead?"Датчики колёс и сохранённые снимки: цикл на паузе":s.objCapture?.VDCRead?"VDC и дополнительные снимки: цикл на паузе":s.objCapture?.CANRead?(s.objCapture.MeasurementRead?"CAN и AGS/EBS: снимки; цикл на паузе":"CAN / TCO: снимок; цикл на паузе"):s.objCapture?.MeasurementRead?"AGS/EBS и лампы: снимок; цикл на паузе":s.objCapture?.IdentityRead?"Полный снимок + данные ЭБУ готов; цикл на паузе":"Полный снимок готов; цикл на паузе"):(names[s.strState]||s.strState))+(s.objIdent?" · Tip_Block "+s.objIdent.Tip_Block:"")+
                 (s.objCapture?" · цикл "+s.nCycle+" · "+new Date(latestDiagnosticCaptureAt(s.objCapture)).toLocaleTimeString():"")+
                 (s.objCapture?.SensorHistory?.nDropped?" · вытеснено "+s.objCapture.SensorHistory.nDropped+" отсч.":"")+
                 (s.strError?" · "+s.strError:"");
             $("liveStatus").textContent=str;
+            $("liveStartupNotice").textContent=s.arrStartupSkipped?.length?
+                "Не считаны разделы: "+s.arrStartupSkipped.join("; "):"";
             if(strCurrent==="Form1"){
                 for(const [name,disable] of [["BtnStart",!bReady],["BtnStop",!bOwn||s.strState==="stopping"]]){
                     const e=elComponent(name);if(e){e.disabled=disable;e.inert=disable;e.style.opacity=disable?".55":"1";}

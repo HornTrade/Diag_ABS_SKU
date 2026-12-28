@@ -16,6 +16,8 @@ class TLiveDiagnostic {
         this.T1 = null;
         this.T2 = null;
         this.bFullBusy = false;
+        this.bStartupBusy = false;
+        this.arrStartupSkipped = [];
         this.bFullIdentity = false;
         this.bFullBundle = false;
         this.strFullPhase = "";
@@ -36,7 +38,7 @@ class TLiveDiagnostic {
     }
     ViewState() {
         return {strState:this.strState,strError:this.strError,objCapture:this.objCapture,
-            objIdent:this.objIdent,nCycle:this.T1?.ThreadCounter??0,bFullBusy:this.bFullBusy,
+            objIdent:this.objIdent,bStartupBusy:this.bStartupBusy,arrStartupSkipped:this.arrStartupSkipped.slice(),nCycle:this.T1?.ThreadCounter??0,bFullBusy:this.bFullBusy,
             bFullFrozen:this.bFullFrozen,bFullIdentity:this.bFullIdentity,bFullBundle:this.bFullBundle,strFullPhase:this.strFullPhase,bMeasurementBusy:Boolean(this.objMeasurementBase),bCANBusy:Boolean(this.objCANBase),bVDCBusy:Boolean(this.objVDCBase),bSensorBusy:Boolean(this.objSensorBase),bLampBusy:Boolean(this.objLampBase),bPcbBusy:Boolean(this.objPcbBase),bMDTBusy:Boolean(this.objMDTBase),bCANRawBusy:Boolean(this.objCANRawBase),bFirmwareBusy:Boolean(this.objFirmwareBase),strSensorState:this.strSensorState,nFullDone:this.nFullDone,nFullTotal:this.nFullTotal};
     }
     Notify() {
@@ -44,14 +46,14 @@ class TLiveDiagnostic {
         try { this.fnState(this.ViewState()); }
         catch (err) { console.error("USB/COM UI:",err); }
     }
-    async Start(nBaudrate, code, objIni, bAllowLegacy) {
+    async Start(nBaudrate, code, objIni, bAllowLegacy, bStartup=false) {
         const s = this.objLink.View();
         if (this.strState !== "idle" || s.strState !== "closed" || s.bBusy || s.bOpening || s.bClosing) return false;
         if (!arrComBaudrates.includes(nBaudrate) || !comByte(code)) throw new RangeError("Параметры USB/COM");
         const nGeneration = ++this.nGeneration;
         const current = () => nGeneration === this.nGeneration;
         this.strError = ""; this.objCapture = null; this.objIdent = null;
-        this.bFullBusy=false;this.bFullFrozen=false;this.bFullIdentity=false;this.bFullBundle=false;this.strFullPhase="";this.objMeasurementBase=null;this.objCANBase=null;this.objVDCBase=null;this.objSensorBase=null;this.objLampBase=null;this.objPcbBase=null;this.objMDTBase=null;this.objCANRawBase=null;this.objFirmwareBase=null;this.strSensorState="idle";this.objSensorStream=null;this.nFullDone=0;this.nFullTotal=0;
+        this.bFullBusy=false;this.bStartupBusy=false;this.arrStartupSkipped=[];this.bFullFrozen=false;this.bFullIdentity=false;this.bFullBundle=false;this.strFullPhase="";this.objMeasurementBase=null;this.objCANBase=null;this.objVDCBase=null;this.objSensorBase=null;this.objLampBase=null;this.objPcbBase=null;this.objMDTBase=null;this.objCANRawBase=null;this.objFirmwareBase=null;this.strSensorState="idle";this.objSensorStream=null;this.nFullDone=0;this.nFullTotal=0;
         this.strState = "opening"; this.Notify();
         try {
             if (!this.objLink.Baudrate(nBaudrate)) throw new Error("Скорость COM не установлена");
@@ -68,6 +70,10 @@ class TLiveDiagnostic {
             const objIdent = this.objLink.View().objIdent;
             if (!objIdent || !this.objLink.View().Com_Connected_F) throw new Error("Идентификация отсутствует");
             this.objIdent = {...objIdent};
+            if(bStartup===true&&supportsFullDiagnostic(objIdent.Tip_Block)){
+                this.bStartupBusy=true;this.bFullBusy=true;
+                this.strFullPhase="DefConfigLoad / EEPROM";
+            }
             const FormISO = new TFormISO(this.objLink.Command);
             const active = () => current() && this.strState === "connected" && this.objLink.View().Com_Connected_F;
             const fail = err => { if (current()) void this.Stop(err.message); };
@@ -83,7 +89,12 @@ class TLiveDiagnostic {
                     }
                     this.fnPublish(objCapture);this.Notify();return;
                 }
-                if(isFullDiagnosticSnapshot(objCapture)){this.bFullBusy=false;this.bFullFrozen=true;this.objMeasurementBase=null;this.objCANBase=null;this.objVDCBase=null;this.objSensorBase=null;this.objLampBase=null;this.objPcbBase=null;this.objMDTBase=null;this.objCANRawBase=null;this.objFirmwareBase=null;}
+                // Intermediate validated startup snapshots populate the UI
+                // without releasing ownership of the physical transaction.
+                if(this.bStartupBusy&&!this.T1.Terminated){
+                    this.fnPublish(objCapture);this.Notify();return;
+                }
+                if(isFullDiagnosticSnapshot(objCapture)){this.bStartupBusy=false;this.bFullBusy=false;this.bFullFrozen=true;this.objMeasurementBase=null;this.objCANBase=null;this.objVDCBase=null;this.objSensorBase=null;this.objLampBase=null;this.objPcbBase=null;this.objMDTBase=null;this.objCANRawBase=null;this.objFirmwareBase=null;}
                 this.fnPublish(objCapture);
                 this.Notify();
             },100,fail);
@@ -103,6 +114,14 @@ class TLiveDiagnostic {
                     if(this.objLampBase)return readECULampCapture(FormISO,this.objLampBase,active,progress);
                     if(this.objSensorBase)return readECUSensorCapture(FormISO,this.objSensorBase,active,progress);
                     if(this.objVDCBase)return readECUVDCCapture(FormISO,this.objVDCBase,active,progress);
+                    if(this.bStartupBusy)return readStartupDiagnosticCapture(FormISO,this.objIdent,active,progress,
+                        d=>{if(active()){
+                            // A base/section must be decodable before it is
+                            // shown or used to plan the next section.
+                            loadDiagnosticSnapshot(d,objIni);
+                            this.T2.Publish(d);
+                        }},
+                        (title,error)=>{if(active()){this.arrStartupSkipped.push(title+": "+error);this.Notify();}});
                     if(this.bFullBusy)return (this.bFullBundle?readCompleteDiagnosticCapture:this.bFullIdentity?readExtendedFullDiagnosticCapture:readFullDiagnosticCapture)(FormISO,this.objIdent,active,progress);
                     return readActiveDiagnosticCapture(FormISO,this.objIdent,active);
                 },
@@ -275,7 +294,7 @@ class TLiveDiagnostic {
         this.strState = "stopping"; this.strError = strError;
         this.T1?.Terminate(); this.T2?.Terminate();
         this.objCapture = null; this.objIdent = null;
-        this.bFullBusy=false;this.bFullFrozen=false;this.bFullIdentity=false;this.bFullBundle=false;this.strFullPhase="";this.objMeasurementBase=null;this.objCANBase=null;this.objVDCBase=null;this.objSensorBase=null;this.objLampBase=null;this.objPcbBase=null;this.objMDTBase=null;this.objCANRawBase=null;this.objFirmwareBase=null;this.strSensorState="idle";this.objSensorStream=null;this.nFullDone=0;this.nFullTotal=0;
+        this.bFullBusy=false;this.bStartupBusy=false;this.arrStartupSkipped=[];this.bFullFrozen=false;this.bFullIdentity=false;this.bFullBundle=false;this.strFullPhase="";this.objMeasurementBase=null;this.objCANBase=null;this.objVDCBase=null;this.objSensorBase=null;this.objLampBase=null;this.objPcbBase=null;this.objMDTBase=null;this.objCANRawBase=null;this.objFirmwareBase=null;this.strSensorState="idle";this.objSensorStream=null;this.nFullDone=0;this.nFullTotal=0;
         this.Notify();
         try {
             if (!await this.objLink.Close()) {
