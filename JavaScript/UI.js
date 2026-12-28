@@ -725,6 +725,98 @@ const UI = (() => {
         }
     }
 
+    // A passive explanation of the current SS_Check comparison. The receiver
+    // is the original TabSheet6, so older refresh paths remain independent.
+    function mountSensOscCheckDetail(elPage) {
+        const doc=elPage.ownerDocument,make=tag=>doc.createElement(tag);
+        const section=make("section"),btn=make("button"),summary=make("span");
+        section.className="ss-check-local";section.hidden=true;
+        btn.type="button";btn.textContent="Подробности SS_Check";btn.disabled=true;btn.dataset.ssCheckOpen="";
+        summary.setAttribute("role","status");summary.dataset.ssCheckSummary="";
+        section.append(btn,summary);
+        const detail=make("dialog");detail.className="ss-check-dialog";
+        detail.setAttribute("aria-label","Подробности SS_Check");
+        const bar=make("div"),heading=make("h2"),close=make("button");
+        bar.className="overlay-bar";heading.textContent="SS_Check — сравнение с INI";
+        close.type="button";close.textContent="Закрыть ×";close.onclick=()=>detail.close();bar.append(heading,close);
+        const controls=make("div"),label=make("label"),filter=make("select"),save=make("button"),info=make("p"),note=make("p");
+        controls.className="ss-check-controls";label.textContent="Строки ";
+        for(const [v,s] of [["all","Все"],["fail","False"],["unknown","Нет данных"],["pass","Ok"]]) {
+            const o=make("option");o.value=v;o.textContent=s;filter.append(o);
+        }
+        filter.value="all";filter.dataset.ssCheckFilter="";label.append(filter);
+        save.type="button";save.textContent="CSV — все строки";save.disabled=true;save.dataset.ssCheckSave="";
+        info.className="ss-check-info";info.setAttribute("role","status");info.dataset.ssCheckInfo="";
+        controls.append(label,save);note.className="ss-check-note";
+        const scroll=make("div");scroll.className="ss-check-scroll";
+        const table=make("table");table.className="ss-check-table";
+        const head=make("thead"),hr=make("tr"),body=make("tbody");
+        for(const s of ["№","Датчик","Параметр / Label","Слово","Расчёт","Порог INI","Правило","Результат"]) {
+            const th=make("th");th.scope="col";th.textContent=s;hr.append(th);
+        }
+        head.append(hr);table.append(head,body);scroll.append(table);
+        detail.append(bar,controls,info,note,scroll);section.append(detail);elPage.append(section);
+        let objCurrent=null,strRendered="";
+        const fmt=v=>v===null||v===undefined?"—":Number.isFinite(v)?String(Number(v.toPrecision(10))):String(v);
+        const update=(el,s)=>{if(el.textContent!==s)el.textContent=s;};
+        const strSummary=v=>"Ok "+v.nPass+" · False "+v.nFail+" · нет данных "+v.nUnknown+" / "+v.nTotal;
+        function renderDetail() {
+            if(!objCurrent||!detail.open)return;
+            const strFilter=filter.value,objSummary=objCurrent.objSummary;
+            const rows=objCurrent.arrRows.filter(r=>strFilter==="all"||
+                strFilter==="fail"&&r.nResult===0||strFilter==="unknown"&&r.nResult===null||strFilter==="pass"&&r.nResult===1);
+            update(info,"Tip_Block "+objCurrent.nTipBlock+" · "+strSummary(objSummary)+" · показано "+rows.length);
+            update(note,"Пороги: [PcbSS_Test_Result]. Только сохранённые/прочитанные отсчёты; не оценка исправности тормозной системы."+
+                (objCurrent.nTipBlock>=8?" Для теста биения SS_Check использует 256/слово, а индикация на вкладке — 1+слово/100.":""));
+            const signature=JSON.stringify([strFilter,rows]);
+            if(strRendered===signature)return;
+            strRendered=signature;
+            const trList=rows.map(r=>{
+                const tr=make("tr"),state=r.nResult===1?"pass":r.nResult===0?"fail":"unknown";
+                tr.dataset.ssCheckResult=state;
+                const append=(s,strTitle="")=>{const td=make("td");td.textContent=String(s);if(strTitle)td.title=strTitle;tr.append(td);};
+                append(r.nIndex,"SenOscData["+r.nIndex+"]");
+                append(r.nSensor);
+                append(r.strParam+" · "+r.strLabel);
+                append(fmt(r.nRaw));
+                append(fmt(r.nValue),r.nValue===null?"":String(r.nValue));
+                append(fmt(r.nThreshold),r.nThreshold===null?"":String(r.nThreshold));
+                const rule=r.strRule==="exact"?"= "+fmt(r.nThreshold):
+                    fmt(r.nLow)+" < x < "+fmt(r.nHigh)+" (±"+r.nTolerance+"%)";
+                append(rule,r.nThreshold===null?"Порог INI отсутствует или некорректен":r.strRule==="exact"?"Точное равенство":
+                    "Строгие границы: "+String(r.nLow)+" < x < "+String(r.nHigh));
+                append((state==="pass"?"Ok":state==="fail"?"False":"Нет данных")+
+                    (state==="pass"?"":" — "+r.strReason),r.strReason);
+                return tr;
+            });
+            if(!trList.length){const tr=make("tr"),td=make("td");td.colSpan=8;td.textContent="Нет строк для выбранного фильтра";tr.append(td);trList.push(tr);}
+            body.replaceChildren(...trList);
+        }
+        btn.onclick=()=>{
+            if(!objCurrent||section.hidden||btn.disabled||detail.open)return;
+            detail.showModal();strRendered="";renderDetail();
+        };
+        filter.onchange=()=>renderDetail();
+        save.onclick=()=>{
+            if(!detail.open||!objCurrent||save.disabled)return;
+            const s=ExportSensOscCheckCSV(objCurrent);
+            if(s)downloadBinary("ss-check.csv",new TextEncoder().encode(s));
+        };
+        elPage.fnCloseSSCheckDetail=()=>{if(detail.open)detail.close();};
+        elPage.fnRefreshSSCheckDetail=objCheck=>{
+            const bChecked=Boolean(objCheck?.objFields?.Edit425?.Visible);
+            const bData=bChecked&&Boolean(objCheck?.arrRows?.length);
+            section.hidden=!bChecked;btn.disabled=!bData;save.disabled=!bData;
+            if(!bData){
+                objCurrent=null;strRendered="";elPage.fnCloseSSCheckDetail();body.replaceChildren();
+                filter.value="all";info.textContent="";note.textContent="";
+                update(summary,bChecked?"Нет данных датчиков":"");return;
+            }
+            objCurrent=objCheck;
+            update(summary,strSummary(objCheck.objSummary));renderDetail();
+        };
+    }
+
     function openPage(n, parent) {
         let dialog = pageOverlays.get(n.name);
         if (!dialog) {
@@ -735,6 +827,8 @@ const UI = (() => {
                 if (dialog.open) return;
                 if (n.name==="OscPage") {fnCloseOscRAMPicker(false);fnPauseOsc();}
                 if (n.name==="TabSheet4") fnPauseCan();
+                if (n.name==="TabSheet4")
+                    dialog.querySelector('[data-component="TabSheet6"]')?.fnCloseSSCheckDetail?.();
                 if (n.props.OnExit) EventRegistry.dispatch("Form1", n.props.OnExit, dialog);
                 if (![...pageOverlays.values()].some(el => el.open)) fnMainPage("DataSheet");
             });
@@ -1117,6 +1211,7 @@ const UI = (() => {
             });
         }
         objComponentState.mount(strForm, n.name, e);
+        if(strForm==="Form1" && n.name==="TabSheet6")mountSensOscCheckDetail(e);
         if(strForm==="Form1" && n.name==="GroupBox" && n.children.some(c=>c.name==="GroupBox193"))
             mountTyreCalculator(e);
         if(strForm==="Form1" && t==="TEdit") {
@@ -1616,6 +1711,7 @@ const UI = (() => {
                     }
                 });
                 const objCheck=Form1.SensOsc_Check(Boolean(input(331)?.checked));
+                elSensOsc.fnRefreshSSCheckDetail?.(objCheck);
                 for (const [strName,objProps] of Object.entries({...objOsc.objFields,...objCheck.objFields})) {
                     const el=get(strName);
                     if (!el) continue;

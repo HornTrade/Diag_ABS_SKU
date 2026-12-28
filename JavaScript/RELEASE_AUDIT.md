@@ -220,7 +220,7 @@ Name occurrence in JS is not proof of implementation. Pascal comments removed le
 | ScrollBar1Change | present (2.6.0, local sample offset) |
 | Select | partial: local RAM_adr / OSC_Address_AT1 |
 | SensOsc | present (2.3.0, captured samples and captions) |
-| SensOsc_Check | present (2.3.0, local threshold comparison) |
+| SensOsc_Check | present (2.3.0 comparisons; 6.0.0 per-word local detail/CSV) |
 | SpeedButton1Click | not found |
 | SpeedButton2Click | not found |
 | SpeedButton3Click | not found |
@@ -556,3 +556,7 @@ RAM_adr, Edit18/Edit19, Edit14Click и Select: локальный выбор ч�
 ## 5.9.0
 
 rg1Click — 9 номинальных диаметров; Edit343Click — чистая геометрическая формула в TyreGeometry.js. Edit27Click, Edit22Click, Edit175Click — ограниченный локальный перенос с валидацией источника. Новые события ввода и кнопка не выполняют аппаратных действий. 276/276 групп автоматических тестов; ручная приёмка ожидается.
+
+## 6.0.0
+
+SensOsc_Check: подробное локальное представление проверяемых слов, исходных порогов и результата из того же расчёта, что Edit425. Фильтры и CSV являются только просмотром сохранённых/прочитанных отсчётов. 279/279 групп автоматических тестов. Ручная приёмка ожидается.

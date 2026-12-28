@@ -2515,7 +2515,9 @@ vm.runInContext(`{
         }
         return map.get(n);
     }
-    const sensor={dataset:{component:'TabSheet6'},querySelector:q=>field(sensorFields,q.slice(17,-2))};
+    let objLatestSSCheck;
+    const sensor={dataset:{component:'TabSheet6'},querySelector:q=>field(sensorFields,q.slice(17,-2)),
+        fnRefreshSSCheckDetail(obj){objLatestSSCheck=obj;}};
     const overlay=(p,map)=>({dataset:{page:p},msg:{textContent:''},querySelector(s){
         if(s==='.overlay-status')return this.msg;
         if(s==='[data-component="TabSheet6"]')return sensor;
@@ -2531,19 +2533,22 @@ vm.runInContext(`{
     fn();
     const q=n=>sensorFields.get(n),t=n=>testFields.get(n);
     if(q('Edit425').value!=='Ok'||q('Edit425').style.backgroundColor!=='#c0dcc0'||q('Label71').textContent!=='1.96'||
-        t('Label97').textContent!=='включен'||t('Edit13').value!=='3.50'||!calls.some(t=>t.includes('37')))throw Error('full DOM');
+        t('Label97').textContent!=='включен'||t('Edit13').value!=='3.50'||!calls.some(t=>t.includes('37'))||
+        objLatestSSCheck?.objSummary.nPass!==30)throw Error('full DOM');
     q('CheckBox27').input.checked=false;arrSensOscSelected[0]=false;fn();
     if(q('Label71').textContent!==''||!q('Label101').hidden||q('Edit425').value!=='Ok')throw Error('local selection');
     objErrorForm.objData=loadDiagnosticSnapshot(objSensLampPartial,parseIni(strSensLampIni));fn();
     if(!q('CheckBox46').input.disabled||!q('Label217').hidden||q('Edit425').value!=='Нет данных'||
-        t('Label143').textContent!=='включен'||t('Edit13').value!==''||rootFields.get('LampVDC').dataset.lampState!=='unknown')throw Error('partial DOM');
+        t('Label143').textContent!=='включен'||t('Edit13').value!==''||rootFields.get('LampVDC').dataset.lampState!=='unknown'||
+        objLatestSSCheck?.objSummary.nUnknown!==18||objLatestSSCheck.objSummary.nTotal!==20)throw Error('partial DOM');
     objErrorForm.objData=loadDiagnosticSnapshot(objSensLampDemo,parseIni(strSensLampIni));fn();
     if(q('CheckBox46').input.disabled||!q('CheckBox46').input.checked||!q('CheckBox47').input.checked||q('CheckBox27').input.checked)
         throw Error('six channel preferences after short capture');
-    q('CheckBox331').input.checked=false;fn();if(!q('Edit425').hidden)throw Error('SS_Check visibility');
+    q('CheckBox331').input.checked=false;fn();if(!q('Edit425').hidden||objLatestSSCheck.objFields.Edit425.Visible)throw Error('SS_Check visibility');
     objErrorForm.objData={};fn();
     if(q('Label75').textContent!==''||t('Label143').textContent!=='Нет информации'||
-        rootFields.get('LampABS').dataset.lampState!=='unknown'||!calls.includes('Нет данных датчиков'))throw Error('DOM reset');
+        rootFields.get('LampABS').dataset.lampState!=='unknown'||!calls.includes('Нет данных датчиков')||
+        objLatestSSCheck.arrRows.length!==0)throw Error('DOM reset');
 }`,objBrowserContext);
 console.log('2.3.0 actual refreshMainDiagnostic: root lamps, SS_Check, canvas, selection and partial/closed resets passed');
 
@@ -9409,4 +9414,153 @@ vm.runInContext(`(async()=>{
         if(el("Edit343").value!=="1,09"||!group2.children[1].textContent.includes("Ось 3"))throw Error("remount persistence");
     })()`,c);
     console.log("5.9.0 actual radio/input/keyboard/button and per-axle UI handlers, local status and remount passed");
+}
+
+// 6.0.0: explain every original SS_Check word without a separate pass/fail rule.
+{
+    const c=vm.createContext({TextDecoder});
+    for(const f of ["Delphi.js","Ini.js","ECUConfig.js"])
+        vm.runInContext(fs.readFileSync(path.join(__dirname,"..",f),"utf8"),c);
+    c.full=JSON.parse(fs.readFileSync(path.join(__dirname,"..","examples","diagnostic-sens-lamp-demo.json"),"utf8")).objSensOsc;
+    c.partial=JSON.parse(fs.readFileSync(path.join(__dirname,"..","examples","diagnostic-sens-lamp-partial-demo.json"),"utf8")).objSensOsc;
+    c.iniBytes=Array.from(fs.readFileSync(path.join(__dirname,"..","examples","diagnostic-sens-lamp-demo.ini")));
+    vm.runInContext(`(()=>{
+        const ini=decodeIni(Uint8Array.from(iniBytes)),a=decodeSensOsc(full,6),strBefore=JSON.stringify(a);
+        const check=SensOsc_CheckFields(a,8,ini,true),q=check.objSummary;
+        if(q.nTotal!==30||q.nPass!==30||q.nFail!==0||q.nUnknown!==0||q.strResult!=="Ok"||check.objFields.Edit425.Text!=="Ok")
+            throw Error("six sensor complete");
+        const expectedLabels=[71,75,76,77,78,79,80,102,110,111,112,170,183,184,185,186,175,176,177,178,
+            215,216,217,218,219,220,221,222,223,224];
+        const expectedSensors=[1,2,3,4,1,2,3,4,1,2,3,4,1,2,3,4,1,2,3,4,5,6,5,6,5,6,5,6,5,6];
+        const expectedParams=["Амплитуда","Скорость","Напряжение 1","Тест биения","Напряжение 2"];
+        const p=[0,0,0,0,1,1,1,1,2,2,2,2,3,3,3,3,4,4,4,4,1,1,0,0,2,2,4,4,3,3];
+        for(let i=0;i<30;i++){
+            const r=check.arrRows[i],n=i+1,f=ini.ReadFloat("PcbSS_Test_Result",String(n),NaN);
+            if(r.nIndex!==n||r.nSensor!==expectedSensors[i]||r.strLabel!=="Label"+expectedLabels[i]||
+               r.strParam!==expectedParams[p[i]]||r.nRaw!==a.SenOscData[i]||r.nValue!==check.SenOscTest_Data[i]||
+               r.nThreshold!==f||r.nResult!==check.SenOscTest_Result[i]||r.nResult!==1||
+               r.strRule!==(p[i]===1?"exact":"open")||r.nTolerance!==(p[i]===1?0:p[i]===0?25:20))
+               throw Error("source map "+n);
+        }
+        if(check.arrRows[12].nValue!==2||SenOscValue(13,128,8).toFixed(2)!=="2.28"||
+           check.arrRows[0].nLow!==1.96*0.75||check.arrRows[0].nHigh!==1.96*1.25||
+           check.arrRows[4].nLow!==10||check.arrRows[4].nHigh!==10)
+            throw Error("strict bounds and distinct display formula");
+        const four=SensOsc_CheckFields(decodeSensOsc(partial,4),6,ini,true);
+        if(four.arrRows.length!==20||four.objSummary.nPass!==2||four.objSummary.nUnknown!==18||
+           four.objSummary.strResult!=="Нет данных"||four.arrRows[1].nRaw!==null||four.arrRows[1].nValue!==null||
+           !four.arrRows[1].strReason.includes("Нет отсчёта")||four.arrRows.some(r=>r.nSensor>4))
+            throw Error("partial not fabricated");
+        if(JSON.stringify(a)!==strBefore||SensOsc_CheckFields(undefined,8,ini,true).objSummary.nTotal!==0)
+            throw Error("source unchanged or absent");
+    })()`,c);
+    console.log("6.0.0 30 original mapped SS_Check rows, 20-row partial, exact thresholds, conversion and summary isolation passed");
+}
+
+// Missing/invalid/zero data are separate from known failures. Preserve strict
+// comparison boundaries and the previous Edit425, including profile 7 and old blocks.
+{
+    const c=vm.createContext({});
+    for(const f of ["Delphi.js","Ini.js","ECUConfig.js"])
+        vm.runInContext(fs.readFileSync(path.join(__dirname,"..",f),"utf8"),c);
+    vm.runInContext(`(()=>{
+        const raw=Array(20).fill(null);
+        raw[0]=1250;raw[4]=0;raw[5]=5;raw[8]=80;raw[9]=120;raw[10]=100;raw[11]=100;raw[12]=0;
+        const a=decodeSensOsc({SenOscData:raw},4);
+        const ini=parseIni("[PcbSS_Test_Result]\\n1=19,6\\n5=0\\n6=2\\n9=100\\n10=100\\n12=bad\\n13=1");
+        const check=SensOsc_CheckFields(a,3,ini,true),r=check.arrRows,q=check.objSummary;
+        if(q.nTotal!==20||q.nPass!==2||q.nFail!==3||q.nUnknown!==15||q.strResult!=="False"||
+           r[0].nResult!==0||r[8].nResult!==0||r[9].nResult!==0||r[0].nValue!==r[0].nHigh||
+           r[4].nRaw!==0||r[4].nThreshold!==0||r[4].nResult!==1||r[5].nValue!==2||
+           r[10].nThreshold!==null||!r[10].strReason.includes("Нет порога INI")||
+           r[11].nThreshold!==null||!r[11].strReason.includes("Некорректный порог INI")||
+           r[12].strParam!=="Act Test"||r[12].nValue!==null||!r[12].strReason.includes("Нулевой делитель"))
+            throw Error("unknown/boundary/old profile");
+        const raw7=Array(20).fill(null);raw7[0]=100;raw7[8]=100;raw7[12]=100;
+        const seven=SensOsc_CheckFields(decodeSensOsc({SenOscData:raw7}),7,
+            parseIni("[PcbSS_Test_Result]\\n1=1.06\\n9=1.31\\n13=1"),true);
+        if(seven.objSummary.nPass!==3||seven.arrRows[12].nValue!==1||
+           Math.abs(seven.arrRows[8].nValue-1.31)>1e-10||seven.arrRows[0].nValue!==1.06)
+            throw Error("profile seven");
+        const csv=ExportSensOscCheckCSV(check),lines=csv.slice(1).trimEnd().split("\\r\\n");
+        if(csv.charCodeAt(0)!==0xfeff||lines.length!==21||!lines[0].includes('"SenOscData"')||
+           !lines[5].includes('"0";"0";"0";"0";"0";"=";"Ok"')||
+           !lines[11].includes('"Нет данных";"Нет порога INI"')||
+           !lines[12].includes('"Нет данных";"Некорректный порог INI"')||
+           !lines[13].includes('"Нет данных";"Нулевой делитель"')||
+           ExportSensOscCheckCSV(SensOsc_CheckFields(a,3,ini,false))!==""||
+           ExportSensOscCheckCSV(SensOsc_CheckFields(undefined,3,ini,true))!=="")
+            throw Error("CSV rows, exact text, zero/missing and disabled export");
+    })()`,c);
+    console.log("6.0.0 old/7 profile, strict boundary, numeric zero, missing/invalid INI, division by zero and CSV passed");
+}
+
+// Production UI detail with deterministic DOM, including updates while open,
+// filter-independent CSV and immediate reset on unchecked/no data.
+{
+    const c=vm.createContext({TextDecoder,TextEncoder});
+    for(const f of ["Delphi.js","Ini.js","ECUConfig.js"])
+        vm.runInContext(fs.readFileSync(path.join(__dirname,"..",f),"utf8"),c);
+    c.full=JSON.parse(fs.readFileSync(path.join(__dirname,"..","examples","diagnostic-sens-lamp-demo.json"),"utf8")).objSensOsc;
+    c.partial=JSON.parse(fs.readFileSync(path.join(__dirname,"..","examples","diagnostic-sens-lamp-partial-demo.json"),"utf8")).objSensOsc;
+    c.iniBytes=Array.from(fs.readFileSync(path.join(__dirname,"..","examples","diagnostic-sens-lamp-demo.ini")));
+    const ui=fs.readFileSync(path.join(__dirname,"..","UI.js"),"utf8");
+    const block=ui.slice(ui.indexOf("    function mountSensOscCheckDetail("),ui.indexOf("    function openPage("));
+    assert.match(ui,/n\.name==="TabSheet6"\)mountSensOscCheckDetail\(e\)/);
+    assert.match(ui,/elSensOsc\.fnRefreshSSCheckDetail\?\.\(objCheck\)/);
+    assert.match(ui,/dialog\.querySelector\('\[data-component="TabSheet6"\]'\)\?\.fnCloseSSCheckDetail\?\.\(\)/);
+    vm.runInContext(`(()=>{
+        const doc={createElement(tag){
+            return {tagName:tag.toUpperCase(),ownerDocument:doc,children:[],dataset:{},attrs:{},textContent:"",
+                value:"",hidden:false,disabled:false,open:false,
+                append(...a){this.children.push(...a);},replaceChildren(...a){this.children=[...a];},
+                setAttribute(k,v){this.attrs[k]=v;},showModal(){this.open=true;},close(){this.open=false;},
+                click(){if(!this.disabled)this.onclick?.();}
+            };
+        }};
+        let downloads=[];
+        const downloadBinary=(n,b)=>downloads.push([n,new TextDecoder("utf-8",{ignoreBOM:true}).decode(b)]);
+        ${block}
+        const page=doc.createElement("div");mountSensOscCheckDetail(page);
+        const section=page.children[0],[btn,summary,detail]=section.children;
+        const [bar,controls,info,note,scroll]=detail.children,filter=controls.children[0].children[0],
+            save=controls.children[1],body=scroll.children[0].children[1],close=bar.children[1];
+        const ini=decodeIni(Uint8Array.from(iniBytes)),a=decodeSensOsc(full,6),b=decodeSensOsc(partial,4);
+        const fullCheck=SensOsc_CheckFields(a,8,ini,true);
+        if(!section.hidden||!btn.disabled)throw Error("initial disabled");
+        page.fnRefreshSSCheckDetail(SensOsc_CheckFields(a,8,ini,false));
+        btn.click();if(detail.open||!section.hidden||!save.disabled)throw Error("unchecked");
+        page.fnRefreshSSCheckDetail(fullCheck);btn.click();
+        if(section.hidden||btn.disabled||!detail.open||body.children.length!==30||
+            !summary.textContent.includes("Ok 30")||!note.textContent.includes("256/слово")||
+            body.children[12].children[4].textContent!=="2"||body.children[12].dataset.ssCheckResult!=="pass")
+            throw Error("complete details");
+        filter.value="fail";filter.onchange();
+        if(body.children.length!==1||body.children[0].children[0].colSpan!==8)throw Error("empty filter");
+        save.click();
+        if(downloads.length!==1||downloads[0][0]!=="ss-check.csv"||
+           downloads[0][1]!==ExportSensOscCheckCSV(fullCheck))throw Error("full CSV regardless of filter");
+        const bad=decodeIni(Uint8Array.from(iniBytes));bad.WriteString("PcbSS_Test_Result","5","999");
+        const failed=SensOsc_CheckFields(a,8,bad,true);
+        page.fnRefreshSSCheckDetail(failed);
+        if(body.children.length!==1||body.children[0].dataset.ssCheckResult!=="fail"||
+           body.children[0].children[0].textContent!=="5"||body.children[0].children[5].textContent!=="999"||
+           !info.textContent.includes("False 1")||!summary.textContent.includes("False 1"))
+            throw Error("live INI refresh and exact filter");
+        page.fnRefreshSSCheckDetail(SensOsc_CheckFields(b,6,ini,true));filter.value="unknown";filter.onchange();
+        if(body.children.length!==18||!body.children.every(x=>x.dataset.ssCheckResult==="unknown")||
+           !info.textContent.includes("нет данных 18 / 20")||note.textContent.includes("256/слово"))
+            throw Error("partial replacement");
+        close.click();if(detail.open)throw Error("close");
+        save.click();if(downloads.length!==1)throw Error("no export after close");
+        btn.click();if(!detail.open||body.children.length!==18)throw Error("reopen");
+        page.fnCloseSSCheckDetail();if(detail.open)throw Error("parent closes child");
+        btn.click();page.fnRefreshSSCheckDetail(SensOsc_CheckFields(undefined,8,ini,true));
+        if(detail.open||!btn.disabled||!save.disabled||body.children.length||info.textContent||!summary.textContent.includes("Нет данных датчиков"))
+            throw Error("source closed resets visible, cache and buttons");
+        save.click();if(downloads.length!==1)throw Error("stale export");
+        page.fnRefreshSSCheckDetail(fullCheck);btn.click();page.fnRefreshSSCheckDetail(SensOsc_CheckFields(a,8,ini,false));
+        if(detail.open||!section.hidden||!btn.disabled||body.children.length)throw Error("unchecked reset");
+    })()`,c);
+    console.log("6.0.0 actual SS_Check detail mounting, filters, full CSV, INI/partial updates, close and stale export reset passed");
 }

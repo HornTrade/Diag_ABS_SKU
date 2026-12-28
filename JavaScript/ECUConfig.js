@@ -1065,23 +1065,61 @@ function SenOscValue(nIndex,nRaw,Tip_Block,bCheck=false) {
     return nRaw*(Tip_Block===7?0.0131:Tip_Block>3?0.0194:1);
 }
 
+// The per-word breakdown and Edit425 use one comparison, with Delphi's
+// original one-based indices, strict open intervals, and the check-specific
+// runout conversion (which can differ from the oscilloscope captions).
 function SensOsc_CheckFields(objSensOsc,Tip_Block,DiagIni,bChecked) {
-    const arrResults=[], arrValues=[];
+    const arrResults=[], arrValues=[], arrRows=[];
     const a=objSensOsc?.SenOscData||[];
     for (let i=0;i<a.length;i++) {
-        const n=i+1,v=SenOscValue(n,a[i],Tip_Block,true);
+        const n=i+1,nRaw=Number.isInteger(a[i])?a[i]:null,v=SenOscValue(n,a[i],Tip_Block,true);
         const fThresh=DiagIni?.ReadFloat("PcbSS_Test_Result",String(n),NaN);
         arrValues.push(v);
         const bSpeed=n>=5&&n<=8||n===21||n===22;
-        const fFactor=n<=4||n===23||n===24?0.25:0.20;
-        arrResults.push(!Number.isFinite(v)||!Number.isFinite(fThresh)?null:
-            bSpeed?(v===fThresh?1:0):(v<fThresh*(1+fFactor)&&v>fThresh*(1-fFactor)?1:0));
+        const bAmplitude=n<=4||n===23||n===24;
+        const bRunout=n>=13&&n<=16||n===29||n===30;
+        const fFactor=bAmplitude?0.25:0.20;
+        const nValue=Number.isFinite(v)?v:null,nThreshold=Number.isFinite(fThresh)?fThresh:null;
+        const nLow=nThreshold===null?null:bSpeed?nThreshold:nThreshold*(1-fFactor);
+        const nHigh=nThreshold===null?null:bSpeed?nThreshold:nThreshold*(1+fFactor);
+        const nResult=nValue===null||nThreshold===null?null:
+            bSpeed?(nValue===nThreshold?1:0):(nValue<nHigh&&nValue>nLow?1:0);
+        arrResults.push(nResult);
+        const arrReason=[];
+        if (nValue===null)
+            arrReason.push(nRaw===null?"Нет отсчёта":bRunout&&nRaw===0?"Нулевой делитель":"Нет расчётного значения");
+        if (nThreshold===null)
+            arrReason.push(DiagIni?.ReadString?.("PcbSS_Test_Result",String(n),"").trim()?
+                "Некорректный порог INI":"Нет порога INI");
+        if (nResult===0) arrReason.push(bSpeed?"Не равно порогу":"Вне открытого интервала");
+        if (nResult===1) arrReason.push("В пределах правила");
+        const strParam=bAmplitude?"Амплитуда":bSpeed?"Скорость":bRunout?
+            (Tip_Block>3?"Тест биения":"Act Test"):n>=17&&n<=20||n===27||n===28?"Напряжение 2":"Напряжение 1";
+        arrRows.push({nIndex:n,nSensor:arrSenOscChannels[i]+1,strLabel:"Label"+arrSenOscLabels[i],
+            strParam,nRaw,nValue,nThreshold,nLow,nHigh,nTolerance:bSpeed?0:fFactor*100,
+            strRule:bSpeed?"exact":"open",nResult,strReason:arrReason.join("; ")});
     }
     // Missing input remains unknown. A known failing comparison is still a failure.
-    const strResult=arrResults.includes(0)?"False":arrResults.length&&arrResults.every(v=>v===1)?"Ok":"Нет данных";
-    return {SenOscTest_Data:arrValues,SenOscTest_Result:arrResults,
+    const nPass=arrResults.filter(v=>v===1).length,nFail=arrResults.filter(v=>v===0).length;
+    const nTotal=arrResults.length,nUnknown=nTotal-nPass-nFail;
+    const strResult=nFail?"False":nTotal&&nPass===nTotal?"Ok":"Нет данных";
+    return {SenOscTest_Data:arrValues,SenOscTest_Result:arrResults,arrRows,nTipBlock:Tip_Block,
+        objSummary:{nPass,nFail,nUnknown,nTotal,strResult},
         objFields:{Edit425:{Visible:Boolean(bChecked),Text:bChecked?strResult:"",
             Color:bChecked&&strResult==="Ok"?"clmoneygreen":bChecked&&strResult==="False"?"clred":"clwindow"}}};
+}
+
+// Report only the evaluated snapshot, never raw INI strings or new samples.
+// Semicolon-delimited UTF-8 text; numeric values retain their JS precision.
+function ExportSensOscCheckCSV(objCheck) {
+    if (!objCheck?.objFields?.Edit425?.Visible || !objCheck.arrRows?.length) return "";
+    const s=v=>v===null||v===undefined?"":String(v);
+    const cell=v=>'"'+s(v).replaceAll('"','""')+'"';
+    const arr=[["Tip_Block","SenOscData","Датчик","Параметр","Label","Исходное слово","Расчёт",
+        "Порог INI","Нижняя граница","Верхняя граница","Правило","Результат","Пояснение"]];
+    for(const r of objCheck.arrRows) arr.push([objCheck.nTipBlock,r.nIndex,r.nSensor,r.strParam,r.strLabel,r.nRaw,r.nValue,
+        r.nThreshold,r.nLow,r.nHigh,r.strRule==="exact"?"=":"< x <",r.nResult===1?"Ok":r.nResult===0?"False":"Нет данных",r.strReason]);
+    return "\uFEFF"+arr.map(row=>row.map(cell).join(";")).join("\r\n")+"\r\n";
 }
 
 function SensOscFields(objSensOsc,Tip_Block,nConfiguredChannels,arrSelected=[true,true,true,true,true,true]) {
