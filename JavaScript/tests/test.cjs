@@ -3544,7 +3544,7 @@ objBrowserContext.WritableStream=require('node:stream/web').WritableStream;
 objBrowserContext.strUSBMock=`
     function mockPort(fnReply,opts={}) {
         let ctl,stream,closed=false,opened=false,bDead=true,arrPending=[],nBreakErrors=opts.nBreakErrors??0,
-            bStarted=false,nLateBreakErrors=opts.nLateBreakErrors??0;
+            bStarted=false;
         const errBreak=()=>Object.assign(Error("Break received"),{name:"BreakError"});
         const p={writes:[],signals:[],signalCalls:[],events:[],nClose:0,nReadStreams:0,nCancels:0,handlers:{},
             addEventListener(k,f){this.handlers[k]=f;},removeEventListener(k,f){if(this.handlers[k]===f)delete this.handlers[k];},
@@ -3556,11 +3556,10 @@ objBrowserContext.strUSBMock=`
                     stream=new ReadableStream({start(c){
                         ctl=c;
                         if(bStarted&&nBreakErrors>0){nBreakErrors--;bDead=true;ctl.error(errBreak());}
-                        else if(p.nCancels>0&&nLateBreakErrors>0){nLateBreakErrors--;bDead=true;ctl.error(errBreak());}
                         else if(arrPending.length){ctl.enqueue(Uint8Array.from(arrPending));arrPending=[];}
                     },cancel(){
                         p.nCancels++;p.events.push("cancelRX");bDead=true;arrPending=[];
-                        if(opts.fnCancel)return opts.fnCancel();
+                        if(opts.fnCancel)return opts.fnCancel(p);
                     }});
                 }
                 return stream;
@@ -3744,6 +3743,14 @@ console.log('3.0.0 bench controls separated from default/injected simulator and 
         if($("usbResult").textContent||$("usbIdent").textContent||!$("usbRead").disabled||$("usbOpen").disabled)throw Error("late UI reply");
         await $("usbOpen").onclick();await $("usbInit").onclick();
         doc.hidden=true;events.visibilitychange();await Promise.resolve();if(state.Com_Connected_F)throw Error("background cleanup");
+        // Missing keys retain the displayed settings, explicit zero is
+        // accepted, and malformed keys cannot silently turn into code zero.
+        for(const [ini,expected] of [["", "10"],["[Init]\\ncodinit=0","0"],["[Init]\\ncodinit=invalid","10"]]){
+            map=new Map();setup(...args.map((x,i)=>i===3?parseIni(ini):x));
+            $("usbBaud").value="100000";$("usbCode").value="10";$("usbIni").onclick();
+            if($("usbCode").value!==expected||$("usbBaud").value!=="100000"||
+                (ini.includes("invalid")!==$("usbStatus").textContent.includes("неверная")))throw Error("explicit/missing/invalid INI codinit");
+        }
         // Unsupported context exposes offline app but not a physical open button.
         map=new Map();setup(...args.map((x,i)=>i===2?{isSecureContext:false,navigator:{}}:x));
         if(!$("usbOpen").disabled||!$("usbStatus").textContent.includes("недоступен"))throw Error("unsupported API UI");
@@ -10080,15 +10087,14 @@ console.log("6.2.0 production v3/v4 retained timestamps and 256-frame window wit
     console.log("6.3.0 original sensor Dump buttons, parent overlay, grouped Motdump, exact tail/cell navigation, guarded export and source reset passed");
 }
 
-// 6.3.1 — trace parity with Delphi's USB/COM initialization.
-// The real Web Serial order is checked with streams that are replaced after
-// cancellation or a recoverable receive error, like the browser API.
+// 6.3.2 — trace parity with Delphi's USB/COM initialization.
+// No temporary cancel() before TX; keep a reader open across drain and reply.
 vm.runInContext(`(async()=>{
     ${objBrowserContext.strUSBMock}
-    const p=mockPort(reply([85,151,17]),{bInitEcho:true}),arrDelay=[];
+    const p=mockPort(reply([85,151,17]),{bInitEcho:true,fnCancel(p){if(!p.writes.length)throw Error("cancel during init");}}),arrDelay=[],phases=[];
     let time=0;
     const l=new TUSBComLink({requestPort:async()=>p},100000,{
-        nTimeout:150,fnNow:()=>time,fnDelay:async n=>{arrDelay.push(n);time+=n;}
+        nTimeout:150,fnNow:()=>time,fnState:s=>{if(s.strInitPhase)phases.push(s.strInitPhase);},fnDelay:async n=>{arrDelay.push(n);time+=n;if(arrDelay.length===11)await new Promise(r=>setTimeout(r,1));}
     });
     if(!await l.open()||p.arg.baudRate!==100000||p.arg.flowControl!=="none"||
         p.signalCalls.length!==2||JSON.stringify(p.signalCalls[0])!==JSON.stringify({requestToSend:false})||
@@ -10103,49 +10109,51 @@ vm.runInContext(`(async()=>{
         arrDelay.length!==11||arrDelay.some(n=>n!==200)||time!==2200||
         p.writes.length!==1||p.writes[0].join(",")!=="114,2")
         throw Error("5 baud, 200ms stop/guard, exact Moto_Ident");
-    const required=["open",...Array(12).fill("signals"),"readable","cancelRX","readable","write"];
-    if(JSON.stringify(p.events)!==JSON.stringify(required)||p.nReadStreams!==2||p.nCancels!==1)
-        throw Error("driver reads begin only after final BREAK, then cancel and fresh stream: "+p.events);
+    const required=["open",...Array(12).fill("signals"),"readable","write"];
+    if(JSON.stringify(p.events)!==JSON.stringify(required)||p.nReadStreams!==1||p.nCancels!==0||
+        !phases.some(x=>x.includes("codinit=10 (0x0A), BREAK ON ON OFF ON OFF ON ON ON ON OFF"))||
+        !phases.some(x=>x.includes("стоп-бит завершён"))||
+        !phases.some(x=>x==="RX: получение port.readable")||
+        !phases.some(x=>x==="RX: getReader()")||
+        !phases.some(x=>x.includes("отброшено RX байт: 7"))||
+        !phases.some(x=>x==="Moto_Ident: RX 72 02 55 97 11"))
+        throw Error("one reader after final BREAK; no init cancel; logged phases: "+p.events+" / "+phases);
     const a=new Uint8Array(257).fill(77),b=new Uint8Array(257);
-    if(!await l.command(0x6D,b,a)||a[1]!==1||a[26]!==26||a[27]!==85||p.nReadStreams!==2)
+    if(!await l.command(0x6D,b,a)||a[1]!==1||a[26]!==26||a[27]!==85||p.nReadStreams!==1)
         throw Error("strict read flow after initialization");
     if(!await l.close()||!p.closed||p.lastReadStream?.locked||p.writable.locked)
         throw Error("close fresh stream");
-})()`,objBrowserContext).then(()=>console.log("6.3.1 capture-order RTS/DTR clear, no RX during ten BREAK bits, purge/fresh stream and 72 02/55 97 11 passed")).catch(e=>{console.error(e);process.exitCode=1;});
+})()`,objBrowserContext).then(()=>console.log("6.3.2 capture-order RTS/DTR clear, exact code 10, no RX during BREAK, drain without cancel and 72 02/55 97 11 passed")).catch(e=>{console.error(e);process.exitCode=1;});
 
-// A BreakError left over from our own waveform is allowed ONLY during
-// the bounded pre-identification purge. All other errors remain fatal.
+// A pending or delayed BreakError is recoverable only during the bounded
+// pre-TX drain, without cancelling healthy streams.
 vm.runInContext(`(async()=>{
     ${objBrowserContext.strUSBMock}
-    let p=mockPort(reply(),{bInitEcho:true,nBreakErrors:1}),l=makeLink(p);
+    const makeQuiet=(p,fn)=>{let t=0,n=0;return makeLink(p,{fnNow:()=>t,fnDelay:async ms=>{
+        t+=ms;if(++n===11){await fn?.();await new Promise(r=>setTimeout(r,1));}
+    }});};
+    let p=mockPort(reply(),{bInitEcho:true,nBreakErrors:1}),l=makeQuiet(p);
     if(!await l.open()||!await l.initBlock(42,parseIni(""))||
-        p.nReadStreams!==3||p.nCancels!==1||p.writes.length!==1||!l.Com_Connected_F)
-        throw Error("pending BreakError then new stream/purge, no lost response");
+        p.nReadStreams!==2||p.nCancels!==0||p.writes.length!==1||!l.Com_Connected_F)
+        throw Error("pending BreakError then new reader/drain, no lost response");
     await l.close();
-    // The browser can report a stale CE_BREAK only when pulling the fresh
-    // stream. It must be renewed during the quiet window, before any TX.
-    const makeQuiet=p=>{
-        let t=0,n=0;return makeLink(p,{fnNow:()=>t,fnDelay:async ms=>{
-            t+=ms;if(++n===11)await new Promise(r=>setTimeout(r,1));
-        }});
-    };
-    p=mockPort(reply(),{nLateBreakErrors:1});l=makeQuiet(p);
-    if(!await l.open()||!await l.initBlock(42,parseIni(""))||p.nReadStreams!==3||
-        p.nCancels!==1||p.writes.length!==1||!l.Com_Connected_F)
+    p=mockPort(reply());l=makeQuiet(p,()=>p.fail(Object.assign(Error("Break received"),{name:"BreakError"})));
+    if(!await l.open()||!await l.initBlock(42,parseIni(""))||p.nReadStreams!==2||
+        p.nCancels!==0||p.writes.length!==1||!l.Com_Connected_F)
         throw Error("late BreakError during guard window");
     await l.close();
-    p=mockPort(reply(),{nLateBreakErrors:3});l=makeQuiet(p);
-    await l.open();
-    if(await l.initBlock(42,parseIni(""))||p.writes.length||!p.closed||
-        !l.ViewState().strError.includes("Break received"))throw Error("persistent late BREAK must fail before TX");
-    p=mockPort(reply(),{nBreakErrors:3});l=makeLink(p);await l.open();
+    p=mockPort(reply(),{nBreakErrors:3});l=makeQuiet(p);await l.open();
     if(await l.initBlock(42,parseIni(""))||p.writes.length||p.nReadStreams!==3||
         !p.closed||!l.ViewState().strError.includes("Break received")||p.signals.at(-1)!==false)
         throw Error("persistent break must fail closed, no identification");
-    p=mockPort(reply(),{fnCancel(){throw Object.assign(Error("device gone"),{name:"NetworkError"});}});l=makeLink(p);
+    p=mockPort(reply());l=makeQuiet(p,()=>p.fail(Object.assign(Error("device gone"),{name:"NetworkError"})));
     await l.open();
     if(await l.initBlock(0,parseIni(""))||p.writes.length||p.nReadStreams!==1||!p.closed||
-        !l.ViewState().strError.includes("device gone"))throw Error("non-break purge error is fatal");
+        !l.ViewState().strError.includes("device gone"))throw Error("non-break read error is fatal");
+    p=mockPort(reply());l=makeQuiet(p,()=>p.emit(new Uint8Array(4097)));
+    await l.open();
+    if(await l.initBlock(0,parseIni(""))||p.writes.length||!p.closed||
+        !l.ViewState().strError.includes("Избыточные данные"))throw Error("RX drain overflow");
     p=mockPort((a,p)=>{
         if(a[0]===0x72)reply()(a,p);
         else p.fail(Object.assign(Error("Break received"),{name:"BreakError"}));
@@ -10154,11 +10162,11 @@ vm.runInContext(`(async()=>{
     const a=new Uint8Array(257).fill(77),b=new Uint8Array(257);
     if(await l.command(0x6D,b,a)||a.some(x=>x!==77))throw Error("post-identification BREAK not ignored");
     await l.close();
-    if(!p.closed||p.writes.length!==2||p.nReadStreams!==2||!l.ViewState().strError.includes("Break received"))
+    if(!p.closed||p.writes.length!==2||p.nReadStreams!==1||!l.ViewState().strError.includes("Break received"))
         throw Error("strict connected receiver stops on BREAK");
-})()`,objBrowserContext).then(()=>console.log("6.3.1 bounded pending BreakError recovery only during purge, persistent/non-BREAK errors and strict post-init errors passed")).catch(e=>{console.error(e);process.exitCode=1;});
+})()`,objBrowserContext).then(()=>console.log("6.3.2 bounded pending/late BreakError during drain only, fatal/overflow and strict post-init errors passed")).catch(e=>{console.error(e);process.exitCode=1;});
 
-// Signal setup and cancellation of the deliberate BREAK or purge must
+// Signal setup and cancellation of the deliberate BREAK or RX drain must
 // never cause a late 72 02 or leave the port/read-write locks open.
 vm.runInContext(`(async()=>{
     ${objBrowserContext.strUSBMock}
@@ -10179,15 +10187,25 @@ vm.runInContext(`(async()=>{
     const closed=l.close();releaseDelay();
     if(!await closed||await init||!p.closed||p.writes.length||p.nReadStreams||
        p.signals.at(-1)!==false||p.writable.locked)throw Error("close while BREAK asserted");
-    let cancelStarted,finishCancel;
-    const waiting=new Promise(r=>cancelStarted=r);
-    p=mockPort(reply(),{fnCancel(){return new Promise(r=>{finishCancel=r;cancelStarted();});}});
-    l=makeLink(p);
+    let drainStarted,finishDrain,n=0;time=0;
+    const waiting=new Promise(r=>drainStarted=r);
+    p=mockPort(reply());l=makeLink(p,{fnNow:()=>time,fnDelay:async ms=>{
+        time+=ms;if(++n===11){await new Promise(r=>{finishDrain=r;drainStarted();});}
+    }});
     await l.open();const pending=l.initBlock(10,parseIni(""));
-    await waiting;const stop=l.close();finishCancel();
+    await waiting;if(p.nCancels||p.writes.length||p.nReadStreams!==1)throw Error("no cancel during drain");
+    const stop=l.close();finishDrain();
     if(!await stop||await pending||!p.closed||p.nReadStreams!==1||p.writes.length||p.writable.locked||
-       p.lastReadStream?.locked)throw Error("close while purge pending");
+       p.lastReadStream?.locked)throw Error("close while drain pending");
     // Disconnect between open and initialization does not need a read pump.
     p=mockPort(reply());l=makeLink(p);await l.open();p.handlers.disconnect();
     await l.close();if(!p.closed||p.nReadStreams||p.writes.length||l.Com_Connected_F)throw Error("idle unplug");
-})()`,objBrowserContext).then(()=>console.log("6.3.1 RTS/DTR setup failure, stop during active BREAK/receive purge and idle disconnect passed")).catch(e=>{console.error(e);process.exitCode=1;});
+})()`,objBrowserContext).then(()=>console.log("6.3.2 RTS/DTR setup failure, stop during active BREAK/RX drain and idle disconnect passed")).catch(e=>{console.error(e);process.exitCode=1;});
+
+{
+    const html=fs.readFileSync(path.join(__dirname,"../index.html"),"utf8");
+    const src=fs.readFileSync(path.join(__dirname,"../Link_Unit.js"),"utf8");
+    assert.match(html,/id="usbCode"[^>]*value="10"/);
+    assert.doesNotMatch(src,/purgeInitRX|stream\.cancel\(\)/);
+}
+console.log("6.3.2 bench codinit default 10, no temporary stream.cancel initialization passed");

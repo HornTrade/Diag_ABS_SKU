@@ -1,10 +1,10 @@
 <!doctype html><html lang="ru">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width">
-<title>ABS Diag — JavaScript Static 6.3.1</title>
+<title>ABS Diag — JavaScript Static 6.3.2</title>
 <link rel="stylesheet" href="styles.css">
 <body>
-<header><strong>ABS Diag v26.29 / JavaScript Static 6.3.1</strong><div class="zoom-tools"><label for="zoom">Масштаб</label><select id="zoom"><option value="auto">По ширине</option><option value="0.75">75%</option><option value="1" selected>100%</option><option value="1.25">125%</option><option value="1.5">150%</option><option value="2">200%</option></select></div><span>Офлайн / USB-COM · чтение на стенде</span>
+<header><strong>ABS Diag v26.29 / JavaScript Static 6.3.2</strong><div class="zoom-tools"><label for="zoom">Масштаб</label><select id="zoom"><option value="auto">По ширине</option><option value="0.75">75%</option><option value="1" selected>100%</option><option value="1.25">125%</option><option value="1.5">150%</option><option value="2">200%</option></select></div><span>Офлайн / USB-COM · чтение на стенде</span>
 </header>
 <main>
 <aside><label>Форма <select id="forms"></select></label><p id="status" role="status">Обработчики диагностики не реализованы.</p><details id="usbPanel" class="usb-panel">
@@ -33,7 +33,7 @@
 <p class="usb-note">Полный снимок: EEPROM, RAM конфигурации и ошибки. Расширенный снимок добавляет все реализованные для профиля разделы (один отсчёт датчиков; буферы CAN/ADC/Test только для блока 6 / CPU21). После чтения цикл на паузе; сохраните JSON или возобновите чтение.</p></div>
 <hr>
 <label>Скорость <select id="usbBaud"><option>38400</option><option>57600</option><option>100000</option><option>115200</option></select></label>
-<label>codinit (DEC) <input id="usbCode" type="text" inputmode="numeric" maxlength="3" value="0"></label>
+<label>codinit (DEC) <input id="usbCode" type="text" inputmode="numeric" maxlength="3" value="10" title="Код 10 (0x0A) соответствует рабочему захвату Delphi; для другого блока проверьте INI"></label>
 <label><input id="usbLegacy" type="checkbox"> Подтвердить профиль 6 при неизвестном ключе (только если тип блока известен)</label>
 <button type="button" id="usbIni">Параметры из INI</button>
 <div class="usb-actions"><button type="button" id="usbOpen">Открыть COM</button><button type="button" id="usbInit" disabled>Инициализация ECU</button><button type="button" id="usbClose" disabled>Закрыть COM</button></div>

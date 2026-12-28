@@ -3435,7 +3435,7 @@ const UI = (() => {
             $("usbMemKind").disabled=!connected||bUSBReadBusy;
             const names={closed:"Порт закрыт",opening:"Выбор / открытие COM…",open:"COM открыт; ECU не инициализирован",connected:"Диагностическая связь (только чтение)",closing:"Закрытие COM…",error:"Ошибка порта"};
             $("usbStatus").textContent=!bSerialAvailable?"Web Serial API недоступен — используйте поддерживаемый Chrome/Edge и проверьте разрешения":
-                (names[s.strState]||s.strState)+(s.bBusy?" · обмен…":"")+(s.strError?" · "+s.strError:"");
+                (names[s.strState]||s.strState)+(s.bBusy?" · "+(s.strInitPhase||"обмен…"):"")+(s.strError?" · "+s.strError:"");
             const i=s.objIdent;
             $("usbIdent").textContent=i?
                 "KeyByte1: "+i.KeyByte1+" · KeyByte2: "+i.KeyByte2+" · KeyByte3: "+i.KeyByte3+
@@ -3445,9 +3445,16 @@ const UI = (() => {
         };
         const usbClear=()=>{++nUSBViewGeneration;$("usbResult").textContent="";};
         $("usbIni").onclick=()=>{
-            const baud=objIni.ReadInteger("Serial","Baudrate",38400),code=objIni.ReadInteger("Init","codinit",0);
-            if(!arrComBaudrates.includes(baud)||!comByte(code)){$("usbStatus").textContent="INI: неверная скорость или codinit";return;}
+            const bBaud=objIni.ReadString("Serial","Baudrate",null)!==null,
+                bCode=objIni.ReadString("Init","codinit",null)!==null;
+            const baud=bBaud?objIni.ReadInteger("Serial","Baudrate",NaN):Number($("usbBaud").value),
+                code=bCode?objIni.ReadInteger("Init","codinit",NaN):Number($("usbCode").value);
+            if(!arrComBaudrates.includes(baud)||!comByte(code)||(!bCode&&!/^\d{1,3}$/.test($("usbCode").value.trim()))){
+                $("usbStatus").textContent="INI: неверная скорость или codinit";return;
+            }
             $("usbBaud").value=String(baud);$("usbCode").value=String(code);
+            $("usbStatus").textContent="INI: "+baud+" бод, codinit="+code+
+                (!bBaud||!bCode?" (отсутствующие параметры сохранены из панели)":"");
         };
         $("usbOpen").onclick=async()=>{
             usbClear();
