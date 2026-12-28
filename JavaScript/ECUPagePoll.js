@@ -17,7 +17,7 @@ function diagnosticPagePollMode(strPage,strSubPage="") {
     return "idle";
 }
 const objPagePollNames=Object.freeze({
-    idle:"ожидание поддерживаемой вкладки",info:"Данные ABS / ошибки и лампы",
+    idle:"ожидание вкладки / поддержание связи",info:"Данные ABS / ошибки и лампы",
     errors:"Активные ошибки",lamps:"Лампы и флаги СКУ",sensors:"Датчики колёс",
     can:"CAN / TCO / Body Controller",measurements:"AGS / EBS",vdc:"VDC / EBL / UTIL"
 });

@@ -10592,7 +10592,7 @@ vm.runInContext(`(async()=>{
             live.objCapture.RAMConfig!==base.RAMConfig||calls.length!==count+ECUCANReadPlan(base).length)
             throw Error("fresh CAN publication");
         live.SetPagePollMode("idle");const idleCount=calls.length;await execute();live.T2.Execute();
-        if(calls.length!==idleCount||!live.PausePagePoll())throw Error("idle page / pause");
+        if(calls.length!==idleCount+1||calls.at(-1)[0]!==0x6d||!live.strKeepAliveAt||!live.PausePagePoll())throw Error("idle page keepalive / pause");
         live.T2.Execute();
         if(!live.bFullFrozen||live.strPagePollState!=="idle"||!live.T1.Terminated)throw Error("paused idle");
         live.SetPagePollMode("errors");const awaited=prepare();if(!live.StartPagePoll())throw Error("restart");
@@ -10659,3 +10659,95 @@ vm.runInContext(`(async()=>{
         if(nRestore!==1||!$("livePageStart").disabled||!$("livePagePause").disabled||ret.getData().bCapturedFull)throw Error("stop reset");
     }finally{await live.Stop();}
 })()`,objBrowserContext).then(()=>console.log("6.4.0 actual live UI start/pause buttons, overlay nested modes, passive status, manual gate and configuration restore passed")).catch(e=>{console.error(e);process.exitCode=1;});
+
+// 6.4.1 — a frozen capture remains immutable while T1 periodically sends
+// the existing Moto_ReadActiveErrors command. No independent serial worker.
+vm.runInContext(`(async()=>{
+    const raw=objLegacyFirmware,sim=createDiagnosticSimulator(raw),ini=parseIni("");
+    let state={strState:"closed"},calls=[],caps=[],gate=null,signal=null,hold=false,fail=false,nBusy=0,nMax=0;
+    const prepare=()=>{hold=true;return new Promise(r=>signal=r);};
+    const link={View:()=>state,Baudrate:()=>true,
+        Open:async()=>{state={strState:"open"};return true;},
+        Init:async()=>{state={strState:"connected",Com_Connected_F:true,objIdent:raw.objIdentification};return true;},
+        Close:async()=>{state={strState:"closed",Com_Connected_F:false};return true;},
+        Command:async(c,o,a,s)=>{
+            nMax=Math.max(nMax,++nBusy);calls.push([c,o[2]*256+o[3],s]);
+            try{if(hold){hold=false;await new Promise(r=>{gate=r;signal();});gate=null;}
+                if(fail)return false;return await sim(c,o,a,s);}
+            finally{nBusy--;}
+        }};
+    const live=new TLiveDiagnostic(link,()=>{},d=>caps.push(d),100000,12);
+    const wait=async(fn,n=3000)=>{for(let i=0;i<n;i++){if(fn())return;await new Promise(r=>setTimeout(r,2));}throw Error("keepalive wait "+live.strError);};
+    const settle=async p=>{await p;await Promise.resolve();await Promise.resolve();};
+    const first=(await (async()=>{await live.Start(100000,10,ini,false,true);await settle(live.T1.objPending);live.T2.Execute();return live.objCapture;})());
+    try{
+        if(!live.bFullFrozen||!live.T1.Terminated||live.nKeepAliveTimer===null||!first)throw Error("keepalive not scheduled");
+        const n=calls.length,nCaps=caps.length,nCycle=live.T1.ThreadCounter;
+        await wait(()=>live.nKeepAliveCount>=3&&!live.T1.objPending);
+        if(calls.length!==n+live.nKeepAliveCount||calls.slice(n).some(x=>x[0]!==0x6d)||
+            live.objCapture!==first||caps.length!==nCaps||live.T1.ThreadCounter!==nCycle||
+            !live.T1.Terminated||!live.strKeepAliveAt||nMax!==1)throw Error("frozen capture or keepalive framing");
+        // Hold a keepalive read in flight: all manual transfer actions are gated.
+        const ready=prepare();await ready;
+        const pending=live.T1.objPending;
+        if(!live.bKeepAliveBusy||live.ReadFull()||live.ReadComplete()||live.ReadSensors()||live.StartSensorOsc()||live.ResumeActive()||live.StartPagePoll())
+            throw Error("manual read overlapped keepalive");
+        gate();await settle(pending);
+        if(!live.ReadSensors()||live.nKeepAliveTimer!==null)throw Error("manual acquisition did not own timer");
+        const m=calls.length;await settle(live.T1.objPending);live.T2.Execute();
+        const fresh=live.objCapture;
+        if(calls.length!==m+ECUSensorReadPlan(first).length||fresh.SensorRead===first.SensorRead||
+            fresh.RAMConfig!==first.RAMConfig||!live.bFullFrozen||live.nKeepAliveTimer===null)throw Error("manual read / reschedule");
+        // Page polling on an offline tab maintains link via T1, not timer.
+        live.SetPagePollMode("idle");if(!live.StartPagePoll()||live.nKeepAliveTimer!==null)throw Error("page ownership");
+        const p=calls.length;await settle(live.T1.objPending);
+        if(calls.length!==p+1||calls.at(-1)[0]!==0x6d||live.objCapture!==fresh||live.bKeepAliveBusy)
+            throw Error("idle page keepalive");
+        if(!live.PausePagePoll())throw Error("pause");live.T2.Execute();
+        if(!live.bFullFrozen||live.nKeepAliveTimer===null||live.objCapture!==fresh)throw Error("pause reschedule");
+        // Stopping during keepalive cancels timer, forbids any later publish.
+        const lateReady=prepare();await lateReady;const late=live.T1.objPending,k=calls.length,j=caps.length;
+        await live.Stop();gate();await late.catch(()=>{});await Promise.resolve();
+        await new Promise(r=>setTimeout(r,30));
+        if(live.objCapture||live.nKeepAliveTimer!==null||live.nKeepAliveCount||calls.length!==k||caps.length!==j||nMax!==1)
+            throw Error("late keepalive after stop");
+        // Reconnect: a failed keepalive closes the link, no automatic retry.
+        await live.Start(100000,10,ini,false,true);await settle(live.T1.objPending);live.T2.Execute();
+        const nFail=calls.length;fail=true;
+        await wait(()=>live.strState==="idle");
+        if(live.objCapture||live.nKeepAliveTimer!==null||calls.length!==nFail+1||!live.strError||
+            state.strState!=="closed"||nMax!==1)throw Error("failed keepalive did not close");
+    }finally{if(gate)gate();await live.Stop();}
+})()`,objBrowserContext).then(()=>console.log("6.4.1 frozen keepalive preserves JSON and cycle count, serialized manual/page reads, pause and disconnect/failure passed")).catch(e=>{console.error(e);process.exitCode=1;});
+
+// Verify the exact physical frame for both the ordinary reply and echo-only
+// failure. Link_Unit's original timeout and no-retry semantics stay intact.
+vm.runInContext(`(async()=>{
+    ${objBrowserContext.strUSBMock}
+    for(const bEchoOnly of [false,true]){
+        const p=mockPort((a,p)=>{
+            if(a[0]===0x72){p.emit(a);p.emit([0x55,0x97,0x11]);return;}
+            if(a.join(",")!=="109,0")throw Error("unexpected keepalive write "+a);
+            p.emit(a);
+            if(!bEchoOnly)p.emit([...Array(26).fill(0x12),0x80]);
+        });
+        const l=makeLink(p,{nTimeout:60});
+        await l.open();
+        try{
+            if(!await l.initBlock(10,parseIni(""),true)||l.ViewState().objIdent.Tip_Block!==6)throw Error("initial identification");
+            // Give the outer test wrapper extra time: the full suite runs many
+            // concurrent synthetic reads on one event loop; the native mock's
+            // 60 ms LinkRead deadline remains unchanged.
+            const iso=new TFormISO((...a)=>l.command(...a),30000);
+            let err="",at;
+            try{at=await readDiagnosticKeepAlive(iso);}catch(e){err=e.message;}
+            if(p.writes.length!==2||p.writes[0].join(",")!=="114,2"||p.writes[1].join(",")!=="109,0")
+                throw Error("exact keepalive frame");
+            if(bEchoOnly){
+                if(!err||!p.closed||l.Com_Connected_F||
+                    !l.ViewState().strError.includes("LinkRead: тайм-аут (получено 2/29 байт: 6D 00)"))
+                    throw Error("echo-only expected fail-closed: "+err+" / "+JSON.stringify(l.ViewState())+" / "+p.closed);
+            }else if(err||!Number.isFinite(Date.parse(at))||!l.Com_Connected_F)throw Error("ordinary keepalive reply "+err);
+        }finally{await l.close();}
+    }
+})()`,objBrowserContext).then(()=>console.log("6.4.1 exact 6D 00 keepalive wire exchange, echo-only timeout and no automatic retry passed")).catch(e=>{console.error(e);process.exitCode=1;});

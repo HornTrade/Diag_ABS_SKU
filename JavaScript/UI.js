@@ -3669,8 +3669,8 @@ const UI = (() => {
             $("liveStart").disabled=!bReady;
             $("liveActiveOnly").disabled=bOwn||l.strState!=="closed";
             $("liveStop").disabled=!bOwn||s.strState==="stopping";
-            const bSensorCycle=s.strSensorState!=="idle",bPageCycle=s.strPagePollState!=="idle";
-            $("livePageStart").disabled=s.strState!=="connected"||!s.bFullFrozen||s.bFullBusy||bSensorCycle||bPageCycle||
+            const bSensorCycle=s.strSensorState!=="idle",bPageCycle=s.strPagePollState!=="idle",bKeepAlive=s.bKeepAliveBusy;
+            $("livePageStart").disabled=s.strState!=="connected"||!s.bFullFrozen||s.bFullBusy||bSensorCycle||bPageCycle||bKeepAlive||
                 !isFullDiagnosticSnapshot(s.objCapture)||Boolean(objLive.T1?.objPending);
             $("livePagePause").disabled=s.strPagePollState!=="running";
             for(const el of pageOverlays.values()){
@@ -3683,13 +3683,13 @@ const UI = (() => {
             $("liveErrors").disabled=s.strState!=="connected"||!s.objCapture||s.bFullBusy||bSensorCycle;
             $("liveSave").disabled=$("liveErrors").disabled||bPageCycle;
             $("liveErrors").textContent=isFullDiagnosticSnapshot(s.objCapture)?"Активные и пассивные ошибки (FormError)":"Активные ошибки (FormError)";
-            $("liveFull").disabled=s.strState!=="connected"||s.bFullBusy||bSensorCycle||bPageCycle||!supportsFullDiagnostic(s.objIdent?.Tip_Block);
+            $("liveFull").disabled=s.strState!=="connected"||s.bFullBusy||bSensorCycle||bPageCycle||bKeepAlive||!supportsFullDiagnostic(s.objIdent?.Tip_Block);
             $("liveFull").title=s.objIdent?.Tip_Block===6?"Tip_Block 6: сначала проверка Adress_Ident (Tip_CPU=21) и указателей памяти":"Считать EEPROM и конфигурацию; активный цикл будет приостановлен после снимка";
             $("liveFullIdentity").disabled=$("liveFull").disabled;
             $("liveComplete").disabled=$("liveFull").disabled;
             $("liveComplete").title="Новый полный снимок и все поддерживаемые дополнительные разделы последовательно; только чтение, один отсчёт датчиков";
             $("liveFullIdentity").title="Полный снимок и дополнительные записи ЭБУ; для Tip_Block 6 — только после проверки указателей RAM";
-            $("liveMeasurements").disabled=s.strState!=="connected"||!s.bFullFrozen||s.bFullBusy||!isFullDiagnosticSnapshot(s.objCapture);
+            $("liveMeasurements").disabled=s.strState!=="connected"||!s.bFullFrozen||s.bFullBusy||bKeepAlive||!isFullDiagnosticSnapshot(s.objCapture);
             $("liveMeasurements").title="Однократное чтение показаний из текущего ЭБУ после полного снимка, без повторного чтения EEPROM";
             $("liveCAN").disabled=$("liveMeasurements").disabled;
             $("liveCAN").title="Считать сохранённые ЭБУ CAN-параметры, без передачи кадров CAN и повторного чтения EEPROM";
@@ -3713,7 +3713,7 @@ const UI = (() => {
             $("liveLamps").title="Пассивное чтение AdrStop, AdrLamp и AdrDSC_Flags; без запуска тестов";
             $("liveVDC").disabled=$("liveMeasurements").disabled;
             $("liveVDC").title="Чтение параметров VDC, EBL, UTIL из RAM ЭБУ, без изменения настроек";
-            $("liveResume").disabled=s.strState!=="connected"||!s.bFullFrozen||s.bFullBusy;
+            $("liveResume").disabled=s.strState!=="connected"||!s.bFullFrozen||s.bFullBusy||bKeepAlive;
             $("liveProgress").hidden=!s.bFullBusy&&!bSensorCycle;
             $("liveProgress").max=s.nFullTotal||1;
             if(s.bFullBusy&&!s.nFullTotal)$("liveProgress").removeAttribute?.("value");else $("liveProgress").value=s.nFullDone;
@@ -3726,6 +3726,7 @@ const UI = (() => {
                     (pagePollCaptureAt(s.objCapture,s.strPagePollMode)?" · последний отсчёт "+new Date(pagePollCaptureAt(s.objCapture,s.strPagePollMode)).toLocaleTimeString():""):
                     " · "+new Date(latestDiagnosticCaptureAt(s.objCapture)).toLocaleTimeString()):"")+
                 (s.objCapture?.SensorHistory?.nDropped?" · вытеснено "+s.objCapture.SensorHistory.nDropped+" отсч.":"")+
+                (bKeepAlive?" · поддержание связи (6D)…":s.strKeepAliveAt?" · связь "+new Date(s.strKeepAliveAt).toLocaleTimeString()+" ("+s.nKeepAliveCount+")":"")+
                 (s.strError?" · "+s.strError:"");
             $("liveStatus").textContent=str;
             $("liveStartupNotice").textContent=[

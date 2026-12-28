@@ -117,20 +117,30 @@ function loadActiveDiagnosticSnapshot(d,objIni) {
         Active_Errors_Array:objISO.Active_Errors_Array.slice()};
 }
 
-async function readActiveDiagnosticCapture(objISO,objIdent,fnContinue=()=>true) {
+// Exact reply parser shared by the ordinary active-error read and the
+// passive diagnostic-session keepalive. Link_Unit still checks the wire frame.
+async function readDiagnosticErrorReply(objISO,nCommand,nLength,fnContinue) {
     const check=()=>{if (!fnContinue()) throw new Error("Чтение USB/COM отменено");};
-    async function read(nCommand,nLength) {
-        check();
-        const arrIn=new Array(257);
-        if (await objISO.executeTransport(nCommand,new Uint8Array(257),arrIn)!==true)
-            throw new Error("Ошибка чтения: "+nCommand.toString(16).toUpperCase());
-        check();
-        const arr=arrIn.slice(1,nLength+1);
-        if (!Array.from(arr).every(comByte)) throw new RangeError("Неполный ответ ECU");
-        return arr;
-    }
-    const ReadAllError=await read(0x6D,26);
-    const ReadAddError=await read(0x75,16);
+    check();
+    const arrIn=new Array(257);
+    if(await objISO.executeTransport(nCommand,new Uint8Array(257),arrIn)!==true)
+        throw new Error("Ошибка чтения: "+nCommand.toString(16).toUpperCase());
+    check();
+    const arr=arrIn.slice(1,nLength+1);
+    if(!Array.from(arr).every(comByte))throw new RangeError("Неполный ответ ECU");
+    return arr;
+}
+
+// No new protocol command: Moto_ReadActiveErrors (0x6D) is already accepted.
+// Keep the reply private; the frozen capture and its timestamps must not change.
+async function readDiagnosticKeepAlive(objISO,fnContinue=()=>true) {
+    await readDiagnosticErrorReply(objISO,0x6D,26,fnContinue);
+    return new Date().toISOString();
+}
+
+async function readActiveDiagnosticCapture(objISO,objIdent,fnContinue=()=>true) {
+    const ReadAllError=await readDiagnosticErrorReply(objISO,0x6D,26,fnContinue);
+    const ReadAddError=await readDiagnosticErrorReply(objISO,0x75,16,fnContinue);
     return {version:2,source:"USB/COM",capture:"active",capturedAt:new Date().toISOString(),
         Tip_Block:objIdent.Tip_Block,objIdentification:{KeyByte1:objIdent.KeyByte1,KeyByte2:objIdent.KeyByte2,
             KeyByte3:objIdent.KeyByte3,Tip_Block:objIdent.Tip_Block,bFallbackProfile:objIdent.bFallbackProfile===true,Plata_SKU_DUE:objIdent.Plata_SKU_DUE===true},
