@@ -7758,7 +7758,7 @@ console.log("4.9.0 independent overlapping response records, page and partial ce
             addEventListener(k,f){this[k+"Event"]=f;},showModal(){this.open=true;},close(){this.open=false;this.closeEvent?.();}});
         const map=new Map(),$=id=>{if(!map.has(id))map.set(id,make());return map.get(id);},saved=[];
         const doc={createElement:()=>make()};
-        const f=Function('$','document','downloadBinary','let objIni=parseIni(""),src=null,fnRefreshProtocol=()=>{};const protocolSource=()=>src;'+strMemUI+
+        const f=Function('$','document','downloadBinary','let objIni=parseIni(""),src=null,fnRefreshProtocol=()=>{},fnRefreshSensorMemoryButtons=()=>{};const pageOverlays=new Map(),protocolSource=()=>src;'+strMemUI+
             ';return {source:(raw,name,notify=true)=>{src=raw?{raw,strSource:name}:null;if(notify)fnRefreshProtocol();},catalog:()=>objMemory,region:()=>objMemRegion,page:()=>nMemPage,selected:()=>nMemSelected};')($,doc,(n,b)=>saved.push([n,Array.from(b)]));
         let closed=false;
         if(!EventRegistry.dispatch("Form1","Button26Click",{closest:()=>({close(){closed=true;}})})||
@@ -9910,4 +9910,145 @@ console.log("6.2.0 production v3/v4 retained timestamps and 256-frame window wit
         historySave.click();if(downloads.length!==1)throw Error("no old export");
     })()`,c);
     console.log("6.2.0 production SS_Check history summary mode, jumps, lazy scan, INI refresh, source reset and CSV passed");
+}
+
+// 6.3.0 — original AGS/SAS Dump buttons use the accepted saved CFG records.
+// The separate tail begins at 03F8 in the logical 1024-byte sector, not at
+// 00C8, and no physical Flash address is inferred from the UI's 7C00 default.
+{
+    objBrowserContext.objSensorMemoryFull=JSON.parse(fs.readFileSync(path.join(__dirname,"../examples/diagnostic-ags-sas-demo.json"),"utf8"));
+    objBrowserContext.objSensorMemoryPartial=JSON.parse(fs.readFileSync(path.join(__dirname,"../examples/diagnostic-sas-partial-demo.json"),"utf8"));
+    vm.runInContext(`(()=>{
+        const d=objSensorMemoryFull,raw=d.objSensors,before=JSON.stringify(d),ini=parseIni(""),c=BuildSnapshotMemory(d,ini,"ags-sas.json"),
+            at=n=>c.arrRegions.find(r=>r.strId===n),a=at("AGS_CFG_Buff"),t=at("AGS_CFG_Tail"),s=at("SAS_CFG_Buff"),
+            crc=at("AGS_PGM_CRC"),scrc=at("SAS_PGM_CRC"),eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+        if(!snapshotMemoryHasSensorConfig(d,"AGS")||!snapshotMemoryHasSensorConfig(d,"SAS")||
+            snapshotMemoryHasSensorConfig(d,"unknown")||snapshotMemorySensorGroup("SAS")!=="SASConfig")
+            throw Error("accepted raw configuration gating");
+        for(const r of [a,t,s,crc,scrc]){
+            if(!r||!eq(r.arrBytes,raw[r.strId])||!Object.isFrozen(r.arrBytes)||!Object.isFrozen(r)||
+                r.bDerived||r.strCapturedAt!==null||r.strKind==="address")
+                throw Error("exact separate saved bytes: "+r?.strId);
+        }
+        if(a.strGroup!=="AGSConfig"||t.strGroup!=="AGSConfig"||s.strGroup!=="SASConfig"||
+            a.strKind!=="sector"||a.nBase!==0||a.arrBytes.length!==200||t.strKind!=="sector"||
+            t.nBase!==1016||t.arrBytes.length!==8||s.nBase!==0||s.arrBytes.length!==1024||
+            crc.strKind!=="offset"||crc.nBase!==null||at("SAS_CFG_Tail")||
+            snapshotMemoryFind(c,"AGSConfig").length!==3||snapshotMemoryFind(c,"SASConfig").length!==2||
+            snapshotMemoryFind(c,"AGSConfig","03F8").map(r=>r.strId).join()!=="AGS_CFG_Tail")
+            throw Error("region identity / no gap reconstruction");
+        if(snapshotMemoryLocation(a)!=="Смещения сектора 0000–00C7 HEX"||
+            snapshotMemoryLocation(t)!=="Смещения сектора 03F8–03FF HEX"||
+            snapshotMemoryByteLocation(t,0)!=="03F8"||snapshotMemoryByteLocation(t,7)!=="03FF"||
+            snapshotMemoryByteLocation(s,1023)!=="03FF")throw Error("logical, not physical addresses");
+        const head=snapshotMemoryPage(a,0),tail=snapshotMemoryPage(t,0),last=snapshotMemoryPage(s,3);
+        if(head.nPages!==1||head.arrRows.length!==13||head.arrRows.at(-1).arrCells.slice(8).some(x=>x!==null)||
+            tail.nPages!==1||tail.arrRows.length!==1||tail.arrRows[0].strLocation!=="03F0"||
+            tail.arrRows[0].arrCells.slice(0,8).some(x=>x!==null)||
+            tail.arrRows[0].arrCells[8].strHex!=="2A"||tail.arrRows[0].arrCells[15].strHex!=="EF"||
+            last.nPages!==4||last.arrRows[15].arrCells[15].strLocation!=="03FF"||
+            last.arrRows[15].arrCells[15].nValue!==68)
+            throw Error("aligned tail grid, missing cells and whole sector pages");
+        const bin=snapshotMemoryBinary(t);bin[0]=0;
+        if(t.arrBytes[0]!==42||snapshotMemoryFileName(t,c)!=="ABS_Diag_Snapshot_v1_AGS_CFG_Tail_sector_03F8.bin"||
+            !eq(Array.from(snapshotMemoryBinary(t)),raw.AGS_CFG_Tail)||JSON.stringify(d)!==before)
+            throw Error("exact export and immutable source");
+        const json=JSON.parse(snapshotMemoryJSON(c));
+        if(!eq(json.arrRegions,c.arrRegions)||json.arrRegions.find(r=>r.strId===t.strId).nBase!==1016)
+            throw Error("JSON keeps separate offsets");
+        const reject=f=>{let caught=false;try{f();}catch(_){caught=true;}if(!caught)throw Error("accepted invalid offset or record");};
+        reject(()=>snapshotMemoryByteLocation(t,-1));reject(()=>snapshotMemoryByteLocation(t,8));
+        reject(()=>snapshotMemoryPage(t,1));reject(()=>BuildSnapshotMemory({...d,objSensors:{...raw,AGS_CFG_Tail:[0]}},ini));
+        reject(()=>BuildSnapshotMemory({...d,objSensors:{...raw,AGS_CFG_Buff:Array(1024).fill(0)}},ini));
+    })()`,objBrowserContext);
+    console.log("6.3.0 AGS/SAS exact CFG head/full/tail/CRC regions, aligned sparse grid, logical offsets and BIN/JSON export passed");
+    vm.runInContext(`(()=>{
+        const d=objSensorMemoryPartial,ini=parseIni(""),c=BuildSnapshotMemory(d,ini),regions=c.arrRegions.filter(r=>["AGSConfig","SASConfig"].includes(r.strGroup));
+        if(snapshotMemoryHasSensorConfig(d,"AGS")||!snapshotMemoryHasSensorConfig(d,"SAS")||
+            regions.length!==1||regions[0].strId!=="SAS_CFG_Buff"||regions[0].arrBytes.length!==200)
+            throw Error("partial SAS only and no invented tail");
+        const onlyCRC={...d,objSensors:{AGS_PGM_CRC:[1,2,3,4]}},only=BuildSnapshotMemory(onlyCRC,ini);
+        if(snapshotMemoryHasSensorConfig(onlyCRC,"AGS")||!only.arrRegions.some(r=>r.strId==="AGS_PGM_CRC")||
+            only.arrRegions.some(r=>r.strId==="AGS_CFG_Buff"))throw Error("CRC-only not sector");
+        const zero={...d,objSensors:{AGS_CFG_Buff:Array(200).fill(0)}},z=BuildSnapshotMemory(zero,ini);
+        if(!snapshotMemoryHasSensorConfig(zero,"AGS")||loadDiagnosticSnapshot(zero,ini).objSensors.AGS.bConfig||
+            z.arrRegions.find(r=>r.strId==="AGS_CFG_Buff").arrBytes.some(v=>v!==0))
+            throw Error("captured zeros remain genuine bytes, not usable decoded CFG");
+        for(const r of [objFullFirmware,objLegacyFirmware]){
+            if(snapshotMemoryHasSensorConfig(r,"AGS")||snapshotMemoryHasSensorConfig(r,"SAS")||
+                BuildSnapshotMemory(r,ini).arrRegions.some(r=>["AGSConfig","SASConfig"].includes(r.strGroup)||r.strKind==="sector"))
+                throw Error("runtime v3/v4 cannot imply actual sectors");
+        }
+        const invalid={...d,objSensors:{SAS_CFG_Buff:Array(200).fill(256)}};
+        if(snapshotMemoryHasSensorConfig(invalid,"SAS"))throw Error("malformed raw gating");
+    })()`,objBrowserContext);
+    console.log("6.3.0 partial SAS, CRC-only, zero-filled captured data, missing/invalid CFG and v3/v4 runtime isolation passed");
+}
+
+// Actual Motdump UI extended through original Button81Click / Button41Click.
+// The parent setup overlay remains open; source loss cannot fall back to
+// unrelated ECU memory or export an older AGS/SAS sector.
+{
+    const src=fs.readFileSync(path.join(__dirname,"../UI.js"),"utf8");
+    const block=src.slice(src.indexOf('        // Passive Motdump: original Form1.Button26Click opens captured bytes.'),src.lastIndexOf('\n    }\n\n    return { initialize };'));
+    assert.match(src,/if \(n.name==="TabSheet8"\) fnRefreshSensorMemoryButtons\(\)/);
+    vm.runInContext(`(()=>{
+        const make=()=>({value:"",textContent:"",children:[],open:false,hidden:false,disabled:false,checked:false,inert:false,style:{},
+            classList:{s:new Set(),add(x){this.s.add(x);},remove(x){this.s.delete(x);}},replaceChildren(){this.children=[];this.value="";},
+            append(x){this.children.push(x);if(this.children.length===1)this.value=x.value;},
+            insertRow(){const r=make();this.children.push(r);return r;},insertCell(){const c=make();this.children.push(c);return c;},
+            addEventListener(k,f){this[k+"Event"]=f;},showModal(){this.open=true;},close(){this.open=false;this.closeEvent?.();}});
+        const map=new Map(),$=id=>{if(!map.has(id))map.set(id,make());return map.get(id);},saved=[];
+        const doc={createElement:()=>make()},buttons={Button81:make(),Button41:make(),WrCFG:make(),btnWrCFGSAS:make()},
+            setup={open:true,querySelector(s){return buttons[s.match(/"([^"]+)"/)?.[1]];}};
+        buttons.WrCFG.disabled=buttons.btnWrCFGSAS.disabled=true;
+        const props=e=>({set Enabled(b){e.disabled=e.inert=!b;}});
+        const f=Function('$','document','downloadBinary','setup','componentProperties',
+            'let objIni=parseIni(""),src=null,fnRefreshProtocol=()=>{},fnRefreshSensorMemoryButtons=()=>{};'+
+            'const pageOverlays=new Map([["TabSheet8",setup]]),protocolSource=()=>src;'+
+            ${JSON.stringify(block)}+
+            ';return {source:(raw,name,notify=true)=>{src=raw?{raw,strSource:name}:null;if(notify)fnRefreshProtocol();},catalog:()=>objMemory,region:()=>objMemRegion,page:()=>nMemPage,selected:()=>nMemSelected};')(
+                $,doc,(n,b)=>saved.push([n,Array.from(b)]),setup,props);
+        const dispatch=id=>EventRegistry.dispatch("Form1",id,{closest:()=>({close(){setup.open=false;}})});
+        if(!buttons.Button81.disabled||!buttons.Button41.disabled||!dispatch("Button81Click")||$("memReview").open)
+            throw Error("absent source gate");
+        f.source(objSensorMemoryFull,"ags-sas.json");
+        if(buttons.Button81.disabled||buttons.Button41.disabled||buttons.Button81.inert||
+            !buttons.WrCFG.disabled||!buttons.btnWrCFGSAS.disabled)throw Error("only local Dump actions enabled");
+        dispatch("Button81Click");
+        if(!$("memReview").open||!setup.open||$("memGroup").value!=="AGSConfig"||f.region().strId!=="AGS_CFG_Buff"||
+            $("memRows").children.length!==13||$("memAxisHead").textContent!=="Смещение сектора HEX"||
+            !$("memRegionInfo").textContent.includes("записано только начало"))throw Error("AGS button and stored head");
+        $("memOffset").value="0050";$("memGo").onclick();
+        if(f.selected()!==80||!$("memByteInfo").textContent.includes("DEC 85"))throw Error("AGS sector offset and DEC");
+        $("memRegion").value="AGS_CFG_Tail";$("memRegion").onchange();
+        const row=$("memRows").children[0];
+        if(row.children[0].textContent!=="03F0"||row.children.slice(1,9).some(x=>x.textContent!=="—")||
+            row.children[9].textContent!=="2A"||row.children[16].textContent!=="EF"||
+            $("memOffset").value!=="03F8"||!$("memPage").textContent.includes("03F8–03FF"))throw Error("tail sparse grid");
+        $("memOffset").value="03FF";$("memGo").onclick();if(f.selected()!==7||!$("memByteInfo").textContent.includes("03FF"))throw Error("tail exact position");
+        $("memOffset").value="03F7";$("memGo").onclick();if(f.selected()!==7||!$("memOffsetStatus").textContent)throw Error("unsaved gap rejected");
+        $("memRadix").value="dec";$("memRadix").onchange();if($("memRows").children[0].children[9].textContent!=="42")throw Error("tail DEC");
+        $("memSaveBin").onclick();if(saved.length!==1||saved[0][0]!=="ABS_Diag_Snapshot_v1_AGS_CFG_Tail_sector_03F8.bin"||
+            JSON.stringify(saved[0][1])!==JSON.stringify(objSensorMemoryFull.objSensors.AGS_CFG_Tail))throw Error("exact tail export");
+        f.source(objSensorMemoryPartial,"sas-only.json",false);
+        $("memSaveBin").onclick();if(saved.length!==1||!$("memData").hidden||f.region()||$("memRows").children.length||
+            !$("memStatus").textContent.includes("нет сохранённых байтов CFG AGS"))throw Error("stale source guard; no unrelated fallback");
+        f.source(objSensorMemoryPartial,"sas-only.json");
+        if(!buttons.Button81.disabled||buttons.Button41.disabled)throw Error("independent AGS/SAS enable");
+        $("memClose").onclick();dispatch("Button81Click");if($("memReview").open)throw Error("unavailable AGS");
+        dispatch("Button41Click");if(!$("memReview").open||$("memGroup").value!=="SASConfig"||
+            f.region().arrBytes.length!==200||!$("memNext").disabled||!setup.open)throw Error("SAS partial");
+        f.source(objSensorMemoryFull,"full.json");
+        if(f.region().strId!=="SAS_CFG_Buff"||f.region().arrBytes.length!==1024||$("memNext").disabled)throw Error("same sensor new source");
+        $("memOffset").value="03FF";$("memGo").onclick();if(f.page()!==3||f.selected()!==1023||
+            !$("memByteInfo").textContent.includes("DEC 68"))throw Error("complete SAS sector goto");
+        $("memSaveBin").onclick();if(saved.length!==2||saved[1][1].length!==1024||saved[1][1][1023]!==68)throw Error("whole sector export");
+        f.source(null,"pending");if(f.catalog()||!$("memSaveBin").disabled||!buttons.Button41.disabled)throw Error("pending/cleared source");
+        $("memReview").cancelEvent();if($("memReview").open||f.catalog()||!setup.open)throw Error("close top dialog only");
+        f.source(objFullFirmware,"runtime.json");
+        if(!buttons.Button81.disabled||!buttons.Button41.disabled)throw Error("runtime data is not CFG");
+        $("memOpen").onclick();if(f.region().strId!=="RAMConfig"||$("memGroup").value!=="Configuration")throw Error("generic Motdump independent");
+    })()`,objBrowserContext);
+    console.log("6.3.0 original sensor Dump buttons, parent overlay, grouped Motdump, exact tail/cell navigation, guarded export and source reset passed");
 }

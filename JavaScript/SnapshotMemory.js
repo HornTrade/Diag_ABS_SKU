@@ -10,6 +10,17 @@ function snapshotMemoryBytes(arr,strName) {
 function snapshotMemoryHex(n,nDigits=4){return n.toString(16).toUpperCase().padStart(nDigits,"0");}
 function snapshotMemoryTime(v){return typeof v==="string"&&Number.isFinite(Date.parse(v))?v:null;}
 
+// Delphi Button81/Button41 originally read Flash through Form6. The v1
+// snapshot has logical sector records, not confirmed absolute addresses.
+function snapshotMemorySensorGroup(strSensor) {
+    return strSensor==="AGS"||strSensor==="SAS"?strSensor+"Config":"";
+}
+function snapshotMemoryHasSensorConfig(d,strSensor) {
+    if(!snapshotMemorySensorGroup(strSensor)||d?.version!==1||![8,9].includes(d.Tip_Block))return false;
+    const a=d.objSensors?.[strSensor+"_CFG_Buff"];
+    return Array.isArray(a)&&[200,1024].includes(a.length)&&Array.from(a).every(comByte);
+}
+
 // Address kinds are distinct. In fixed 8/9/10 profiles, a small 0x6F selector
 // selects an 8-byte response, NOT eight consecutive physical RAM addresses.
 function BuildSnapshotMemory(d,DiagIni,strSource="Принятый снимок") {
@@ -18,9 +29,10 @@ function BuildSnapshotMemory(d,DiagIni,strSource="Принятый снимок"
     const time={strStartedAt:snapshotMemoryTime(d.captureStartedAt),strCapturedAt:snapshotMemoryTime(d.capturedAt)};
     const add=(strId,strGroup,strName,arr,strKind="offset",nBase=null,strSpace="Запись снимка",objTime=time,bDerived=false)=>{
         const arrBytes=snapshotMemoryBytes(arr,strId);
-        if(!["offset","address","selector"].includes(strKind)||
+        if(!["offset","address","selector","sector"].includes(strKind)||
             (strKind!=="offset"&&(!Number.isInteger(nBase)||nBase<0||nBase>65535))||
             (strKind==="address"&&nBase+arrBytes.length>65536)||
+            (strKind==="sector"&&nBase+arrBytes.length>1024)||
             (strKind==="selector"&&arrBytes.length!==8))throw new RangeError(strId+": адресация");
         const r={strId,strGroup,strName,strKind,nBase,strSpace,bDerived,
             strStartedAt:objTime.strStartedAt??null,strCapturedAt:objTime.strCapturedAt??null,arrBytes};
@@ -38,6 +50,24 @@ function BuildSnapshotMemory(d,DiagIni,strSource="Принятый снимок"
         if(d.DumpMOT!==undefined)add("DumpMOT","Configuration","DumpMOT",d.DumpMOT,"offset",null,"Логические смещения DumpMOT (база не подтверждена)");
         // v1 stores the backing image, not proof of a physical 2048-byte read.
         add("DumpEPROM","EEPROM","DumpEPROM",d.DumpEPROM,"offset",null,"Сохранённый образ EEPROM v1 (физическая ёмкость не подтверждена)");
+        for(const strSensor of ["AGS","SAS"]) {
+            const strGroup=snapshotMemorySensorGroup(strSensor),s=d.objSensors;
+            const a=s?.[strSensor+"_CFG_Buff"],t=s?.[strSensor+"_CFG_Tail"],p=s?.[strSensor+"_PGM_CRC"];
+            const strSpace=strSensor+": смещения сектора CFG (физическая база снимком не подтверждена)";
+            if(a!==undefined) {
+                const id=strSensor+"_CFG_Buff";
+                add(id,strGroup,id,a,"sector",0,strSpace+(a.length===200?
+                    "; записано только начало, "+(t?"хвост в отдельной области":"хвост отсутствует"):"; сохранены все 1024 байта"));
+            }
+            if(t!==undefined) {
+                const id=strSensor+"_CFG_Tail";
+                add(id,strGroup,id,t,"sector",1016,strSpace+"; отдельные последние 8 байт");
+            }
+            if(p!==undefined) {
+                const id=strSensor+"_PGM_CRC";
+                add(id,strGroup,id,p,"offset",null,strSensor+": отдельная сохранённая CRC программы (не байты сектора CFG)");
+            }
+        }
     }
     if(isFullDiagnosticSnapshot(d)){
         if(v===3){
@@ -94,23 +124,27 @@ function snapshotMemoryCatalog(d,strSource,arrRegions,nHistory,nDropped,time){
 function snapshotMemoryLocation(r){
     if(r.strKind==="selector")return "Селектор "+snapshotMemoryHex(r.nBase)+" (DEC "+r.nBase+")";
     if(r.strKind==="address")return snapshotMemoryHex(r.nBase)+"–"+snapshotMemoryHex(r.nBase+r.arrBytes.length-1)+" HEX";
+    if(r.strKind==="sector")return "Смещения сектора "+snapshotMemoryHex(r.nBase)+"–"+snapshotMemoryHex(r.nBase+r.arrBytes.length-1)+" HEX";
     return "Смещения 0000–"+snapshotMemoryHex(r.arrBytes.length-1)+" HEX";
 }
 function snapshotMemoryByteLocation(r,nOffset){
     if(!Number.isInteger(nOffset)||nOffset<0||nOffset>=r.arrBytes.length)throw new RangeError("Смещение");
-    return r.strKind==="address"?snapshotMemoryHex(r.nBase+nOffset):snapshotMemoryHex(nOffset);
+    return r.strKind==="address"||r.strKind==="sector"?snapshotMemoryHex(r.nBase+nOffset):snapshotMemoryHex(nOffset);
 }
 function snapshotMemoryPage(r,nPage,nPageSize=256){
     if(nPageSize!==256||!Number.isInteger(nPage)||nPage<0||nPage*256>=r.arrBytes.length)throw new RangeError("Страница Motdump");
     const nStart=nPage*256,nEnd=Math.min(r.arrBytes.length,nStart+256),arrRows=[];
-    for(let i=nStart;i<nEnd;i+=16){
+    // The separate eight-byte tail begins at sector offset 03F8, not
+    // 03F0. Align its row and leave the eight unsaved positions empty.
+    const nStartRow=r.strKind==="sector"?nStart-((r.nBase+nStart)%16):nStart;
+    for(let i=nStartRow;i<nEnd;i+=16){
         const arrCells=Array.from({length:16},(_,j)=>{
             const nOffset=i+j;
-            if(nOffset>=nEnd)return null;
+            if(nOffset<nStart||nOffset>=nEnd)return null;
             const nValue=r.arrBytes[nOffset];
             return {nOffset,nValue,strHex:ByteToHexStr(nValue),strLocation:snapshotMemoryByteLocation(r,nOffset)};
         });
-        arrRows.push({strLocation:snapshotMemoryByteLocation(r,i),arrCells});
+        arrRows.push({strLocation:r.strKind==="sector"?snapshotMemoryHex(r.nBase+i):snapshotMemoryByteLocation(r,i),arrCells});
     }
     return {nPage,nPages:Math.ceil(r.arrBytes.length/256),nStart,nEnd,arrRows};
 }
@@ -122,7 +156,8 @@ function snapshotMemoryFind(c,strGroup,strFilter=""){
 function snapshotMemoryBinary(r){return Uint8Array.from(r.arrBytes);}
 function snapshotMemoryFileName(r,c){
     const s=r.strId.replace(/[^A-Za-z0-9_.-]/g,"_");
-    const k=r.strKind==="offset"?"offset":r.strKind==="selector"?"selector_"+snapshotMemoryHex(r.nBase):"base_"+snapshotMemoryHex(r.nBase);
+    const k=r.strKind==="offset"?"offset":r.strKind==="selector"?"selector_"+snapshotMemoryHex(r.nBase):
+        r.strKind==="sector"?"sector_"+snapshotMemoryHex(r.nBase):"base_"+snapshotMemoryHex(r.nBase);
     return "ABS_Diag_Snapshot_v"+c.nSnapshotVersion+"_"+s+"_"+k+".bin";
 }
 function snapshotMemoryJSON(c){return JSON.stringify(c,null,2)+"\n";}

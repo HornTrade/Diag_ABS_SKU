@@ -55,7 +55,7 @@ const UI = (() => {
     visitMeasurementControls(forms.Form1);
     const setSensOscInputs=new Set(["Edit425","Edit13"]);
     const setLampOscActions=new Set(["LampABS","LampASR","LampVDC"]);
-    let fnRefreshSensOsc=()=>{};
+    let fnRefreshSensOsc=()=>{},fnRefreshSensorMemoryButtons=()=>{};
     let fnRefreshOsc=()=>{},fnPauseOsc=()=>{},fnClearOsc=()=>{},fnRewindOsc=()=>{};
     let fnRefreshCan=()=>{},fnPauseCan=()=>{},fnCanSelect=()=>{},fnCanChannel=()=>{},fnCanClear=()=>{},fnCanRewind=()=>{};
     let fnRefreshRoadReview=()=>{},fnLoadRoadFile=()=>{},fnRoadFormat=()=>{},fnRoadTimeStep=()=>{},fnRoadLeave=()=>{};
@@ -1037,6 +1037,7 @@ const UI = (() => {
         if (n.name==="RoadTestPage") fnRefreshRoadReview();
         if (n.name==="TabSheet1") {renderConstReview(dialog,fnROMView());renderATMELReview(dialog);}
         if (n.name==="TabSheet4") fnRefreshCan();
+        if (n.name==="TabSheet8") fnRefreshSensorMemoryButtons();
     }
 
     function render(n, root = false, doc = document, strForm = root ? n.name : "Form1", strParentRadio = "") {
@@ -4138,6 +4139,7 @@ const UI = (() => {
         // It deliberately does not invoke the original Form6 live Flash read.
         const elMem=$("memReview");
         let objMemory=null,objMemRaw=undefined,objMemIni,strMemSource="",objMemRegion=null,nMemPage=0,nMemSelected=-1;
+        let strMemSensor="";
         const mapMemCells=new Map();
         const memOption=(el,value,caption)=>{
             const o=document.createElement("option");o.value=value;o.textContent=caption;el.append(o);
@@ -4166,8 +4168,9 @@ const UI = (() => {
             nMemSelected=nOffset;
             mapMemCells.get(nOffset)?.classList.add("mem-selected");
             const r=objMemRegion,b=r.arrBytes[nOffset];
-            $("memOffset").value=snapshotMemoryHex(nOffset);$("memOffsetStatus").textContent="";
-            $("memByteInfo").textContent="Смещение "+snapshotMemoryHex(nOffset)+
+            const strOffset=r.strKind==="sector"?snapshotMemoryByteLocation(r,nOffset):snapshotMemoryHex(nOffset);
+            $("memOffset").value=strOffset;$("memOffsetStatus").textContent="";
+            $("memByteInfo").textContent=(r.strKind==="sector"?"Смещение сектора ":"Смещение ")+strOffset+
                 (r.strKind==="address"?" · адрес "+snapshotMemoryByteLocation(r,nOffset):
                 r.strKind==="selector"?" · селектор "+snapshotMemoryHex(r.nBase):"")+
                 " · HEX "+ByteToHexStr(b)+" · DEC "+b;
@@ -4175,7 +4178,7 @@ const UI = (() => {
         const memDraw=()=>{
             memClearPage();if(!objMemRegion)return;
             const r=objMemRegion,p=snapshotMemoryPage(r,nMemPage),bDec=$("memRadix").value==="dec";
-            $("memAxisHead").textContent=r.strKind==="address"?"Адрес HEX":"Смещение HEX";
+            $("memAxisHead").textContent=r.strKind==="address"?"Адрес HEX":r.strKind==="sector"?"Смещение сектора HEX":"Смещение HEX";
             for(const a of p.arrRows){
                 const row=$("memRows").insertRow();row.insertCell().textContent=a.strLocation;
                 for(const x of a.arrCells){
@@ -4183,13 +4186,14 @@ const UI = (() => {
                     if(!x){cell.textContent="—";cell.className="mem-empty";continue;}
                     cell.textContent=bDec?String(x.nValue):x.strHex;
                     cell.className="mem-byte";cell.tabIndex=0;
-                    cell.title=(r.strKind==="address"?"Адрес ":"Смещение ")+x.strLocation+" · HEX "+x.strHex+" · DEC "+x.nValue;
+                    cell.title=(r.strKind==="address"?"Адрес ":r.strKind==="sector"?"Смещение сектора ":"Смещение ")+x.strLocation+" · HEX "+x.strHex+" · DEC "+x.nValue;
                     cell.onclick=()=>memSelect(x.nOffset);
                     cell.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();memSelect(x.nOffset);}};
                     mapMemCells.set(x.nOffset,cell);
                 }
             }
-            $("memPage").textContent=(p.nPage+1)+" / "+p.nPages+" · смещения "+snapshotMemoryHex(p.nStart)+"–"+snapshotMemoryHex(p.nEnd-1);
+            const location=n=>r.strKind==="sector"?snapshotMemoryByteLocation(r,n):snapshotMemoryHex(n);
+            $("memPage").textContent=(p.nPage+1)+" / "+p.nPages+(r.strKind==="sector"?" · смещения сектора ":" · смещения ")+location(p.nStart)+"–"+location(p.nEnd-1);
             $("memPrev").disabled=p.nPage===0;$("memNext").disabled=p.nPage+1>=p.nPages;
             memSelect(nMemSelected>=p.nStart&&nMemSelected<p.nEnd?nMemSelected:p.nStart);
         };
@@ -4222,6 +4226,10 @@ const UI = (() => {
             if(objMemRaw===raw&&strMemSource===str&&objMemIni===objIni)return false;
             memClear();objMemRaw=raw;strMemSource=str;objMemIni=objIni;
             if(!raw){$("memStatus").textContent="Нет актуального принятого снимка. Загрузите JSON или завершите полный сеанс чтения и поставьте цикл на паузу.";return true;}
+            if(strMemSensor&&!snapshotMemoryHasSensorConfig(raw,strMemSensor)){
+                $("memStatus").textContent="В актуальном снимке нет сохранённых байтов CFG "+strMemSensor+".";
+                return true;
+            }
             try{
                 const c=BuildSnapshotMemory(raw,objIni,str);objMemory=c;
                 $("memData").hidden=false;$("memSaveJSON").disabled=false;
@@ -4230,21 +4238,46 @@ const UI = (() => {
                     (c.nHistory||c.nDropped?" · предшествующих кадров: "+c.nHistory+", вытеснено: "+c.nDropped:"");
                 const groups=[...new Set(c.arrRegions.map(r=>r.strGroup))],el=$("memGroup");
                 memOption(el,"","Все группы");for(const g of groups)memOption(el,g,g);
-                el.value=groups.includes("Configuration")?"Configuration":groups[0]||"";
+                el.value=strMemSensor?snapshotMemorySensorGroup(strMemSensor):
+                    groups.includes("Configuration")?"Configuration":groups[0]||"";
                 memRegions();
             }catch(e){memClear();objMemRaw=raw;strMemSource=str;objMemIni=objIni;$("memStatus").textContent="Ошибка: "+e.message;}
             return true;
         };
         function Button26Click(Sender){
             if(elMem.open)return;
+            strMemSensor="";
             Sender?.closest?.("dialog")?.close();
             elMem.showModal();memClear();memSync();
         }
+        // These original Dump buttons now inspect only the accepted capture;
+        // no Form6 read, no use of the address/length fields as a read command.
+        function openSensorMemory(strSensor){
+            if(elMem.open||!snapshotMemoryHasSensorConfig(protocolSource()?.raw,strSensor))return;
+            strMemSensor=strSensor;elMem.showModal();memClear();memSync();
+        }
+        function Button81Click(){openSensorMemory("AGS");}
+        function Button41Click(){openSensorMemory("SAS");}
         EventRegistry.register("Form1","Button26Click",Button26Click);
+        EventRegistry.register("Form1","Button81Click",Button81Click);
+        EventRegistry.register("Form1","Button41Click",Button41Click);
+        fnRefreshSensorMemoryButtons=()=>{
+            const root=pageOverlays.get("TabSheet8"),raw=protocolSource()?.raw;
+            if(!root)return;
+            for(const [id,strSensor] of [["Button81","AGS"],["Button41","SAS"]]){
+                const e=root.querySelector('[data-component="'+id+'"]');
+                if(!e)continue;
+                const b=snapshotMemoryHasSensorConfig(raw,strSensor);
+                componentProperties(e).Enabled=b;
+                e.title=id+": "+(b?"просмотр сохранённых байтов CFG "+strSensor+"; не чтение Flash":
+                    "нет сохранённых байтов CFG "+strSensor);
+            }
+        };
         $("memOpen").onclick=Button26Click;
-        $("memClose").onclick=()=>{elMem.close();memClear();};
-        elMem.addEventListener("cancel",e=>{e?.preventDefault?.();elMem.close();memClear();});
-        elMem.addEventListener("close",()=>{if(!elMem.open)memClear();});
+        const memClose=()=>{elMem.close();strMemSensor="";memClear();};
+        $("memClose").onclick=memClose;
+        elMem.addEventListener("cancel",e=>{e?.preventDefault?.();memClose();});
+        elMem.addEventListener("close",()=>{if(!elMem.open){strMemSensor="";memClear();}});
         $("memGroup").onchange=$("memFilter").oninput=memRegions;
         $("memRegion").onchange=memChoose;
         $("memRadix").onchange=memDraw;
@@ -4253,10 +4286,11 @@ const UI = (() => {
         const memGo=()=>{
             if(!objMemRegion)return;
             const s=$("memOffset").value.trim();
-            if(!/^[0-9a-fA-F]{1,4}$/.test(s)||parseInt(s,16)>=objMemRegion.arrBytes.length){
+            const nOffset=/^[0-9a-fA-F]{1,4}$/.test(s)?parseInt(s,16)-(objMemRegion.strKind==="sector"?objMemRegion.nBase:0):-1;
+            if(nOffset<0||nOffset>=objMemRegion.arrBytes.length){
                 $("memOffsetStatus").textContent="Смещение вне сохранённой области.";return;
             }
-            nMemSelected=parseInt(s,16);nMemPage=Math.floor(nMemSelected/256);memDraw();
+            nMemSelected=nOffset;nMemPage=Math.floor(nMemSelected/256);memDraw();
         };
         $("memGo").onclick=memGo;
         $("memOffset").onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();memGo();}};
@@ -4269,7 +4303,8 @@ const UI = (() => {
             downloadBinary("ABS_Diag_SnapshotMemory_v"+objMemory.nSnapshotVersion+".json",new TextEncoder().encode(snapshotMemoryJSON(objMemory)));
         };
         const fnProtocolBeforeMemory=fnRefreshProtocol;
-        fnRefreshProtocol=()=>{fnProtocolBeforeMemory();if(elMem.open)memSync();};
+        fnRefreshProtocol=()=>{fnProtocolBeforeMemory();fnRefreshSensorMemoryButtons();if(elMem.open)memSync();};
+        fnRefreshSensorMemoryButtons();
     }
 
     return { initialize };
