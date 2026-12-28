@@ -759,6 +759,9 @@ const UI = (() => {
         frameStatus.className="ss-check-frame-status";frameStatus.setAttribute("role","status");frameStatus.dataset.ssCheckFrameStatus="";
         for(const el of [first,prev,slider,next,last])el.disabled=true;
         history.append(first,prev,slider,next,last,frameStatus);controls.append(history);
+        const summaryToggle=make("button");
+        summaryToggle.type="button";summaryToggle.textContent="Итоги истории";summaryToggle.disabled=true;
+        summaryToggle.dataset.ssCheckHistoryToggle="";summaryToggle.setAttribute("aria-pressed","false");controls.append(summaryToggle);
         const scroll=make("div");scroll.className="ss-check-scroll";
         const table=make("table");table.className="ss-check-table";
         const head=make("thead"),hr=make("tr"),body=make("tbody");
@@ -766,10 +769,27 @@ const UI = (() => {
             const th=make("th");th.scope="col";th.textContent=s;hr.append(th);
         }
         head.append(hr);table.append(head,body);scroll.append(table);
-        detail.append(bar,controls,info,note,scroll);section.append(detail);elPage.append(section);
+        const historyPanel=make("section"),historyBar=make("div"),historyInfo=make("p"),historyNote=make("p"),
+            historySave=make("button"),historyScroll=make("div"),historyTable=make("table"),historyHead=make("thead"),
+            headerRow=make("tr"),historyBody=make("tbody");
+        historyPanel.className="ss-check-history-panel";historyPanel.hidden=true;historyPanel.dataset.ssCheckHistoryPanel="";
+        historyBar.className="ss-check-history-bar";
+        historyInfo.className="ss-check-info";historyInfo.setAttribute("role","status");historyInfo.dataset.ssCheckHistoryInfo="";
+        historyNote.className="ss-check-note";historyNote.textContent="Для каждого сохранённого отсчёта применяется текущий INI. Отсчёт с хотя бы одним False относится к False; неизвестные слова учитываются отдельно. Нажмите номер отсчёта для просмотра. Вытесненные данные не оцениваются.";
+        historySave.type="button";historySave.textContent="CSV — итоги истории";historySave.disabled=true;historySave.dataset.ssCheckHistorySave="";
+        historyBar.append(historyInfo,historySave);
+        historyScroll.className="ss-check-scroll";historyTable.className="ss-check-table ss-check-history-table";
+        for(const text of ["№","Датчик","Параметр / Label","Порог INI","Ok","False","Нет данных","Первое False","Последнее False","Первое нет данных"]) {
+            const th=make("th");th.scope="col";th.textContent=text;headerRow.append(th);
+        }
+        historyHead.append(headerRow);historyTable.append(historyHead,historyBody);historyScroll.append(historyTable);
+        historyPanel.append(historyBar,historyNote,historyScroll);
+        detail.append(bar,controls,info,note,scroll,historyPanel);section.append(detail);elPage.append(section);
         let objCurrent=null,objLatest=null,objReview=null,objFrameInfo=null,nSelected=-1,strRendered="";
+        let bSummaryMode=false,objHistorySummary=null,strSummaryThresholds="";
         const resetHistory=()=>{
             objReview=null;objFrameInfo=null;nSelected=-1;history.hidden=true;
+            strSummaryThresholds="";setSummaryMode(false);summaryToggle.disabled=true;
             slider.max="1";slider.value="1";frameStatus.textContent="";
             for(const el of [first,prev,slider,next,last])el.disabled=true;
         };
@@ -777,7 +797,7 @@ const UI = (() => {
         const update=(el,s)=>{if(el.textContent!==s)el.textContent=s;};
         const strSummary=v=>"Ok "+v.nPass+" · False "+v.nFail+" · нет данных "+v.nUnknown+" / "+v.nTotal;
         function renderDetail() {
-            if(!objCurrent||!detail.open)return;
+            if(!objCurrent||!detail.open||bSummaryMode)return;
             const strFilter=filter.value,objSummary=objCurrent.objSummary;
             const rows=objCurrent.arrRows.filter(r=>strFilter==="all"||
                 strFilter==="fail"&&r.nResult===0||strFilter==="unknown"&&r.nResult===null||strFilter==="pass"&&r.nResult===1);
@@ -815,7 +835,7 @@ const UI = (() => {
             const r=f.bLatest?{objCheck:objLatest,objFrameInfo:f}:SensOscCheckAt(objReview,nIndex);
             if(!r)return false;
             nSelected=nIndex;objCurrent=r.objCheck;objFrameInfo=r.objFrameInfo;
-            history.hidden=false;slider.max=String(f.nRetainedCount);slider.value=String(f.nRetainedIndex);
+            history.hidden=bSummaryMode;slider.max=String(f.nRetainedCount);slider.value=String(f.nRetainedIndex);
             first.disabled=prev.disabled=nIndex===0;next.disabled=last.disabled=f.bLatest;
             slider.disabled=f.nRetainedCount<=1;
             update(frameStatus,"Отсчёт "+f.nRetainedIndex+"/"+f.nRetainedCount+(f.bLatest?" — последний":" — сохранённый")+
@@ -826,18 +846,73 @@ const UI = (() => {
             save.textContent="CSV — все строки отсчёта";
             renderDetail();return true;
         }
-        first.onclick=()=>{if(detail.open)setFrame(0);};
-        prev.onclick=()=>{if(detail.open)setFrame(nSelected-1);};
-        next.onclick=()=>{if(detail.open)setFrame(nSelected+1);};
-        last.onclick=()=>{if(detail.open&&objReview)setFrame(objReview.nFrames-1);};
-        slider.oninput=()=>{if(detail.open&&!setFrame(Number(slider.value)-1)&&nSelected>=0)slider.value=String(nSelected+1);};
+        function renderHistorySummary() {
+            objHistorySummary=SummarizeSensOscCheckHistory(objReview);
+            historyBody.replaceChildren();historySave.disabled=!objHistorySummary;
+            if(!objHistorySummary) {
+                update(historyInfo,"Не удалось рассчитать сводку сохранённых отсчётов.");return;
+            }
+            const q=objHistorySummary.objFrames,nDropped=objHistorySummary.nDropped;
+            update(historyInfo,"Отсчётов: "+q.nTotal+" · Ok "+q.nPass+" · False "+q.nFail+" · нет данных "+q.nUnknown+
+                " · вытеснено: "+(nDropped===null?"не указано":nDropped));
+            const objRenderedSummary=objHistorySummary;
+            const trList=objRenderedSummary.arrRows.map(r=>{
+                const tr=make("tr");
+                const append=(v,cls="")=>{const td=make("td");td.textContent=String(v);if(cls)td.className=cls;tr.append(td);return td;};
+                const jump=(f,strFilter)=>{
+                    const td=append(f?"":"—");
+                    if(!f)return;
+                    const link=make("button");link.type="button";link.className="ss-check-frame-jump";link.textContent=String(f.nRetainedIndex);
+                    link.title="Отсчёт "+f.nRetainedIndex+"/"+f.nRetainedCount+
+                        (f.nOrdinal!==null?" · № "+f.nOrdinal+" с учётом вытеснения":"")+
+                        (f.strCapturedAt?" · "+f.strCapturedAt:"");
+                    link.setAttribute("aria-label",link.title+" · "+r.strLabel);
+                    link.onclick=()=>{
+                        if(!detail.open||!bSummaryMode||objHistorySummary!==objRenderedSummary||!objReview)return;
+                        setSummaryMode(false);filter.value=strFilter;setFrame(f.nIndex);
+                    };
+                    td.append(link);
+                };
+                append(r.nIndex);append(r.nSensor);append(r.strParam+" · "+r.strLabel);
+                const td=append(fmt(r.nThreshold));if(r.nThreshold!==null)td.title=String(r.nThreshold);
+                append(r.nPass,r.nPass?"ss-check-count-pass":"");
+                append(r.nFail,r.nFail?"ss-check-count-fail":"");
+                append(r.nUnknown,r.nUnknown?"ss-check-count-unknown":"");
+                jump(r.objFirstFail,"fail");jump(r.objLastFail,"fail");jump(r.objFirstUnknown,"unknown");
+                return tr;
+            });
+            historyBody.replaceChildren(...trList);
+        }
+        function setSummaryMode(bEnabled) {
+            bSummaryMode=Boolean(bEnabled&&objReview);
+            historyPanel.hidden=!bSummaryMode;label.hidden=save.hidden=info.hidden=note.hidden=scroll.hidden=bSummaryMode;
+            history.hidden=bSummaryMode||!objReview;
+            summaryToggle.textContent=bSummaryMode?"К отсчёту":"Итоги истории";
+            summaryToggle.setAttribute("aria-pressed",String(bSummaryMode));
+            if(bSummaryMode)renderHistorySummary();
+            else {
+                objHistorySummary=null;historySave.disabled=true;historyBody.replaceChildren();historyInfo.textContent="";
+                renderDetail();
+            }
+        }
+        summaryToggle.onclick=()=>{if(detail.open&&objReview&&!summaryToggle.disabled)setSummaryMode(!bSummaryMode);};
+        historySave.onclick=()=>{
+            if(!detail.open||!bSummaryMode||!objHistorySummary||historySave.disabled)return;
+            const s=ExportSensOscCheckHistoryCSV(objHistorySummary);
+            if(s)downloadBinary("ss-check-history.csv",new TextEncoder().encode(s));
+        };
+        first.onclick=()=>{if(detail.open&&!bSummaryMode)setFrame(0);};
+        prev.onclick=()=>{if(detail.open&&!bSummaryMode)setFrame(nSelected-1);};
+        next.onclick=()=>{if(detail.open&&!bSummaryMode)setFrame(nSelected+1);};
+        last.onclick=()=>{if(detail.open&&!bSummaryMode&&objReview)setFrame(objReview.nFrames-1);};
+        slider.oninput=()=>{if(detail.open&&!bSummaryMode&&!setFrame(Number(slider.value)-1)&&nSelected>=0)slider.value=String(nSelected+1);};
         btn.onclick=()=>{
             if(!objCurrent||section.hidden||btn.disabled||detail.open)return;
             detail.showModal();strRendered="";renderDetail();
         };
         filter.onchange=()=>renderDetail();
         save.onclick=()=>{
-            if(!detail.open||!objCurrent||save.disabled)return;
+            if(!detail.open||bSummaryMode||!objCurrent||save.disabled)return;
             const s=ExportSensOscCheckCSV(objCurrent,objFrameInfo);
             const strName=objFrameInfo&&!objFrameInfo.bLatest?
                 "ss-check-frame-"+String(objFrameInfo.nOrdinal??objFrameInfo.nRetainedIndex).padStart(4,"0")+".csv":"ss-check.csv";
@@ -858,7 +933,17 @@ const UI = (() => {
             if(objNewReview) {
                 const bChanged=!objReview||objReview.objSource!==objNewReview.objSource||
                     objReview.nFrames!==objNewReview.nFrames||objReview.nTipBlock!==objNewReview.nTipBlock;
-                objReview=objNewReview;
+                const bMetaChanged=bChanged||objReview.nDropped!==objNewReview.nDropped||
+                    objReview.arrTimes!==objNewReview.arrTimes||objReview.strLatestCapturedAt!==objNewReview.strLatestCapturedAt;
+                const strThresholds=JSON.stringify(objCheck.arrRows.map(r=>r.nThreshold));
+                const bThresholdChanged=strSummaryThresholds!==strThresholds;
+                objReview=objNewReview;strSummaryThresholds=strThresholds;summaryToggle.disabled=false;
+                // Explicitly close a previous summary on new data. Do not
+                // recompute the complete stream on every live publication.
+                if(bMetaChanged&&bSummaryMode)setSummaryMode(false);
+                else if(bThresholdChanged&&bSummaryMode) {
+                    if(detail.open)renderHistorySummary();else setSummaryMode(false);
+                }
                 if(setFrame(bChanged||nSelected<0?objReview.nFrames-1:nSelected))return;
                 if(setFrame(objReview.nFrames-1))return;
             }

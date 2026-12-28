@@ -894,3 +894,15 @@ button[data-lamp-state="on"] { background: #ffcc54; color: #17120a; border: 1px 
 .ss-check-history input[type=range] { flex: 1 1 160px; min-width: 84px; max-width: 100%; margin: 0; }
 .ss-check-history button { flex: none; }
 .ss-check-frame-status { flex-basis: 100%; margin: 2px 0 0; color: #334155; font: 12px/1.3 Arial,sans-serif; overflow-wrap: anywhere; }
+
+/* Explicit review of all retained frames, independent of the current frame. */
+.ss-check-history { order: 1; }
+.ss-check-dialog [hidden] { display: none !important; }
+.ss-check-history-panel { display: flex; flex-direction: column; min-height: 0; }
+.ss-check-history-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 4px 12px; }
+.ss-check-history-bar .ss-check-info { flex: 1 1 300px; margin: 4px 0; }
+.ss-check-history-table td:nth-child(n+5) { text-align: center; }
+.ss-check-history-table .ss-check-count-pass { color: #1b5e20; background: #e4f3e8; }
+.ss-check-history-table .ss-check-count-fail { color: #a52222; background: #fde7e7; }
+.ss-check-history-table .ss-check-count-unknown { color: #475569; background: #f3f4f6; }
+.ss-check-history-table .ss-check-frame-jump { padding: 2px 8px; min-height: 24px; }

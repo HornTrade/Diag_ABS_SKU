@@ -9743,3 +9743,171 @@ console.log("6.1.0 production v3/v4 exact per-frame capture times, single-shot, 
     })()`,c);
     console.log("6.1.0 actual SS_Check history controls, chosen frame export, source/INI/partial reset, latest isolation and stale export guard passed");
 }
+
+// 6.2.0 summary: all retained frames, exclusive frame classification, each
+// independent word count, exact indices and no fabricated history.
+{
+    const c=vm.createContext({TextDecoder});
+    for(const f of ["Delphi.js","Ini.js","ECUConfig.js"])
+        vm.runInContext(fs.readFileSync(path.join(__dirname,"..",f),"utf8"),c);
+    c.full=JSON.parse(fs.readFileSync(path.join(__dirname,"..","examples","diagnostic-sens-lamp-demo.json"),"utf8")).objSensOsc;
+    c.partial=JSON.parse(fs.readFileSync(path.join(__dirname,"..","examples","diagnostic-sens-lamp-partial-demo.json"),"utf8")).objSensOsc;
+    c.iniBytes=Array.from(fs.readFileSync(path.join(__dirname,"..","examples","diagnostic-sens-lamp-demo.ini")));
+    vm.runInContext(`(()=>{
+        const ini=decodeIni(Uint8Array.from(iniBytes)),source=decodeSensOsc(full,6),
+            d={objSensOsc:source,Tip_Block:8,DiagIni:ini},before=JSON.stringify(source),iniBefore=ini.exportText(),
+            review=CreateSensOscCheckReview(d),x=SummarizeSensOscCheckHistory(review),q=x.objFrames;
+        if(x.nFrames!==37||x.nDropped!==null||q.nTotal!==37||q.nPass!==1||q.nFail!==36||q.nUnknown!==0||
+            x.arrRows.length!==30||x.objFirstFrame.nRetainedIndex!==1||x.objLastFrame.nRetainedIndex!==37)
+            throw Error("full demo frame classes");
+        const a=x.arrRows[0],b=x.arrRows[4],last=x.arrRows[7];
+        if(a.nPass!==35||a.nFail!==0||a.nUnknown!==2||a.objFirstUnknown.nRetainedIndex!==11||
+            a.objFirstFail!==null||b.nPass!==8||b.nFail!==29||b.nUnknown!==0||b.objFirstFail.nRetainedIndex!==1||
+            b.objLastFail.nRetainedIndex!==29||last.nFail!==36||last.objLastFail.nRetainedIndex!==36)
+            throw Error("word reference counts");
+        const expected=x.arrRows.map(()=>[0,0,0]);
+        for(let i=0;i<review.nFrames;i++){
+            const r=SensOscCheckAt(review,i).objCheck;
+            r.arrRows.forEach((row,j)=>expected[j][row.nResult===1?0:row.nResult===0?1:2]++);
+        }
+        if(x.arrRows.some((row,j)=>row.nPass+row.nFail+row.nUnknown!==37||
+            JSON.stringify([row.nPass,row.nFail,row.nUnknown])!==JSON.stringify(expected[j])))
+            throw Error("each word denominator/reused check");
+        const p=SummarizeSensOscCheckHistory(CreateSensOscCheckReview({objSensOsc:decodeSensOsc(partial,4),Tip_Block:6,DiagIni:ini}));
+        if(p.nFrames!==1||p.objFrames.nUnknown!==1||p.arrRows.length!==20||p.arrRows.filter(r=>r.nPass===1).length!==2||
+            p.arrRows.filter(r=>r.nUnknown===1).length!==18||p.arrRows.some(r=>r.nFail))throw Error("partial independent unknowns");
+        const missing=SummarizeSensOscCheckHistory(CreateSensOscCheckReview({...d,DiagIni:parseIni("")}));
+        if(missing.objFrames.nUnknown!==37||missing.arrRows.some(r=>r.nUnknown!==37||r.nThreshold!==null||r.objFirstUnknown.nRetainedIndex!==1))
+            throw Error("absent thresholds are all unknown");
+        const csv=ExportSensOscCheckHistoryCSV(x),lines=csv.slice(1).trimEnd().split("\\r\\n");
+        if(csv.charCodeAt(0)!==65279||lines.length!==31||lines.some(line=>line.split(";").length!==30)||
+            !lines[0].includes('"Первое False — время"')||!lines[1].includes(';"35";"0";"2";"37";"";"1";"36";"0";')||
+            !lines[1].endsWith(';"11";"";""')||!lines[5].endsWith(';"1";"";"";"29";"";"";"";"";""'))
+            throw Error("lossless history summary CSV and blank provenance");
+        if(JSON.stringify(source)!==before||ini.exportText()!==iniBefore||ExportSensOscCheckHistoryCSV(null)!=="")
+            throw Error("read-only model");
+        const malformed={...review,objSource:{...source,arrHistory:[...source.arrHistory]}};
+        malformed.objSource.arrHistory[1]=[null];
+        if(SummarizeSensOscCheckHistory(malformed)!==null||SummarizeSensOscCheckHistory(null)!==null||
+            SummarizeSensOscCheckHistory({...review,nFrames:2049})!==null)throw Error("invalid frame cannot disappear");
+        const base=source.SenOscData.slice(),unknown=base.slice(),failed=base.slice();
+        unknown[0]=null;failed[0]=null;failed[4]=0;
+        const mixed=SummarizeSensOscCheckHistory(CreateSensOscCheckReview({...d,
+            objSensOsc:decodeSensOsc({SenOscData:base,arrHistory:[unknown,failed]},6)}));
+        if(mixed.objFrames.nFail!==1||mixed.objFrames.nUnknown!==1||mixed.objFrames.nPass!==1||
+           mixed.arrRows[0].nUnknown!==2||mixed.arrRows[4].nFail!==1)
+            throw Error("known failure precedes unknown across frame, not word");
+        const large=decodeSensOsc({SenOscData:Array(20).fill(0),arrHistory:Array.from({length:2048},()=>Array(20).fill(0))},4);
+        const big=SummarizeSensOscCheckHistory(CreateSensOscCheckReview({objSensOsc:large,Tip_Block:6,DiagIni:ini}));
+        if(big.nFrames!==2049||big.arrRows.some(r=>r.nPass+r.nFail+r.nUnknown!==2049))throw Error("bounded large history");
+    })()`,c);
+    console.log("6.2.0 complete/partial/missing-threshold and 2049-frame summary counts, failure priority, indices and CSV passed");
+}
+
+// 6.2.0 production decoded v3/v4 and a rolled window: references, not
+// reconstructed times; the total is the retained frame count.
+vm.runInContext(`(()=>{
+    const ini=parseIni(strSensLampIni);
+    for(const raw of [objFullSensorOsc,objLegacySensorOsc]){
+        const before=JSON.stringify(raw),d=loadDiagnosticSnapshot(raw,ini),r=CreateSensOscCheckReview(d),q=SummarizeSensOscCheckHistory(r),
+            times=raw.SensorHistory.arrFrames.map(x=>x.capturedAt).concat(raw.SensorRead.capturedAt);
+        if(q.nFrames!==12||q.nDropped!==0||q.objFirstFrame.strCapturedAt!==times[0]||
+            q.objLastFrame.strCapturedAt!==times[11]||q.objLastFrame.nOrdinal!==12||
+            q.objFrames.nPass+q.objFrames.nFail+q.objFrames.nUnknown!==12)throw Error("retained window metadata");
+        for(const row of q.arrRows){
+            for(const f of [row.objFirstFail,row.objLastFail,row.objFirstUnknown])if(f&&
+                (f.nOrdinal!==f.nRetainedIndex||f.strCapturedAt!==times[f.nIndex]))throw Error("exact reference timestamp");
+        }
+        const csv=ExportSensOscCheckHistoryCSV(q);
+        if(!csv.includes(times[0])||!csv.includes(times[11])||JSON.stringify(raw)!==before)throw Error("provenance export/no mutation");
+    }
+    const raw=JSON.parse(JSON.stringify(objFullSensorOsc)),src=raw.SensorHistory.arrFrames[0],t=Date.parse(src.startedAt);
+    raw.SensorHistory.arrFrames=Array.from({length:255},(_,i)=>({...src,
+        startedAt:new Date(t+i*1000).toISOString(),capturedAt:new Date(t+i*1000+150).toISOString()}));
+    raw.SensorHistory.nDropped=23;
+    raw.SensorRead.startedAt=new Date(t+255000).toISOString();raw.SensorRead.capturedAt=new Date(t+255150).toISOString();
+    const d=loadDiagnosticSnapshot(raw,ini),q=SummarizeSensOscCheckHistory(CreateSensOscCheckReview(d));
+    if(q.nFrames!==256||q.nDropped!==23||q.objFirstFrame.nOrdinal!==24||q.objLastFrame.nOrdinal!==279||
+        q.arrRows.some(r=>r.nPass+r.nFail+r.nUnknown!==256))throw Error("dropped not counted as tested");
+    for(const row of q.arrRows)for(const f of [row.objFirstFail,row.objLastFail,row.objFirstUnknown])
+        if(f&&(f.nOrdinal!==f.nRetainedIndex+23||f.nOrdinal<24||f.nOrdinal>279))throw Error("rolling references");
+    const csv=ExportSensOscCheckHistoryCSV(q);
+    if(!csv.includes(';"256";"23";')||!csv.includes(';"24";"'+src.capturedAt+'";"279";"'+raw.SensorRead.capturedAt+'"'))
+        throw Error("rolling provenance CSV");
+})()`,objBrowserContext);
+console.log("6.2.0 production v3/v4 retained timestamps and 256-frame window with dropped-count provenance passed");
+
+// 6.2.0 actual UI: explicit summary, jumps, export, recalculation and
+// disabled/detached controls after source changes.
+{
+    const c=vm.createContext({TextDecoder,TextEncoder});
+    for(const f of ["Delphi.js","Ini.js","ECUConfig.js"])
+        vm.runInContext(fs.readFileSync(path.join(__dirname,"..",f),"utf8"),c);
+    c.full=JSON.parse(fs.readFileSync(path.join(__dirname,"..","examples","diagnostic-sens-lamp-demo.json"),"utf8")).objSensOsc;
+    c.partial=JSON.parse(fs.readFileSync(path.join(__dirname,"..","examples","diagnostic-sens-lamp-partial-demo.json"),"utf8")).objSensOsc;
+    c.iniBytes=Array.from(fs.readFileSync(path.join(__dirname,"..","examples","diagnostic-sens-lamp-demo.ini")));
+    const ui=fs.readFileSync(path.join(__dirname,"..","UI.js"),"utf8");
+    const block=ui.slice(ui.indexOf("    function mountSensOscCheckDetail("),ui.indexOf("    function openPage("));
+    vm.runInContext(`(()=>{
+        const doc={createElement(tag){return {tagName:tag.toUpperCase(),ownerDocument:doc,children:[],dataset:{},attrs:{},
+            textContent:"",value:"",hidden:false,disabled:false,open:false,
+            append(...a){this.children.push(...a);},replaceChildren(...a){this.children=[...a];},
+            setAttribute(k,v){this.attrs[k]=v;},showModal(){this.open=true;},close(){this.open=false;},
+            click(){if(!this.disabled)this.onclick?.();}
+        };}};
+        let downloads=[],nCalls=0;const orig=SummarizeSensOscCheckHistory;
+        SummarizeSensOscCheckHistory=r=>{nCalls++;return orig(r);};
+        const downloadBinary=(n,b)=>downloads.push([n,new TextDecoder("utf-8",{ignoreBOM:true}).decode(b)]);
+        ${block}
+        const page=doc.createElement("div");mountSensOscCheckDetail(page);
+        const section=page.children[0],[btn,mainSummary,detail]=section.children;
+        const [bar,controls,info,note,scroll,panel]=detail.children,[label,save,history,toggle]=controls.children;
+        const filter=label.children[0],[first,prev,slider,next,last]=history.children,
+            historyInfo=panel.children[0].children[0],historySave=panel.children[0].children[1],
+            tableBody=panel.children[2].children[0].children[1],body=scroll.children[0].children[1];
+        const ini=decodeIni(Uint8Array.from(iniBytes)),d={objSensOsc:decodeSensOsc(full,6),Tip_Block:8,DiagIni:ini};
+        const publish=(d,b=true)=>page.fnRefreshSSCheckDetail(SensOsc_CheckFields(d.objSensOsc,d.Tip_Block,d.DiagIni,b),
+            b?CreateSensOscCheckReview(d):null);
+        publish(d);btn.click();
+        if(nCalls||!panel.hidden||toggle.disabled)throw Error("summary must be explicit");
+        slider.value="15";slider.oninput();toggle.click();
+        if(nCalls!==1||panel.hidden||!history.hidden||!scroll.hidden||!save.hidden||historySave.disabled||
+            tableBody.children.length!==30||!historyInfo.textContent.includes("Ok 1 · False 36 · нет данных 0")||
+            !mainSummary.textContent.includes("Ok 30")||slider.value!=="15")throw Error("summary view and isolation");
+        const expected=orig(CreateSensOscCheckReview(d));
+        if(tableBody.children[0].children[4].textContent!=="35"||tableBody.children[0].children[6].textContent!=="2"||
+            tableBody.children[4].children[5].textContent!=="29")throw Error("summary table counts");
+        const firstFail=tableBody.children[4].children[7].children[0],lastFail=tableBody.children[4].children[8].children[0],
+            unknown=tableBody.children[0].children[9].children[0];
+        if(firstFail.textContent!=="1"||lastFail.textContent!=="29"||unknown.textContent!=="11")throw Error("jump indices");
+        save.click();historySave.click();
+        if(downloads.length!==1||downloads[0][0]!=="ss-check-history.csv"||
+            downloads[0][1]!==ExportSensOscCheckHistoryCSV(expected))throw Error("separate summary export");
+        publish(d);if(nCalls!==1||panel.hidden)throw Error("same-source refresh does not rescan history");
+        unknown.click();
+        if(!panel.hidden||history.hidden||slider.value!=="11"||filter.value!=="unknown"||
+            body.children[0].children[3].textContent!=="—")throw Error("unknown jump");
+        toggle.click();firstFail.click();
+        if(panel.hidden||slider.value!=="11")throw Error("stale detached reference");
+        tableBody.children[4].children[7].children[0].click();
+        if(!panel.hidden||slider.value!=="1"||filter.value!=="fail")throw Error("first failure jump");
+        toggle.click();tableBody.children[4].children[8].children[0].click();
+        if(slider.value!=="29"||!panel.hidden||filter.value!=="fail")throw Error("last failure jump");
+        toggle.click();const before=nCalls;
+        ini.WriteString("PcbSS_Test_Result","5","999");publish(d);
+        if(nCalls!==before+1||panel.hidden||tableBody.children[4].children[3].textContent!=="999"||
+            tableBody.children[4].children[5].textContent!=="37")throw Error("INI in-place change recalculates");
+        toggle.click();if(slider.value!=="29")throw Error("return selected frame");
+        toggle.click();const stale=tableBody.children[4].children[7].children[0];
+        publish({...d,objSensOsc:decodeSensOsc(full,6)});
+        if(!panel.hidden||slider.value!=="37"||!historySave.disabled||tableBody.children.length||toggle.disabled)
+            throw Error("new publication closes aggregate");
+        stale.click();historySave.click();if(slider.value!=="37"||downloads.length!==1)throw Error("stale summary export/jump");
+        publish({objSensOsc:decodeSensOsc(partial,4),Tip_Block:6,DiagIni:ini});toggle.click();
+        if(panel.hidden||tableBody.children.length!==20||!historyInfo.textContent.includes("Отсчётов: 1"))throw Error("partial summary");
+        publish(d,false);if(detail.open||!panel.hidden||!toggle.disabled||!historySave.disabled||tableBody.children.length)
+            throw Error("uncheck full reset");
+        historySave.click();if(downloads.length!==1)throw Error("no old export");
+    })()`,c);
+    console.log("6.2.0 production SS_Check history summary mode, jumps, lazy scan, INI refresh, source reset and CSV passed");
+}

@@ -1144,6 +1144,68 @@ function SensOscCheckAt(objReview,nIndex,bChecked=true) {
     return {objCheck:SensOsc_CheckFields({SenOscData:a},objReview.nTipBlock,objReview.objIni,bChecked),objFrameInfo};
 }
 
+// Review all retained frames with the existing Delphi comparison. Frame
+// classes are exclusive (False before unknown); row classes are independent.
+// No extrapolation to dropped frames, no assumption about missing thresholds.
+function SummarizeSensOscCheckHistory(objReview) {
+    if (!objReview||!Number.isInteger(objReview.nFrames)||objReview.nFrames<1||objReview.nFrames>2049||
+        objReview.objSource?.arrHistory?.length!==objReview.nFrames-1) return null;
+    const objFrames={nPass:0,nFail:0,nUnknown:0,nTotal:objReview.nFrames};
+    let arrRows=null;
+    for(let nIndex=0;nIndex<objReview.nFrames;nIndex++) {
+        const r=SensOscCheckAt(objReview,nIndex);
+        // An invalid frame must not silently disappear from a denominator.
+        if(!r) return null;
+        const {objCheck,objFrameInfo}=r;
+        const a=objCheck.arrRows;
+        if(!arrRows) arrRows=a.map(x=>({nIndex:x.nIndex,nSensor:x.nSensor,strParam:x.strParam,strLabel:x.strLabel,
+            nThreshold:x.nThreshold,nLow:x.nLow,nHigh:x.nHigh,strRule:x.strRule,
+            nPass:0,nFail:0,nUnknown:0,objFirstFail:null,objLastFail:null,objFirstUnknown:null}));
+        if(a.length!==arrRows.length||!a.length) return null;
+        const q=objCheck.objSummary;
+        if(q.nFail) objFrames.nFail++;
+        else if(q.nUnknown) objFrames.nUnknown++;
+        else objFrames.nPass++;
+        for(let i=0;i<a.length;i++) {
+            const row=arrRows[i],v=a[i].nResult;
+            if(v===1) row.nPass++;
+            else if(v===0) {
+                row.nFail++;
+                row.objFirstFail??=objFrameInfo;
+                row.objLastFail=objFrameInfo;
+            } else {
+                row.nUnknown++;
+                row.objFirstUnknown??=objFrameInfo;
+            }
+        }
+    }
+    return {nTipBlock:objReview.nTipBlock,nFrames:objReview.nFrames,nDropped:objReview.nDropped,
+        objFirstFrame:SensOscCheckFrameInfo(objReview,0),objLastFrame:SensOscCheckFrameInfo(objReview,objReview.nFrames-1),
+        objFrames,arrRows};
+}
+
+// One CSV row per actual checked word. Frame references use the retained
+// position as well as the exact ordinal/time when present in the snapshot.
+function ExportSensOscCheckHistoryCSV(objSummary) {
+    if(!objSummary?.arrRows?.length) return "";
+    const cell=v=>'"'+(v===null||v===undefined?"":String(v)).replaceAll('"','""')+'"';
+    const meta=f=>[f?.nRetainedIndex??null,f?.nOrdinal??null,f?.strCapturedAt??""];
+    const arr=[["Tip_Block","SenOscData","Датчик","Параметр","Label","Порог INI",
+        "Нижняя граница","Верхняя граница","Правило","Ok","False","Нет данных","Всего сохранено","Вытеснено",
+        "Отсчётов Ok","Отсчётов False","Отсчётов без данных",
+        "Первый отсчёт — номер","Первый отсчёт — время","Последний отсчёт — номер","Последний отсчёт — время",
+        "Первое False — отсчёт","Первое False — номер с учётом вытеснения","Первое False — время",
+        "Последнее False — отсчёт","Последнее False — номер с учётом вытеснения","Последнее False — время",
+        "Первое нет данных — отсчёт","Первое нет данных — номер с учётом вытеснения","Первое нет данных — время"]];
+    const q=objSummary.objFrames,f=objSummary.objFirstFrame,l=objSummary.objLastFrame;
+    for(const r of objSummary.arrRows) arr.push([objSummary.nTipBlock,r.nIndex,r.nSensor,r.strParam,r.strLabel,
+        r.nThreshold,r.nLow,r.nHigh,r.strRule==="exact"?"=":"< x <",r.nPass,r.nFail,r.nUnknown,
+        objSummary.nFrames,objSummary.nDropped,q.nPass,q.nFail,q.nUnknown,
+        f?.nOrdinal,f?.strCapturedAt,l?.nOrdinal,l?.strCapturedAt,
+        ...meta(r.objFirstFail),...meta(r.objLastFail),...meta(r.objFirstUnknown)]);
+    return "\uFEFF"+arr.map(row=>row.map(cell).join(";")).join("\r\n")+"\r\n";
+}
+
 // Report only the evaluated snapshot, never raw INI strings or new samples.
 // Semicolon-delimited UTF-8 text; numeric values retain their JS precision.
 function ExportSensOscCheckCSV(objCheck,objFrameInfo=null) {
