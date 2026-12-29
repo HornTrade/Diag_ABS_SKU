@@ -59,6 +59,7 @@ const UI = (() => {
     let fnRefreshOsc=()=>{},fnPauseOsc=()=>{},fnClearOsc=()=>{},fnRewindOsc=()=>{};
     let fnLiveOscView=()=>null,fnLiveOscAction=()=>false;
     let fnRefreshCan=()=>{},fnPauseCan=()=>{},fnCanSelect=()=>{},fnCanChannel=()=>{},fnCanClear=()=>{},fnCanRewind=()=>{};
+    let fnLiveCanView=()=>null,fnLiveCanAction=()=>false,fnLiveCanStatus=()=>null,fnRefreshLiveCan=()=>{};
     let fnRefreshRoadReview=()=>{},fnLoadRoadFile=()=>{},fnRoadFormat=()=>{},fnRoadTimeStep=()=>{},fnRoadLeave=()=>{};
     let fnRoadLiveModel=()=>null,fnRoadLiveAction=()=>false,fnRoadLiveStatus=()=>null,fnRefreshRoadLive=()=>{};
     const setOscAddressFields=new Set(arrOscIniAddresses.map(a=>a[0]));
@@ -380,22 +381,30 @@ const UI = (() => {
     }
 
     // CANOssBox: original raw byte view; Graph switches to local D0–D7.
-    function renderCanOscilloscope(elDialog,objView) {
+    function renderCanOscilloscope(elDialog,objView,objCOMState=null) {
         if (!elDialog) return;
         const get=n=>elDialog.querySelector(`[data-component="${n}"]`);
         const q=s=>elDialog.querySelector(s);
         const bReady=objView.nFileTotal>0;
         const elPlay=get("Button28"),elGraph=get("Button27"),elSave=get("Button29");
-        elPlay.disabled=!bReady;
-        elPlay.textContent=objView.bRunning?"Stop Test":"Start Test";
-        elPlay.title=objView.bRunning?"Пауза локального воспроизведения":"Воспроизвести / продолжить запись CAN";
+        elPlay.disabled=objView.bLive?!!objView.bPausing||!objView.bRunning&&!objView.bCanStart:!bReady;
+        elPlay.textContent=objView.bPausing?"Пауза…":objView.bRunning?"Stop Test":"Start Test";
+        elPlay.title=objView.bLive?"COM: начать / остановить запись CAN с настройкой монитора 62":
+            objView.bRunning?"Пауза локального воспроизведения":"Воспроизвести / продолжить запись CAN";
         elGraph.disabled=!bReady;
         elGraph.textContent=objView.bDecoded?"Raw":"Graph";
         elGraph.title=objView.bDecoded?"Исходные Ch1–Ch12":"Декодированные байты D0–D7";
-        elSave.disabled=!bReady;
-        elSave.title="Сохранить исходную запись CAN без изменений";
+        elSave.disabled=!bReady||!!objView.bLive&&(objView.bRunning||objView.bPausing||objCOMState?.bMonitorBusy);
+        elSave.title=objView.bLive?"Сохранить CAN BIN (28 байт, формат 20)":"Сохранить исходную запись CAN без изменений";
         q("[data-can-action=clear]").disabled=!objView.arrSweep.length;
-        q("[data-can-action=rewind]").disabled=!bReady;
+        q("[data-can-action=rewind]").disabled=!bReady||!!objView.bLive;
+        if(objCOMState){
+            const elSource=q("[data-can-source]");
+            if(elSource){
+                elSource.value=objView.bLive?"com":"file";
+                if(elSource.options?.[1])elSource.options[1].disabled=!objCOMState.bAvailable&&!objView.bLive;
+            }
+        }
         const elSelect=q("[data-can-id]");
         // Do not recreate options on every timer tick (keyboard focus stays stable).
         if (elSelect.arrIDs!==objView.arrIDs||elSelect.bDecoded!==objView.bDecoded) {
@@ -414,11 +423,12 @@ const UI = (() => {
         elSelect.disabled=!bReady;
         elSelect.value=objView.strID;
         q("[data-can-mode]").textContent=objView.bDecoded?"Graph · D0–D7":"Raw · Ch1–Ch12";
-        q("[data-can-progress]").textContent=!bReady?"Загрузите запись CAN в боковой панели.":
+        q("[data-can-progress]").textContent=(objView.bLive?"COM · "+(objView.bConfigured?"монитор настроен":objView.nFileTotal?"запись в памяти":"ожидание 62")+" · ":"")+
+            (!bReady?(objView.bLive?"Нажмите Start Test после начального чтения.":"Загрузите запись CAN в боковой панели.") :
             "Кадр "+objView.nIndex+"/"+objView.nTotal+" · формат "+objView.NumberOsc+
             (objView.strFrameID?" · ID "+objView.strFrameID+" · "+objView.nTimestamp+" ms":"")+
-            " · "+(objView.bRunning?"воспроизведение":objView.nIndex===objView.nTotal?"завершено":"пауза")+
-            (objView.bMarker?" · служебная метка":"");
+            " · "+(objView.bPausing?"завершение кадра":objView.bRunning?(objView.bLive?"регистрация":"воспроизведение"):objView.bLive?"пауза":objView.nIndex===objView.nTotal?"завершено":"пауза")+
+            (objView.bMarker?" · служебная метка":"")+(objView.bLimit?" · предел записи":""));
         const arrLabels=Array.from(q("[data-can-channels]").children);
         arrLabels.forEach((el,i)=>{
             const c=objView.arrChannels[i];
@@ -455,7 +465,7 @@ const UI = (() => {
             ctx.font="12px Arial";ctx.fillStyle="#555";
             ctx.fillText(bReady?(objView.nIndex?"Развёртка очищена":"Нажмите Start Test"):"Нет загруженной записи CAN",12,18);
         }
-        elCanvas.title="CANOssBox: X — отсчёты (595), Y — байты (0–255)";
+        elCanvas.title="CANOssBox: "+(objView.bLive?"COM · ":"")+"X — отсчёты (595), Y — байты (0–255)";
     }
 
     // Static RoadTestBox: the original component identities and raw byte coordinates.
@@ -1580,7 +1590,14 @@ const UI = (() => {
             const elLabel=make("label");elLabel.textContent="ID сообщения ";
             const elSelect=make("select");elSelect.dataset.canId="";
             elSelect.onchange=()=>fnCanSelect(elSelect.value);
-            elLabel.append(elSelect);elControls.append(elMode,elLabel);
+            elLabel.append(elSelect);
+            const elSourceLabel=make("label");elSourceLabel.textContent="Источник ";
+            const elSource=make("select");elSource.dataset.canSource="";
+            for(const [v,t] of [["file","Файл"],["com","COM"]]){
+                const opt=make("option");opt.value=v;opt.textContent=t;opt.disabled=v==="com";elSource.append(opt);
+            }
+            elSource.onchange=()=>fnLiveCanAction("source",elSource.value);
+            elSourceLabel.append(elSource);elControls.append(elMode,elLabel,elSourceLabel);
             const elChannels=make("div");elChannels.dataset.canChannels="";
             for(let i=0;i<12;i++) {
                 const el=make("label"),input=make("input"),caption=make("span"),val=make("output");
@@ -1590,7 +1607,7 @@ const UI = (() => {
             const elProgress=make("div");elProgress.dataset.canProgress="";
             elProgress.setAttribute("role","status");
             const elNote=make("div");elNote.className="can-local-note";
-            elNote.textContent="X: отсчёты · Y: байты 0–255 · CANUSB недоступен офлайн";
+            elNote.textContent="X: отсчёты · Y: байты 0–255 · COM: legacy Tip_Block=6; CANUSB недоступен";
             elPanel.append(elControls,elChannels,elProgress,elNote);e.append(elPanel);
         }
         if (strForm==="Form1" && setSensOscInputs.has(n.name)) e.readOnly=true;
@@ -3388,25 +3405,32 @@ const UI = (() => {
         const objCANPlayback=Form1.objCANPlayback;
         let nCanTimer=null,nCanGeneration=0,objCanFile=null;
         function stopCanTimer() {clearInterval(nCanTimer);nCanTimer=null;}
-        fnRefreshCan=()=>renderCanOscilloscope(pageOverlays.get("TabSheet4"),objCANPlayback.View());
+        fnRefreshCan=()=>renderCanOscilloscope(pageOverlays.get("TabSheet4"),
+            (typeof fnLiveCanView==="function"&&fnLiveCanView())||objCANPlayback.View(),
+            typeof fnLiveCanStatus==="function"?fnLiveCanStatus():null);
         fnPauseCan=()=>{
+            if(typeof fnLiveCanAction==="function")fnLiveCanAction("pause");
             objCANPlayback.Pause();stopCanTimer();fnRefreshCan();
         };
         fnCanClear=()=>{
+            if(typeof fnLiveCanAction==="function"&&fnLiveCanAction("clear"))return;
             Form1.CANOsc();objCANPlayback.Clear();
             if (!objCANPlayback.bRunning) stopCanTimer();
             fnRefreshCan();
         };
         fnCanRewind=()=>{
+            if(typeof fnLiveCanAction==="function"&&fnLiveCanAction("rewind"))return;
             stopCanTimer();objCANPlayback.Rewind();fnRefreshCan();
         };
         fnCanSelect=strID=>{
+            if(typeof fnLiveCanAction==="function"&&fnLiveCanAction("id",strID))return;
             if (strID!==objCANPlayback.strID) {
                 stopCanTimer();objCANPlayback.SelectID(strID);fnRefreshCan();
             }
         };
-        fnCanChannel=(n,b)=>{objCANPlayback.SetChannel(n,b);fnRefreshCan();};
+        fnCanChannel=(n,b)=>{if(typeof fnLiveCanAction==="function"&&fnLiveCanAction("channel",[n,b]))return;objCANPlayback.SetChannel(n,b);fnRefreshCan();};
         EventRegistry.register("Form1","Button28Click",()=>{
+            if(typeof fnLiveCanAction==="function"&&fnLiveCanAction("toggle"))return;
             Form1.CANOsc_Read();stopCanTimer();fnRefreshCan();
             if (objCANPlayback.bRunning) nCanTimer=setInterval(()=>{
                 if (Form1.CANOsc()) fnRefreshCan();
@@ -3414,13 +3438,16 @@ const UI = (() => {
             },20);
         });
         EventRegistry.register("Form1","Button27Click",()=>{
+            if(typeof fnLiveCanAction==="function"&&fnLiveCanAction("mode"))return;
             stopCanTimer();objCANPlayback.SetMode(!objCANPlayback.bDecoded);fnRefreshCan();
         });
         EventRegistry.register("Form1","Button29Click",()=>{
+            if(typeof fnLiveCanAction==="function"&&fnLiveCanAction("save"))return;
             if (objCanFile) downloadBinary(objCanFile.strFileName,objCanFile.bufData);
         });
         function resetCanRecording() {
-            stopCanTimer();objCanFile=null;objCANPlayback.Reset();fnRefreshCan();
+            stopCanTimer();
+            if(typeof fnLiveCanAction==="function")fnLiveCanAction("source","file");objCanFile=null;objCANPlayback.Reset();fnRefreshCan();
             $("canSummary").textContent="";
         }
         $("osc").onchange=()=>{
@@ -3613,8 +3640,9 @@ const UI = (() => {
             if(strCurrent==="FormError")lifecycle("OnShow");
         });
         let bShowLiveOsc=false,strLastLiveOscView="";
+        const oscViewState=()=>objLive.strMonitorMode==="can"?"idle":objLive.strOscState;
         function selectLiveOsc(bLive){
-            if(!bLive&&objLive.strOscState==="running")objLive.PauseOscRead();
+            if(!bLive&&oscViewState()==="running")objLive.PauseOscRead();
             if(bLive&&typeof objOscPlayback!=="undefined"){
                 objOscPlayback.Pause();stopOscTimer();
             }
@@ -3623,24 +3651,72 @@ const UI = (() => {
             fnRefreshLiveUI();
         }
         if(typeof fnLiveOscView!=="undefined")fnLiveOscView=()=>bShowLiveOsc?
-            objLive.objOscRecording.View(objOscPlayback.arrSelected,objOscPlayback.arrColors,objLive.strOscState,objLive.CanStartOscRead()):null;
+            objLive.objOscRecording.View(objOscPlayback.arrSelected,objOscPlayback.arrColors,oscViewState(),objLive.CanStartOscRead()):null;
         if(typeof fnLiveOscAction!=="undefined")fnLiveOscAction=str=>{
             if(!bShowLiveOsc)return false;
             if(str==="offline"){selectLiveOsc(false);return true;}
             if(str==="pause")objLive.PauseOscRead();
             if(str==="clear")objLive.ClearOscSweep();
             if(str==="toggle"){
-                if(objLive.strOscState==="running")objLive.PauseOscRead();
-                else if(objLive.strOscState==="idle")objLive.StartOscRead();
+                if(oscViewState()==="running")objLive.PauseOscRead();
+                else if(oscViewState()==="idle")objLive.StartOscRead();
             }
             return true;
         };
+        // Explicit CAN source: another recording, never another COM loop.
+        if(typeof fnLiveCanView!=="undefined"){
+            const objCANView=new TCANMonitorView();
+            let bShowCAN=false,strLastCANView="";
+            const canState=()=>objLive.strMonitorMode==="can"?objLive.strOscState:"idle";
+            fnLiveCanStatus=()=>({
+                bAvailable:!!objLive.objCANRecording.NumberOsc||canMonitorAvailable(objLive.objCapture),
+                bMonitorBusy:objLive.strOscState!=="idle",bCanStart:objLive.CanStartCANRead(),
+                bConfigured:objLive.nCANMonitorAddress!==null,
+                bLimit:objLive.objCANRecording.arrFrames.length>=nOscLiveLimit
+            });
+            fnLiveCanView=()=>{
+                objCANView.Update(objLive.objCANRecording,canState());
+                if(!bShowCAN)return null;
+                const s=fnLiveCanStatus();
+                return objCANView.View(s.bCanStart,s.bAvailable,s.bConfigured,s.bLimit);
+            };
+            fnLiveCanAction=(strAction,v)=>{
+                if(strAction==="source"){
+                    if(v==="com"&&!fnLiveCanStatus().bAvailable){fnRefreshCan();return false;}
+                    if(v==="file"&&bShowCAN)objLive.PauseCANRead();
+                    if(v==="com"){objCANPlayback.Pause();stopCanTimer();}
+                    bShowCAN=v==="com";fnRefreshCan();return true;
+                }
+                if(!bShowCAN)return false;
+                if(strAction==="toggle"){
+                    if(canState()==="running")objLive.PauseCANRead();
+                    else if(canState()==="idle")objLive.StartCANRead();
+                }else if(strAction==="pause")objLive.PauseCANRead();
+                else if(strAction==="clear")objCANView.Clear();
+                else if(strAction==="mode")objCANView.SetMode(!objCANView.bDecoded);
+                else if(strAction==="id")objCANView.SelectID(v);
+                else if(strAction==="channel")objCANView.SetChannel(...v);
+                else if(strAction==="save"){
+                    const r=objLive.ExportCANRecording();if(r)downloadBinary(r.strFileName,r.bufData);
+                }
+                fnRefreshCan();return true;
+            };
+            fnRefreshLiveCan=()=>{
+                fnLiveCanView();
+                const s=fnLiveCanStatus(),r=objLive.objCANRecording;
+                const key=[canState(),s.bCanStart,s.bMonitorBusy,s.bAvailable,s.bConfigured,bShowCAN,bShowCAN?r.arrFrames.length:0].join("/");
+                if(strLastCANView!==key){
+                    strLastCANView=key;
+                    if(pageOverlays.get("TabSheet4")?.open)fnRefreshCan();
+                }
+            };
+        }
         // One transport and one capture for OscBox and RoadTestBox.
         if(typeof fnRoadLiveModel!=="undefined"){
             const objRoadCOM=new TRoadLiveReview();
             let bRoadCOM=false,strLastRoadView="";
             fnRoadLiveModel=()=>{
-                objRoadCOM.Update(objLive.objOscRecording,objLive.strOscState);
+                objRoadCOM.Update(objLive.objOscRecording,objLive.strMonitorMode==="can"?"idle":objLive.strOscState);
                 if(!bRoadCOM)return null;
                 objRoadCOM.arrSelected=objRoadReview.arrSelected;
                 objRoadCOM.arrColors=objRoadReview.arrColors;
@@ -3649,7 +3725,7 @@ const UI = (() => {
             };
             fnRoadLiveStatus=()=>({
                 bAvailable:!!(objLive.objOscRecording.NumberOsc||liveOscNumber(objLive.objCapture)),
-                strOscState:objLive.strOscState,bCanStart:objLive.CanStartOscRead(),
+                strOscState:objLive.strMonitorMode==="can"?"idle":objLive.strOscState,bCanStart:objLive.CanStartOscRead(),
                 bLimit:objLive.objOscRecording.arrFrames.length>=nOscLiveLimit
             });
             fnRoadLiveAction=(strAction,strSource)=>{
@@ -3662,7 +3738,7 @@ const UI = (() => {
                     fnRefreshRoadReview();return true;
                 }
                 if(strAction==="toggle"){
-                    if(objLive.strOscState==="running"){
+                    if(objLive.strMonitorMode!=="can"&&objLive.strOscState==="running"){
                         bRoadCOM=true;
                         objLive.PauseOscRead();
                     }else if(objLive.CanStartOscRead()){
@@ -3788,6 +3864,8 @@ const UI = (() => {
         $("liveOscClear").onclick=()=>{if(objLive.ClearOscRecording())status("Запись OscRead очищена");};
         $("liveOscShow").onclick=()=>selectLiveOsc(true);
         $("liveOscOffline").onclick=()=>selectLiveOsc(false);
+        $("liveCANMonitorClear").onclick=()=>{if(objLive.ClearCANRecording())status("Запись CAN очищена");};
+        $("liveCANRestore").onclick=()=>{if(objLive.AcknowledgeMonitorRestore())status("Подтверждено восстановление обычного монитора вне программы");};
         $("livePcb").onclick=()=>{if(objLive.Read_PcbTest())status("Чтение сохранённых значений платы…");};
         $("liveMDT").onclick=()=>{if(objLive.Read_MDT_Var())status("Чтение сохранённых данных MDT…");};
         $("liveCANRaw").onclick=()=>{if(objLive.CANRead())status("Чтение исходных буферов CAN/ADC/Test…");};
@@ -3821,20 +3899,25 @@ const UI = (() => {
             const bOscStart=objLive.CanStartOscRead();
             $("liveOscStart").disabled=!bOscStart;
             $("liveOscStart").textContent=s.nOscFrames?"Продолжить OscBox (COM)":"Начать OscBox (COM)";
-            $("liveOscPause").disabled=s.strOscState!=="running";
+            $("liveOscPause").disabled=oscViewState()!=="running";
             $("liveOscSave").disabled=bOscCycle||!s.nOscFrames;
             $("liveOscClear").disabled=bOscCycle||!s.nOscRecordedChannels;
             $("liveOscShow").disabled=bShowLiveOsc||!s.nOscChannels&&!s.nOscRecordedChannels;
             $("liveOscOffline").disabled=!bShowLiveOsc;
             $("liveOscStatus").textContent=(bShowLiveOsc?"OscBox: COM":"OscBox: файл")+
                 (s.nOscRecordedChannels?" · "+s.nOscRecordedChannels+" кан. · "+s.nOscFrames+" кадров":"")+
-                (s.strOscState==="pausing"?" · завершение кадра":bOscCycle?" · чтение":s.bOscLimit?" · предел записи, сохраните BIN и очистите":s.nOscFrames?" · запись на паузе":"")+
+                (oscViewState()==="pausing"?" · завершение кадра":oscViewState()==="running"?" · чтение":s.bOscLimit?" · предел записи, сохраните BIN и очистите":s.nOscFrames?" · запись на паузе":"")+
                 (s.nOscDuration===null?"":" · пакет "+Math.round(s.nOscDuration)+" мс");
             if(bShowLiveOsc&&typeof fnRefreshOsc==="function"){
-                const key=[s.strOscState,s.strState,s.nOscFrames,s.nOscRecordedChannels,s.nOscSweepStart,bOscStart].join("/");
+                const key=[oscViewState(),s.strState,s.nOscFrames,s.nOscRecordedChannels,s.nOscSweepStart,bOscStart].join("/");
                 if(strLastLiveOscView!==key){strLastLiveOscView=key;fnRefreshOsc();}
             }
             if(typeof fnRefreshRoadLive==="function")fnRefreshRoadLive();
+            if(typeof fnRefreshLiveCan==="function")fnRefreshLiveCan();
+            $("liveCANMonitorClear").disabled=bOscCycle||!objLive.objCANRecording.NumberOsc;
+            $("liveCANRestore").disabled=s.strState!=="idle"||!s.bCANMonitorChanged;
+            $("liveCANMonitorStatus").textContent="CAN-монитор: "+(s.nCANMonitorAddress!==null?"настроен 62":"не настроен в этой сессии")+
+                " · "+s.nCANFrames+" кадров"+(s.bCANMonitorChanged?" · обычный OscBox/RoadTest заблокирован до подтверждения восстановления монитора вне программы":" · Тесты → CAN → источник COM");
             $("livePageStart").disabled=s.strState!=="connected"||!s.bFullFrozen||s.bFullBusy||bSensorCycle||bPageCycle||bOscCycle||bKeepAlive||
                 !isFullDiagnosticSnapshot(s.objCapture)||Boolean(objLive.T1?.objPending);
             $("livePagePause").disabled=s.strPagePollState!=="running";
@@ -3895,7 +3978,7 @@ const UI = (() => {
             $("errorSnapshot").disabled=bOwn;
             $("ini").disabled=bOwn;
             const names={idle:"Диагностический цикл остановлен",opening:"Выбор / открытие COM…",initializing:"5-бодовая инициализация…",connected:"Связь: чтение активных ошибок",stopping:"Остановка и закрытие COM…"};
-            const str=(bOscCycle?(s.strOscState==="pausing"?"Пауза после кадра OscRead":"OscRead: COM")+" · "+s.nOscFrames+" кадров":bPageCycle?(s.strPagePollState==="pausing"?"Пауза после текущего чтения":"Опрос вкладки")+": "+objPagePollNames[s.strPagePollMode]:bSensorCycle?(s.strSensorState==="pausing"?"Пауза после текущего отсчёта":"Опрос датчиков колёс")+": "+s.nFullDone+"/"+s.nFullTotal+" запросов · отсчёты "+(s.objCapture?.SensorRead?(s.objCapture.SensorHistory?.arrFrames.length??0)+1:0)+"/"+nSensorHistoryLimit:s.bFullBusy?(s.nFullTotal?(s.bStartupBusy?"Старт — "+(s.strFullPhase||"Конфигурация")+": ":s.bFullBundle?"Расширенный снимок — "+(s.strFullPhase||"Полный снимок")+": ":s.bFirmwareBusy?"CRC/PA: ":s.bCANRawBusy?"Буферы CAN/ADC/Test: ":s.bMDTBusy?"Данные MDT: ":s.bPcbBusy?"Данные платы: ":s.bLampBusy?"Лампы и флаги СКУ: ":s.bSensorBusy?"Датчики колёс: ":s.bVDCBusy?"VDC / EBL / UTIL: ":s.bCANBusy?"CAN / TCO / Body Controller: ":s.bMeasurementBusy?"AGS/EBS и лампы: ":s.bFullIdentity?"Снимок + данные ЭБУ: ":"Полный снимок: ")+s.nFullDone+"/"+s.nFullTotal+" запросов":"Проверка Adress_Ident: "+s.nFullDone+" запросов"):
+            const str=(bOscCycle?(s.strOscState==="pausing"?"Пауза после кадра":s.strMonitorMode==="can"?"CANOsc_Read: COM":"OscRead: COM")+" · "+(s.strMonitorMode==="can"?s.nCANFrames:s.nOscFrames)+" кадров":bPageCycle?(s.strPagePollState==="pausing"?"Пауза после текущего чтения":"Опрос вкладки")+": "+objPagePollNames[s.strPagePollMode]:bSensorCycle?(s.strSensorState==="pausing"?"Пауза после текущего отсчёта":"Опрос датчиков колёс")+": "+s.nFullDone+"/"+s.nFullTotal+" запросов · отсчёты "+(s.objCapture?.SensorRead?(s.objCapture.SensorHistory?.arrFrames.length??0)+1:0)+"/"+nSensorHistoryLimit:s.bFullBusy?(s.nFullTotal?(s.bStartupBusy?"Старт — "+(s.strFullPhase||"Конфигурация")+": ":s.bFullBundle?"Расширенный снимок — "+(s.strFullPhase||"Полный снимок")+": ":s.bFirmwareBusy?"CRC/PA: ":s.bCANRawBusy?"Буферы CAN/ADC/Test: ":s.bMDTBusy?"Данные MDT: ":s.bPcbBusy?"Данные платы: ":s.bLampBusy?"Лампы и флаги СКУ: ":s.bSensorBusy?"Датчики колёс: ":s.bVDCBusy?"VDC / EBL / UTIL: ":s.bCANBusy?"CAN / TCO / Body Controller: ":s.bMeasurementBusy?"AGS/EBS и лампы: ":s.bFullIdentity?"Снимок + данные ЭБУ: ":"Полный снимок: ")+s.nFullDone+"/"+s.nFullTotal+" запросов":"Проверка Adress_Ident: "+s.nFullDone+" запросов"):
                 s.bFullFrozen?(s.bFullBundle?"Расширенный снимок готов; цикл на паузе":s.objCapture?.SensorHistory?"Опрос датчиков на паузе · отсчёты "+(s.objCapture.SensorHistory.arrFrames.length+1)+"/"+nSensorHistoryLimit:s.objCapture?.FirmwareRead?"CRC/PA и сохранённые снимки: цикл на паузе":s.objCapture?.CANRawRead?"Буферы CAN/ADC/Test и сохранённые снимки: цикл на паузе":s.objCapture?.MDTRead?"Данные MDT и сохранённые снимки: цикл на паузе":s.objCapture?.PcbRead?"Данные платы и сохранённые снимки: цикл на паузе":s.objCapture?.LampRead?"Лампы/флаги СКУ и сохранённые снимки: цикл на паузе":s.objCapture?.SensorRead?"Датчики колёс и сохранённые снимки: цикл на паузе":s.objCapture?.VDCRead?"VDC и дополнительные снимки: цикл на паузе":s.objCapture?.CANRead?(s.objCapture.MeasurementRead?"CAN и AGS/EBS: снимки; цикл на паузе":"CAN / TCO: снимок; цикл на паузе"):s.objCapture?.MeasurementRead?"AGS/EBS и лампы: снимок; цикл на паузе":s.objCapture?.IdentityRead?"Полный снимок + данные ЭБУ готов; цикл на паузе":"Полный снимок готов; цикл на паузе"):(names[s.strState]||s.strState))+(s.objIdent?" · Tip_Block "+s.objIdent.Tip_Block:"")+
                 (s.objCapture?" · цикл "+s.nCycle+(bPageCycle?
                     (pagePollCaptureAt(s.objCapture,s.strPagePollMode)?" · последний отсчёт "+new Date(pagePollCaptureAt(s.objCapture,s.strPagePollMode)).toLocaleTimeString():""):

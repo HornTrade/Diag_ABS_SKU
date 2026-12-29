@@ -11196,3 +11196,229 @@ console.log("6.7.0 COM RoadTest 20/24-channel rolling window, pause/scroll/ruler
         api.fnRoadLiveAction("source","file");check(Form1.objRoadReview.arrFrames===local&&source.options[1].disabled,"no stale COM and local retained");
     })()`,objBrowserContext).then(()=>console.log("6.7.0 actual RoadTest DOM/canvas and event handlers, source switching, pause/save guards, file isolation and disconnect passed")).catch(e=>{console.error(e);process.exitCode=1;});
 }
+
+// 6.8.0 — Delphi COM4 capture: 62 with twelve permuted addresses,
+// seventeen zero bytes, echoed 42 bytes + 22, then 63 14 with 20 + 80.
+vm.runInContext(`(async()=>{
+    const tx=[0x62,0x02,0xeb,0x02,0xef,0x02,0xf3,0x02,0xec,0x02,0xf0,0x02,0xf4,0x02,0xed,0x02,0xf1,0x02,0xf5,0x02,0xee,0x02,0xf2,0x02,0xf6,...Array(17).fill(0)];
+    let req;
+    const iso=new TFormISO(async(c,o,a,s)=>{
+        const p=comRequest(c,o,6,s);req=o.slice();
+        if(p.bufRequest.join(",")!==tx.join(",")||p.nReceive!==0||p.bufRequest.length!==42)throw Error("62 exact trace");
+        a[1]=0x22;return true;
+    });
+    await iso.DownLoadCANAddress(0x2eb);
+    const reject=(fn)=>{let bad=false;try{fn();}catch(_){bad=true;}if(!bad)throw Error("62 guard");};
+    reject(()=>comRequest(0x62,req,8,"DownLoadCANAddress"));
+    reject(()=>comRequest(0x62,req,6,"OscRead"));
+    reject(()=>comRequest(0x62,req,6));
+    for(const i of [4,11,25,26,42]){
+        const a=req.slice();a[i]^=1;reject(()=>comRequest(0x62,a,6,"DownLoadCANAddress"));
+    }
+    const bad=JSON.parse(JSON.stringify(objLegacyFirmware));
+    bad.Adress_Ident[59]=0x19;bad.Adress_Ident[60]=0;
+    if(canMonitorAvailable(bad)||canMonitorAvailable(objFullFirmware)||!canMonitorAvailable(objLegacyFirmware))throw Error("legacy profile/pointer");
+    const exact=JSON.parse(JSON.stringify(objLegacyFirmware));
+    exact.Adress_Ident[59]=2;exact.Adress_Ident[60]=0xeb;
+    if(CANMonitorAddress(exact)!==0x2eb)throw Error("dynamic pointer");
+})()`,objBrowserContext).then(()=>console.log("6.8.0 captured 42-byte 62, dynamic legacy pointer, zero tail and narrow profile/source guards passed")).catch(e=>{console.error(e);process.exitCode=1;});
+
+vm.runInContext(`(async()=>{
+    ${objBrowserContext.strUSBMock}
+    const sample=[0xc7,1,255,0xfe,0,255,1,255,0x1a,0xd0,255,0x2b,...Array(8).fill(0x50)];
+    for(const kind of ["ok","ack","short","echo","extra","frameStatus"]){
+        const p=mockPort((a,p)=>{
+            if(a[0]===0x72){p.emit(a);p.emit([85,151,17]);return;}
+            if(a[0]===0x62){
+                if(a.length!==42||a[1]!==2||a[2]!==0xeb||a.slice(25).some(Boolean))throw Error("62 wrong TX");
+                const r=[...a,kind==="ack"?0x80:0x22];
+                if(kind==="short")r.pop();if(kind==="echo")r[3]^=1;if(kind==="extra")r.push(0);
+                p.emit(r.slice(0,14));p.emit(r.slice(14));return;
+            }
+            if(a.join(",")!=="99,20")throw Error("63 wrong TX");
+            p.emit([...a,...sample,kind==="frameStatus"?0x22:0x80]);
+        });
+        const l=makeLink(p,{nTimeout:1000});await l.open();
+        try{
+            if(!await l.initBlock(10,parseIni(""),true))throw Error("init "+l.ViewState().strError);
+            const iso=new TFormISO((...args)=>l.command(...args),30000);
+            let bad=false;
+            if(kind==="ok"||kind==="frameStatus"){
+                try{await iso.DownLoadCANAddress(0x2eb);}catch(_){bad=true;}
+            }else{
+                // Test the transport close itself, not the independent outer
+                // ISO timeout (which may fire early under parallel test load).
+                const o=new Uint8Array(257),a=new Uint8Array(257).fill(77);
+                [0,4,8,1,5,9,2,6,10,3,7,11].forEach((n,i)=>{const x=0x2eb+n;o[2+i*2]=x>>>8;o[3+i*2]=x&255;});
+                bad=!await l.command(0x62,o,a,"DownLoadCANAddress");
+                if(a.some(v=>v!==77))throw Error("bad 62 committed");
+            }
+            if(kind==="ok"||kind==="frameStatus"){
+                if(bad)throw Error("62 ack unexpectedly rejected");
+                let bytes;try{bytes=await iso.OscRead(20,true);}catch(_){bad=true;}
+                if(kind==="ok"&&(bad||bytes.join(",")!==sample.join(",")||p.writes.length!==3))throw Error("CAN packet");
+                if(kind==="frameStatus"&&!bad)throw Error("CAN status accepted");
+            }else if(!bad||l.ViewState().Com_Connected_F||p.writes.length!==2)throw Error("bad 62 response not closed "+kind);
+        }finally{await l.close();}
+        if(!p.closed||p.writable.locked)throw Error("port cleanup");
+    }
+})()`,objBrowserContext).then(()=>console.log("6.8.0 Web Serial mock: exact captured sequence, fragmented 62 ACK, bad ACK/echo/length, 63 status and closure passed")).catch(e=>{console.error(e);process.exitCode=1;});
+
+vm.runInContext(`{
+    const r=new TOscRecording(),view=new TCANMonitorView(),sample=[0xc7,1,255,0xfe,0,255,1,255,0x1a,0xd0,255,0x2b,...Array(8).fill(0x50)],
+        second=[0x67,0xf1,0,0x98,0xfa,0,8,0x7d,0,0,0,0xfa,...Array(8).fill(0x50)];
+    r.Begin(20);r.Append(sample,0,20);r.Append(second,100,120);view.Update(r,"running");
+    let d=view.View(false,true,true);
+    if(d.nFileTotal!==2||d.arrIDs.length!==2||d.arrSweep[0].join(",")!==sample.slice(0,12).join(",")||d.arrChannels[1].Value!=="241")
+        throw Error("raw sample");
+    view.SetMode(true);d=view.View(false,true,true);
+    if(d.arrChannels.length!==8||d.arrChannels.map(c=>c.Value).join(",")!=="1,0,255,255,255,255,26,43")throw Error("legacy graph mapping");
+    view.SelectID(d.arrIDs[1]);d=view.View(false,true,true);
+    if(d.arrChannels.map(c=>c.Value).join(",")!=="241,250,125,0,0,0,0,250")throw Error("second ID data");
+    view.SetChannel(0,false);if(view.View(false,true,true).arrChannels[0].Value!=="")throw Error("selection");
+    view.SetMode(false);
+    for(let i=2;i<600;i++)r.Append(sample,i*100,i*100+20);
+    view.Update(r,"running");d=view.View(false,true,true);
+    if(d.arrSweep.length!==5||d.nFileTotal!==600||d.arrIDs.length!==2)throw Error("595 wrap");
+    view.Clear();if(view.View(false,true,true).arrSweep.length||r.arrFrames.length!==600)throw Error("sweep clear");
+    r.Append(second,70000,70020);view.Update(r,"idle");
+    const bin=exportCANMonitorRecording(r),m=new CANPlayback(()=>0);
+    const native=decodeRoad(bin,24);
+    m.Load(bin,20);m.CANOsc_Read();
+    if(bin.length!==601*28||native[600].TimerSynch!==70000||native[0].TimerSynch!==0||
+        native[0].Osc.slice(0,20).join(",")!==sample.join(",")||native[0].Osc.slice(20).some(Boolean)||
+        m.arrIDs.join(",")!==view.arrIDs.join(",")||m.View().arrSweep[0].join(",")!==sample.slice(0,12).join(","))
+        throw Error("28-byte CAN native round-trip");
+    r.Reset();view.Update(r,"idle");if(view.View(false,false,false).nFileTotal||view.arrIDs.length)throw Error("reset");
+}`,objBrowserContext);
+console.log("6.8.0 captured raw values, Graph D0–D7 and ID filtering, 595 wrap, 20-byte capture / 28-byte file round-trip passed");
+
+vm.runInContext(`(async()=>{
+    const raw=objLegacyFirmware,sim=createDiagnosticSimulator(raw);
+    let state={strState:"closed"},clock=0,calls=[],nBusy=0,nMax=0,entered=null,release=null,failAck=false,failFrame=false;
+    const link={View:()=>state,Baudrate:()=>true,Open:async()=>{state={strState:"open"};return true;},
+        Init:async()=>{state={strState:"connected",Com_Connected_F:true,objIdent:raw.objIdentification};return true;},
+        Close:async()=>{state={strState:"closed",Com_Connected_F:false};return true;},
+        Command:async(c,o,a,s)=>{
+            nMax=Math.max(nMax,++nBusy);calls.push([c,s]);
+            try{
+                if(c===0x62){
+                    comRequest(c,o,6,s);
+                    if(o[2]*256+o[3]!==CANMonitorAddress(raw))throw Error("wrong pointer");
+                    a[1]=failAck?0x80:0x22;return true;
+                }
+                if(c!==0x63)return await sim(c,o,a,s);
+                if(entered){const f=entered;entered=null;await new Promise(r=>{release=r;f();});release=null;}
+                if(failFrame)return false;
+                clock+=30;for(let i=1;i<=20;i++)a[i]=s==="CANOsc_Read"?i:42;
+                a[21]=0x80;return true;
+            }finally{nBusy--;}
+        }};
+    const live=new TLiveDiagnostic(link,()=>{},()=>{},100000,100000,250,()=>clock);
+    const settle=async()=>{await live.T1.objPending;await Promise.resolve();await Promise.resolve();live.T2.Execute();};
+    const next=()=>{clearTimeout(live.T1.nTimer);live.T1.nTimer=null;clock+=70;live.T1.Execute();};
+    const until=async f=>{for(let i=0;i<3000;i++){if(f())return;await new Promise(r=>setTimeout(r,2));}throw Error("CAN wait "+live.strError);};
+    const check=(x,s)=>{if(!x)throw Error(s+" "+live.strError);};
+    try{
+        await live.Start(100000,10,parseIni(""),false,true);await settle();
+        check(live.CanStartCANRead()&&live.CanStartOscRead(),"ready");
+        const base=live.objCapture;
+        check(live.StartOscRead(),"ordinary start");await settle();
+        check(!live.StartCANRead(),"exclusive before CAN");
+        live.PauseOscRead();live.T2.Execute();calls=[];
+        check(live.StartCANRead()&&!live.StartOscRead()&&!live.PauseOscRead()&&!live.ReadFull()&&!live.StartSensorOsc()&&!live.ExportCANRecording(),"exclusive CAN start");
+        await settle();
+        check(calls.map(a=>a[0]).join(",")==="98,99"&&live.objCANRecording.arrFrames.length===1&&live.objOscRecording.arrFrames[0].Osc[0]===42&&
+            live.objCapture===base&&live.nCANMonitorAddress===CANMonitorAddress(base),"configure then frame");
+        const e=new Promise(r=>entered=r);next();await e;
+        check(live.PauseCANRead()&&!live.ExportCANRecording(),"in-flight pause");
+        live.nKeepAliveInterval=15;release();await settle();
+        check(live.bFullFrozen&&live.objCANRecording.arrFrames.length===2&&!live.CanStartOscRead()&&live.ExportCANRecording(),"complete pause lock");
+        await until(()=>live.nKeepAliveCount>=1&&!live.T1.objPending);check(calls.at(-1)[0]===0x6d,"keepalive");
+        live.nKeepAliveInterval=100000;clock+=120000;
+        check(live.StartCANRead(),"resume");await settle();
+        check(calls.filter(a=>a[0]===0x62).length===1&&live.objCANRecording.arrFrames.length===3&&live.objCANRecording.arrFrames[2].TimerSynch>120000,"no reconfigure, pause gap");
+        check(live.PauseCANRead(),"pause");live.T2.Execute();
+        check(live.ExportCANRecording().bufData.length===84&&live.ExportOscRecording().bufData.length===24,"two separate exports");
+        check(!live.AcknowledgeMonitorRestore(),"connected restore denied");
+        await live.Stop();
+        check(live.ExportCANRecording()&&live.bCANMonitorChanged,"retained CAN and restore guard");
+        await live.Start(100000,10,parseIni(""),false,true);await settle();
+        check(!live.CanStartOscRead()&&live.CanStartCANRead()&&!live.objCANRecording.arrFrames.length&&live.nCANMonitorAddress===null,"reconnect lock and reset");
+        failAck=true;calls=[];check(live.StartCANRead(),"ack failure start");await until(()=>live.strState==="idle");
+        check(calls.length===1&&calls[0][0]===0x62&&!live.ExportCANRecording()&&live.bCANMonitorChanged,"no 63 after bad ACK");
+        check(live.AcknowledgeMonitorRestore(),"explicit external restore");
+        await live.Start(100000,10,parseIni(""),false,true);await settle();
+        check(live.CanStartOscRead()&&live.CanStartCANRead(),"restored ordinary start");
+        failAck=false;failFrame=true;check(live.StartCANRead(),"failed frame start");await until(()=>live.strState==="idle");
+        check(!live.ExportCANRecording()&&live.bCANMonitorChanged&&nMax===1,"failed frame and exclusivity");
+    }finally{if(release)release();await live.Stop();}
+})()`,objBrowserContext).then(()=>console.log("6.8.0 actual T1/T2 CAN transport: configure once, independent recording, pause/keepalive/resume, failure, reconnect and explicit restore passed")).catch(e=>{console.error(e);process.exitCode=1;});
+
+{
+    const src=fs.readFileSync(path.join(__dirname,"../UI.js"),"utf8");
+    objBrowserContext.strCANLiveBridge=src.slice(src.indexOf("        // Explicit CAN source:"),src.indexOf("        // One transport and one capture"));
+    vm.runInContext(`(async()=>{
+        const Form1=new TForm1(),map=new Map(),fields=new Map(),handlers=new Map(),lines=[],options=[];
+        const $=id=>{if(!map.has(id))map.set(id,{files:[],value:"",textContent:""});return map.get(id);};
+        const controls=Array.from({length:12},()=>{
+            const input={},caption={},val={style:{}};
+            return {input,caption,val,querySelector(s){return s==="input"?input:s==="span"?caption:val;}};
+        });
+        const canvas={width:596,height:256,getContext:()=>({fillRect(){},beginPath(){},moveTo(x,y){lines.push([x,y]);},lineTo(x,y){lines.push([x,y]);},stroke(){},setLineDash(){},fillText(){}})};
+        const id={replaceChildren(a){options.push(a.children.map(x=>x.value));}},source={options:[{},{}]};
+        const overlay={open:true,querySelector(q){
+            if(q==='[data-component="CANOssBox"]')return canvas;
+            if(q==="[data-can-id]")return id;
+            if(q==="[data-can-source]")return source;
+            if(q==="[data-can-channels]")return {children:controls};
+            if(!fields.has(q))fields.set(q,{});
+            return fields.get(q);
+        }};
+        const pageOverlays=new Map([["TabSheet4",overlay]]),EventRegistry={register:(f,n,fn)=>handlers.set(f+"."+n,fn)};
+        const document={createElement:()=>({}),createDocumentFragment:()=>({children:[],append(e){this.children.push(e);}})};
+        const draw=Function("document",strCanDraw+";return renderCanOscilloscope")(document);
+        let download=null,nStarts=0,nPauses=0;
+        const objLive={objCANRecording:new TOscRecording(),objCapture:null,strMonitorMode:"osc",strOscState:"idle",nCANMonitorAddress:null,
+            CanStartCANRead(){return !!this.objCapture&&this.strOscState==="idle";},
+            StartCANRead(){if(!this.CanStartCANRead())return false;nStarts++;this.strMonitorMode="can";this.strOscState="running";this.objCANRecording.Begin(20);return true;},
+            PauseCANRead(){if(this.strMonitorMode!=="can"||this.strOscState!=="running")return false;nPauses++;this.strOscState="pausing";return true;},
+            ExportCANRecording(){return this.strOscState==="idle"&&this.objCANRecording.arrFrames.length?{strFileName:"can-usb-format20-test.bin",bufData:exportCANMonitorRecording(this.objCANRecording)}:null;}
+        };
+        const api=Function("Form1","pageOverlays","renderCanOscilloscope","setInterval","clearInterval","$","downloadBinary","status","EventRegistry","objLive",
+            'let fnRefreshCan,fnPauseCan,fnCanClear,fnCanRewind,fnCanSelect,fnCanChannel;let fnLiveCanView=()=>null,fnLiveCanAction=()=>false,fnLiveCanStatus=()=>null,fnRefreshLiveCan=()=>{};'+
+            strCanEvents+strCANLiveBridge+';return {fnRefreshCan,fnPauseCan,fnCanClear,fnCanRewind,fnCanSelect,fnCanChannel,fnLiveCanAction,fnLiveCanView,fnRefreshLiveCan};')
+            (Form1,pageOverlays,draw,()=>1,()=>{},$,(n,b)=>download={n,b},()=>{},EventRegistry,objLive);
+        const btn=n=>fields.get('[data-component="'+n+'"]'),event=n=>handlers.get("Form1."+n)(),check=(x,s)=>{if(!x)throw Error(s);};
+        $("osc").value="24";$("can").files=[{name:"local.bin",arrayBuffer:async()=>new Uint8Array(arrCanDemo24).buffer}];
+        await $("can").onchange();
+        const old=Form1.objCANPlayback.arrFrames;
+        check(source.value==="file"&&source.options[1].disabled&&!btn("Button28").disabled,"offline source");
+        objLive.objCapture=objLegacyFirmware;api.fnRefreshLiveCan();
+        check(!source.options[1].disabled,"available COM source");
+        api.fnLiveCanAction("source","com");
+        check(source.value==="com"&&!btn("Button28").disabled&&btn("Button29").disabled&&nStarts===0,"source never sends 62");
+        event("Button28Click");objLive.nCANMonitorAddress=0x2eb;
+        objLive.objCANRecording.Append([0xc7,1,255,0xfe,0,255,1,255,0x1a,0xd0,255,0x2b,...Array(8).fill(0x50)],0,20);
+        objLive.objCANRecording.Append([0x67,0xf1,0,0x98,0xfa,0,8,0x7d,0,0,0,0xfa,...Array(8).fill(0x50)],100,120);
+        api.fnRefreshLiveCan();
+        check(nStarts===1&&btn("Button28").textContent==="Stop Test"&&btn("Button29").disabled&&controls[1].val.textContent==="241"&&canvas.title.includes("COM")&&
+            lines.some(([x,y])=>x===1&&y===56)&&options.at(-1).length===3,"actual live raw draw");
+        event("Button29Click");check(!download,"running save guard");
+        event("Button27Click");check(btn("Button27").textContent==="Raw"&&controls[0].caption.textContent==="D0"&&controls[8].hidden&&controls[0].val.textContent==="1","graph");
+        api.fnCanSelect(api.fnLiveCanView().arrIDs[1]);check(controls[0].val.textContent==="241","ID");
+        api.fnCanChannel(0,false);check(controls[0].val.textContent==="—","channel");
+        event("Button28Click");check(nPauses===1&&btn("Button28").disabled&&btn("Button29").disabled,"pending pause");
+        objLive.strOscState="idle";api.fnRefreshLiveCan();event("Button29Click");
+        check(download.n.includes("format20")&&download.b.length===56&&!btn("Button29").disabled,"export");
+        api.fnLiveCanAction("source","file");check(source.value==="file"&&Form1.objCANPlayback.arrFrames===old&&!canvas.title.includes("COM"),"file isolation");
+        event("Button29Click");check(download.n==="local.bin","original export");
+        api.fnLiveCanAction("source","com");event("Button28Click");api.fnPauseCan();
+        check(nStarts===2&&nPauses===2,"resume and leave");
+        objLive.strOscState="idle";objLive.objCapture=null;objLive.nCANMonitorAddress=null;api.fnRefreshLiveCan();
+        check(!btn("Button29").disabled&&btn("Button28").disabled,"disconnect retention");
+        api.fnCanClear();check(!api.fnLiveCanView().arrSweep.length&&objLive.objCANRecording.arrFrames.length===2,"clear display only");
+        objLive.objCANRecording.Reset();api.fnRefreshLiveCan();check(btn("Button29").disabled&&!api.fnLiveCanView().arrIDs.length,"clear record");
+        api.fnLiveCanAction("source","file");check(source.options[1].disabled&&Form1.objCANPlayback.arrFrames===old,"reset and preserved local");
+    })()`,objBrowserContext).then(()=>console.log("6.8.0 actual CANOssBox DOM/canvas and event handlers, explicit COM source, Graph/ID, pause, export and local isolation passed")).catch(e=>{console.error(e);process.exitCode=1;});
+}

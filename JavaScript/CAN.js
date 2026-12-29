@@ -9,18 +9,17 @@ function CAN_SAE(B) {
     return String(B);
 }
 
+function decodeCanFrame(f,NumberOsc) {
+    const p=f.Osc;
+    let id=[p[0],p[3],p[6],p[9]];
+    if(NumberOsc===20)
+        id=[p[0]>>>3,((p[0]<<5)&224)|((p[3]&240)>>>3)|((p[3]&2)>>>1),((p[3]<<7)&128)|((p[6]>>>1)&127),((p[6]<<7)&128)|((p[9]>>>1)&127)];
+    return {TimerSynch:f.TimerSynch,key:id.map(ByteToHexStr).join(" "),raw:p.slice(0,12),
+        data:[p[1],p[4],p[7],p[10],p[2],p[5],p[8],p[11]]};
+}
 function decodeCanFrames(bytes, NumberOsc = 24) {
-    if (![20, 24].includes(NumberOsc))
-        throw new RangeError("NumberOsc");
-    return decodeRoad(bytes, 24).map(f => {
-        const p = f.Osc;
-        let id = [p[0], p[3], p[6], p[9]];
-        if (NumberOsc === 20)
-            id = [p[0] >>> 3, ((p[0] << 5) & 224) | ((p[3] & 240) >>> 3) | ((p[3] & 2) >>> 1), ((p[3] << 7) & 128) | ((p[6] >>> 1) & 127), ((p[6] << 7) & 128) | ((p[9] >>> 1) & 127)];
-        const key = id.map(ByteToHexStr).join(" ");
-        return { TimerSynch: f.TimerSynch, key, raw: p.slice(0, 12),
-            data: [p[1], p[4], p[7], p[10], p[2], p[5], p[8], p[11]] };
-    });
+    if (![20, 24].includes(NumberOsc))throw new RangeError("NumberOsc");
+    return decodeRoad(bytes,24).map(f=>decodeCanFrame(f,NumberOsc));
 }
 
 function decodeCanFile(bytes, NumberOsc = 24) {
@@ -171,5 +170,82 @@ class CANPlayback {
                 Enabled,Value:Enabled&&arrValues?String(arrValues[i]):""
             }))
         };
+    }
+}
+
+
+// Only the validated legacy header may provide the CAN monitor pointer.
+// The twelve bytes are mapped in Delphi's xDownLoadCANAddress order by
+// TFormISO; the transport validates the same order and exact zero tail.
+function CANMonitorAddress(d) {
+    if(!isFullDiagnosticSnapshot(d)||d.version!==4||d.Tip_Block!==6||d.objIdentification?.Tip_Block!==6||d.capture!=="full")
+        throw new RangeError("CAN-монитор: только полный снимок Tip_Block=6 / CPU21");
+    parseLegacyHeader(d.ResetVector,d.Adress_Ident,d.ResetVectorAddress);
+    const n=word16(d.Adress_Ident,59);
+    if(!Number.isInteger(n)||n<0x80||n+12>nLegacyROMMin)throw new RangeError("CAN-монитор: CANAddress вне RAM");
+    return n;
+}
+function canMonitorAvailable(d) {
+    try{CANMonitorAddress(d);return true;}catch(_){return false;}
+}
+function exportCANMonitorRecording(r) {
+    if(r.NumberOsc!==20||!r.arrFrames.length)throw new RangeError("CAN: нет записи");
+    // FileFrame is 28 bytes in Graph001 for both CAN profiles: 4 timestamp
+    // + 24 bytes. Keep all twenty received bytes and pad the unused four.
+    // Do not overwrite the first timestamp with a marker.
+    return encodeRoad(r.arrFrames.map(f=>{
+        const a=new Uint8Array(24);a.set(f.Osc);
+        return {TimerSynch:f.TimerSynch,Osc:a};
+    }),24);
+}
+
+class TCANMonitorView {
+    constructor(){this.Reset();}
+    Reset(){
+        this.arrSource=null;this.arrFrames=[];this.mapGroups=new Map();this.arrIDs=[];
+        this.bDecoded=false;this.strID="*";this.nClearIndex=0;this.strState="idle";
+        this.arrRawSelected=Array(12).fill(true);this.arrDataSelected=Array(8).fill(true);
+    }
+    Update(r,strState) {
+        if(this.arrSource!==r.arrFrames){this.Reset();this.arrSource=r.arrFrames;}
+        this.strState=strState;
+        let bNewID=false;
+        for(let i=this.arrFrames.length;i<r.arrFrames.length;i++){
+            const f=decodeCanFrame(r.arrFrames[i],20);f.nTime=f.TimerSynch;
+            this.arrFrames.push(f);
+            if(!this.mapGroups.has(f.key)){this.mapGroups.set(f.key,[]);bNewID=true;}
+            this.mapGroups.get(f.key).push(f);
+        }
+        if(bNewID)this.arrIDs=[...this.mapGroups.keys()];
+    }
+    get arrActive(){return this.strID==="*"?this.arrFrames:this.mapGroups.get(this.strID)||[];}
+    SelectID(strID){
+        if(!(strID==="*"&&!this.bDecoded)&&!this.mapGroups.has(strID))return false;
+        if(strID!==this.strID){this.strID=strID;this.nClearIndex=0;}
+        return true;
+    }
+    SetMode(bDecoded){
+        if(!this.arrFrames.length||!!bDecoded===this.bDecoded)return;
+        this.bDecoded=!!bDecoded;
+        if(this.bDecoded&&this.strID==="*")this.strID=this.arrIDs[0];
+        if(!this.bDecoded)this.strID="*";
+        this.nClearIndex=0;
+    }
+    SetChannel(n,b){
+        const a=this.bDecoded?this.arrDataSelected:this.arrRawSelected;
+        if(!Number.isInteger(n)||n<0||n>=a.length)throw new RangeError("CAN channel");
+        a[n]=!!b;
+    }
+    Clear(){this.nClearIndex=this.arrActive.length;}
+    View(bCanStart,bAvailable,bConfigured,bLimit=false){
+        const a=this.arrActive,f=a.at(-1),strField=this.bDecoded?"data":"raw",
+            sel=this.bDecoded?this.arrDataSelected:this.arrRawSelected;
+        const nCount=a.length-this.nClearIndex,nStart=this.nClearIndex+(nCount?Math.floor((nCount-1)/595)*595:0);
+        const arrSweep=a.slice(nStart).map(f=>f[strField]),arrValues=arrSweep.at(-1);
+        return {bLive:true,bCanStart,bAvailable,bConfigured,bLimit,bPausing:this.strState==="pausing",bRunning:this.strState==="running",
+            NumberOsc:20,bMarker:false,bDecoded:this.bDecoded,arrIDs:this.arrIDs,strID:this.strID,
+            nFileTotal:this.arrFrames.length,nTotal:a.length,nIndex:a.length,nTimestamp:f?.nTime,strFrameID:f?.key,arrSweep,
+            arrChannels:sel.map((Enabled,i)=>({Caption:this.bDecoded?"D"+i:"Ch"+(i+1),
+                Color:(this.bDecoded?arrCanDataColors:arrOscColors)[i],Enabled,Value:Enabled&&arrValues?String(arrValues[i]):""}))};
     }
 }

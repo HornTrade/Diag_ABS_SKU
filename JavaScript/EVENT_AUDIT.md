@@ -1266,3 +1266,7 @@ rg1Click и Edit343Click зарегистрированы; все три исх�
 
 ## 6.7.0 — RoadTest COM
 Button6Click, Button7Click, ScrollBar1Change, RoadTestBoxMouseMove/Down и Label70/126Click работают с выбранным источником RoadReview / TRoadLiveReview. Button6 доступна при готовности ранее принятого OscRead, не вызывает DownLoadOscAddress. Button7 блокируется на записи COM; Button8 остаётся загрузкой файла. Button9/31 не регистрируются как аппаратные операции.
+
+
+## 6.8.0 — CAN COM
+Button28Click для источника COM вызывает StartCANRead/PauseCANRead; 62 разрешена только из DownLoadCANAddress в legacy-профиле. Button27Click и выбор ID/канала переключают представление Raw/Graph; Button29Click сохраняет завершённую CAN-запись, в режиме файла — прежние исходные байты. Закрытие TabSheet4 или уход с TabSheet11 ставит активную CAN-регистрацию на паузу. Button76 и CANUSB остаются выключены.

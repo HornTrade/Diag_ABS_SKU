@@ -10,6 +10,9 @@ class TLiveDiagnostic {
         this.fnNow=fnNow;
         this.objSensorTiming=new TSensorCycleTiming();
         this.objOscRecording=new TOscRecording();
+        this.objCANRecording=new TOscRecording();
+        this.strMonitorMode="osc";this.nCANMonitorAddress=null;
+        this.bCANMonitorChanged=false; // retained across reconnect in this page
         this.strOscState="idle";
         if(!Number.isInteger(nKeepAliveInterval)||nKeepAliveInterval<1)throw new RangeError("KeepAlive interval");
         this.nKeepAliveInterval=nKeepAliveInterval;
@@ -56,7 +59,9 @@ class TLiveDiagnostic {
     }
     ViewState() {
         return {strState:this.strState,strError:this.strError,objCapture:this.objCapture,
-            objIdent:this.objIdent,strOscState:this.strOscState,nOscChannels:liveOscNumber(this.objCapture),
+            objIdent:this.objIdent,strOscState:this.strOscState,strMonitorMode:this.strMonitorMode,
+            bCANMonitorChanged:this.bCANMonitorChanged,nCANMonitorAddress:this.nCANMonitorAddress,
+            nCANFrames:this.objCANRecording.arrFrames.length,nOscChannels:liveOscNumber(this.objCapture),
             nOscFrames:this.objOscRecording.arrFrames.length,nOscRecordedChannels:this.objOscRecording.NumberOsc,
             nOscDuration:this.objOscRecording.nDuration,nOscSweepStart:this.objOscRecording.nSweepStart,
             bOscLimit:this.objOscRecording.arrFrames.length>=nOscLiveLimit,nSensorPeriod:this.nSensorPeriod,objSensorTiming:this.objSensorTiming.View(),bKeepAliveBusy:this.bKeepAliveBusy,nKeepAliveCount:this.nKeepAliveCount,strKeepAliveAt:this.strKeepAliveAt,strPagePollState:this.strPagePollState,strPagePollMode:this.strPagePollMode,
@@ -94,22 +99,29 @@ class TLiveDiagnostic {
         if(active())this.RecordSensorCycle(nStarted);
         return d;
     }
-    CanStartOscRead() {
-        const n=liveOscNumber(this.objCapture);
+    CanStartMonitorRead() {
         return this.strState==="connected"&&this.objLink.View().Com_Connected_F&&!this.objLink.View().bBusy&&
             this.bFullFrozen&&!this.bFullBusy&&!this.bKeepAliveBusy&&this.strOscState==="idle"&&
-            this.strSensorState==="idle"&&this.strPagePollState==="idle"&&n!==0&&
+            this.strSensorState==="idle"&&this.strPagePollState==="idle"&&Boolean(this.T1?.Terminated)&&!this.T1.objPending;
+    }
+    CanStartOscRead() {
+        const n=liveOscNumber(this.objCapture);
+        return !this.bCANMonitorChanged&&this.CanStartMonitorRead()&&n!==0&&
             (!this.objOscRecording.NumberOsc||this.objOscRecording.NumberOsc===n)&&
-            this.objOscRecording.arrFrames.length<nOscLiveLimit&&Boolean(this.T1?.Terminated)&&!this.T1.objPending;
+            this.objOscRecording.arrFrames.length<nOscLiveLimit;
     }
     StartOscRead() {
         if(!this.CanStartOscRead())return false;
         this.objOscRecording.Begin(liveOscNumber(this.objCapture));
+        this.strMonitorMode="osc";
         this.bFullFrozen=false;this.strOscState="running";
         this.T2.Invalidate();
         this.StartT1();this.Notify();return true;
     }
     PauseOscRead(){
+        return this.strMonitorMode==="osc"&&this.PauseMonitorRead();
+    }
+    PauseMonitorRead(){
         if(this.strState!=="connected"||this.strOscState!=="running"||!this.T1)return false;
         this.strOscState="pausing";
         if(!this.T1.objPending){this.T1.Terminate();this.T2.Publish(this.objCapture);}
@@ -128,8 +140,45 @@ class TLiveDiagnostic {
         return {strFileName:"osc-usb-"+this.objOscRecording.NumberOsc+"ch-"+
             this.objOscRecording.strStartedAt.replace(/[:.]/g,"-")+".bin",bufData:this.objOscRecording.Export()};
     }
+    CanStartCANRead(){
+        if(!this.CanStartMonitorRead()||this.objCANRecording.arrFrames.length>=nOscLiveLimit)return false;
+        try{
+            const n=CANMonitorAddress(this.objCapture);
+            return this.nCANMonitorAddress===null||this.nCANMonitorAddress===n;
+        }catch(_){return false;}
+    }
+    StartCANRead(){
+        if(!this.CanStartCANRead())return false;
+        this.objCANRecording.Begin(20);
+        this.strMonitorMode="can";this.bCANMonitorChanged=true;
+        this.bFullFrozen=false;this.strOscState="running";
+        this.T2.Invalidate();this.StartT1();this.Notify();return true;
+    }
+    PauseCANRead(){return this.strMonitorMode==="can"&&this.PauseMonitorRead();}
+    ExportCANRecording(){
+        if(this.strOscState!=="idle"||!this.objCANRecording.arrFrames.length)return null;
+        return {strFileName:"can-usb-format20-"+this.objCANRecording.strStartedAt.replace(/[:.]/g,"-")+".bin",
+            bufData:exportCANMonitorRecording(this.objCANRecording)};
+    }
+    ClearCANRecording(){
+        if(this.strOscState!=="idle"||!this.objCANRecording.NumberOsc)return false;
+        this.objCANRecording.Reset();this.Notify();return true;
+    }
+    AcknowledgeMonitorRestore(){
+        // No wire command: user confirms original monitor was restored
+        // outside this application, with the physical connection closed.
+        if(this.strState!=="idle"||!this.bCANMonitorChanged)return false;
+        this.bCANMonitorChanged=false;this.Notify();return true;
+    }
     async OscReadCycle(FormISO,active){
-        const nStarted=this.fnNow(),Osc=await FormISO.OscRead(this.objOscRecording.NumberOsc);
+        const bCAN=this.strMonitorMode==="can",r=bCAN?this.objCANRecording:this.objOscRecording;
+        if(bCAN&&this.nCANMonitorAddress===null){
+            const n=CANMonitorAddress(this.objCapture);
+            await FormISO.DownLoadCANAddress(n);
+            if(!active())return null;
+            this.nCANMonitorAddress=n;
+        }
+        const nStarted=this.fnNow(),Osc=await FormISO.OscRead(r.NumberOsc,bCAN);
         if(!active())return null;
         const nEnded=this.fnNow();
         if(!Number.isFinite(nStarted)||!Number.isFinite(nEnded)||nEnded<nStarted)
@@ -186,7 +235,7 @@ class TLiveDiagnostic {
         const nGeneration = ++this.nGeneration;
         const current = () => nGeneration === this.nGeneration;
         this.CancelKeepAliveTimer();this.bKeepAliveBusy=false;this.nKeepAliveCount=0;this.strKeepAliveAt=null;this.objSensorTiming.Reset();
-        this.objOscRecording.Reset();this.strOscState="idle";
+        this.objOscRecording.Reset();this.objCANRecording.Reset();this.strMonitorMode="osc";this.nCANMonitorAddress=null;this.strOscState="idle";
         this.strError = ""; this.objCapture = null; this.objIdent = null;
         this.bFullBusy=false;this.bStartupBusy=false;this.arrStartupSkipped=[];this.bFullFrozen=false;this.bFullIdentity=false;this.bFullBundle=false;this.strFullPhase="";this.objMeasurementBase=null;this.objCANBase=null;this.objVDCBase=null;this.objSensorBase=null;this.objLampBase=null;this.objPcbBase=null;this.objMDTBase=null;this.objCANRawBase=null;this.objFirmwareBase=null;this.strSensorState="idle";this.objSensorStream=null;this.strPagePollState="idle";this.objPagePollBase=null;this.arrPagePollSkipped=[];this.nPagePollRevision++;this.nFullDone=0;this.nFullTotal=0;
         this.strState = "opening"; this.Notify();
@@ -279,8 +328,9 @@ class TLiveDiagnostic {
                 objCapture => {
                     if(!active()|| (this.bFullBusy&&!isFullDiagnosticSnapshot(objCapture)))return;
                     if(this.strOscState!=="idle"){
-                        this.objOscRecording.Append(objCapture.Osc,objCapture.nStarted,objCapture.nEnded);
-                        if(this.objOscRecording.arrFrames.length>=nOscLiveLimit)this.strOscState="pausing";
+                        const r=this.strMonitorMode==="can"?this.objCANRecording:this.objOscRecording;
+                        r.Append(objCapture.Osc,objCapture.nStarted,objCapture.nEnded);
+                        if(r.arrFrames.length>=nOscLiveLimit)this.strOscState="pausing";
                         if(this.strOscState==="pausing")this.T1.Terminate();
                         this.T2.Publish(this.objCapture);return;
                     }

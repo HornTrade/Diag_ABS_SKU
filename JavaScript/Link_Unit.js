@@ -3,6 +3,7 @@
 // Link_Unit.pas — USB/COM only (ComAdapter = 2). Browser I/O is async.
 // ComBuf is 1-based. This is a separate bench/read-only session; none of the
 // original programming, actuator, security or WiFi/TCP paths are enabled.
+// 6.8.0: one explicit CAN monitor configuration (62) on the legacy profile.
 const arrComBaudrates = Object.freeze([38400,57600,100000,115200]);
 const nComTxRxDelay=20; // Bench: minimum requested pause before logical LinkRead.
 const objReadCommands = Object.freeze({
@@ -13,7 +14,25 @@ const objReadCommands = Object.freeze({
     0x75:{nSend:0,nReceive:16} // Read_Additive_Errors: 42 - 26; 15 decoded
 });
 function comByte(n) { return Number.isInteger(n)&&n>=0&&n<=255; }
-function comRequest(Command_Name,ArrayToSend,Tip_Block) {
+function comRequest(Command_Name,ArrayToSend,Tip_Block,strSource) {
+    if(Command_Name===0x62){
+        // Authorized CAN-only monitor command. Exact 42-byte trace:
+        // twelve permuted adjacent RAM addresses, then seventeen zero bytes.
+        if(Tip_Block!==6||strSource!=="DownLoadCANAddress")
+            throw new RangeError("62: только CAN-монитор Tip_Block=6");
+        const a=ArrayToSend,base=a?.[2]*256+a?.[3];
+        if(!Number.isInteger(base)||base<0x80||base+12>0x1900)
+            throw new RangeError("62: CANAddress вне RAM");
+        const bufRequest=new Uint8Array(42);bufRequest[0]=0x62;
+        const offsets=[0,4,8,1,5,9,2,6,10,3,7,11];
+        for(let i=0;i<offsets.length;i++){
+            const n=base+offsets[i],hi=n>>>8,lo=n&255,j=2+i*2;
+            if(a[j]!==hi||a[j+1]!==lo)throw new RangeError("62: порядок адресов CAN");
+            bufRequest[j-1]=hi;bufRequest[j]=lo;
+        }
+        for(let i=26;i<=42;i++)if(a?.[i]!==0)throw new RangeError("62: ненулевой хвост");
+        return {bufRequest,nReceive:0};
+    }
     if(!Number.isInteger(Command_Name)||!Object.hasOwn(objReadCommands,Command_Name))
         throw new RangeError("Команда не разрешена в режиме чтения");
     if(![6,8,9,10].includes(Tip_Block))throw new RangeError("Tip_Block");
@@ -350,17 +369,18 @@ class TUSBComLink {
             this.objIdent=obj;this.Com_Connected_F=true;this.strState="connected";this.#notify();
         });
     }
-    command(Command_Name,ArrayToSend,ArrayToReceive) {
+    command(Command_Name,ArrayToSend,ArrayToReceive,strSource) {
         if(!this.Com_Connected_F||this.strState!=="connected"||this.#busy)return Promise.resolve(false);
         let plan;
         try{
-            plan=comRequest(Command_Name,ArrayToSend,this.objIdent.Tip_Block);
+            plan=comRequest(Command_Name,ArrayToSend,this.objIdent.Tip_Block,strSource);
             if(!(Array.isArray(ArrayToReceive)||ArrayBuffer.isView(ArrayToReceive))||ArrayToReceive.length<plan.nReceive+2)
                 throw new RangeError("ArrayToReceive: недостаточный буфер");
         }catch(err){this.strError=err.message;this.#notify();return Promise.resolve(false);}
         return this.#run(async nGeneration=>{
             const buf=await this.#exchange(plan.bufRequest,plan.bufRequest.length+plan.nReceive+1,nGeneration);
             const a=comResponse(plan.bufRequest,buf,plan.nReceive);
+            if(Command_Name===0x62&&a[0]!==0x22)throw new Error("62: не получено подтверждение 22");
             this.#check(nGeneration);
             // Commit only a complete validated response incl. trailing byte.
             for(let n=0;n<a.length;n++)ArrayToReceive[n+1]=a[n];
@@ -405,8 +425,8 @@ function Com_Init(opts={}) {
     return objUSBComLink.open();
 }
 function Com_InitBlock(code,DiagIni,bAllowLegacy=false){return objUSBComLink?objUSBComLink.initBlock(code,DiagIni,bAllowLegacy):false;}
-function Com_Link_Command(Command_Name,ArrayToSend,ArrayToReceive){
-    return objUSBComLink?.Com_Connected_F?objUSBComLink.command(Command_Name,ArrayToSend,ArrayToReceive):false;
+function Com_Link_Command(Command_Name,ArrayToSend,ArrayToReceive,strSource){
+    return objUSBComLink?.Com_Connected_F?objUSBComLink.command(Command_Name,ArrayToSend,ArrayToReceive,strSource):false;
 }
 // Physical USB/COM uses the command address observed in Delphi.
 Object.defineProperty(Com_Link_Command,"nResetVectorAddress",{value:0xFFFE});

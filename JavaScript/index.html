@@ -1,10 +1,10 @@
 <!doctype html><html lang="ru">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width">
-<title>ABS Diag — JavaScript Static 6.7.0</title>
+<title>ABS Diag — JavaScript Static 6.8.0</title>
 <link rel="stylesheet" href="styles.css">
 <body>
-<header><strong>ABS Diag v26.29 / JavaScript Static 6.7.0</strong><div class="zoom-tools"><label for="zoom">Масштаб</label><select id="zoom"><option value="auto">По ширине</option><option value="0.75">75%</option><option value="1" selected>100%</option><option value="1.25">125%</option><option value="1.5">150%</option><option value="2">200%</option></select></div><span>Офлайн / USB-COM · чтение на стенде</span>
+<header><strong>ABS Diag v26.29 / JavaScript Static 6.8.0</strong><div class="zoom-tools"><label for="zoom">Масштаб</label><select id="zoom"><option value="auto">По ширине</option><option value="0.75">75%</option><option value="1" selected>100%</option><option value="1.25">125%</option><option value="1.5">150%</option><option value="2">200%</option></select></div><span>Офлайн / USB-COM · чтение на стенде</span>
 </header>
 <main>
 <aside><label>Форма <select id="forms"></select></label><p id="status" role="status">Обработчики диагностики не реализованы.</p><details id="usbPanel" class="usb-panel">
@@ -29,6 +29,8 @@
 <div class="usb-actions"><button type="button" id="liveOscSave" disabled>Сохранить BIN</button><button type="button" id="liveOscClear" disabled>Очистить запись</button></div>
 <div class="usb-actions"><button type="button" id="liveOscShow" disabled>Показать COM</button><button type="button" id="liveOscOffline" disabled>Показать файл</button></div>
 <p id="liveOscStatus" role="status">OscBox: файл</p>
+<div class="usb-actions"><button id="liveCANMonitorClear" type="button" disabled>Очистить запись CAN</button><button id="liveCANRestore" type="button" disabled title="Только после отключения COM и восстановления обычных адресов монитора вне программы">Подтвердить восстановление монитора</button></div>
+<p id="liveCANMonitorStatus" role="status">CAN-монитор: Тесты → CAN → источник COM → Start Test.</p>
 
 <button type="button" id="livePcb" disabled>Считать данные платы</button>
 <button type="button" id="liveMDT" disabled>Считать данные MDT</button>
