@@ -1285,3 +1285,7 @@ Button10Click для выбранного COM-источника передаё�
 
 ## 6.9.2 — переходы OscBox / RoadTestBox / CANOssBox
 RoadTestPage data-road-live-map/refresh/status — тот же локальный выбор карты, что OscPage/USB-COM. Button6Click вызывает StartOscRead(true) только при разрешённом старте. Повторная 62 один раз перед первым кадром выбранной карты. Button7 в COM-источнике блокируется пока работает CAN; после паузы обе записи доступны независимо. Button10/28, пассивные операции и формат файлов сохранены.
+
+
+## 7.0.0 — Button3Click
+Original Form1.Button3Click (Panel8/MotoGridOss): актуальные локальные OSC_Address 1–20 -> ApplyOscMonitorAddresses -> единичный DownLoadOscAddress -> ACK 22 -> очистка развёртки; закрытие Panel8 и выбор COM при запуске. Запрос выполняется через существующий T1 только на паузе, без 63 и 70. Дополнительная адресная/профильная/записная валидация; ATMEL/другие Button3 остаются недоступны.

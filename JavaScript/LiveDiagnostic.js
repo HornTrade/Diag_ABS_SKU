@@ -121,12 +121,41 @@ class TLiveDiagnostic {
     OscMonitorConfigured(){
         // Do not report the old ACK as confirmation of a newly selected map,
         // of a CAN session, or of a connection that has been closed.
-        return this.strState==="connected"&&!this.bCANMonitorChanged&&!this.bOscReloadOnStart&&
+        return this.strState==="connected"&&this.strOscState!=="configuring"&&!this.bCANMonitorChanged&&!this.bOscReloadOnStart&&
             this.arrOscMonitorApplied!==null&&(!this.arrOscMonitorPlan||
                 oscMonitorKey(this.arrOscMonitorApplied)===oscMonitorKey(this.arrOscMonitorPlan));
     }
     CANMonitorConfigured(){
         return this.strState==="connected"&&this.nCANMonitorAddress!==null;
+    }
+    OscMapApplyRestriction(arrAddresses){
+        let arr;try{arr=validateLegacyOscMonitorAddresses(arrAddresses);}
+        catch(err){return err.message;}
+        if(liveOscNumber(this.objCapture)!==20)return "Update OSC Adr: требуется полный снимок Tip_Block=6";
+        if(this.objOscRecording.arrFrames.length&&this.strOscRecordMap!==oscMonitorKey(arr))
+            return "Карта отличается от записи: сохраните BIN и очистите запись OscBox/RoadTest";
+        if(!this.CanStartMonitorRead())return "Update OSC Adr: остановите опрос и дождитесь готовности COM";
+        return "";
+    }
+    ApplyOscMonitorAddresses(arrAddresses){
+        if(this.OscMapApplyRestriction(arrAddresses))return false;
+        // Button3Click: configure the ordinary monitor only. No record Begin,
+        // no 63, no selector writes. Validation and ownership precede mutation.
+        const arr=Object.freeze(validateLegacyOscMonitorAddresses(arrAddresses));
+        this.strOscMonitorSource="ini";this.arrOscMonitorPlan=arr;this.arrOscRunPlan=arr;
+        this.bOscReloadOnStart=false;this.strMonitorMode="osc";this.strOscState="configuring";
+        this.bFullFrozen=false;this.T2.Invalidate();this.StartT1();this.Notify();return true;
+    }
+    async ConfigureOscMonitor(FormISO,active){
+        // Until the validated ACK the physical map is unknown. Retain the
+        // conservative interlock if communication is lost mid-transaction.
+        this.bOscReloadOnStart=false;this.bCANMonitorChanged=true;
+        this.arrOscMonitorApplied=null;this.nCANMonitorAddress=null;
+        const arr=this.arrOscRunPlan;
+        await FormISO.DownLoadOscAddress(arr);
+        if(!active())return false;
+        this.arrOscMonitorApplied=arr;this.bCANMonitorChanged=false;
+        return true;
     }
     OscRecordMap(){
         const n=liveOscNumber(this.objCapture)||this.objOscRecording.NumberOsc;
@@ -221,6 +250,11 @@ class TLiveDiagnostic {
         this.bCANMonitorChanged=false;this.arrOscMonitorApplied=null;this.nCANMonitorAddress=null;this.Notify();return true;
     }
     async OscReadCycle(FormISO,active){
+        if(this.strOscState==="configuring"){
+            if(!await this.ConfigureOscMonitor(FormISO,active))return null;
+            this.objOscRecording.ClearSweep(); // DrawGrid / OscStartPos; keep frames
+            return {bMapOnly:true};
+        }
         const bCAN=this.strMonitorMode==="can",r=bCAN?this.objCANRecording:this.objOscRecording;
         if(bCAN&&this.nCANMonitorAddress===null){
             const n=CANMonitorAddress(this.objCapture);
@@ -230,14 +264,7 @@ class TLiveDiagnostic {
             this.nCANMonitorAddress=n;
         }else if(!bCAN&&this.arrOscRunPlan&&
             (this.bOscReloadOnStart||this.bCANMonitorChanged||oscMonitorKey(this.arrOscMonitorApplied)!==oscMonitorKey(this.arrOscRunPlan))){
-            this.bOscReloadOnStart=false;
-            // Until the acknowledged 62 the physical map is unknown. If
-            // the exchange fails or is canceled, do not permit blind reads.
-            this.bCANMonitorChanged=true;this.arrOscMonitorApplied=null;this.nCANMonitorAddress=null;
-            const arr=this.arrOscRunPlan;
-            await FormISO.DownLoadOscAddress(arr);
-            if(!active())return null;
-            this.arrOscMonitorApplied=arr;this.bCANMonitorChanged=false;
+            if(!await this.ConfigureOscMonitor(FormISO,active))return null;
         }
         const nStarted=this.fnNow(),Osc=await FormISO.OscRead(r.NumberOsc,bCAN,
             !bCAN&&this.arrOscMonitorApplied!==null);
@@ -329,7 +356,7 @@ class TLiveDiagnostic {
                 // OscRead never changes the validated diagnostic base. T2
                 // only acknowledges the most recent complete recorded frame.
                 if(this.strOscState!=="idle"){
-                    if(this.strOscState==="pausing"&&this.T1.Terminated){
+                    if((this.strOscState==="pausing"||this.strOscState==="configuring")&&this.T1.Terminated){
                         this.strOscState="idle";this.bFullFrozen=true;
                     }
                     this.ScheduleKeepAlive();this.Notify();return;
@@ -390,6 +417,10 @@ class TLiveDiagnostic {
                 },
                 objCapture => {
                     if(!active()|| (this.bFullBusy&&!isFullDiagnosticSnapshot(objCapture)))return;
+                    if(this.strOscState==="configuring"){
+                        if(objCapture?.bMapOnly!==true)throw Error("Update OSC Adr: неверное завершение");
+                        this.T1.Terminate();this.T2.Publish(this.objCapture);return;
+                    }
                     if(this.strOscState!=="idle"){
                         const r=this.strMonitorMode==="can"?this.objCANRecording:this.objOscRecording;
                         r.Append(objCapture.Osc,objCapture.nStarted,objCapture.nEnded);

@@ -333,10 +333,10 @@ const UI = (() => {
         });
         const elButton=get("Button10"),bReady=objView.nTotal>0,bLive=objView.bLive===true;
         if (elButton) {
-            elButton.textContent=objView.bPausing?"Пауза…":objView.bRunning?"Running":"Paused";
+            elButton.textContent=objView.bConfiguring?"Настройка…":objView.bPausing?"Пауза…":objView.bRunning?"Running":"Paused";
             elButton.title=bLive?(objView.bRunning?"Пауза после полного кадра COM":"Начать / продолжить чтение COM"):
                 objView.bRunning?"Пауза":objView.nIndex===objView.nTotal&&bReady?"Воспроизвести сначала":"Воспроизвести / продолжить";
-            elButton.disabled=bLive?(objView.bPausing||!objView.bRunning&&!objView.bCanStart):!bReady;
+            elButton.disabled=bLive?(objView.bConfiguring||objView.bPausing||!objView.bRunning&&!objView.bCanStart):!bReady;
             if(bLive&&objView.strMonitorHint)elButton.title=objView.strMonitorHint;
             else if(bLive&&!objView.bRunning&&objView.bReloadMap)elButton.title="Настроить карту 62 и начать / продолжить COM";
         }
@@ -344,7 +344,7 @@ const UI = (() => {
         if (elClear) elClear.disabled=!bReady||!objView.arrSweep.length;
         if (elRewind) elRewind.disabled=bLive||!bReady;
         const elMessage=elDialog.querySelector(".overlay-status");
-        if (elMessage&&bLive) elMessage.textContent="COM · "+(objView.bPausing?"завершение кадра":objView.bRunning?"чтение":"запись на паузе")+
+        if (elMessage&&bLive) elMessage.textContent="COM · "+(objView.bConfiguring?"настройка 62":objView.bPausing?"завершение кадра":objView.bRunning?"чтение":"запись на паузе")+
             " · "+objView.NumberOsc+" каналов · "+objView.nTotal+"/"+objView.nLimit+" кадров"+
             (objView.nTimestamp===undefined?"":" · TimerSynch "+objView.nTimestamp+" ms")+
             " · X: отсчёты · Y: 0–255 · назначение каналов по настройке ЭБУ"+(objView.strMonitorHint?" · "+objView.strMonitorHint:"");
@@ -510,7 +510,7 @@ const UI = (() => {
             const bEnabled=bRunning||objLiveState.bCanStart;
             elStart.disabled=!bEnabled;elStart.inert=!bEnabled;
             elStart.style.opacity=bEnabled?"":".55";
-            elStart.textContent=bPausing?"Пауза…":bRunning?"Stop Test":"Start Test";
+            elStart.textContent=objLiveState.strOscState==="configuring"?"Настройка…":bPausing?"Пауза…":bRunning?"Stop Test":"Start Test";
             elStart.title=bPausing?"Завершение полного кадра":bRunning?"Приостановить запись COM":
                 objLiveState.strMonitorHint||(objLiveState.bReloadMap?"Настроить карту 62 и начать / продолжить COM":"Начать / продолжить чтение настроенного монитора ЭБУ через COM");
         }
@@ -647,7 +647,7 @@ const UI = (() => {
         elGrid.setAttribute("role","group");elGrid.setAttribute("aria-label","MotoGridOss: переменные RAM");
         componentProperties(elATMEL).Enabled=false;elATMEL.hidden=true;
         componentProperties(elUpdate).Enabled=false;elUpdate.style.left="486px";elUpdate.style.top="253px";
-        elUpdate.title="Аппаратное обновление адресов недоступно";
+        elUpdate.title="Update OSC Adr: требуется COM, полный снимок и 20 адресов RAM";
         const doc=elPanel.ownerDocument,make=tag=>doc.createElement(tag);
         const elTools=make("div");elTools.className="osc-ram-tools";elTools.dataset.oscRamTools="";
         const elTarget=make("p");elTarget.dataset.oscRamTarget="";elTarget.setAttribute("role","status");
@@ -3002,6 +3002,33 @@ const UI = (() => {
         const fnOscRAMPage=()=>pageOverlays.get("OscPage");
         const fnOscRAMGet=(elPage,strName)=>elPage?.querySelector(`[data-component="${strName}"]`);
         const fnOscRAMPanel=()=>fnOscRAMGet(fnOscRAMPage(),"Panel8");
+        function fnRefreshOscRAMApply(){
+            const elPanel=fnOscRAMPanel(),elUpdate=fnOscRAMGet(elPanel,"Button3");
+            if(elPanel?.dataset?.component!=="Panel8"||elUpdate?.dataset?.component!=="Button3")return;
+            const bMoto=!elPanel.hidden&&strOscRAMMode==="moto";
+            let strReason="Update OSC Adr: только карта Motorola и подключённый COM";
+            if(bMoto&&typeof fnLiveOscAction==="function"){
+                try{
+                    const arr=OscIniMonitorAddresses(objOscIniSettings);
+                    const r=fnLiveOscAction("applyStatus",arr);
+                    if(r&&typeof r.strReason==="string")strReason=r.strReason;
+                }catch(err){strReason=err.message;}
+            }
+            componentProperties(elUpdate).Enabled=bMoto&&!strReason;
+            elUpdate.title=strReason||"Update OSC Adr: применить 20 адресов (62), без 63 и 70";
+        }
+        function Button3Click(Sender){
+            const elPage=fnOscRAMPage(),elPanel=fnOscRAMPanel();
+            if(!elPage?.open||elPanel?.dataset?.component!=="Panel8"||elPanel.hidden||strOscRAMMode!=="moto"||
+                Sender?.dataset?.component!=="Button3"||Sender!==fnOscRAMGet(elPanel,"Button3")||Sender.disabled||typeof fnLiveOscAction!=="function")return false;
+            try{
+                const arr=OscIniMonitorAddresses(objOscIniSettings);
+                if(!fnLiveOscAction("apply",arr))throw Error("Update OSC Adr: карта или COM не готовы");
+                fnCloseOscRAMPicker();status("Update OSC Adr: ожидание подтверждения 22");
+                return true;
+            }catch(err){status(err.message);fnRefreshOscRAMApply();return false;}
+        }
+        EventRegistry.register("Form1","Button3Click",Button3Click);
         function fnRenderOscRAMPicker() {
             const elPanel=fnOscRAMPanel();
             if(!elPanel||elPanel.hidden||strOscRAMMode!=="moto"||!strOscRAMTarget)return;
@@ -3009,7 +3036,7 @@ const UI = (() => {
             const nAddress=objOscIniSettings.arrAddressValues[nChannel];
             const elTarget=get("[data-osc-ram-target]"),elState=get("[data-osc-ram-state]"),elSearch=get("[data-osc-ram-filter]");
             const v=ViewOscRAMMap(objOscRAMMap,strOscRAMFilter,nOscRAMPage);
-            nOscRAMPage=v.nPage;
+            nOscRAMPage=v.nPage;fnRefreshOscRAMApply();
             const elGrid=fnOscRAMGet(elPanel,"MotoGridOss");
             renderOscRAMGrid(elGrid,objOscRAMMap,v,strOscRAMFilter,nAddress);
             const r=objOscRAMMap?.arrRows[nAddress-objOscRAMMap.RamStart];
@@ -3046,6 +3073,7 @@ const UI = (() => {
             const elTarget=strOscRAMMode==="atmel"?elPage?.querySelector("[data-osc-atmel-open]"):fnOscRAMGet(elPage,strOscRAMTarget);
             strOscRAMTarget="";fnSetOscRAMMode("");
             if(elPanel)elPanel.hidden=true;
+            fnRefreshOscRAMApply();
             if(bOpen&&bFocus&&elPage?.open&&!elTarget?.disabled)elTarget?.focus();
             return bOpen;
         };
@@ -3072,6 +3100,7 @@ const UI = (() => {
                 el.title=strEdit+": "+section+"/"+key+" — локальный выбор; без команд ECU";
             }
             if(!bLegacy)fnCloseOscRAMPicker(false);
+            fnRefreshOscRAMApply();
         };
         function EditAdrOssClick(Sender) {
             const elPage=fnOscRAMPage(),elPanel=fnOscRAMPanel(),strName=Sender?.dataset?.component;
@@ -3705,7 +3734,7 @@ const UI = (() => {
             elMap.disabled=!bShowLiveOsc||s.strOscState!=="idle";
             elRefresh.disabled=elMap.disabled||s.strOscMonitorSource!=="ini";
             const strMap=s.strOscMonitorSource==="current"?"Пассивный опрос: без 62":
-                (s.strOscState==="idle"?"Button10: 62 → 22 → 63 14":
+                (s.strOscState==="idle"?(s.bOscAddressConfigured?"Карта подтверждена (22) · ":"")+"Button10: 62 → 22 → 63 14":
                     s.bOscAddressConfigured?"Карта подтверждена (22)":"Ожидание подтверждения 22");
             elStatus.textContent=strOverride||(!bShowLiveOsc?"Воспроизведение файла":
                 [strMap,s.strMonitorMode==="can"&&s.strOscState!=="idle"?"Остановите CAN и дождитесь завершения кадра":s.strOscMonitorRestriction].filter(Boolean).join(" · "));
@@ -3713,9 +3742,14 @@ const UI = (() => {
         }
         if(typeof fnLiveOscView!=="undefined")fnLiveOscView=()=>bShowLiveOsc?
             ({...objLive.objOscRecording.View(objOscPlayback.arrSelected,objOscPlayback.arrColors,oscViewState(),objLive.CanStartOscRead()),
-                strMonitorHint:objLive.strMonitorMode==="can"&&objLive.strOscState!=="idle"?
+                bConfiguring:oscViewState()==="configuring",strMonitorHint:objLive.strMonitorMode==="can"&&objLive.strOscState!=="idle"?
                     "Остановите CAN и дождитесь завершения кадра":objLive.OscMonitorRestriction(),bReloadMap:!!objLive.arrOscMonitorPlan}):null;
         if(typeof fnLiveOscAction!=="undefined")fnLiveOscAction=(str,v)=>{
+            if(str==="applyStatus")return {strReason:objLive.OscMapApplyRestriction(v)};
+            if(str==="apply"){
+                if(!objLive.ApplyOscMonitorAddresses(v))return false;
+                selectLiveOsc(true);return true;
+            }
             if(str==="refresh"){refreshOscMonitorToolbar();return true;}
             if(str==="source"){
                 const s=objLive.ViewState();
@@ -3806,7 +3840,7 @@ const UI = (() => {
                 elMap.disabled=!bRoadCOM||s.strOscState!=="idle";
                 elRefresh.disabled=elMap.disabled||s.strOscMonitorSource!=="ini";
                 const strMap=s.strOscMonitorSource==="current"?"Пассивный опрос: без 62":
-                    (s.strOscState==="idle"?"Button6: 62 → 22 → 63 14":
+                    (s.strOscState==="idle"?(s.bOscAddressConfigured?"Карта подтверждена (22) · ":"")+"Button6: 62 → 22 → 63 14":
                         s.bOscAddressConfigured?"Карта подтверждена (22)":"Ожидание подтверждения 22");
                 elStatus.textContent=strOverride||(!bRoadCOM?"Воспроизведение файла":
                     [strMap,fnRoadLiveStatus().strMonitorHint].filter(Boolean).join(" · "));
@@ -4023,6 +4057,7 @@ const UI = (() => {
                 (s.bOscAddressConfigured?" · обычная карта подтверждена 22":"")+
                 (s.strOscMonitorRestriction?" · "+s.strOscMonitorRestriction:"");
             refreshOscMonitorToolbar(s);
+            if(typeof fnRefreshOscRAMApply==="function")fnRefreshOscRAMApply();
             $("liveOscStart").textContent=s.nOscFrames?"Продолжить OscBox (COM)":"Начать OscBox (COM)";
             $("liveOscPause").disabled=oscViewState()!=="running";
             $("liveOscSave").disabled=bOscCycle||!s.nOscFrames;
@@ -4031,7 +4066,7 @@ const UI = (() => {
             $("liveOscOffline").disabled=!bShowLiveOsc;
             $("liveOscStatus").textContent=(bShowLiveOsc?"OscBox: COM":"OscBox: файл")+
                 (s.nOscRecordedChannels?" · "+s.nOscRecordedChannels+" кан. · "+s.nOscFrames+" кадров":"")+
-                (oscViewState()==="pausing"?" · завершение кадра":oscViewState()==="running"?" · чтение":s.bOscLimit?" · предел записи, сохраните BIN и очистите":s.nOscFrames?" · запись на паузе":"")+
+                (oscViewState()==="configuring"?" · настройка 62, ожидание 22":oscViewState()==="pausing"?" · завершение кадра":oscViewState()==="running"?" · чтение":s.bOscLimit?" · предел записи, сохраните BIN и очистите":s.nOscFrames?" · запись на паузе":"")+
                 (s.nOscDuration===null?"":" · пакет "+Math.round(s.nOscDuration)+" мс");
             if(bShowLiveOsc&&typeof fnRefreshOsc==="function"){
                 const key=[oscViewState(),s.strState,s.nOscFrames,s.nOscRecordedChannels,s.nOscSweepStart,bOscStart,s.strOscMonitorRestriction,s.strOscMonitorSource,s.strMonitorMode,s.strOscState].join("/");

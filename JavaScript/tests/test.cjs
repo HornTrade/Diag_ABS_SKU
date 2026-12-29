@@ -11763,3 +11763,93 @@ vm.runInContext(`(async()=>{
         check(!live.ViewState().bOscAddressConfigured&&!live.ViewState().bCANAddressConfigured&&live.ExportOscRecording()&&live.ExportCANRecording()&&nMax===1&&!calls.some(a=>a[0]===0x70),"disconnect status, exports and exclusivity");
     }finally{if(release)release();await live.Stop();}
 })()`,objBrowserContext).then(()=>console.log("6.9.2 all three actual monitor handlers: shared map, pending CAN ACK exclusion, Button6 restore/reload, independent exports, local isolation and confirmation status passed")).catch(e=>{console.error(e);process.exitCode=1;});
+
+// 7.0.0 original Button3Click: one explicit map-only operation on T1,
+// no frames or selector writes. Exercise real controller and error paths.
+vm.runInContext(`(async()=>{
+    const raw=JSON.parse(JSON.stringify(objLegacyFirmware));raw.Adress_Ident[75]=9;raw.Adress_Ident[76]=246;
+    const sim=createDiagnosticSimulator(raw);
+    let state={strState:"closed",Com_Connected_F:false},calls=[],clock=0,nBusy=0,nMax=0,
+        entered=null,release=null,failAck=false;
+    const link={View:()=>state,Baudrate:()=>true,Open:async()=>{state={strState:"open"};return true;},
+        Init:async()=>{state={strState:"connected",Com_Connected_F:true,objIdent:raw.objIdentification};return true;},
+        Close:async()=>{state={strState:"closed",Com_Connected_F:false};return true;},
+        Command:async(c,o,a,s)=>{
+            calls.push([c,s]);nMax=Math.max(nMax,++nBusy);
+            try{
+                if(c===0x62){
+                    const req=comRequest(c,o,6,s).bufRequest;
+                    if(s==="DownLoadOscAddress"&&req.join(",")!==[0x62,...arrCOM4OscMonitorAddresses.flatMap(n=>[n>>>8,n&255]),0].join(","))
+                        throw Error("Button3 wrong map");
+                    if(entered){const f=entered;entered=null;await new Promise(r=>{release=r;f();});release=null;}
+                    a[1]=failAck?0x80:0x22;return true;
+                }
+                if(c!==0x63)return await sim(c,o,a,s);
+                clock+=30;for(let i=1;i<=20;i++)a[i]=s==="CANOsc_Read"?i:42;
+                a[21]=0x80;return true;
+            }finally{nBusy--;}
+        }};
+    const live=new TLiveDiagnostic(link,()=>{},()=>{},100000,100000,250,()=>clock);
+    const settle=async()=>{await live.T1.objPending;await Promise.resolve();await Promise.resolve();live.T2.Execute();};
+    const check=(x,s)=>{if(!x)throw Error(s+" "+live.strError);};
+    const pause=(can=false)=>{check(can?live.PauseCANRead():live.PauseOscRead(),"pause");live.T2.Execute();};
+    const wait=async f=>{for(let i=0;i<3000;i++){if(f())return;await new Promise(r=>setTimeout(r,2));}throw Error("wait "+live.strError);};
+    const arr=[...arrCOM4OscMonitorAddresses],diff=[...arr];diff[0]++;
+    try{
+        check(!live.ApplyOscMonitorAddresses(arr)&&!calls.length,"offline no TX");
+        await live.Start(100000,10,parseIni(""),false,true);await settle();calls=[];
+        check(!live.ApplyOscMonitorAddresses([0])&&live.strOscMonitorSource==="current"&&!calls.length,"invalid no state change");
+        const orig=live.objCapture,first=new Promise(r=>entered=r);
+        check(live.ApplyOscMonitorAddresses(arr),"Button3 apply");await first;
+        check(live.strOscState==="configuring"&&!live.ViewState().bOscAddressConfigured&&!live.CanStartCANRead()&&!live.CanStartOscRead()&&
+            !live.StartSensorOsc()&&!live.ReadFull()&&!live.ApplyOscMonitorAddresses(arr)&&!live.SetOscMonitorPlan("trace")&&
+            !live.ExportOscRecording()&&calls.length===1,"exclusive ACK pending");
+        release();await settle();
+        check(live.strOscState==="idle"&&live.bFullFrozen&&live.ViewState().bOscAddressConfigured&&live.objCapture===orig&&
+            live.strOscMonitorSource==="ini"&&calls.map(x=>x[0]).join(",")==="98"&&!live.objOscRecording.NumberOsc&&!live.objCANRecording.NumberOsc,"map only, no 63");
+        live.nKeepAliveInterval=15;live.CancelKeepAliveTimer();live.ScheduleKeepAlive();
+        await wait(()=>live.nKeepAliveCount>=1&&!live.T1.objPending);
+        check(calls.at(-1)[0]===0x6d,"keepalive after apply");live.nKeepAliveInterval=100000;live.CancelKeepAliveTimer();
+        calls=[];check(live.StartOscRead(),"normal sidebar start");await settle();
+        check(calls.map(x=>x[0]).join(",")==="99"&&live.objOscRecording.arrFrames.length===1,"confirmed map reused");pause();
+        calls=[];check(!live.ApplyOscMonitorAddresses(diff)&&calls.length===0&&live.ViewState().bOscAddressConfigured,"different map must not replace record");
+        check(live.ApplyOscMonitorAddresses(arr),"same map update");await settle();
+        check(calls.map(x=>x[0]).join(",")==="98"&&live.objOscRecording.arrFrames.length===1&&live.objOscRecording.nSweepStart===1&&live.ExportOscRecording(),"clears sweep only");
+        check(live.StartCANRead(),"CAN");await settle();pause(true);
+        calls=[];check(live.ApplyOscMonitorAddresses(arr),"restore from CAN without recording");await settle();
+        check(calls.map(x=>x[0]).join(",")==="98"&&live.ViewState().bOscAddressConfigured&&!live.ViewState().bCANAddressConfigured&&
+            live.objCANRecording.arrFrames.length===1&&live.objOscRecording.arrFrames.length===1,"independent records after restore");
+        calls=[];failAck=true;check(live.ApplyOscMonitorAddresses(arr),"bad ACK start");await wait(()=>live.strState==="idle");
+        check(calls.map(x=>x[0]).join(",")==="98"&&live.bCANMonitorChanged&&!live.ViewState().bOscAddressConfigured&&
+            live.ExportOscRecording()&&live.ExportCANRecording(),"bad ACK disconnect and retention");
+        failAck=false;await live.Start(100000,10,parseIni(""),false,true);await settle();calls=[];
+        const late=new Promise(r=>entered=r);check(live.ApplyOscMonitorAddresses(arr),"cancel setup");await late;
+        const pending=live.T1.objPending;await live.Stop();release();await pending;await Promise.resolve();
+        check(live.bCANMonitorChanged&&!live.ViewState().bOscAddressConfigured&&calls.map(x=>x[0]).join(",")==="98"&&
+            !live.objOscRecording.arrFrames.length&&nMax===1,"late ACK not published");
+    }finally{if(release)release();await live.Stop();}
+})()`,objBrowserContext).then(()=>console.log("7.0.0 Button3 T1 map-only 62, exclusivity, keepalive, same-map sweep, conflict, CAN restore, bad/late ACK and no 63 passed")).catch(e=>{console.error(e);process.exitCode=1;});
+
+{
+    const src=fs.readFileSync(path.join(__dirname,"../UI.js"),"utf8");
+    objBrowserContext.strButton3=src.slice(src.indexOf("        function fnRefreshOscRAMApply(){"),src.indexOf("        function fnRenderOscRAMPicker()"));
+    vm.runInContext(`{
+        const update={dataset:{component:"Button3"},style:{},disabled:true},panel={dataset:{component:"Panel8"},hidden:false},
+            page={open:true},foreign={dataset:{component:"Button3"}},map={arrAddressValues:[...arrCOM4OscMonitorAddresses,0,0,0,0]};
+        let calls=[],err="",allowed=false,closed=0,registered;
+        const scope=Function("objOscIniSettings","fnOscRAMPage","fnOscRAMPanel","fnOscRAMGet","componentProperties","fnLiveOscAction",
+            "fnCloseOscRAMPicker","status","EventRegistry",
+            'let strOscRAMMode="moto";'+strButton3+';return {refresh:fnRefreshOscRAMApply,click:Button3Click,mode:m=>{strOscRAMMode=m;}};')
+            (map,()=>page,()=>panel,(_el,n)=>n==="Button3"?update:null,e=>({set Enabled(v){e.disabled=!v;}}),
+            (s,arr)=>{calls.push([s,arr]);return s==="applyStatus"?{strReason:allowed?"":"not ready"}:allowed;},
+            ()=>{closed++;panel.hidden=true;},s=>err=s,{register:(f,n,fn)=>registered=fn});
+        scope.refresh();if(!update.disabled||update.title!=="not ready"||closed)throw Error("offline control");
+        allowed=true;scope.refresh();if(update.disabled||!update.title.includes("62")||calls.some(x=>x[0]==="apply"))throw Error("ready and local only");
+        if(registered(foreign)||closed||calls.some(x=>x[0]==="apply"))throw Error("foreign Button3");
+        scope.mode("atmel");scope.refresh();if(!update.disabled||registered(update))throw Error("ATMEL guard");
+        scope.mode("moto");map.arrAddressValues[0]=0;scope.refresh();if(!update.disabled||registered(update))throw Error("invalid map");
+        map.arrAddressValues[0]=0x968;scope.refresh();if(!registered(update)||closed!==1||calls.filter(x=>x[0]==="apply").length!==1||
+            calls.find(x=>x[0]==="apply")[1].join(",")!==arrCOM4OscMonitorAddresses.join(",")||!err.includes("22"))throw Error("explicit Button3");
+    }`,objBrowserContext);
+    console.log("7.0.0 actual scoped Button3 handler: offline/ATMEL/foreign/invalid guards, local map and explicit apply passed");
+}
