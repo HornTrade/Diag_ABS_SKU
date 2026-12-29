@@ -11422,3 +11422,141 @@ vm.runInContext(`(async()=>{
         api.fnLiveCanAction("source","file");check(source.options[1].disabled&&Form1.objCANPlayback.arrFrames===old,"reset and preserved local");
     })()`,objBrowserContext).then(()=>console.log("6.8.0 actual CANOssBox DOM/canvas and event handlers, explicit COM source, Graph/ID, pause, export and local isolation passed")).catch(e=>{console.error(e);process.exitCode=1;});
 }
+
+vm.runInContext(`(async()=>{
+    const check=(v,s)=>{if(!v)throw Error(s);},reject=(fn)=>{let bad=false;try{fn();}catch(_){bad=true;}check(bad,"62 guard");};
+    const tx=[0x62,0x09,0x68,0x04,0x03,0x09,0x74,0x09,0x69,0x09,0x94,0x09,0x75,0x09,0x6a,0x09,0x8f,0x09,0x76,0x09,0x6b,0x09,0x8e,0x09,0x77,0x09,0x60,0x09,0x61,0x09,0x62,0x09,0x63,0x09,0x64,0x09,0x65,0x09,0x66,0x09,0x67,0];
+    let req;
+    const iso=new TFormISO(async(c,o,a,s)=>{
+        const p=comRequest(c,o,6,s);req=o.slice();
+        check(c===0x62&&s==="DownLoadOscAddress"&&p.bufRequest.join(",")===tx.join(",")&&p.nReceive===0,"exact ordinary trace");
+        a[1]=0x22;return true;
+    });
+    await iso.DownLoadOscAddress(arrCOM4OscMonitorAddresses);
+    for(const t of [8,9,10])reject(()=>comRequest(0x62,req,t,"DownLoadOscAddress"));
+    reject(()=>comRequest(0x62,req,6));reject(()=>comRequest(0x62,req,6,"DownLoadCANAddress"));
+    reject(()=>comRequest(0x70,req,6,"DownLoadOscAddress"));
+    for(const [i,v] of [[2,0],[3,0],[42,1],[2,0x19]]){const a=req.slice();a[i]=v;if(i===2&&v===0)a[3]=0; if(i===3&&v===0) a[2]=0;reject(()=>comRequest(0x62,a,6,"DownLoadOscAddress"));}
+    for(const a of [[],Array(20),Array(20).fill(0),Array(20).fill(0x1900),Array(20).fill(128.5),Array(21).fill(128)])reject(()=>validateLegacyOscMonitorAddresses(a));
+    const a=[...arrCOM4OscMonitorAddresses,0,0,0,0];
+    check(OscIniMonitorAddresses({arrAddressValues:a}).join(",")===arrCOM4OscMonitorAddresses.join(","),"INI first 20");
+    reject(()=>OscIniMonitorAddresses({arrAddressValues:[...a.slice(0,19),0]}));
+    const l=new TLiveDiagnostic({View:()=>({})},()=>{},()=>{});
+    l.SetOscMonitorPlan("ini",a.slice(0,20));
+    check(l.arrOscMonitorPlan!==a&&Object.isFrozen(l.arrOscMonitorPlan),"frozen plan");
+    reject(()=>l.SetOscMonitorPlan("ini",[]));check(l.strOscMonitorSource==="ini","invalid preserves plan");
+    l.SetOscMonitorPlan("trace");l.objCapture=objLegacyFirmware;
+    check(Boolean(l.OscMonitorRestriction()),"trace mismatch guard");
+    const raw=JSON.parse(JSON.stringify(objLegacyFirmware));raw.Adress_Ident[75]=9;raw.Adress_Ident[76]=246;l.objCapture=raw;
+    check(!l.OscMonitorRestriction(),"trace match");
+    l.objCapture=objFullFirmware;check(Boolean(l.OscMonitorRestriction()),"modern restriction");
+})()`,objBrowserContext).then(()=>console.log("6.9.0 exact COM4 ordinary 62 bytes, legacy/length/RAM/selector guard, INI and profile validation passed")).catch(e=>{console.error(e);process.exitCode=1;});
+
+vm.runInContext(`(async()=>{
+    ${objBrowserContext.strUSBMock}
+    const sample=[0,0x6c,0,0,0xfa,1,0,0xcb,0xc9,0,0xc6,0xc9,0,0,0,3,0x8b,0x8b,0x8b,0x8b];
+    const tx=[0x62,...arrCOM4OscMonitorAddresses.flatMap(n=>[n>>>8,n&255]),0];
+    for(const kind of ["ok","ack","short","echo","extra","frameStatus"]){
+        const p=mockPort((a,p)=>{
+            if(a[0]===0x72){p.emit(a);p.emit([85,151,17]);return;}
+            if(a[0]===0x62){
+                if(a.join(",")!==tx.join(","))throw Error("ordinary 62 TX");
+                const r=[...a,kind==="ack"?0x80:0x22];
+                if(kind==="short")r.pop();if(kind==="echo")r[3]^=1;if(kind==="extra")r.push(0);
+                p.emit(r.slice(0,14));p.emit(r.slice(14));return;
+            }
+            if(a.join(",")!=="99,20")throw Error("unexpected TX");
+            p.emit([...a,...sample,kind==="frameStatus"?0x22:0x80]);
+        });
+        const l=makeLink(p,{nTimeout:1000});await l.open();
+        try{
+            if(!await l.initBlock(10,parseIni(""),true))throw Error("init "+l.ViewState().strError);
+            const iso=new TFormISO((...args)=>l.command(...args),30000);
+            if(kind==="ok"||kind==="frameStatus"){
+                await iso.DownLoadOscAddress(arrCOM4OscMonitorAddresses);
+                let bytes,bad=false;try{bytes=await iso.OscRead(20,false,true);}catch(_){bad=true;}
+                if(kind==="ok"&&(bad||bytes.join(",")!==sample.join(",")||p.writes.length!==3))throw Error("ordinary packet");
+                if(kind==="frameStatus"&&!bad)throw Error("bad status accepted");
+            }else{
+                const o=new Uint8Array(257),a=new Uint8Array(257).fill(77);
+                o.set(tx.slice(1),2);
+                if(await l.command(0x62,o,a,"DownLoadOscAddress")||a.some(v=>v!==77)||l.ViewState().Com_Connected_F||p.writes.length!==2)
+                    throw Error("bad ACK/echo/length accepted "+kind);
+            }
+        }finally{await l.close();}
+        if(!p.closed||p.writable.locked)throw Error("port cleanup");
+    }
+})()`,objBrowserContext).then(()=>console.log("6.9.0 Web Serial mock: ordinary capture 42/43 and 2/23, fragmented ACK, rejection of invalid responses passed")).catch(e=>{console.error(e);process.exitCode=1;});
+
+vm.runInContext(`(async()=>{
+    const raw=JSON.parse(JSON.stringify(objLegacyFirmware));raw.Adress_Ident[75]=9;raw.Adress_Ident[76]=246;
+    const sim=createDiagnosticSimulator(raw);
+    let state={strState:"closed",Com_Connected_F:false},calls=[],clock=0,nBusy=0,nMax=0,failAck=false;
+    const link={View:()=>state,Baudrate:()=>true,Open:async()=>{state={strState:"open"};return true;},
+        Init:async()=>{state={strState:"connected",Com_Connected_F:true,objIdent:raw.objIdentification};return true;},
+        Close:async()=>{state={strState:"closed",Com_Connected_F:false};return true;},
+        Command:async(c,o,a,s)=>{
+            calls.push([c,s]);nMax=Math.max(nMax,++nBusy);
+            try{
+                if(c===0x62){comRequest(c,o,6,s);a[1]=failAck?0x80:0x22;return true;}
+                if(c!==0x63)return await sim(c,o,a,s);
+                clock+=30;for(let i=1;i<=20;i++)a[i]=s==="CANOsc_Read"?i:42;
+                a[21]=0x80;return true;
+            }finally{nBusy--;}
+        }};
+    const live=new TLiveDiagnostic(link,()=>{},()=>{},100000,100000,250,()=>clock);
+    const settle=async()=>{await live.T1.objPending;await Promise.resolve();await Promise.resolve();live.T2.Execute();};
+    const check=(x,s)=>{if(!x)throw Error(s+" "+live.strError);};
+    const pause=(bCAN=false)=>{check(bCAN?live.PauseCANRead():live.PauseOscRead(),"pause");live.T2.Execute();};
+    const last=()=>calls.slice(-2).map(a=>a.join(":")).join(",");
+    try{
+        check(live.SetOscMonitorPlan("trace")&&calls.length===0,"local selection");
+        await live.Start(100000,10,parseIni(""),false,true);await settle();
+        check(live.CanStartOscRead()&&live.CanStartCANRead()&&!calls.some(a=>a[0]===0x62),"no startup 62");
+        calls=[];check(live.StartOscRead(),"first ordinary start");await settle();
+        check(last()==="98:DownLoadOscAddress,99:OscRead"&&live.objOscRecording.arrFrames.length===1,"ordinary configured");
+        pause();calls=[];check(live.StartOscRead(),"ordinary resume");await settle();
+        check(calls.length===1&&calls[0][0]===0x63,"no repeated 62");pause();
+        calls=[];check(live.StartCANRead(),"CAN start");await settle();
+        check(last()==="98:DownLoadCANAddress,99:CANOsc_Read"&&live.bCANMonitorChanged&&live.objCANRecording.arrFrames.length===1,"CAN configured");
+        pause(true);clock+=120000;calls=[];check(live.StartOscRead(),"ordinary return");await settle();
+        check(last()==="98:DownLoadOscAddress,99:OscRead"&&!live.bCANMonitorChanged&&live.nCANMonitorAddress===null&&live.objOscRecording.arrFrames.length===3&&live.objOscRecording.arrFrames[2].TimerSynch>120000,"restored and pause gap");
+        pause();check(live.ExportCANRecording().bufData.length===28&&live.ExportOscRecording().bufData.length===72,"independent exports");
+        calls=[];check(live.StartCANRead(),"CAN again");await settle();check(last()==="98:DownLoadCANAddress,99:CANOsc_Read","CAN reconfigured");pause(true);
+        check(live.SetOscMonitorPlan("ini",[...arrCOM4OscMonitorAddresses])&&!live.OscPlanConflict(),"same map");
+        const diff=[...arrCOM4OscMonitorAddresses];diff[0]++;
+        check(live.SetOscMonitorPlan("ini",diff)&&live.OscPlanConflict()&&!live.CanStartOscRead(),"map cannot append different channels");
+        check(live.ClearOscRecording()&&live.CanStartOscRead(),"clear permits new map");
+        calls=[];failAck=true;check(live.StartOscRead(),"bad ACK start");
+        for(let i=0;i<3000&&live.strState!=="idle";i++)await new Promise(r=>setTimeout(r,2));
+        check(live.strState==="idle"&&calls.length===1&&calls[0][0]===0x62&&!live.ExportOscRecording()&&live.bCANMonitorChanged,"no 63 after failed ACK");
+        failAck=false;await live.Start(100000,10,parseIni(""),false,true);await settle();
+        calls=[];check(live.StartOscRead(),"reconnect with chosen map");await settle();
+        check(last()==="98:DownLoadOscAddress,99:OscRead"&&nMax===1&&!calls.some(a=>a[0]===0x70),"reapply, no selector");
+    }finally{await live.Stop();}
+})()`,objBrowserContext).then(()=>console.log("6.9.0 shared T1/T2 ordinary-CAN-ordinary-CAN, map identity, pause gap, exports, bad ACK and reconnect passed")).catch(e=>{console.error(e);process.exitCode=1;});
+
+{
+    const src=fs.readFileSync(path.join(__dirname,"../UI.js"),"utf8");
+    objBrowserContext.strMonitorChoice=src.slice(src.indexOf("        // Local map choice is explicit;"),src.indexOf('        $("liveOscStart").onclick='));
+    vm.runInContext(`{
+        const map=new Map(),lines=[],objLive=new TLiveDiagnostic({View:()=>({})},()=>{},()=>{});
+        const $=id=>{if(!map.has(id))map.set(id,{value:"",textContent:""});return map.get(id);};
+        const settings={arrAddressValues:[...arrCOM4OscMonitorAddresses,0,0,0,0]};
+        Function("$","objLive","objOscIniSettings","status",strMonitorChoice)($,objLive,settings,s=>lines.push(s));
+        const select=$("liveOscMonitorSource"),refresh=$("liveOscMonitorRefresh");
+        select.value="ini";select.onchange();
+        if(objLive.strOscMonitorSource!=="ini"||objLive.arrOscMonitorPlan[0]!==0x968)throw Error("INI selection");
+        settings.arrAddressValues[0]=0x969;refresh.onclick();
+        if(objLive.arrOscMonitorPlan[0]!==0x969)throw Error("refresh");
+        settings.arrAddressValues[0]=0;refresh.onclick();
+        if(objLive.arrOscMonitorPlan[0]!==0x969||!$("liveOscAddressStatus").textContent.includes("20"))throw Error("invalid INI");
+        select.value="trace";select.onchange();
+        if(objLive.strOscMonitorSource!=="trace"||objLive.arrOscMonitorPlan[0]!==0x968)throw Error("trace selection");
+        objLive.strOscState="running";select.value="current";select.onchange();
+        if(select.value!=="trace"||objLive.strOscMonitorSource!=="trace")throw Error("busy guard");
+        objLive.strOscState="idle";select.value="current";select.onchange();
+        if(objLive.arrOscMonitorPlan!==null)throw Error("passive");
+    }`,objBrowserContext);
+    console.log("6.9.0 actual UI local selection, INI refresh, invalid map and running guard passed");
+}

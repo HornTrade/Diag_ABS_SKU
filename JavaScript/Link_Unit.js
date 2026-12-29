@@ -3,7 +3,7 @@
 // Link_Unit.pas — USB/COM only (ComAdapter = 2). Browser I/O is async.
 // ComBuf is 1-based. This is a separate bench/read-only session; none of the
 // original programming, actuator, security or WiFi/TCP paths are enabled.
-// 6.8.0: one explicit CAN monitor configuration (62) on the legacy profile.
+// 6.8/6.9: explicit CAN or ordinary monitor address configuration (62), legacy only.
 const arrComBaudrates = Object.freeze([38400,57600,100000,115200]);
 const nComTxRxDelay=20; // Bench: minimum requested pause before logical LinkRead.
 const objReadCommands = Object.freeze({
@@ -14,12 +14,31 @@ const objReadCommands = Object.freeze({
     0x75:{nSend:0,nReceive:16} // Read_Additive_Errors: 42 - 26; 15 decoded
 });
 function comByte(n) { return Number.isInteger(n)&&n>=0&&n<=255; }
+// Only the confirmed legacy RAM window. No zero/missing addresses, I/O
+// registers, ROM, selectors or arbitrary write commands.
+function validateLegacyOscMonitorAddresses(arr) {
+    if(!Array.isArray(arr)||arr.length!==20||!Array.from(arr).every(n=>Number.isInteger(n)&&n>=0x80&&n<0x1900))
+        throw new RangeError("DownLoadOscAddress: требуется 20 адресов RAM 0080–18FF");
+    return arr.slice();
+}
 function comRequest(Command_Name,ArrayToSend,Tip_Block,strSource) {
     if(Command_Name===0x62){
-        // Authorized CAN-only monitor command. Exact 42-byte trace:
-        // twelve permuted adjacent RAM addresses, then seventeen zero bytes.
-        if(Tip_Block!==6||strSource!=="DownLoadCANAddress")
-            throw new RangeError("62: только CAN-монитор Tip_Block=6");
+        if(Tip_Block!==6||!["DownLoadCANAddress","DownLoadOscAddress"].includes(strSource))
+            throw new RangeError("62: только монитор Tip_Block=6");
+        if(strSource==="DownLoadOscAddress"){
+            // 20 explicitly selected RAM addresses, high byte first, final 00.
+            const a=ArrayToSend,bufRequest=new Uint8Array(42);bufRequest[0]=0x62;
+            const arr=[];
+            for(let i=0;i<20;i++){
+                const hi=a?.[2+i*2],lo=a?.[3+i*2];
+                if(!comByte(hi)||!comByte(lo))throw new RangeError("62: неполная карта Osc");
+                arr.push(hi*256+lo);bufRequest[1+i*2]=hi;bufRequest[2+i*2]=lo;
+            }
+            validateLegacyOscMonitorAddresses(arr);
+            if(a?.[42]!==0)throw new RangeError("62: последний байт должен быть 00");
+            return {bufRequest,nReceive:0};
+        }
+        // CAN: twelve permuted adjacent RAM addresses, seventeen zero bytes.
         const a=ArrayToSend,base=a?.[2]*256+a?.[3];
         if(!Number.isInteger(base)||base<0x80||base+12>0x1900)
             throw new RangeError("62: CANAddress вне RAM");

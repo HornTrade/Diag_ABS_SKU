@@ -220,14 +220,23 @@ class TFormISO {
             throw new Error("DownLoadCANAddress: нет подтверждения 22");
         return true;
     }
-    async OscRead(NumberOsc,bCAN=false) {
-        if(![20,24].includes(NumberOsc)||bCAN&&NumberOsc!==20)throw new RangeError("OscRead: NumberOsc");
+    async DownLoadOscAddress(arrAddresses) {
+        const arr=validateLegacyOscMonitorAddresses(arrAddresses);
+        const arrOut=new Uint8Array(257),arrIn=new Array(257);
+        arr.forEach((n,i)=>{arrOut[2+i*2]=n>>>8;arrOut[3+i*2]=n&255;});
+        if(await this.executeTransport(0x62,arrOut,arrIn,"DownLoadOscAddress")!==true||arrIn[1]!==0x22)
+            throw new Error("DownLoadOscAddress: нет подтверждения 22");
+        // Deliberately no Moto_WR_RAM / Road_Sel_Adr (70).
+        return true;
+    }
+    async OscRead(NumberOsc,bCAN=false,bConfigured=false) {
+        if(![20,24].includes(NumberOsc)||(bCAN||bConfigured)&&NumberOsc!==20)throw new RangeError("OscRead: NumberOsc");
         const arrOut=new Uint8Array(257),arrIn=new Array(257);
         arrOut[2]=NumberOsc;
         if(await this.executeTransport(0x63,arrOut,arrIn,bCAN?"CANOsc_Read":"OscRead")!==true)
             throw new Error("OscRead: обмен не завершён");
         const Osc=Array.from({length:NumberOsc},(_,i)=>arrIn[i+1]);
-        if(!Osc.every(comByte)||bCAN&&arrIn[NumberOsc+1]!==0x80)throw new RangeError("OscRead: неполный кадр или неверный статус CAN");
+        if(!Osc.every(comByte)||(bCAN||bConfigured)&&arrIn[NumberOsc+1]!==0x80)throw new RangeError("OscRead: неполный кадр или неверный статус монитора");
         return Uint8Array.from(Osc);
     }
 

@@ -1,10 +1,10 @@
 <!doctype html><html lang="ru">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width">
-<title>ABS Diag — JavaScript Static 6.8.0</title>
+<title>ABS Diag — JavaScript Static 6.9.0</title>
 <link rel="stylesheet" href="styles.css">
 <body>
-<header><strong>ABS Diag v26.29 / JavaScript Static 6.8.0</strong><div class="zoom-tools"><label for="zoom">Масштаб</label><select id="zoom"><option value="auto">По ширине</option><option value="0.75">75%</option><option value="1" selected>100%</option><option value="1.25">125%</option><option value="1.5">150%</option><option value="2">200%</option></select></div><span>Офлайн / USB-COM · чтение на стенде</span>
+<header><strong>ABS Diag v26.29 / JavaScript Static 6.9.0</strong><div class="zoom-tools"><label for="zoom">Масштаб</label><select id="zoom"><option value="auto">По ширине</option><option value="0.75">75%</option><option value="1" selected>100%</option><option value="1.25">125%</option><option value="1.5">150%</option><option value="2">200%</option></select></div><span>Офлайн / USB-COM · чтение на стенде</span>
 </header>
 <main>
 <aside><label>Форма <select id="forms"></select></label><p id="status" role="status">Обработчики диагностики не реализованы.</p><details id="usbPanel" class="usb-panel">
@@ -25,6 +25,9 @@
 <label title="Целевой период полного отсчёта, не скорость UART">Период опроса датчиков <select id="liveSensorPeriod"><option value="200">200 мс</option><option value="250" selected>250 мс</option><option value="500">500 мс</option><option value="1000">1000 мс</option></select></label>
 <div class="usb-actions"><button type="button" id="liveSensorStart" disabled>Начать опрос датчиков</button><button type="button" id="liveSensorPause" disabled>Пауза опроса</button><button type="button" id="liveSensorClear" disabled>Очистить датчики</button></div>
 <p id="liveSensorTiming" role="status" hidden></p>
+<label>Карта обычного монитора <select id="liveOscMonitorSource"><option value="current" selected>Текущая (без 62)</option><option value="ini">20 адресов из INI</option><option value="trace">COM4 — карта из трассы</option></select></label>
+<button id="liveOscMonitorRefresh" type="button" disabled>Обновить карту из INI</button>
+<p id="liveOscAddressStatus" role="status">Карта выбирается локально; 62 только при запуске OscBox/RoadTest.</p>
 <div class="usb-actions"><button type="button" id="liveOscStart" disabled>Начать OscBox (COM)</button><button type="button" id="liveOscPause" disabled>Пауза OscBox</button></div>
 <div class="usb-actions"><button type="button" id="liveOscSave" disabled>Сохранить BIN</button><button type="button" id="liveOscClear" disabled>Очистить запись</button></div>
 <div class="usb-actions"><button type="button" id="liveOscShow" disabled>Показать COM</button><button type="button" id="liveOscOffline" disabled>Показать файл</button></div>

@@ -1,5 +1,5 @@
 // Local oscilloscope subset of Delphi LoadABSIniFile / SaveABSIniFile.
-// Address fields are metadata only: never converted to ECU commands.
+// Addresses are local metadata unless explicitly selected for legacy monitor 62.
 "use strict";
 
 const arrOscIniAddresses = Object.freeze([
@@ -211,3 +211,19 @@ function SetOscATMELAddress(objSettings,objData,strEdit,nRow) {
     return Object.freeze({...objSettings,arrAddressValues:Object.freeze(arrAddressValues),
         arrWarnings:Object.freeze(objSettings.arrWarnings.filter(s=>s!==strSection+"."+strKey))});
 }
+
+
+// The user's exact COM4 capture, not a default or detected map.
+// Select only explicitly for the matching bench ECU. No selector (70).
+const arrCOM4OscMonitorAddresses=Object.freeze([
+    0x0968,0x0403,0x0974,0x0969,0x0994,0x0975,0x096A,0x098F,0x0976,0x096B,
+    0x098E,0x0977,0x0960,0x0961,0x0962,0x0963,0x0964,0x0965,0x0966,0x0967
+]);
+function OscIniMonitorAddresses(objSettings) {
+    if(!Array.isArray(objSettings?.arrAddressValues))
+        throw new RangeError("OSC_Address: загрузите INI");
+    // arrOscIniAddresses begins with the Delphi 24 channel address fields;
+    // only 1..20 are authorized here. No selector/ATMEL/padding fields.
+    return validateLegacyOscMonitorAddresses(objSettings.arrAddressValues.slice(0,20));
+}
+function oscMonitorKey(arr) {return arr?arr.join(","):null;}

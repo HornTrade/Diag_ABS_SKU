@@ -12,7 +12,10 @@ class TLiveDiagnostic {
         this.objOscRecording=new TOscRecording();
         this.objCANRecording=new TOscRecording();
         this.strMonitorMode="osc";this.nCANMonitorAddress=null;
-        this.bCANMonitorChanged=false; // retained across reconnect in this page
+        this.bCANMonitorChanged=false; // changed or unconfirmed map; retained across reconnect
+        this.strOscMonitorSource="current";this.arrOscMonitorPlan=null;
+        this.arrOscMonitorApplied=null;this.arrOscRunPlan=null;
+        this.strOscRecordMap=null;this.nCANRecordAddress=null;
         this.strOscState="idle";
         if(!Number.isInteger(nKeepAliveInterval)||nKeepAliveInterval<1)throw new RangeError("KeepAlive interval");
         this.nKeepAliveInterval=nKeepAliveInterval;
@@ -61,6 +64,9 @@ class TLiveDiagnostic {
         return {strState:this.strState,strError:this.strError,objCapture:this.objCapture,
             objIdent:this.objIdent,strOscState:this.strOscState,strMonitorMode:this.strMonitorMode,
             bCANMonitorChanged:this.bCANMonitorChanged,nCANMonitorAddress:this.nCANMonitorAddress,
+            strOscMonitorSource:this.strOscMonitorSource,arrOscMonitorPlan:this.arrOscMonitorPlan?.slice()??null,
+            bOscAddressConfigured:this.arrOscMonitorApplied!==null,
+            bOscPlanConflict:this.OscPlanConflict(),strOscMonitorRestriction:this.OscMonitorRestriction(),
             nCANFrames:this.objCANRecording.arrFrames.length,nOscChannels:liveOscNumber(this.objCapture),
             nOscFrames:this.objOscRecording.arrFrames.length,nOscRecordedChannels:this.objOscRecording.NumberOsc,
             nOscDuration:this.objOscRecording.nDuration,nOscSweepStart:this.objOscRecording.nSweepStart,
@@ -104,15 +110,44 @@ class TLiveDiagnostic {
             this.bFullFrozen&&!this.bFullBusy&&!this.bKeepAliveBusy&&this.strOscState==="idle"&&
             this.strSensorState==="idle"&&this.strPagePollState==="idle"&&Boolean(this.T1?.Terminated)&&!this.T1.objPending;
     }
+    SetOscMonitorPlan(strSource,arrAddresses=null) {
+        if(this.strOscState!=="idle"||!["current","ini","trace"].includes(strSource))return false;
+        const arr=strSource==="current"?null:validateLegacyOscMonitorAddresses(
+            strSource==="trace"?arrCOM4OscMonitorAddresses:arrAddresses);
+        this.strOscMonitorSource=strSource;
+        this.arrOscMonitorPlan=arr?Object.freeze(arr):null;
+        this.Notify();return true;
+    }
+    OscRecordMap(){
+        const n=liveOscNumber(this.objCapture)||this.objOscRecording.NumberOsc;
+        return oscMonitorKey(n===20?(this.arrOscMonitorPlan||this.arrOscMonitorApplied):null)??("current:"+n);
+    }
+    OscPlanConflict(){
+        return this.objOscRecording.arrFrames.length>0&&this.strOscRecordMap!==this.OscRecordMap();
+    }
+    OscMonitorRestriction(){
+        const n=liveOscNumber(this.objCapture);
+        if(this.arrOscMonitorPlan&&n&&n!==20)return "Карта 62 только для Tip_Block=6; выберите текущий монитор";
+        if(this.strOscMonitorSource==="trace"&&n===20&&
+            (this.objCapture?.Adress_Ident?.length<77||!this.objCapture?.Adress_Ident||word16(this.objCapture.Adress_Ident,75)!==0x09F6))
+            return "Карта COM4: Road_Sel_Adr не совпадает с трассой; используйте INI своего блока";
+        if(this.OscPlanConflict())return "Карта отличается от записи: сохраните BIN и очистите запись OscBox/RoadTest";
+        if(this.bCANMonitorChanged&&!this.arrOscMonitorPlan)
+            return "После CAN выберите карту INI или COM4; текущий монитор не подтверждён";
+        return "";
+    }
     CanStartOscRead() {
         const n=liveOscNumber(this.objCapture);
-        return !this.bCANMonitorChanged&&this.CanStartMonitorRead()&&n!==0&&
+        return this.CanStartMonitorRead()&&n!==0&&!this.OscMonitorRestriction()&&
+            (!this.bCANMonitorChanged||n===20&&!!this.arrOscMonitorPlan)&&
             (!this.objOscRecording.NumberOsc||this.objOscRecording.NumberOsc===n)&&
             this.objOscRecording.arrFrames.length<nOscLiveLimit;
     }
     StartOscRead() {
         if(!this.CanStartOscRead())return false;
         this.objOscRecording.Begin(liveOscNumber(this.objCapture));
+        this.arrOscRunPlan=this.arrOscMonitorPlan;
+        this.strOscRecordMap=this.OscRecordMap();
         this.strMonitorMode="osc";
         this.bFullFrozen=false;this.strOscState="running";
         this.T2.Invalidate();
@@ -133,7 +168,7 @@ class TLiveDiagnostic {
     }
     ClearOscRecording(){
         if(this.strOscState!=="idle"||!this.objOscRecording.NumberOsc)return false;
-        this.objOscRecording.Reset();this.Notify();return true;
+        this.objOscRecording.Reset();this.strOscRecordMap=null;this.Notify();return true;
     }
     ExportOscRecording(){
         if(this.strOscState!=="idle"||!this.objOscRecording.arrFrames.length)return null;
@@ -144,12 +179,14 @@ class TLiveDiagnostic {
         if(!this.CanStartMonitorRead()||this.objCANRecording.arrFrames.length>=nOscLiveLimit)return false;
         try{
             const n=CANMonitorAddress(this.objCapture);
-            return this.nCANMonitorAddress===null||this.nCANMonitorAddress===n;
+            return (this.nCANMonitorAddress===null||this.nCANMonitorAddress===n)&&
+                (!this.objCANRecording.arrFrames.length||this.nCANRecordAddress===n);
         }catch(_){return false;}
     }
     StartCANRead(){
         if(!this.CanStartCANRead())return false;
         this.objCANRecording.Begin(20);
+        this.nCANRecordAddress=CANMonitorAddress(this.objCapture);
         this.strMonitorMode="can";this.bCANMonitorChanged=true;
         this.bFullFrozen=false;this.strOscState="running";
         this.T2.Invalidate();this.StartT1();this.Notify();return true;
@@ -162,23 +199,34 @@ class TLiveDiagnostic {
     }
     ClearCANRecording(){
         if(this.strOscState!=="idle"||!this.objCANRecording.NumberOsc)return false;
-        this.objCANRecording.Reset();this.Notify();return true;
+        this.objCANRecording.Reset();this.nCANRecordAddress=null;this.Notify();return true;
     }
     AcknowledgeMonitorRestore(){
         // No wire command: user confirms original monitor was restored
         // outside this application, with the physical connection closed.
         if(this.strState!=="idle"||!this.bCANMonitorChanged)return false;
-        this.bCANMonitorChanged=false;this.Notify();return true;
+        this.bCANMonitorChanged=false;this.arrOscMonitorApplied=null;this.nCANMonitorAddress=null;this.Notify();return true;
     }
     async OscReadCycle(FormISO,active){
         const bCAN=this.strMonitorMode==="can",r=bCAN?this.objCANRecording:this.objOscRecording;
         if(bCAN&&this.nCANMonitorAddress===null){
             const n=CANMonitorAddress(this.objCapture);
+            this.arrOscMonitorApplied=null;
             await FormISO.DownLoadCANAddress(n);
             if(!active())return null;
             this.nCANMonitorAddress=n;
+        }else if(!bCAN&&this.arrOscRunPlan&&
+            (this.bCANMonitorChanged||oscMonitorKey(this.arrOscMonitorApplied)!==oscMonitorKey(this.arrOscRunPlan))){
+            // Until the acknowledged 62 the physical map is unknown. If
+            // the exchange fails or is canceled, do not permit blind reads.
+            this.bCANMonitorChanged=true;this.arrOscMonitorApplied=null;this.nCANMonitorAddress=null;
+            const arr=this.arrOscRunPlan;
+            await FormISO.DownLoadOscAddress(arr);
+            if(!active())return null;
+            this.arrOscMonitorApplied=arr;this.bCANMonitorChanged=false;
         }
-        const nStarted=this.fnNow(),Osc=await FormISO.OscRead(r.NumberOsc,bCAN);
+        const nStarted=this.fnNow(),Osc=await FormISO.OscRead(r.NumberOsc,bCAN,
+            !bCAN&&this.arrOscMonitorApplied!==null);
         if(!active())return null;
         const nEnded=this.fnNow();
         if(!Number.isFinite(nStarted)||!Number.isFinite(nEnded)||nEnded<nStarted)
@@ -236,6 +284,7 @@ class TLiveDiagnostic {
         const current = () => nGeneration === this.nGeneration;
         this.CancelKeepAliveTimer();this.bKeepAliveBusy=false;this.nKeepAliveCount=0;this.strKeepAliveAt=null;this.objSensorTiming.Reset();
         this.objOscRecording.Reset();this.objCANRecording.Reset();this.strMonitorMode="osc";this.nCANMonitorAddress=null;this.strOscState="idle";
+        this.arrOscMonitorApplied=null;this.arrOscRunPlan=null;this.strOscRecordMap=null;this.nCANRecordAddress=null;
         this.strError = ""; this.objCapture = null; this.objIdent = null;
         this.bFullBusy=false;this.bStartupBusy=false;this.arrStartupSkipped=[];this.bFullFrozen=false;this.bFullIdentity=false;this.bFullBundle=false;this.strFullPhase="";this.objMeasurementBase=null;this.objCANBase=null;this.objVDCBase=null;this.objSensorBase=null;this.objLampBase=null;this.objPcbBase=null;this.objMDTBase=null;this.objCANRawBase=null;this.objFirmwareBase=null;this.strSensorState="idle";this.objSensorStream=null;this.strPagePollState="idle";this.objPagePollBase=null;this.arrPagePollSkipped=[];this.nPagePollRevision++;this.nFullDone=0;this.nFullTotal=0;
         this.strState = "opening"; this.Notify();

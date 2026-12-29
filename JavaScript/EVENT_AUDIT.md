@@ -1270,3 +1270,10 @@ Button6Click, Button7Click, ScrollBar1Change, RoadTestBoxMouseMove/Down и Label
 
 ## 6.8.0 — CAN COM
 Button28Click для источника COM вызывает StartCANRead/PauseCANRead; 62 разрешена только из DownLoadCANAddress в legacy-профиле. Button27Click и выбор ID/канала переключают представление Raw/Graph; Button29Click сохраняет завершённую CAN-запись, в режиме файла — прежние исходные байты. Закрытие TabSheet4 или уход с TabSheet11 ставит активную CAN-регистрацию на паузу. Button76 и CANUSB остаются выключены.
+
+
+## 6.9.0 — карта OscBox / RoadTest
+- DownLoadOscAddress: узкое разрешение 62, 20 legacy RAM-адресов, 00, эхо + 22. Только явный StartOscRead инициирует настройку; NumberOsc=20, 63 и статус 80 после успешной настройки.
+- liveOscMonitorSource / liveOscMonitorRefresh — локальный выбор карты; привязаны к TLiveDiagnostic.SetOscMonitorPlan, не к транспортной процедуре. На активном опросе заблокированы.
+- Button10 OscBox и Button6 RoadTestPage используют общий TLiveDiagnostic.StartOscRead; Button28 CAN — StartCANRead. Изменение карты блокирует обычное продолжение при записи с другим ключом. Экспорт и очистка на паузе.
+- 70 / Moto_WR_RAM не реализованы. 
