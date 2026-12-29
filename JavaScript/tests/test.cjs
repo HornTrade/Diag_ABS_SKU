@@ -11560,3 +11560,96 @@ vm.runInContext(`(async()=>{
     }`,objBrowserContext);
     console.log("6.9.0 actual UI local selection, INI refresh, invalid map and running guard passed");
 }
+
+// 6.9.1 original Button10Click semantics with the explicitly selected map.
+vm.runInContext(`(async()=>{
+    const raw=JSON.parse(JSON.stringify(objLegacyFirmware));raw.Adress_Ident[75]=9;raw.Adress_Ident[76]=246;
+    const sim=createDiagnosticSimulator(raw),Form1=new TForm1();
+    const map=new Map(),handlers=new Map(),fields=new Map(),lines=[];
+    const $=id=>{if(!map.has(id))map.set(id,{value:"",disabled:false,textContent:"",checked:false,style:{}});return map.get(id);};
+    const field=n=>{
+        if(!fields.has(n)){
+            const input={checked:true,disabled:false};
+            fields.set(n,{style:{},textContent:"",input,dataset:{component:n},querySelector:()=>input});
+        }
+        return fields.get(n);
+    };
+    const ctx={fillRect(){},beginPath(){},moveTo(x,y){lines.push([x,y]);},lineTo(x,y){lines.push([x,y]);},stroke(){},setLineDash(){},fillText(){}};
+    const canvas={width:601,height:256,getContext:()=>ctx},msg={textContent:""},clear={},rewind={};
+    const source={options:[{},{}]},mapSource={},refresh={},mapStatus={},
+        overlay={querySelector(q){
+        if(q==="[data-osc-live-source]")return source;
+        if(q==="[data-osc-live-map]")return mapSource;
+        if(q==="[data-osc-live-refresh]")return refresh;
+        if(q==="[data-osc-live-status]")return mapStatus;
+        if(q===".overlay-status")return msg;
+        if(q==="[data-live-page-poll]")return null;
+        if(q==="[data-osc-action='clear']")return clear;
+        if(q==="[data-osc-action='rewind']")return rewind;
+        const m=q.match(/data-component="([^"]+)"/);if(!m)return null;
+        return m[1]==="OscBox"?canvas:field(m[1]);
+    }};
+    const elCurrent={querySelector:q=>overlay.querySelector(q)},doc={hidden:false,addEventListener(){}};
+    const registry={register:(f,n,fn)=>handlers.set(f+"."+n,fn)};
+    let state={strState:"closed",Com_Connected_F:false},stateFn=()=>{},download=null,nOsc=0,nClock=0,calls=[],failAck=false;
+    const draw=Function(strOscRender+";return renderOscilloscope;")();
+    const api=Function("Form1","$","elCurrent","document","EventRegistry","ViewUSBComLink","Com_Baudrate","Com_Init","Com_InitBlock","Com_Close","Com_Link_Command","downloadBinary","renderOscilloscope","setInterval","clearInterval",
+        'let strCurrent="Form1",objIni=parseIni(""),objRawSnapshot=null,objLiveCaptureForReview=null,nSnapshotGeneration=0,objErrorForm={objData:{}},bSerialAvailable=true,bUSBReadBusy=false,fnRefreshLiveUI=()=>{},fnChoicePortShow=()=>{},fnLiveUSBState=()=>{};'+
+        'let fnRefreshOsc,fnPauseOsc,fnClearOsc,fnRewindOsc,fnRefreshSensOsc=()=>{},fnLiveOscView=()=>null,fnLiveOscAction=()=>false;'+
+        'const usbState=s=>fnLiveUSBState(s),usbClear=()=>{},status=()=>{},fnRefreshSKUReview=()=>{},stopDiagnosticCycle=()=>{},refreshMainDiagnostic=()=>{},lifecycle=()=>{};'+
+        'function synchronizeConfiguration(){return ()=>{}}function show(){strCurrent=$("forms").value;fnRefreshLiveUI();}'+strOscEvents+strLiveUI+
+        ';return {objLive,loadOscRecording,fnRefreshOsc,fnPauseOsc,fnClearOsc,fnLiveOscView,fnLiveOscAction,pageOverlays};');
+    const set=s=>{state={...state,...s};stateFn(state);};
+    const ret=api(Form1,$,elCurrent,doc,registry,()=>state,()=>true,
+        async opts=>{stateFn=opts.fnState;set({strState:"open"});return true;},
+        async()=>{set({strState:"connected",Com_Connected_F:true,objIdent:raw.objIdentification});return true;},
+        async()=>{set({strState:"closed",Com_Connected_F:false,objIdent:null});return true;},
+        async(c,o,a,s)=>{
+            calls.push(c);
+            if(c===0x62){
+                const req=comRequest(c,o,6,s).bufRequest;
+                const want=[0x62,...arrCOM4OscMonitorAddresses.flatMap(n=>[n>>>8,n&255]),0];
+                if(req.join(",")!==want.join(","))throw Error("Button10 wrong 62");
+                a[1]=failAck?0x80:0x22;return true;
+            }
+            if(c!==0x63)return await sim(c,o,a,s);
+            nOsc++;nClock+=30;for(let i=1;i<=o[2];i++)a[i]=i+nOsc;
+            a[o[2]+1]=0x80;return true;
+        },
+        (name,buf)=>{download={name,buf};},draw,()=>1,()=>{});
+    const live=ret.objLive;
+    live.nInterval=100000;live.nKeepAliveInterval=100000;live.fnNow=()=>nClock;
+    const settle=async()=>{await live.T1.objPending;await Promise.resolve();await Promise.resolve();live.T2.Execute();};
+    const check=(x,s)=>{if(!x)throw Error(s+" "+live.strError);};
+    try{
+        ret.pageOverlays.set("OscPage",overlay);
+        ret.fnLiveOscAction("refresh");
+        check(source.value==="file"&&source.options[1].disabled&&mapSource.disabled,"offline toolbar");
+        ret.fnRefreshOsc();check(field("Button10").disabled,"no file");
+        await live.Start(100000,10,parseIni(""),false,true);await settle();
+        check(!source.options[1].disabled&&source.value==="file"&&field("Button10").disabled,"connected explicit source");
+        calls=[];
+        ret.fnLiveOscAction("source","com");
+        check(source.value==="com"&&!mapSource.disabled&&!field("Button10").disabled&&mapStatus.textContent.includes("без 62"),"COM passive selection");
+        ret.fnLiveOscAction("map","trace");
+        check(calls.length===0&&mapSource.value==="trace"&&mapStatus.textContent.includes("62 → 22")&&!field("Button10").disabled,"explicit configured choice local only");
+        check(mapStatus.title.includes("0968 0403"),"preview map");
+        handlers.get("Form1.Button10Click")();await settle();
+        check(calls.join(",")==="98,99"&&live.objOscRecording.arrFrames.length===1&&mapSource.disabled&&
+            mapStatus.textContent.includes("подтверждена")&&field("Button10").textContent==="Running","Button10 first 62 then 63");
+        // Subsequent continuous frame sends only 63.
+        clearTimeout(live.T1.nTimer);live.T1.nTimer=null;nClock+=70;live.T1.Execute();await settle();
+        check(calls.join(",")==="98,99,99"&&live.objOscRecording.arrFrames.length===2,"no 62 per frame");
+        handlers.get("Form1.Button10Click")();live.T2.Execute();
+        check(!mapSource.disabled&&field("Button10").textContent==="Paused"&&mapStatus.textContent.includes("62 → 22"),"Button10 pause");
+        nClock+=70;handlers.get("Form1.Button10Click")();await settle();
+        check(calls.join(",")==="98,99,99,98,99"&&live.objOscRecording.arrFrames.length===3,"Button10 repeats 62 once on resume");
+        handlers.get("Form1.Button10Click")();live.T2.Execute();
+        ret.fnLiveOscAction("source","file");check(source.value==="file"&&mapSource.disabled&&!ret.fnLiveOscView(),"switch file");
+        ret.fnLiveOscAction("source","com");check(source.value==="com"&&mapSource.value==="trace","same plan");
+        calls=[];failAck=true;handlers.get("Form1.Button10Click")();
+        for(let i=0;i<3000&&live.strState!=="idle";i++)await new Promise(r=>setTimeout(r,2));
+        check(calls.join(",")==="98"&&live.strState==="idle"&&live.objOscRecording.arrFrames.length===3&&live.bCANMonitorChanged,
+            "bad ACK prevents 63, preserves recording");
+    }finally{await live.Stop();}
+})()`,objBrowserContext).then(()=>console.log("6.9.1 actual OscPage COM source/map, Button10 62 on first/resume, single setup per run, failure and record retention passed")).catch(e=>{console.error(e);process.exitCode=1;});

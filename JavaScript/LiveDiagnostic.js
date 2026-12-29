@@ -14,7 +14,7 @@ class TLiveDiagnostic {
         this.strMonitorMode="osc";this.nCANMonitorAddress=null;
         this.bCANMonitorChanged=false; // changed or unconfirmed map; retained across reconnect
         this.strOscMonitorSource="current";this.arrOscMonitorPlan=null;
-        this.arrOscMonitorApplied=null;this.arrOscRunPlan=null;
+        this.arrOscMonitorApplied=null;this.arrOscRunPlan=null;this.bOscReloadOnStart=false;
         this.strOscRecordMap=null;this.nCANRecordAddress=null;
         this.strOscState="idle";
         if(!Number.isInteger(nKeepAliveInterval)||nKeepAliveInterval<1)throw new RangeError("KeepAlive interval");
@@ -65,7 +65,7 @@ class TLiveDiagnostic {
             objIdent:this.objIdent,strOscState:this.strOscState,strMonitorMode:this.strMonitorMode,
             bCANMonitorChanged:this.bCANMonitorChanged,nCANMonitorAddress:this.nCANMonitorAddress,
             strOscMonitorSource:this.strOscMonitorSource,arrOscMonitorPlan:this.arrOscMonitorPlan?.slice()??null,
-            bOscAddressConfigured:this.arrOscMonitorApplied!==null,
+            bOscAddressConfigured:this.arrOscMonitorApplied!==null&&!this.bOscReloadOnStart,
             bOscPlanConflict:this.OscPlanConflict(),strOscMonitorRestriction:this.OscMonitorRestriction(),
             nCANFrames:this.objCANRecording.arrFrames.length,nOscChannels:liveOscNumber(this.objCapture),
             nOscFrames:this.objOscRecording.arrFrames.length,nOscRecordedChannels:this.objOscRecording.NumberOsc,
@@ -143,10 +143,13 @@ class TLiveDiagnostic {
             (!this.objOscRecording.NumberOsc||this.objOscRecording.NumberOsc===n)&&
             this.objOscRecording.arrFrames.length<nOscLiveLimit;
     }
-    StartOscRead() {
+    StartOscRead(bReloadMap=false) {
         if(!this.CanStartOscRead())return false;
         this.objOscRecording.Begin(liveOscNumber(this.objCapture));
         this.arrOscRunPlan=this.arrOscMonitorPlan;
+        // Delphi Button10Click: reload the explicitly selected map on every
+        // Paused -> Running transition. No command in passive mode.
+        this.bOscReloadOnStart=bReloadMap===true&&this.arrOscRunPlan!==null;
         this.strOscRecordMap=this.OscRecordMap();
         this.strMonitorMode="osc";
         this.bFullFrozen=false;this.strOscState="running";
@@ -216,7 +219,8 @@ class TLiveDiagnostic {
             if(!active())return null;
             this.nCANMonitorAddress=n;
         }else if(!bCAN&&this.arrOscRunPlan&&
-            (this.bCANMonitorChanged||oscMonitorKey(this.arrOscMonitorApplied)!==oscMonitorKey(this.arrOscRunPlan))){
+            (this.bOscReloadOnStart||this.bCANMonitorChanged||oscMonitorKey(this.arrOscMonitorApplied)!==oscMonitorKey(this.arrOscRunPlan))){
+            this.bOscReloadOnStart=false;
             // Until the acknowledged 62 the physical map is unknown. If
             // the exchange fails or is canceled, do not permit blind reads.
             this.bCANMonitorChanged=true;this.arrOscMonitorApplied=null;this.nCANMonitorAddress=null;
@@ -284,7 +288,7 @@ class TLiveDiagnostic {
         const current = () => nGeneration === this.nGeneration;
         this.CancelKeepAliveTimer();this.bKeepAliveBusy=false;this.nKeepAliveCount=0;this.strKeepAliveAt=null;this.objSensorTiming.Reset();
         this.objOscRecording.Reset();this.objCANRecording.Reset();this.strMonitorMode="osc";this.nCANMonitorAddress=null;this.strOscState="idle";
-        this.arrOscMonitorApplied=null;this.arrOscRunPlan=null;this.strOscRecordMap=null;this.nCANRecordAddress=null;
+        this.arrOscMonitorApplied=null;this.arrOscRunPlan=null;this.bOscReloadOnStart=false;this.strOscRecordMap=null;this.nCANRecordAddress=null;
         this.strError = ""; this.objCapture = null; this.objIdent = null;
         this.bFullBusy=false;this.bStartupBusy=false;this.arrStartupSkipped=[];this.bFullFrozen=false;this.bFullIdentity=false;this.bFullBundle=false;this.strFullPhase="";this.objMeasurementBase=null;this.objCANBase=null;this.objVDCBase=null;this.objSensorBase=null;this.objLampBase=null;this.objPcbBase=null;this.objMDTBase=null;this.objCANRawBase=null;this.objFirmwareBase=null;this.strSensorState="idle";this.objSensorStream=null;this.strPagePollState="idle";this.objPagePollBase=null;this.arrPagePollSkipped=[];this.nPagePollRevision++;this.nFullDone=0;this.nFullTotal=0;
         this.strState = "opening"; this.Notify();

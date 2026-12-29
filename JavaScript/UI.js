@@ -338,6 +338,7 @@ const UI = (() => {
                 objView.bRunning?"Пауза":objView.nIndex===objView.nTotal&&bReady?"Воспроизвести сначала":"Воспроизвести / продолжить";
             elButton.disabled=bLive?(objView.bPausing||!objView.bRunning&&!objView.bCanStart):!bReady;
             if(bLive&&objView.strMonitorHint)elButton.title=objView.strMonitorHint;
+            else if(bLive&&!objView.bRunning&&objView.bReloadMap)elButton.title="Настроить карту 62 и начать / продолжить COM";
         }
         const elClear=elDialog.querySelector("[data-osc-action='clear']"),elRewind=elDialog.querySelector("[data-osc-action='rewind']");
         if (elClear) elClear.disabled=!bReady||!objView.arrSweep.length;
@@ -1041,6 +1042,28 @@ const UI = (() => {
             message.setAttribute("role", "status");
             dialog.append(bar);
             if(n.name==="OscPage") {
+                // Choose source and monitor map in the same overlay as Button10.
+                const elMonitor=document.createElement("div"),elSourceLabel=document.createElement("label"),
+                    elSource=document.createElement("select"),elMapLabel=document.createElement("label"),
+                    elMap=document.createElement("select"),elRefresh=document.createElement("button"),
+                    elMapStatus=document.createElement("span");
+                elMonitor.className="osc-selector-toolbar osc-monitor-toolbar";
+                elSourceLabel.textContent="Источник ";elSource.dataset.oscLiveSource="";
+                elMapLabel.textContent="Карта ";elMap.dataset.oscLiveMap="";
+                for(const [el,arr] of [[elSource,[["file","Файл"],["com","COM"]]],
+                    [elMap,[["current","Текущая (без 62)"],["ini","20 адресов из INI"],["trace","COM4 — карта из трассы"]]]]){
+                    for(const [strValue,strCaption] of arr){
+                        const opt=document.createElement("option");opt.value=strValue;opt.textContent=strCaption;el.append(opt);
+                    }
+                }
+                elSource.options[1].disabled=true;elMap.disabled=true;
+                elSource.onchange=()=>fnLiveOscAction("source",elSource.value);
+                elMap.onchange=()=>fnLiveOscAction("map",elMap.value);
+                elRefresh.type="button";elRefresh.textContent="Обновить из INI";elRefresh.dataset.oscLiveRefresh="";
+                elRefresh.disabled=true;elRefresh.onclick=()=>fnLiveOscAction("map","ini");
+                elMapStatus.dataset.oscLiveStatus="";elMapStatus.setAttribute("role","status");
+                elSourceLabel.append(elSource);elMapLabel.append(elMap);
+                elMonitor.append(elSourceLabel,elMapLabel,elRefresh,elMapStatus);dialog.append(elMonitor);
                 const elSelector=document.createElement("div"),elLabel=document.createElement("label"),
                     elSelect=document.createElement("select"),elInfo=document.createElement("span");
                 elSelector.className="osc-selector-toolbar";
@@ -1074,6 +1097,7 @@ const UI = (() => {
         updateScale(dialog.querySelector(".overlay-body"));
         if (n.name === "pol") fnConnectPolygon(dialog);
         fnMainPage(n.name);
+        if (n.name==="OscPage") fnLiveOscAction("refresh");
         if (n.name==="OscPage") fnRefreshOsc();
         if (n.name==="OscPage") fnRefreshOscIniAddresses();
         if (n.name==="OscPage") fnRefreshOscSelectors();
@@ -3652,17 +3676,46 @@ const UI = (() => {
             if(typeof fnRefreshOsc==="function")fnRefreshOsc();
             fnRefreshLiveUI();
         }
+        function refreshOscMonitorToolbar(s=objLive.ViewState(),strOverride=""){
+            const el=pageOverlays.get("OscPage");
+            const elSource=el?.querySelector("[data-osc-live-source]");
+            if(!elSource?.options?.[1])return;
+            const elMap=el.querySelector("[data-osc-live-map]"),elRefresh=el.querySelector("[data-osc-live-refresh]"),
+                elStatus=el.querySelector("[data-osc-live-status]");
+            elSource.options[1].disabled=!s.nOscChannels&&!s.nOscRecordedChannels;
+            elSource.value=bShowLiveOsc?"com":"file";
+            if(!elMap||!elRefresh||!elStatus)return;
+            elMap.value=s.strOscMonitorSource;
+            elMap.disabled=!bShowLiveOsc||s.strOscState!=="idle";
+            elRefresh.disabled=elMap.disabled||s.strOscMonitorSource!=="ini";
+            const strMap=s.strOscMonitorSource==="current"?"Пассивный опрос: без 62":
+                (s.strOscState==="idle"?"Button10: 62 → 22 → 63 14":
+                    s.bOscAddressConfigured?"Карта подтверждена (22)":"Ожидание подтверждения 22");
+            elStatus.textContent=strOverride||(!bShowLiveOsc?"Воспроизведение файла":
+                [strMap,s.strOscMonitorRestriction].filter(Boolean).join(" · "));
+            elStatus.title=s.arrOscMonitorPlan?.map(n=>n.toString(16).toUpperCase().padStart(4,"0")).join(" ")||"";
+        }
         if(typeof fnLiveOscView!=="undefined")fnLiveOscView=()=>bShowLiveOsc?
             ({...objLive.objOscRecording.View(objOscPlayback.arrSelected,objOscPlayback.arrColors,oscViewState(),objLive.CanStartOscRead()),
-                strMonitorHint:objLive.OscMonitorRestriction()}):null;
-        if(typeof fnLiveOscAction!=="undefined")fnLiveOscAction=str=>{
+                strMonitorHint:objLive.OscMonitorRestriction(),bReloadMap:!!objLive.arrOscMonitorPlan}):null;
+        if(typeof fnLiveOscAction!=="undefined")fnLiveOscAction=(str,v)=>{
+            if(str==="refresh"){refreshOscMonitorToolbar();return true;}
+            if(str==="source"){
+                const s=objLive.ViewState();
+                if(v==="com"&&!s.nOscChannels&&!s.nOscRecordedChannels){refreshOscMonitorToolbar();return false;}
+                selectLiveOsc(v==="com");return true;
+            }
+            if(str==="map"){
+                if(!bShowLiveOsc)return false;
+                return selectOscMonitorPlan(v);
+            }
             if(!bShowLiveOsc)return false;
             if(str==="offline"){selectLiveOsc(false);return true;}
             if(str==="pause")objLive.PauseOscRead();
             if(str==="clear")objLive.ClearOscSweep();
             if(str==="toggle"){
                 if(oscViewState()==="running")objLive.PauseOscRead();
-                else if(oscViewState()==="idle")objLive.StartOscRead();
+                else if(oscViewState()==="idle")objLive.StartOscRead(true);
             }
             return true;
         };
@@ -3868,6 +3921,7 @@ const UI = (() => {
             }catch(err){
                 $("liveOscMonitorSource").value=objLive.strOscMonitorSource;
                 $("liveOscAddressStatus").textContent=err.message;
+                if(typeof refreshOscMonitorToolbar==="function")refreshOscMonitorToolbar(objLive.ViewState(),err.message);
                 status(err.message);return false;
             }
         }
@@ -3926,6 +3980,7 @@ const UI = (() => {
                 (s.arrOscMonitorPlan?" · 20 адресов: "+s.arrOscMonitorPlan.map(n=>n.toString(16).toUpperCase().padStart(4,"0")).join(" "):"")+
                 (s.bOscAddressConfigured?" · обычная карта подтверждена 22":"")+
                 (s.strOscMonitorRestriction?" · "+s.strOscMonitorRestriction:"");
+            refreshOscMonitorToolbar(s);
             $("liveOscStart").textContent=s.nOscFrames?"Продолжить OscBox (COM)":"Начать OscBox (COM)";
             $("liveOscPause").disabled=oscViewState()!=="running";
             $("liveOscSave").disabled=bOscCycle||!s.nOscFrames;
@@ -3937,7 +3992,7 @@ const UI = (() => {
                 (oscViewState()==="pausing"?" · завершение кадра":oscViewState()==="running"?" · чтение":s.bOscLimit?" · предел записи, сохраните BIN и очистите":s.nOscFrames?" · запись на паузе":"")+
                 (s.nOscDuration===null?"":" · пакет "+Math.round(s.nOscDuration)+" мс");
             if(bShowLiveOsc&&typeof fnRefreshOsc==="function"){
-                const key=[oscViewState(),s.strState,s.nOscFrames,s.nOscRecordedChannels,s.nOscSweepStart,bOscStart,s.strOscMonitorRestriction].join("/");
+                const key=[oscViewState(),s.strState,s.nOscFrames,s.nOscRecordedChannels,s.nOscSweepStart,bOscStart,s.strOscMonitorRestriction,s.strOscMonitorSource].join("/");
                 if(strLastLiveOscView!==key){strLastLiveOscView=key;fnRefreshOsc();}
             }
             if(typeof fnRefreshRoadLive==="function")fnRefreshRoadLive();

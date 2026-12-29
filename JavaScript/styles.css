@@ -908,3 +908,5 @@ button[data-lamp-state="on"] { background: #ffcc54; color: #17120a; border: 1px 
 .ss-check-history-table .ss-check-count-fail { color: #a52222; background: #fde7e7; }
 .ss-check-history-table .ss-check-count-unknown { color: #475569; background: #f3f4f6; }
 .ss-check-history-table .ss-check-frame-jump { padding: 2px 8px; min-height: 24px; }
+
+.osc-monitor-toolbar [data-osc-live-status] { flex: 1 1 220px; overflow-wrap: anywhere; }

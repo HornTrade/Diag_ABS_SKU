@@ -1277,3 +1277,7 @@ Button28Click для источника COM вызывает StartCANRead/PauseC
 - liveOscMonitorSource / liveOscMonitorRefresh — локальный выбор карты; привязаны к TLiveDiagnostic.SetOscMonitorPlan, не к транспортной процедуре. На активном опросе заблокированы.
 - Button10 OscBox и Button6 RoadTestPage используют общий TLiveDiagnostic.StartOscRead; Button28 CAN — StartCANRead. Изменение карты блокирует обычное продолжение при записи с другим ключом. Экспорт и очистка на паузе.
 - 70 / Moto_WR_RAM не реализованы. 
+
+
+## 6.9.1 — Button10Click
+Button10Click для выбранного COM-источника передаёт явный флаг StartOscRead(true). Настройка 62 при первом кадре каждого нового запуска выбранной карты выполняется существующей T1-цепочкой, до 63 и только после подтверждения 22. Пассивный режим не передаёт 62. Новые data-osc-live-source/map/refresh/status в OscPage связаны с теми же локальными действиями, что панель USB/COM.
