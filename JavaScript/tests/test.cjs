@@ -11799,12 +11799,20 @@ vm.runInContext(`(async()=>{
         check(!live.ApplyOscMonitorAddresses(arr)&&!calls.length,"offline no TX");
         await live.Start(100000,10,parseIni(""),false,true);await settle();calls=[];
         check(!live.ApplyOscMonitorAddresses([0])&&live.strOscMonitorSource==="current"&&!calls.length,"invalid no state change");
+        // Passive 20 bytes do not imply that any addresses are known.
+        check(live.StartOscRead(),"passive start");await settle();pause();
+        check(calls.map(x=>x[0]).join(",")==="99"&&live.ViewState().nOscFrames===1&&
+            live.ViewState().arrOscRecordAddresses===null&&live.ViewState().arrOscConfirmedAddresses===null,"passive map unknown");
+        check(live.ClearOscRecording()&&!live.ViewState().nOscFrames,"clear passive");calls=[];
         const orig=live.objCapture,first=new Promise(r=>entered=r);
         check(live.ApplyOscMonitorAddresses(arr),"Button3 apply");await first;
         check(live.strOscState==="configuring"&&!live.ViewState().bOscAddressConfigured&&!live.CanStartCANRead()&&!live.CanStartOscRead()&&
             !live.StartSensorOsc()&&!live.ReadFull()&&!live.ApplyOscMonitorAddresses(arr)&&!live.SetOscMonitorPlan("trace")&&
             !live.ExportOscRecording()&&calls.length===1,"exclusive ACK pending");
+        check(live.ViewState().arrOscConfirmedAddresses===null&&live.ViewState().arrOscRecordAddresses===null,"pending map unknown");
         release();await settle();
+        check(live.ViewState().arrOscConfirmedAddresses.join(",")===arr.join(",")&&live.ViewState().arrOscRecordAddresses===null,
+            "ACK without record");
         check(live.strOscState==="idle"&&live.bFullFrozen&&live.ViewState().bOscAddressConfigured&&live.objCapture===orig&&
             live.strOscMonitorSource==="ini"&&calls.map(x=>x[0]).join(",")==="98"&&!live.objOscRecording.NumberOsc&&!live.objCANRecording.NumberOsc,"map only, no 63");
         live.nKeepAliveInterval=15;live.CancelKeepAliveTimer();live.ScheduleKeepAlive();
@@ -11812,16 +11820,35 @@ vm.runInContext(`(async()=>{
         check(calls.at(-1)[0]===0x6d,"keepalive after apply");live.nKeepAliveInterval=100000;live.CancelKeepAliveTimer();
         calls=[];check(live.StartOscRead(),"normal sidebar start");await settle();
         check(calls.map(x=>x[0]).join(",")==="99"&&live.objOscRecording.arrFrames.length===1,"confirmed map reused");pause();
+        const firstView=live.ViewState();check(firstView.arrOscRecordAddresses.join(",")===arr.join(","),"first frame map");
+        firstView.arrOscRecordAddresses[0]=0;
+        check(live.ViewState().arrOscRecordAddresses[0]===arr[0],"defensive view");
+        check(live.SetOscMonitorPlan("ini",diff),"select different plan");
+        const diffView=live.ViewState();
+        check(diffView.arrOscMonitorPlan[0]===diff[0]&&diffView.arrOscConfirmedAddresses[0]===arr[0]&&
+            diffView.arrOscRecordAddresses[0]===arr[0]&&!diffView.bOscAddressConfigured,"distinct planned/ACK/record");
+        check(live.SetOscMonitorPlan("ini",arr),"restore selected plan");
         calls=[];check(!live.ApplyOscMonitorAddresses(diff)&&calls.length===0&&live.ViewState().bOscAddressConfigured,"different map must not replace record");
         check(live.ApplyOscMonitorAddresses(arr),"same map update");await settle();
         check(calls.map(x=>x[0]).join(",")==="98"&&live.objOscRecording.arrFrames.length===1&&live.objOscRecording.nSweepStart===1&&live.ExportOscRecording(),"clears sweep only");
         check(live.StartCANRead(),"CAN");await settle();pause(true);
+        const cv=live.ViewState();
+        check(cv.arrOscConfirmedAddresses===null&&cv.arrOscRecordAddresses[0]===arr[0]&&
+            cv.nCANHeaderAddress===CANMonitorAddress(live.objCapture)&&cv.nCANConfirmedAddress===cv.nCANHeaderAddress&&
+            cv.nCANRecordedAddress===cv.nCANHeaderAddress,"CAN map and ordinary record independent");
         calls=[];check(live.ApplyOscMonitorAddresses(arr),"restore from CAN without recording");await settle();
         check(calls.map(x=>x[0]).join(",")==="98"&&live.ViewState().bOscAddressConfigured&&!live.ViewState().bCANAddressConfigured&&
             live.objCANRecording.arrFrames.length===1&&live.objOscRecording.arrFrames.length===1,"independent records after restore");
+        check(live.ViewState().nCANConfirmedAddress===null&&live.ViewState().nCANRecordedAddress===cv.nCANHeaderAddress,
+            "CAN record retained after ordinary ACK");
         calls=[];failAck=true;check(live.ApplyOscMonitorAddresses(arr),"bad ACK start");await wait(()=>live.strState==="idle");
         check(calls.map(x=>x[0]).join(",")==="98"&&live.bCANMonitorChanged&&!live.ViewState().bOscAddressConfigured&&
             live.ExportOscRecording()&&live.ExportCANRecording(),"bad ACK disconnect and retention");
+        check(live.ViewState().arrOscConfirmedAddresses===null&&live.ViewState().nCANConfirmedAddress===null&&
+            live.ViewState().arrOscRecordAddresses[0]===arr[0]&&live.ViewState().nCANRecordedAddress===cv.nCANHeaderAddress,
+            "record provenance retained after close");
+        check(live.ClearOscRecording()&&live.ClearCANRecording()&&live.ViewState().arrOscRecordAddresses===null&&
+            live.ViewState().nCANRecordedAddress===null,"clear provenance");
         failAck=false;await live.Start(100000,10,parseIni(""),false,true);await settle();calls=[];
         const late=new Promise(r=>entered=r);check(live.ApplyOscMonitorAddresses(arr),"cancel setup");await late;
         const pending=live.T1.objPending;await live.Stop();release();await pending;await Promise.resolve();
@@ -11852,4 +11879,39 @@ vm.runInContext(`(async()=>{
             calls.find(x=>x[0]==="apply")[1].join(",")!==arrCOM4OscMonitorAddresses.join(",")||!err.includes("22"))throw Error("explicit Button3");
     }`,objBrowserContext);
     console.log("7.0.0 actual scoped Button3 handler: offline/ATMEL/foreign/invalid guards, local map and explicit apply passed");
+}
+
+// 7.1.0: pure channel projection and the actual dialog renderer.
+{
+    const src=fs.readFileSync(path.join(__dirname,"../UI.js"),"utf8");
+    objBrowserContext.strMonitorMapUI=src.slice(src.indexOf("    function renderMonitorChannelMap("),src.indexOf("    function renderOscilloscope("));
+    vm.runInContext(`{
+        const a=[...arrCOM4OscMonitorAddresses],local=[...a,500,501,502,503];local[0]=0;local[1]=65536;
+        const s={strOscMonitorSource:"trace",arrOscMonitorPlan:a,arrOscConfirmedAddresses:null,arrOscRecordAddresses:a,
+            nOscFrames:2,nOscRecordedChannels:20,nCANFrames:1,nCANHeaderAddress:0x900,nCANConfirmedAddress:0x900,nCANRecordedAddress:0x900};
+        const m=BuildMonitorChannelMap(s,{arrAddressValues:local});
+        if(m.arrOsc.length!==24||m.arrOsc[0].nLocal!==0||m.arrOsc[0].nPlanned!==0x968||m.arrOsc[0].nRecorded!==0x968||
+            m.arrOsc[0].nConfirmed!==null||m.arrOsc[20].nPlanned!==null||m.arrOsc[23].strEdit!=="Edit458"||
+            m.arrOsc[23].nRecorded!==null||m.bOscConfirmed||!m.bOscRecorded)throw Error("ordinary projection");
+        if(m.arrCAN.slice(0,12).map(x=>x.nRecorded-0x900).join(",")!=="0,4,8,1,5,9,2,6,10,3,7,11"||
+            m.arrCAN.slice(12).some(x=>x.bAssigned||x.nRecorded!==null)||!m.bCANConfirmed)throw Error("CAN projection");
+        const empty=BuildMonitorChannelMap({...s,nOscFrames:0,nCANFrames:0},null);
+        if(empty.arrOsc.some(x=>x.nRecorded!==null||x.nLocal!==null)||empty.arrCAN.some(x=>x.nRecorded!==null))throw Error("empty record");
+        if(FormatMonitorAddress(0)!=="0000 / 0"||FormatMonitorAddress(0x968)!=="0968 / 2408"||
+            FormatMonitorAddress(null)!=="—"||!FormatMonitorAddress(65536).includes("65536"))throw Error("format");
+        const d={createElement:()=>({children:[],textContent:"",append(x){this.children.push(x)}})};
+        const nodes=new Map(),dialog={querySelector(k){if(!nodes.has(k))nodes.set(k,{ownerDocument:d,dataset:{},children:[],
+            replaceChildren(...a){this.children=a;}});return nodes.get(k);}};
+        const render=Function("FormatMonitorAddress",strMonitorMapUI+";return renderMonitorChannelMap;")(FormatMonitorAddress);
+        render(dialog,m);const el=nodes.get("#monitorOscRows"),prev=el.children;
+        if(prev.length!==24||prev[0].children.map(x=>x.textContent).join("|")!=="Ch1|Edit1|0000 / 0|0968 / 2408|—|0968 / 2408"||
+            nodes.get("#monitorCANRows").children[12].children[2].textContent!=="не назначен"||
+            !nodes.get("#monitorMapStatus").textContent.includes("не подтверждена"))throw Error("DOM");
+        render(dialog,{...m,nOscFrames:3});if(el.children!==prev||!nodes.get("#monitorOscRecordStatus").textContent.includes("3 кадров"))throw Error("no table rebuild");
+        render(dialog,BuildMonitorChannelMap({...s,arrOscConfirmedAddresses:a},{arrAddressValues:local}));
+        if(el.children===prev||el.children[0].children[4].textContent!=="0968 / 2408")throw Error("ACK update");
+        const passive=BuildMonitorChannelMap({nOscFrames:1,nOscRecordedChannels:24,nCANFrames:0},{arrAddressValues:local});
+        if(passive.bOscRecorded||passive.arrOsc.some(x=>x.nRecorded!==null||x.nConfirmed!==null))throw Error("unknown 24ch");
+    }`,objBrowserContext);
+    console.log("7.1.0 read-only monitor map: separate local/plan/ACK/first frame, CAN permutation, unknown 24ch, table updates and address format passed");
 }

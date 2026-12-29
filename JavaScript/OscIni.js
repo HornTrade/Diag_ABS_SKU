@@ -227,3 +227,36 @@ function OscIniMonitorAddresses(objSettings) {
     return validateLegacyOscMonitorAddresses(objSettings.arrAddressValues.slice(0,20));
 }
 function oscMonitorKey(arr) {return arr?arr.join(","):null;}
+
+
+// Read-only channel map: never infer addresses from byte values or a BIN.
+// The ordinary monitor has only 20 confirmed address slots; the local
+// Delphi settings have 24. CAN offsets follow DownLoadCANAddress exactly.
+function BuildMonitorChannelMap(s,objSettings) {
+    const nAddress=n=>Number.isInteger(n)?n:null;
+    const fnCAN=(n,i)=>Number.isInteger(n)&&i<12?n+[0,4,8,1,5,9,2,6,10,3,7,11][i]:null;
+    const arrOsc=arrOscAddressEdits.map((n,i)=>({
+        strChannel:"Ch"+(i+1),strEdit:"Edit"+n,
+        nLocal:nAddress(objSettings?.arrAddressValues?.[i]),
+        nPlanned:nAddress(s.arrOscMonitorPlan?.[i]),
+        nConfirmed:nAddress(s.arrOscConfirmedAddresses?.[i]),
+        nRecorded:s.nOscFrames>0?nAddress(s.arrOscRecordAddresses?.[i]):null
+    }));
+    const arrCAN=Array.from({length:20},(_,i)=>({
+        strChannel:"Ch"+(i+1),
+        nHeader:fnCAN(s.nCANHeaderAddress,i),
+        nConfirmed:fnCAN(s.nCANConfirmedAddress,i),
+        nRecorded:s.nCANFrames>0?fnCAN(s.nCANRecordedAddress,i):null,
+        bAssigned:i<12
+    }));
+    return {arrOsc,arrCAN,strOscSource:s.strOscMonitorSource??"current",
+        bOscConfirmed:!!s.arrOscConfirmedAddresses,bCANConfirmed:Number.isInteger(s.nCANConfirmedAddress),
+        bOscRecorded:!!s.arrOscRecordAddresses&&s.nOscFrames>0,
+        bCANRecorded:Number.isInteger(s.nCANRecordedAddress)&&s.nCANFrames>0,
+        nOscChannels:s.nOscRecordedChannels||0,nOscFrames:s.nOscFrames||0,nCANFrames:s.nCANFrames||0};
+}
+function FormatMonitorAddress(n) {
+    if(!Number.isInteger(n))return "—";
+    const strHex=n>=0&&n<=0xffff?n.toString(16).toUpperCase().padStart(4,"0"):"вне 16 бит";
+    return strHex+" / "+n;
+}

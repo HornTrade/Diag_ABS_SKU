@@ -912,3 +912,11 @@ button[data-lamp-state="on"] { background: #ffcc54; color: #17120a; border: 1px 
 .osc-monitor-toolbar [data-osc-live-status] { flex: 1 1 220px; overflow-wrap: anywhere; }
 
 .osc-monitor-toolbar [data-road-live-status] { flex: 1 1 220px; overflow-wrap: anywhere; }
+
+/* Read-only COM channel provenance, available also from monitor overlays. */
+.monitor-map-review { box-sizing:border-box; width:min(920px,96vw); }
+.monitor-map-review p { font-size:12px; margin:8px 0; }
+.monitor-map-table-wrap { max-height:36vh; overflow:auto; border:1px solid #bdc7d0; background:white; }
+.monitor-map-table td { white-space:nowrap; font-variant-numeric:tabular-nums; }
+.monitor-map-table td:nth-child(1) { font-weight:bold; }
+.monitor-map-table tbody tr:nth-child(even) { background:#f3f6f8; }

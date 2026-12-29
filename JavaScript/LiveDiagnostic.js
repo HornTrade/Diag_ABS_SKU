@@ -15,7 +15,7 @@ class TLiveDiagnostic {
         this.bCANMonitorChanged=false; // changed or unconfirmed map; retained across reconnect
         this.strOscMonitorSource="current";this.arrOscMonitorPlan=null;
         this.arrOscMonitorApplied=null;this.arrOscRunPlan=null;this.bOscReloadOnStart=false;
-        this.strOscRecordMap=null;this.nCANRecordAddress=null;
+        this.strOscRecordMap=null;this.arrOscRecordAddresses=null;this.nCANRecordAddress=null;
         this.strOscState="idle";
         if(!Number.isInteger(nKeepAliveInterval)||nKeepAliveInterval<1)throw new RangeError("KeepAlive interval");
         this.nKeepAliveInterval=nKeepAliveInterval;
@@ -61,10 +61,24 @@ class TLiveDiagnostic {
         this.nFullTotal = 0;
     }
     ViewState() {
+        // The physical ACK, selected plan and immutable first-frame map
+        // are distinct. Unlike OscMonitorConfigured, this physical view
+        // may show the last ACK even after a different plan is selected.
+        const bConnected=this.strState==="connected"&&this.objLink.View().Com_Connected_F===true;
+        const bOscACK=bConnected&&this.strOscState!=="configuring"&&!this.bCANMonitorChanged&&!this.bOscReloadOnStart;
+        const bCANACK=bConnected&&this.strOscState!=="configuring"&&
+            !(this.strMonitorMode==="osc"&&this.strOscState!=="idle");
+        let nCANHeaderAddress=null;
+        if(bConnected&&this.objCapture?.Tip_Block===6)
+            try{nCANHeaderAddress=CANMonitorAddress(this.objCapture);}catch(_){/* incomplete header */}
         return {strState:this.strState,strError:this.strError,objCapture:this.objCapture,
             objIdent:this.objIdent,strOscState:this.strOscState,strMonitorMode:this.strMonitorMode,
             bCANMonitorChanged:this.bCANMonitorChanged,nCANMonitorAddress:this.nCANMonitorAddress,
             strOscMonitorSource:this.strOscMonitorSource,arrOscMonitorPlan:this.arrOscMonitorPlan?.slice()??null,
+            arrOscConfirmedAddresses:bOscACK?this.arrOscMonitorApplied?.slice()??null:null,
+            arrOscRecordAddresses:this.objOscRecording.arrFrames.length?this.arrOscRecordAddresses?.slice()??null:null,
+            nCANHeaderAddress,nCANConfirmedAddress:bCANACK?this.nCANMonitorAddress:null,
+            nCANRecordedAddress:this.objCANRecording.arrFrames.length?this.nCANRecordAddress:null,
             bOscAddressConfigured:this.OscMonitorConfigured(),bCANAddressConfigured:this.CANMonitorConfigured(),
             bOscPlanConflict:this.OscPlanConflict(),strOscMonitorRestriction:this.OscMonitorRestriction(),
             nCANFrames:this.objCANRecording.arrFrames.length,nOscChannels:liveOscNumber(this.objCapture),
@@ -210,7 +224,7 @@ class TLiveDiagnostic {
     }
     ClearOscRecording(){
         if(this.strOscState!=="idle"||!this.objOscRecording.NumberOsc)return false;
-        this.objOscRecording.Reset();this.strOscRecordMap=null;this.Notify();return true;
+        this.objOscRecording.Reset();this.strOscRecordMap=null;this.arrOscRecordAddresses=null;this.Notify();return true;
     }
     ExportOscRecording(){
         if(this.strOscState!=="idle"||!this.objOscRecording.arrFrames.length)return null;
@@ -325,7 +339,7 @@ class TLiveDiagnostic {
         const current = () => nGeneration === this.nGeneration;
         this.CancelKeepAliveTimer();this.bKeepAliveBusy=false;this.nKeepAliveCount=0;this.strKeepAliveAt=null;this.objSensorTiming.Reset();
         this.objOscRecording.Reset();this.objCANRecording.Reset();this.strMonitorMode="osc";this.nCANMonitorAddress=null;this.strOscState="idle";
-        this.arrOscMonitorApplied=null;this.arrOscRunPlan=null;this.bOscReloadOnStart=false;this.strOscRecordMap=null;this.nCANRecordAddress=null;
+        this.arrOscMonitorApplied=null;this.arrOscRunPlan=null;this.bOscReloadOnStart=false;this.strOscRecordMap=null;this.arrOscRecordAddresses=null;this.nCANRecordAddress=null;
         this.strError = ""; this.objCapture = null; this.objIdent = null;
         this.bFullBusy=false;this.bStartupBusy=false;this.arrStartupSkipped=[];this.bFullFrozen=false;this.bFullIdentity=false;this.bFullBundle=false;this.strFullPhase="";this.objMeasurementBase=null;this.objCANBase=null;this.objVDCBase=null;this.objSensorBase=null;this.objLampBase=null;this.objPcbBase=null;this.objMDTBase=null;this.objCANRawBase=null;this.objFirmwareBase=null;this.strSensorState="idle";this.objSensorStream=null;this.strPagePollState="idle";this.objPagePollBase=null;this.arrPagePollSkipped=[];this.nPagePollRevision++;this.nFullDone=0;this.nFullTotal=0;
         this.strState = "opening"; this.Notify();
@@ -423,7 +437,11 @@ class TLiveDiagnostic {
                     }
                     if(this.strOscState!=="idle"){
                         const r=this.strMonitorMode==="can"?this.objCANRecording:this.objOscRecording;
+                        const bFirst=!r.arrFrames.length;
                         r.Append(objCapture.Osc,objCapture.nStarted,objCapture.nEnded);
+                        if(bFirst&&r===this.objOscRecording)
+                            this.arrOscRecordAddresses=r.NumberOsc===20&&!this.bCANMonitorChanged&&this.arrOscMonitorApplied?
+                                Object.freeze(this.arrOscMonitorApplied.slice()):null;
                         if(r.arrFrames.length>=nOscLiveLimit)this.strOscState="pausing";
                         if(this.strOscState==="pausing")this.T1.Terminate();
                         this.T2.Publish(this.objCapture);return;

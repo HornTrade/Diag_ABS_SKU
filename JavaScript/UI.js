@@ -312,6 +312,41 @@ const UI = (() => {
 
     // Draw the original 25-by-25 grid and stored byte traces. The view model
     // owns timing, trace reset, selection and the 599-sample sweep.
+    // Presentation only; no writes to the selected map, INI, ECU or files.
+    function renderMonitorChannelMap(elDialog,m) {
+        const q=s=>elDialog.querySelector(s);
+        const strSource={current:"Текущий монитор (без 62)",ini:"20 адресов из INI",trace:"COM4 — карта из трассы"}[m.strOscSource];
+        q("#monitorMapStatus").textContent="Выбрана: "+strSource+
+            " · Обычная карта: "+(m.bOscConfirmed?"ACK 22 получен":"не подтверждена")+
+            " · CAN: "+(m.bCANConfirmed?"ACK 22 получен":"не подтверждён");
+        q("#monitorOscRecordStatus").textContent=m.nOscFrames?
+            "Запись COM в памяти: "+m.nOscChannels+" каналов, "+m.nOscFrames+" кадров · "+
+                (m.bOscRecorded?"адреса первого принятого кадра":"адреса неизвестны"):
+            "Записи COM в памяти нет.";
+        q("#monitorCANRecordStatus").textContent=m.nCANFrames?
+            "Запись CAN COM в памяти: "+m.nCANFrames+" кадров · "+
+                (m.bCANRecorded?"адреса первого принятого кадра":"адреса неизвестны"):
+            "Записи CAN COM в памяти нет.";
+        const addr=FormatMonitorAddress;
+        const rows=[
+            [q("#monitorOscRows"),m.arrOsc.map(r=>[r.strChannel,r.strEdit,addr(r.nLocal),addr(r.nPlanned),addr(r.nConfirmed),addr(r.nRecorded)])],
+            [q("#monitorCANRows"),m.arrCAN.map(r=>[r.strChannel,r.bAssigned?addr(r.nHeader):"не назначен",
+                r.bAssigned?addr(r.nConfirmed):"не назначен",r.bAssigned?addr(r.nRecorded):"не назначен"])]
+        ];
+        // Refresh changing counters without rebuilding the table each frame.
+        for(const [el,arr] of rows) {
+            const strKey=JSON.stringify(arr);
+            if(el.dataset.mapKey===strKey)continue;
+            const d=el.ownerDocument;
+            el.replaceChildren(...arr.map(a=>{
+                const tr=d.createElement("tr");
+                for(const str of a){const td=d.createElement("td");td.textContent=str;tr.append(td);}
+                return tr;
+            }));
+            el.dataset.mapKey=strKey;
+        }
+    }
+
     function renderOscilloscope(elDialog,objView) {
         if (!elDialog) return;
         const get=n=>elDialog.querySelector(`[data-component="${n}"]`);
@@ -1032,6 +1067,11 @@ const UI = (() => {
                 const poll=document.createElement("button");poll.type="button";poll.dataset.livePagePoll="true";
                 poll.textContent="Опрос вкладки";poll.disabled=true;poll.onclick=()=>fnPagePollToggle();
                 bar.append(poll);
+            }
+            if(["OscPage","RoadTestPage","TabSheet4"].includes(n.name)){
+                const elMapReview=document.createElement("button");elMapReview.type="button";
+                elMapReview.textContent="Карта каналов COM";elMapReview.onclick=()=>fnLiveOscAction("mapReview");
+                bar.append(elMapReview);
             }
             bar.append(close);
             const body = document.createElement("div");
@@ -3744,7 +3784,21 @@ const UI = (() => {
             ({...objLive.objOscRecording.View(objOscPlayback.arrSelected,objOscPlayback.arrColors,oscViewState(),objLive.CanStartOscRead()),
                 bConfiguring:oscViewState()==="configuring",strMonitorHint:objLive.strMonitorMode==="can"&&objLive.strOscState!=="idle"?
                     "Остановите CAN и дождитесь завершения кадра":objLive.OscMonitorRestriction(),bReloadMap:!!objLive.arrOscMonitorPlan}):null;
+        const fnRefreshMonitorMap=(s=objLive.ViewState())=>{
+            const el=$("monitorMapReview");
+            if(el?.open===true&&typeof el.querySelector==="function"&&typeof objOscIniSettings!=="undefined")
+                renderMonitorChannelMap(el,BuildMonitorChannelMap(s,objOscIniSettings));
+        };
+        const fnOpenMonitorMap=()=>{
+            const el=$("monitorMapReview");
+            if(!el||typeof el.showModal!=="function")return false;
+            if(!el.open)el.showModal();
+            fnRefreshMonitorMap();return true;
+        };
+        if($("liveMonitorMapOpen"))$("liveMonitorMapOpen").onclick=fnOpenMonitorMap;
+        if($("monitorMapClose"))$("monitorMapClose").onclick=()=>$("monitorMapReview").close();
         if(typeof fnLiveOscAction!=="undefined")fnLiveOscAction=(str,v)=>{
+            if(str==="mapReview")return fnOpenMonitorMap();
             if(str==="applyStatus")return {strReason:objLive.OscMapApplyRestriction(v)};
             if(str==="apply"){
                 if(!objLive.ApplyOscMonitorAddresses(v))return false;
@@ -4039,6 +4093,7 @@ const UI = (() => {
         };
         fnRefreshLiveUI=()=>{
             const s=objLive.ViewState(),l=ViewUSBComLink(),bOwn=liveOwned();
+            fnRefreshMonitorMap(s);
             const bReady=bSerialAvailable&&!bOwn&&!bUSBReadBusy&&l.strState==="closed"&&!l.bBusy&&!l.bOpening&&!l.bClosing;
             $("liveChoice").disabled=bOwn||l.strState!=="closed";
             $("liveStart").disabled=!bReady;

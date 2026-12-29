@@ -1289,3 +1289,7 @@ RoadTestPage data-road-live-map/refresh/status — тот же локальны�
 
 ## 7.0.0 — Button3Click
 Original Form1.Button3Click (Panel8/MotoGridOss): актуальные локальные OSC_Address 1–20 -> ApplyOscMonitorAddresses -> единичный DownLoadOscAddress -> ACK 22 -> очистка развёртки; закрытие Panel8 и выбор COM при запуске. Запрос выполняется через существующий T1 только на паузе, без 63 и 70. Дополнительная адресная/профильная/записная валидация; ATMEL/другие Button3 остаются недоступны.
+
+## 7.1.0 — вспомогательный просмотр карты каналов COM
+
+Новый UI (не Delphi-компонент): liveMonitorMapOpen и кнопки верхних панелей OscPage, RoadTestPage и TabSheet4 вызывают fnLiveOscAction("mapReview") / fnOpenMonitorMap. monitorMapClose закрывает только это окно. renderMonitorChannelMap выводит BuildMonitorChannelMap, без вызовов транспорта и изменения исходных компонентных значений. Button3Click/Button6Click/Button10Click/Button28Click неизменны.
