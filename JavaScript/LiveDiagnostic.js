@@ -65,7 +65,7 @@ class TLiveDiagnostic {
             objIdent:this.objIdent,strOscState:this.strOscState,strMonitorMode:this.strMonitorMode,
             bCANMonitorChanged:this.bCANMonitorChanged,nCANMonitorAddress:this.nCANMonitorAddress,
             strOscMonitorSource:this.strOscMonitorSource,arrOscMonitorPlan:this.arrOscMonitorPlan?.slice()??null,
-            bOscAddressConfigured:this.arrOscMonitorApplied!==null&&!this.bOscReloadOnStart,
+            bOscAddressConfigured:this.OscMonitorConfigured(),bCANAddressConfigured:this.CANMonitorConfigured(),
             bOscPlanConflict:this.OscPlanConflict(),strOscMonitorRestriction:this.OscMonitorRestriction(),
             nCANFrames:this.objCANRecording.arrFrames.length,nOscChannels:liveOscNumber(this.objCapture),
             nOscFrames:this.objOscRecording.arrFrames.length,nOscRecordedChannels:this.objOscRecording.NumberOsc,
@@ -118,6 +118,16 @@ class TLiveDiagnostic {
         this.arrOscMonitorPlan=arr?Object.freeze(arr):null;
         this.Notify();return true;
     }
+    OscMonitorConfigured(){
+        // Do not report the old ACK as confirmation of a newly selected map,
+        // of a CAN session, or of a connection that has been closed.
+        return this.strState==="connected"&&!this.bCANMonitorChanged&&!this.bOscReloadOnStart&&
+            this.arrOscMonitorApplied!==null&&(!this.arrOscMonitorPlan||
+                oscMonitorKey(this.arrOscMonitorApplied)===oscMonitorKey(this.arrOscMonitorPlan));
+    }
+    CANMonitorConfigured(){
+        return this.strState==="connected"&&this.nCANMonitorAddress!==null;
+    }
     OscRecordMap(){
         const n=liveOscNumber(this.objCapture)||this.objOscRecording.NumberOsc;
         return oscMonitorKey(n===20?(this.arrOscMonitorPlan||this.arrOscMonitorApplied):null)??("current:"+n);
@@ -162,7 +172,7 @@ class TLiveDiagnostic {
     PauseMonitorRead(){
         if(this.strState!=="connected"||this.strOscState!=="running"||!this.T1)return false;
         this.strOscState="pausing";
-        if(!this.T1.objPending){this.T1.Terminate();this.T2.Publish(this.objCapture);}
+        if(!this.T1.objPending){this.bOscReloadOnStart=false;this.T1.Terminate();this.T2.Publish(this.objCapture);}
         this.Notify();return true;
     }
     ClearOscSweep(){

@@ -496,7 +496,7 @@ const UI = (() => {
         const elStep=get("Edit38");
         if (elStep.value!==String(objView.nTimeStep)&&elStep!==elStep.ownerDocument?.activeElement)
             elStep.value=String(objView.nTimeStep);
-        get("Button7").disabled=!bReady||!!objView.bAcquiring;
+        get("Button7").disabled=!bReady||!!objView.bAcquiring||!!objView.bLive&&!!objLiveState?.bMonitorBusy;
         const elFormat=elDialog.querySelector("[data-road-format]");
         if (elFormat) {elFormat.value=String(nFallback);elFormat.disabled=!!objView.bLive;}
         const elSource=elDialog.querySelector("[data-road-source]");
@@ -512,7 +512,7 @@ const UI = (() => {
             elStart.style.opacity=bEnabled?"":".55";
             elStart.textContent=bPausing?"Пауза…":bRunning?"Stop Test":"Start Test";
             elStart.title=bPausing?"Завершение полного кадра":bRunning?"Приостановить запись COM":
-                objLiveState.strMonitorHint||"Начать / продолжить чтение настроенного монитора ЭБУ через COM";
+                objLiveState.strMonitorHint||(objLiveState.bReloadMap?"Настроить карту 62 и начать / продолжить COM":"Начать / продолжить чтение настроенного монитора ЭБУ через COM");
         }
         set("Label81",bReady?String(objView.nDuration):"—","Длительность записи (мс)");
         set("Label85",objView.strFileName||"—",objView.strFileName||"Нет записи");
@@ -1083,6 +1083,21 @@ const UI = (() => {
                 elATMEL.onclick=()=>fnOpenOscATMELPicker();elATMEL.disabled=true;
                 elSelector.append(elLabel,elATMEL,elInfo);dialog.append(elSelector);
             }
+            if(n.name==="RoadTestPage"){
+                const elToolbar=document.createElement("div"),elLabel=document.createElement("label"),
+                    elMap=document.createElement("select"),elRefresh=document.createElement("button"),
+                    elStatus=document.createElement("span");
+                elToolbar.className="osc-selector-toolbar osc-monitor-toolbar";
+                elLabel.textContent="Карта монитора ";elMap.dataset.roadLiveMap="";
+                for(const [strValue,strCaption] of [["current","Текущая (без 62)"],["ini","20 адресов из INI"],["trace","COM4 — карта из трассы"]]){
+                    const opt=document.createElement("option");opt.value=strValue;opt.textContent=strCaption;elMap.append(opt);
+                }
+                elMap.disabled=true;elMap.onchange=()=>fnRoadLiveAction("map",elMap.value);
+                elRefresh.type="button";elRefresh.textContent="Обновить из INI";elRefresh.dataset.roadLiveRefresh="";
+                elRefresh.disabled=true;elRefresh.onclick=()=>fnRoadLiveAction("map","ini");
+                elStatus.dataset.roadLiveStatus="";elStatus.setAttribute("role","status");
+                elLabel.append(elMap);elToolbar.append(elLabel,elRefresh,elStatus);dialog.append(elToolbar);
+            }
             dialog.append(body, message);
             document.body.append(dialog);
             pageOverlays.set(n.name, dialog);
@@ -1101,6 +1116,7 @@ const UI = (() => {
         if (n.name==="OscPage") fnRefreshOsc();
         if (n.name==="OscPage") fnRefreshOscIniAddresses();
         if (n.name==="OscPage") fnRefreshOscSelectors();
+        if (n.name==="RoadTestPage") fnRoadLiveAction("refresh");
         if (n.name==="RoadTestPage") fnRefreshRoadReview();
         if (n.name==="TabSheet1") {renderConstReview(dialog,fnROMView());renderATMELReview(dialog);}
         if (n.name==="TabSheet4") fnRefreshCan();
@@ -3692,12 +3708,13 @@ const UI = (() => {
                 (s.strOscState==="idle"?"Button10: 62 → 22 → 63 14":
                     s.bOscAddressConfigured?"Карта подтверждена (22)":"Ожидание подтверждения 22");
             elStatus.textContent=strOverride||(!bShowLiveOsc?"Воспроизведение файла":
-                [strMap,s.strOscMonitorRestriction].filter(Boolean).join(" · "));
+                [strMap,s.strMonitorMode==="can"&&s.strOscState!=="idle"?"Остановите CAN и дождитесь завершения кадра":s.strOscMonitorRestriction].filter(Boolean).join(" · "));
             elStatus.title=s.arrOscMonitorPlan?.map(n=>n.toString(16).toUpperCase().padStart(4,"0")).join(" ")||"";
         }
         if(typeof fnLiveOscView!=="undefined")fnLiveOscView=()=>bShowLiveOsc?
             ({...objLive.objOscRecording.View(objOscPlayback.arrSelected,objOscPlayback.arrColors,oscViewState(),objLive.CanStartOscRead()),
-                strMonitorHint:objLive.OscMonitorRestriction(),bReloadMap:!!objLive.arrOscMonitorPlan}):null;
+                strMonitorHint:objLive.strMonitorMode==="can"&&objLive.strOscState!=="idle"?
+                    "Остановите CAN и дождитесь завершения кадра":objLive.OscMonitorRestriction(),bReloadMap:!!objLive.arrOscMonitorPlan}):null;
         if(typeof fnLiveOscAction!=="undefined")fnLiveOscAction=(str,v)=>{
             if(str==="refresh"){refreshOscMonitorToolbar();return true;}
             if(str==="source"){
@@ -3727,7 +3744,7 @@ const UI = (() => {
             fnLiveCanStatus=()=>({
                 bAvailable:!!objLive.objCANRecording.NumberOsc||canMonitorAvailable(objLive.objCapture),
                 bMonitorBusy:objLive.strOscState!=="idle",bCanStart:objLive.CanStartCANRead(),
-                bConfigured:objLive.nCANMonitorAddress!==null,
+                bConfigured:objLive.CANMonitorConfigured?.()??objLive.nCANMonitorAddress!==null,
                 bLimit:objLive.objCANRecording.arrFrames.length>=nOscLiveLimit
             });
             fnLiveCanView=()=>{
@@ -3779,20 +3796,45 @@ const UI = (() => {
                 objRoadCOM.nTimeStep=objRoadReview.nTimeStep;
                 return objRoadCOM;
             };
+            function refreshRoadMonitorToolbar(strOverride=""){
+                const el=pageOverlays.get("RoadTestPage"),elMap=el?.querySelector("[data-road-live-map]");
+                if(!elMap)return;
+                const s=objLive.ViewState?.(),elRefresh=el.querySelector("[data-road-live-refresh]"),
+                    elStatus=el.querySelector("[data-road-live-status]");
+                if(!s||!elRefresh||!elStatus)return;
+                elMap.value=s.strOscMonitorSource;
+                elMap.disabled=!bRoadCOM||s.strOscState!=="idle";
+                elRefresh.disabled=elMap.disabled||s.strOscMonitorSource!=="ini";
+                const strMap=s.strOscMonitorSource==="current"?"Пассивный опрос: без 62":
+                    (s.strOscState==="idle"?"Button6: 62 → 22 → 63 14":
+                        s.bOscAddressConfigured?"Карта подтверждена (22)":"Ожидание подтверждения 22");
+                elStatus.textContent=strOverride||(!bRoadCOM?"Воспроизведение файла":
+                    [strMap,fnRoadLiveStatus().strMonitorHint].filter(Boolean).join(" · "));
+                elStatus.title=s.arrOscMonitorPlan?.map(n=>n.toString(16).toUpperCase().padStart(4,"0")).join(" ")||"";
+            }
             fnRoadLiveStatus=()=>({
                 bAvailable:!!(objLive.objOscRecording.NumberOsc||liveOscNumber(objLive.objCapture)),
                 strOscState:objLive.strMonitorMode==="can"?"idle":objLive.strOscState,bCanStart:objLive.CanStartOscRead(),
                 bLimit:objLive.objOscRecording.arrFrames.length>=nOscLiveLimit,
-                strMonitorHint:objLive.OscMonitorRestriction?.()??""
+                bMonitorBusy:objLive.strOscState!=="idle",bReloadMap:!!objLive.arrOscMonitorPlan,
+                strMonitorHint:objLive.strMonitorMode==="can"&&objLive.strOscState!=="idle"?
+                    "Остановите CAN и дождитесь завершения кадра":objLive.OscMonitorRestriction?.()??""
             });
             fnRoadLiveAction=(strAction,strSource)=>{
+                if(strAction==="refresh"){refreshRoadMonitorToolbar();return true;}
+                if(strAction==="map"){
+                    if(!bRoadCOM)return false;
+                    const b=selectOscMonitorPlan(strSource);
+                    refreshRoadMonitorToolbar(b?"":$("liveOscAddressStatus").textContent);
+                    return b;
+                }
                 if(strAction==="source"){
                     if(strSource==="com"&&!fnRoadLiveStatus().bAvailable){
                         fnRefreshRoadReview();return false;
                     }
                     if(strSource==="file"&&bRoadCOM)objLive.PauseOscRead();
                     bRoadCOM=strSource==="com";
-                    fnRefreshRoadReview();return true;
+                    refreshRoadMonitorToolbar();fnRefreshRoadReview();return true;
                 }
                 if(strAction==="toggle"){
                     if(objLive.strMonitorMode!=="can"&&objLive.strOscState==="running"){
@@ -3800,9 +3842,9 @@ const UI = (() => {
                         objLive.PauseOscRead();
                     }else if(objLive.CanStartOscRead()){
                         bRoadCOM=true;
-                        objLive.StartOscRead();
+                        objLive.StartOscRead(true);
                     }
-                    fnRefreshRoadReview();return true;
+                    refreshRoadMonitorToolbar();fnRefreshRoadReview();return true;
                 }
                 if(!bRoadCOM)return false;
                 if(strAction==="pause")objLive.PauseOscRead();
@@ -3815,9 +3857,9 @@ const UI = (() => {
             // Update on new frames and transitions even while the other source
             // is displayed, so stopping/clearing never leaves stale COM cursors.
             fnRefreshRoadLive=()=>{
-                fnRoadLiveModel();
+                fnRoadLiveModel();refreshRoadMonitorToolbar();
                 const s=fnRoadLiveStatus(),r=objLive.objOscRecording;
-                const key=[s.strOscState,s.bCanStart,s.bAvailable,r.NumberOsc,r.arrFrames.length,bRoadCOM,s.strMonitorHint].join("/");
+                const key=[s.strOscState,s.bCanStart,s.bAvailable,r.NumberOsc,r.arrFrames.length,bRoadCOM,s.strMonitorHint,s.bMonitorBusy,s.bReloadMap].join("/");
                 if(key!==strLastRoadView){
                     strLastRoadView=key;
                     if(pageOverlays.get("RoadTestPage")?.open)fnRefreshRoadReview();
@@ -3992,14 +4034,14 @@ const UI = (() => {
                 (oscViewState()==="pausing"?" · завершение кадра":oscViewState()==="running"?" · чтение":s.bOscLimit?" · предел записи, сохраните BIN и очистите":s.nOscFrames?" · запись на паузе":"")+
                 (s.nOscDuration===null?"":" · пакет "+Math.round(s.nOscDuration)+" мс");
             if(bShowLiveOsc&&typeof fnRefreshOsc==="function"){
-                const key=[oscViewState(),s.strState,s.nOscFrames,s.nOscRecordedChannels,s.nOscSweepStart,bOscStart,s.strOscMonitorRestriction,s.strOscMonitorSource].join("/");
+                const key=[oscViewState(),s.strState,s.nOscFrames,s.nOscRecordedChannels,s.nOscSweepStart,bOscStart,s.strOscMonitorRestriction,s.strOscMonitorSource,s.strMonitorMode,s.strOscState].join("/");
                 if(strLastLiveOscView!==key){strLastLiveOscView=key;fnRefreshOsc();}
             }
             if(typeof fnRefreshRoadLive==="function")fnRefreshRoadLive();
             if(typeof fnRefreshLiveCan==="function")fnRefreshLiveCan();
             $("liveCANMonitorClear").disabled=bOscCycle||!objLive.objCANRecording.NumberOsc;
             $("liveCANRestore").disabled=s.strState!=="idle"||!s.bCANMonitorChanged;
-            $("liveCANMonitorStatus").textContent="CAN-монитор: "+(s.nCANMonitorAddress!==null?"настроен 62":"не настроен в этой сессии")+
+            $("liveCANMonitorStatus").textContent="CAN-монитор: "+(s.bCANAddressConfigured?"настроен 62":"не настроен в этой сессии")+
                 " · "+s.nCANFrames+" кадров"+(s.bCANMonitorChanged?" · для обычного OscBox/RoadTest выберите карту INI или COM4; 62 при запуске":" · Тесты → CAN → источник COM");
             $("livePageStart").disabled=s.strState!=="connected"||!s.bFullFrozen||s.bFullBusy||bSensorCycle||bPageCycle||bOscCycle||bKeepAlive||
                 !isFullDiagnosticSnapshot(s.objCapture)||Boolean(objLive.T1?.objPending);

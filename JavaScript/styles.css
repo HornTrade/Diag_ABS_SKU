@@ -910,3 +910,5 @@ button[data-lamp-state="on"] { background: #ffcc54; color: #17120a; border: 1px 
 .ss-check-history-table .ss-check-frame-jump { padding: 2px 8px; min-height: 24px; }
 
 .osc-monitor-toolbar [data-osc-live-status] { flex: 1 1 220px; overflow-wrap: anywhere; }
+
+.osc-monitor-toolbar [data-road-live-status] { flex: 1 1 220px; overflow-wrap: anywhere; }

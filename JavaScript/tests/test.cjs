@@ -11653,3 +11653,113 @@ vm.runInContext(`(async()=>{
             "bad ACK prevents 63, preserves recording");
     }finally{await live.Stop();}
 })()`,objBrowserContext).then(()=>console.log("6.9.1 actual OscPage COM source/map, Button10 62 on first/resume, single setup per run, failure and record retention passed")).catch(e=>{console.error(e);process.exitCode=1;});
+
+// 6.9.2 actual production handlers for all three monitor windows, using
+// one session and independently exported CAN and ordinary recordings.
+vm.runInContext(`(async()=>{
+    const raw=JSON.parse(JSON.stringify(objLegacyFirmware));raw.Adress_Ident[75]=9;raw.Adress_Ident[76]=246;
+    const sim=createDiagnosticSimulator(raw),Form1=new TForm1(),map=new Map(),handlers=new Map();
+    const $=id=>{if(!map.has(id))map.set(id,{files:[],value:"",disabled:false,textContent:"",checked:false,style:{}});return map.get(id);};
+    const registry={register:(f,n,fn)=>handlers.set(f+"."+n,fn)};
+    const makeOverlay=(kind)=>{
+        const fields=new Map(),controls=new Map(),ctx={fillRect(){},beginPath(){},moveTo(){},lineTo(){},stroke(){},setLineDash(){},fillText(){}};
+        const field=n=>{
+            if(!fields.has(n)){
+                const input={checked:true,disabled:false},label={style:{}};
+                fields.set(n,{style:{},textContent:"",input,label,dataset:{component:n},
+                    querySelector:q=>q===".control-caption"?label:input,setAttribute(k,v){this[k]=v;}});
+            }
+            return fields.get(n);
+        };
+        for(const key of [".overlay-status","[data-osc-action='clear']","[data-osc-action='rewind']","[data-osc-live-source]",
+            "[data-osc-live-map]","[data-osc-live-refresh]","[data-osc-live-status]","[data-road-format]",
+            "[data-road-source]","[data-road-live-map]","[data-road-live-refresh]","[data-road-live-status]"])controls.set(key,{options:[{},{}],textContent:""});
+        const canvas={width:601,height:278,getContext:()=>ctx};
+        return {open:true,fields,controls,field,querySelector(q){
+            if(controls.has(q))return controls.get(q);
+            const m=q.match(/data-component="([^"]+)"/);if(!m)return null;
+            return ["OscBox","RoadTestBox"].includes(m[1])?canvas:field(m[1]);
+        }};
+    };
+    const osc=makeOverlay("osc"),road=makeOverlay("road"),can={open:true,querySelector:()=>null};
+    const elCurrent={querySelector:q=>osc.querySelector(q)},doc={hidden:false,addEventListener(){}};
+    let state={strState:"closed",Com_Connected_F:false},stateFn=()=>{},downloads=[],clock=0,calls=[],nActive=0,nMax=0,
+        release=null,entered=null,failAck=false,canView=null,canState=null;
+    const drawOsc=Function(strOscRender+";return renderOscilloscope;")(),drawRoad=Function(strRoadDraw+";return renderRoadReview;")();
+    const api=Function("Form1","$","elCurrent","document","EventRegistry","ViewUSBComLink","Com_Baudrate","Com_Init","Com_InitBlock","Com_Close","Com_Link_Command","downloadBinary","renderOscilloscope","renderRoadReview","renderCanOscilloscope","setInterval","clearInterval",
+        'let strCurrent="Form1",objIni=parseIni(""),objRawSnapshot=null,objLiveCaptureForReview=null,nSnapshotGeneration=0,objErrorForm={objData:{}},bSerialAvailable=true,bUSBReadBusy=false,fnRefreshLiveUI=()=>{},fnChoicePortShow=()=>{},fnLiveUSBState=()=>{};'+
+        'let fnRefreshOsc,fnPauseOsc,fnClearOsc,fnRewindOsc,fnRefreshSensOsc=()=>{},fnLiveOscView=()=>null,fnLiveOscAction=()=>false;'+
+        'let fnRefreshRoadReview,fnLoadRoadFile,fnRoadFormat,fnRoadTimeStep,fnRoadLeave,nRoadLoadGeneration=0,objRoadFile=null,fnRoadLiveModel=()=>null,fnRoadLiveAction=()=>false,fnRoadLiveStatus=()=>null,fnRefreshRoadLive=()=>{};'+
+        'let fnRefreshCan,fnPauseCan,fnCanClear,fnCanRewind,fnCanSelect,fnCanChannel,fnLiveCanView=()=>null,fnLiveCanAction=()=>false,fnLiveCanStatus=()=>null,fnRefreshLiveCan=()=>{};'+
+        'const usbState=s=>fnLiveUSBState(s),usbClear=()=>{},status=()=>{},fnRefreshSKUReview=()=>{},stopDiagnosticCycle=()=>{},stopRoadPlayback=()=>{},refreshMainDiagnostic=()=>{},lifecycle=()=>{};'+
+        'function synchronizeConfiguration(){return ()=>{}}function show(){strCurrent=$("forms").value;fnRefreshLiveUI();}'+strOscEvents+strRoadEvents+strCanEvents+strLiveUI+
+        ';return {objLive,fnLiveOscAction,fnLiveCanAction,fnLiveCanStatus,fnRoadLiveAction,fnRoadLiveStatus,fnRoadLiveModel,fnLoadRoadFile,fnRefreshOsc,fnPauseOsc,fnPauseCan,pageOverlays};');
+    const set=s=>{state={...state,...s};stateFn(state);};
+    const ret=api(Form1,$,elCurrent,doc,registry,()=>state,()=>true,
+        async opts=>{stateFn=opts.fnState;set({strState:"open"});return true;},
+        async()=>{set({strState:"connected",Com_Connected_F:true,objIdent:raw.objIdentification});return true;},
+        async()=>{set({strState:"closed",Com_Connected_F:false,objIdent:null});return true;},
+        async(c,o,a,s)=>{
+            nMax=Math.max(nMax,++nActive);
+            try{
+                calls.push([c,s]);
+                if(c===0x62){
+                    const req=comRequest(c,o,6,s).bufRequest;
+                    if(s==="DownLoadOscAddress"&&req.join(",")!==[0x62,...arrCOM4OscMonitorAddresses.flatMap(n=>[n>>>8,n&255]),0].join(","))throw Error("ordinary map");
+                    if(s==="DownLoadCANAddress"&&req[1]*256+req[2]!==CANMonitorAddress(raw))throw Error("CAN map");
+                    if(entered){const f=entered;entered=null;await new Promise(r=>{release=r;f();});release=null;}
+                    a[1]=failAck?0x80:0x22;return true;
+                }
+                if(c!==0x63)return await sim(c,o,a,s);
+                clock+=30;for(let i=1;i<=20;i++)a[i]=s==="CANOsc_Read"?i:42;
+                a[21]=0x80;return true;
+            }finally{nActive--;}
+        },(n,b)=>downloads.push({n,b}),drawOsc,drawRoad,(_el,v,s)=>{canView=v;canState=s;},()=>1,()=>{});
+    const live=ret.objLive;live.nInterval=100000;live.nKeepAliveInterval=100000;live.fnNow=()=>clock;
+    const settle=async()=>{await live.T1.objPending;await Promise.resolve();await Promise.resolve();live.T2.Execute();};
+    const check=(x,s)=>{if(!x)throw Error(s+" "+live.strError);},click=n=>handlers.get("Form1."+n)();
+    const last=()=>calls.slice(-2).map(a=>a.join(":")).join(",");
+    try{
+        ret.pageOverlays.set("OscPage",osc);ret.pageOverlays.set("RoadTestPage",road);ret.pageOverlays.set("TabSheet4",can);
+        $("roadOsc").value="24";await ret.fnLoadRoadFile({name:"local.road",arrayBuffer:async()=>new Uint8Array(arrRoadMarked24).buffer});
+        $("osc").value="24";$("can").files=[{name:"local-can.bin",arrayBuffer:async()=>new Uint8Array(arrCanDemo24).buffer}];await $("can").onchange();
+        const localRoad=Form1.objRoadReview.arrFrames,localCAN=Form1.objCANPlayback.arrFrames;
+        await live.Start(100000,10,parseIni(""),false,true);await settle();calls=[];
+        ret.fnRoadLiveAction("source","com");ret.fnRoadLiveAction("map","trace");
+        ret.fnLiveOscAction("source","com");
+        const mapRoad=road.controls.get("[data-road-live-map]"),mapOsc=osc.controls.get("[data-osc-live-map]");
+        check(mapRoad.value==="trace"&&mapOsc.value==="trace"&&!mapRoad.disabled&&!mapOsc.disabled&&calls.length===0,"local shared plan");
+        click("Button10Click");await settle();
+        check(last()==="98:DownLoadOscAddress,99:OscRead"&&live.objOscRecording.arrFrames.length===1&&
+            live.ViewState().bOscAddressConfigured&&mapRoad.disabled&&mapOsc.disabled,"ordinary start");
+        ret.fnPauseOsc();live.T2.Execute();
+        ret.fnLiveCanAction("source","com");clock+=70;
+        const e=new Promise(r=>entered=r);click("Button28Click");await e;
+        check(!live.ViewState().bOscAddressConfigured&&!live.ViewState().bCANAddressConfigured&&
+            !live.CanStartOscRead()&&road.field("Button7").disabled&&osc.field("Button10").disabled,"CAN setup reserves monitor and disables ordinary save/start");
+        // Attempt to start another view before the pending ACK: no extra command.
+        click("Button6Click");check(live.strMonitorMode==="can"&&calls.at(-1)[0]===0x62,"no overlap");
+        release();await settle();
+        check(last()==="98:DownLoadCANAddress,99:CANOsc_Read"&&live.ViewState().bCANAddressConfigured&&
+            live.objCANRecording.arrFrames.length===1&&canView.bLive,"CAN capture");
+        ret.fnPauseCan();live.T2.Execute();
+        check(!road.field("Button7").disabled&&live.CanStartOscRead(),"save restored after CAN pause");
+        clock+=70;click("Button6Click");await settle();
+        check(last()==="98:DownLoadOscAddress,99:OscRead"&&live.objOscRecording.arrFrames.length===2&&
+            !live.ViewState().bCANAddressConfigured&&live.ViewState().bOscAddressConfigured,"RoadTest restores ordinary map");
+        click("Button6Click");live.T2.Execute();
+        clock+=70;click("Button6Click");await settle();
+        check(last()==="98:DownLoadOscAddress,99:OscRead"&&live.objOscRecording.arrFrames.length===3,"Button6 repeats once like Delphi");
+        click("Button6Click");live.T2.Execute();
+        click("Button7Click");click("Button29Click");
+        check(downloads.length===2&&decodeRoadRecording(downloads[0].b,20).arrFrames.length===3&&downloads[1].b.length===28,"independent BIN formats");
+        check(live.objCANRecording.arrFrames[0].Osc[0]===1&&live.objOscRecording.arrFrames.every(f=>f.Osc[0]===42),"no mixing");
+        check(Form1.objRoadReview.arrFrames===localRoad&&Form1.objCANPlayback.arrFrames===localCAN,"local records preserved");
+        // A different planned map must not inherit the previous ACK.
+        const diff=[...arrCOM4OscMonitorAddresses];diff[0]++;
+        check(live.SetOscMonitorPlan("ini",diff)&&!live.ViewState().bOscAddressConfigured&&!live.CanStartOscRead(),"stale ACK and map conflict");
+        check(live.SetOscMonitorPlan("trace")&&live.ViewState().bOscAddressConfigured,"matching map");
+        await live.Stop();
+        check(!live.ViewState().bOscAddressConfigured&&!live.ViewState().bCANAddressConfigured&&live.ExportOscRecording()&&live.ExportCANRecording()&&nMax===1&&!calls.some(a=>a[0]===0x70),"disconnect status, exports and exclusivity");
+    }finally{if(release)release();await live.Stop();}
+})()`,objBrowserContext).then(()=>console.log("6.9.2 all three actual monitor handlers: shared map, pending CAN ACK exclusion, Button6 restore/reload, independent exports, local isolation and confirmation status passed")).catch(e=>{console.error(e);process.exitCode=1;});
