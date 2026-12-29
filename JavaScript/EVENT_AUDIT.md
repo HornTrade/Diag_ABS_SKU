@@ -1296,3 +1296,6 @@ Original Form1.Button3Click (Panel8/MotoGridOss): актуальные лока�
 
 ## 7.2.0 — паспорт BIN
 Новые UI-компоненты monitorOscPassportSave/Load/Clear и monitorCANPassportSave/Load/Clear — локальные. Save получает снимок штатного ExportOscRecording/ExportCANRecording и сохраняет отдельный JSON; Load проверяет выбранный файл и SHA-256, Clear удаляет только objPassport локального файла. Оригинальные Button7, Button8, Button29 и обработчики COM не заменены.
+
+## 7.3.0 — CSV записей
+Новые monitorOscCSVCOM, monitorOscCSVFile, monitorCANCSVCOM, monitorCANCSVFile вызывают ExportMonitorRecordingCSV локального файла или штатного снимка ExportOscRecording/ExportCANRecording. Отдельные кнопки не заменяют исходные Delphi Button7/8/29, не запускают COM и не меняют источники.

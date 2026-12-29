@@ -3814,6 +3814,10 @@ const UI = (() => {
                 q("Save").disabled=s.strOscState!=="idle"||!(strKind==="osc"?s.nOscFrames:s.nCANFrames)||!!u.bSaving;
                 q("Load").disabled=!f||!!u.bLoading;
                 q("Clear").disabled=!p&&!u.bLoading;
+                const csvPrefix=strKind==="osc"?"monitorOscCSV":"monitorCANCSV";
+                el.querySelector("#"+csvPrefix+"COM").disabled=s.strOscState!=="idle"||
+                    !(strKind==="osc"?s.nOscFrames:s.nCANFrames)||!!u.bCSV;
+                el.querySelector("#"+csvPrefix+"File").disabled=!f||!!u.bLoading||!!u.bCSV;
                 q("Status").textContent=(f?"BIN: "+f.strFileName+" · "+f.NumberOsc+" кан. · "+f.nFrames+" кадров":"Локальный BIN не загружен")+
                     (p?" · SHA-256 совпадает; "+(p.addressSource==="ack22"?"адреса из паспорта (не ACK текущего ЭБУ)":"адреса неизвестны"):
                         " · паспорт не привязан")+(u.strStatus?" · "+u.strStatus:"");
@@ -3862,6 +3866,39 @@ const UI = (() => {
                 if(elLoad)elLoad.value="";
                 fnRefreshMonitorMap();
             };
+            // Export the complete chosen recording, not the current sweep,
+            // visible channels or CAN ID filter. No changes to either view.
+            const csvPrefix=strKind==="osc"?"monitorOscCSV":"monitorCANCSV";
+            for(const strSource of ["COM","FILE"]){
+                const button=$(csvPrefix+(strSource==="COM"?"COM":"File"));
+                if(!button)continue;
+                button.onclick=async()=>{
+                    const u=fnPassportSync(strKind);
+                    if(u.bCSV)return;
+                    const s=objLive.ViewState(),f=u.objFile,rev=u.nRevision;
+                    let bin;
+                    if(strSource==="COM"){
+                        if(s.strOscState!=="idle")return;
+                        const r=strKind==="osc"?objLive.ExportOscRecording():objLive.ExportCANRecording();
+                        if(!r)return;
+                        bin={...r,NumberOsc:strKind==="osc"?s.nOscRecordedChannels:20,
+                            nFrames:strKind==="osc"?s.nOscFrames:s.nCANFrames};
+                    }else{
+                        if(!f||u.bLoading)return;
+                        bin=f;
+                    }
+                    const current=()=>strSource==="COM"||fnPassportFile(strKind)===f&&u.nRevision===rev;
+                    u.bCSV=true;u.strStatus="Подготовка CSV…";fnRefreshMonitorMap(s);
+                    try{
+                        const r=await ExportMonitorRecordingCSV(strKind,strSource,bin,s);
+                        if(!current())return;
+                        downloadBinary(MonitorCSVFileName(bin.strFileName,strKind,strSource),
+                            new Blob(r.arrChunks,{type:"text/csv;charset=utf-8"}));
+                        u.strStatus="CSV сохранён: "+r.nFrames+" кадров ("+(strSource==="COM"?"COM":"BIN")+")";
+                    }catch(e){if(current())u.strStatus="Ошибка CSV: "+e.message;}
+                    finally{u.bCSV=false;fnRefreshMonitorMap();}
+                };
+            }
         }
         const fnOpenMonitorMap=()=>{
             const el=$("monitorMapReview");

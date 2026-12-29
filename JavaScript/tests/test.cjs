@@ -12002,3 +12002,90 @@ vm.runInContext(`(async()=>{
     })()`,objBrowserContext).then(()=>console.log("7.2.0 real passport handlers: pause-only JSON, matched import, malformed replacement, clear, stale generation, source reset and no COM passed"))
     .catch(e=>{console.error(e);process.exitCode=1;});
 }
+
+
+// 7.3.0 — exact native bytes, original timestamp markers and provenance.
+vm.runInContext(String.raw`(async()=>{
+    const check=(x,m)=>{if(!x)throw Error(m);},fail=async(f,m)=>{try{await f();}catch(_){return;}throw Error("expected "+m);};
+    const a=Array.from({length:24},(_,i)=>i),arr=[...arrCOM4OscMonitorAddresses];
+    const make=(n,times)=>encodeRoad(times.map(t=>({TimerSynch:t,Osc:Uint8Array.from(a.slice(0,n))})),n);
+    const file=(buf,n)=>({strFileName:"test.bin",NumberOsc:n,nFrames:buf.length/(n+4),bufData:buf});
+    const csvRows=r=>r.arrChunks.join("").replace(/^\uFEFF/,"").trimEnd().split("\r\n").map(x=>x.split(";"));
+    const o=file(make(20,[0,100,5000]),20),s={arrOscRecordAddresses:arr,nCANRecordedAddress:0x900};
+    const res=await ExportMonitorRecordingCSV("osc","COM",o,s),r=csvRows(res);
+    check(res.arrChunks[0].charCodeAt(0)===0xFEFF&&res.nFrames===3&&r[0][7]==="Ch1_0x0968"&&r[0][26]==="Ch20_0x0967","headers");
+    check(r[1].join(";")===[1,0,0,0,"COM","COM_ACK22",20,...a.slice(0,20)].join(";")&&r[3][2]==="5000","values and pauses");
+    const orig=o.bufData.slice();
+    const unknown=csvRows(await ExportMonitorRecordingCSV("osc","FILE",o,s));
+    check(unknown[0][7]==="Ch1"&&unknown[1][5]==="UNKNOWN"&&unknown[1][4]==="FILE","no INI/live inference");
+    const p=await BuildRecordMapPassport("osc",{strFileName:o.strFileName,bufData:o.bufData},
+        {...s,nOscRecordedChannels:20,nOscFrames:3});
+    o.objPassport=await MatchRecordMapPassport(p,"osc",o);
+    const imported=csvRows(await ExportMonitorRecordingCSV("osc","FILE",o));
+    check(imported[1][5]==="BIN_PASSPORT"&&imported[0][7]==="Ch1_0x0968"&&imported[1].slice(7).join(",")===a.slice(0,20).join(","),"passport provenance");
+    for(const [n,marker] of [[12,null],[16,2147483647],[20,2147483504],[24,2147483007]]){
+        const f=file(make(n,[marker??0,200]),n),rows=csvRows(await ExportMonitorRecordingCSV("osc","FILE",f));
+        check(rows[0].length===n+7&&rows[1][1]===String(marker??0)&&rows[1][2]===(marker?"":"0")&&
+            rows[1][3]===(marker?"1":"0")&&rows[2][2]==="200"&&rows[1].slice(7).join(",")===a.slice(0,n).join(","),"road "+n);
+    }
+    const canBytes=make(24,[2147483504,10,40]),can={strFileName:"can.bin",NumberOsc:20,nFrames:3,bufData:canBytes};
+    const c=csvRows(await ExportMonitorRecordingCSV("can","FILE",can));
+    check(c[0].length===40&&c[0][16]==="Raw1"&&c[0][39]==="Raw24"&&c[1][1]==="2147483504"&&c[1][2]===""&&
+        c[1][7]==="00 01 83 04"&&c[1].slice(8,16).join(",")==="1,4,7,10,2,5,8,11"&&
+        c[1].slice(16).join(",")===a.join(","),"CAN20 exact raw and decoded");
+    const c24=csvRows(await ExportMonitorRecordingCSV("can","FILE",{...can,NumberOsc:24}));
+    check(c24[1][7]==="00 03 06 09"&&c24[1][6]==="24","CAN24 ID");
+    const cLive={...can,bufData:make(24,[0,10,40])};
+    const mapped=csvRows(await ExportMonitorRecordingCSV("can","COM",cLive,s));
+    check(mapped[0][16]==="Raw1_0x0900"&&mapped[0][17]==="Raw2_0x0904"&&mapped[0][27]==="Raw12_0x090B"&&
+        mapped[0][28]==="Raw13"&&mapped[1][5]==="COM_ACK22","CAN address order");
+    const cp=await BuildRecordMapPassport("can",{strFileName:cLive.strFileName,bufData:cLive.bufData},{...s,nCANFrames:3});
+    cLive.objPassport=await MatchRecordMapPassport(cp,"can",cLive);
+    check(csvRows(await ExportMonitorRecordingCSV("can","FILE",cLive))[1][5]==="BIN_PASSPORT","CAN local provenance");
+    await fail(()=>ExportMonitorRecordingCSV("osc","FILE",{...o,nFrames:4}),"count");
+    await fail(()=>ExportMonitorRecordingCSV("osc","FILE",{...o,NumberOsc:24}),"format/length");
+    await fail(()=>ExportMonitorRecordingCSV("osc","FILE",file(make(20,[10,0]),20)),"time order");
+    await fail(()=>ExportMonitorRecordingCSV("osc","FILE",file(make(20,[2147483007]),20)),"wrong marker");
+    const many=file(make(12,Array.from({length:nMonitorCSVChunkFrames+2},(_,i)=>i)),12);let yielded=0;
+    const chunks=await ExportMonitorRecordingCSV("osc","FILE",many,null,async()=>{yielded++;});
+    check(yielded===1&&chunks.arrChunks.length===3&&csvRows(chunks).length===many.nFrames+1,"chunk yielding");
+    check(MonitorCSVFileName("test.road","osc","FILE")==="test-osc-file.csv"&&o.bufData.join(",")===orig.join(","),"name and original bytes");
+})()`,objBrowserContext).then(()=>console.log("7.3.0 full CSV ordinary 12/16/20/24, CAN20/24, marker/time, exact raw bytes, decoded ID/data, addresses, bounded chunks and source unchanged passed"))
+.catch(e=>{console.error(e);process.exitCode=1;});
+
+// Execute the actual new buttons using the already tested passport dialog scope.
+objBrowserContext.Blob=Blob;
+vm.runInContext(`(async()=>{
+    const map=new Map(),$=id=>{if(!map.has(id))map.set(id,{value:"",files:[],disabled:false,textContent:""});return map.get(id);};
+    const dialog=$("monitorMapReview");dialog.open=true;dialog.querySelector=s=>$(s.slice(1));
+    const state={strOscState:"idle",nOscFrames:1,nCANFrames:1,nOscRecordedChannels:20,
+        arrOscRecordAddresses:[...arrCOM4OscMonitorAddresses],nCANRecordedAddress:0x900};
+    const bufData=encodeRoad([{TimerSynch:0,Osc:new Uint8Array(20).fill(42)}],20),
+        canData=encodeRoad([{TimerSynch:0,Osc:Uint8Array.from({length:24},(_,i)=>i)}],24);
+    const base=()=>({strFileName:"local.bin",bufData:bufData.slice(),NumberOsc:20,nFrames:1}),
+        can=()=>({strFileName:"local-can.bin",bufData:canData.slice(),NumberOsc:20,nFrames:1});
+    let output=[],commands=0;
+    const link={ViewState:()=>state,ExportOscRecording:()=>({strFileName:"live.bin",bufData}),
+        ExportCANRecording:()=>({strFileName:"live-can.bin",bufData:canData}),Command:()=>{commands++;}};
+    const api=Function("$","objLive","objOscIniSettings","objRoadFile","objCanFile","downloadBinary","renderMonitorChannelMap",
+        "let fnRefreshRecordMapUI=()=>{};"+strPassportUI+
+        ";return {refresh:fnRefreshMonitorMap,replace:(k,f)=>{if(k==='osc')objRoadFile=f;else objCanFile=f;fnRefreshRecordMapUI();},get:()=>objRoadFile};")
+        ($,link,{arrAddressValues:[]},base(),can(),(n,b)=>output.push({n,b}),()=>{});
+    const oscCOM=$("monitorOscCSVCOM"),oscFile=$("monitorOscCSVFile"),canCOM=$("monitorCANCSVCOM"),canFile=$("monitorCANCSVFile");
+    const check=(x,msg)=>{if(!x)throw Error(msg);};
+    api.refresh();check(![oscCOM,oscFile,canCOM,canFile].some(x=>x.disabled),"enabled separately");
+    state.strOscState="running";api.refresh();check(oscCOM.disabled&&canCOM.disabled&&!oscFile.disabled&&!canFile.disabled,"active COM guards");
+    await oscCOM.onclick();check(!output.length,"no active COM export");
+    await oscFile.onclick();check(output[0].n==="local-osc-file.csv"&&(await output[0].b.text()).includes("FILE;UNKNOWN;20"),"local CSV during COM");
+    state.strOscState="idle";api.refresh();
+    await oscCOM.onclick();await canCOM.onclick();await canFile.onclick();
+    check(output.length===4&&output[1].n==="live-osc-com.csv"&&(await output[1].b.text()).includes("Ch1_0x0968")&&
+        output[2].n==="live-can-can-com.csv"&&(await output[2].b.text()).includes("Raw2_0x0904")&&
+        output[3].n==="local-can-can-file.csv"&&(await output[3].b.text()).includes("CAN_ID;D0;D1"),"four sources");
+    const f=api.get(),p=await BuildRecordMapPassport("osc",{strFileName:f.strFileName,bufData:f.bufData},state);
+    f.objPassport=await MatchRecordMapPassport(p,"osc",f);await oscFile.onclick();
+    check((await output[4].b.text()).includes("BIN_PASSPORT")&&(await output[4].b.text()).includes("Ch1_0x0968"),"file passport CSV");
+    api.replace("osc",null);check(oscFile.disabled&&!canFile.disabled,"independent reset");
+    await oscFile.onclick();check(output.length===5&&commands===0,"no stale export/COM");
+})()`,objBrowserContext).then(()=>console.log("7.3.0 actual CSV controls: four sources, pause guard, file/passport, independent reset and no COM passed"))
+.catch(e=>{console.error(e);process.exitCode=1;});
