@@ -1293,3 +1293,6 @@ Original Form1.Button3Click (Panel8/MotoGridOss): актуальные лока�
 ## 7.1.0 — вспомогательный просмотр карты каналов COM
 
 Новый UI (не Delphi-компонент): liveMonitorMapOpen и кнопки верхних панелей OscPage, RoadTestPage и TabSheet4 вызывают fnLiveOscAction("mapReview") / fnOpenMonitorMap. monitorMapClose закрывает только это окно. renderMonitorChannelMap выводит BuildMonitorChannelMap, без вызовов транспорта и изменения исходных компонентных значений. Button3Click/Button6Click/Button10Click/Button28Click неизменны.
+
+## 7.2.0 — паспорт BIN
+Новые UI-компоненты monitorOscPassportSave/Load/Clear и monitorCANPassportSave/Load/Clear — локальные. Save получает снимок штатного ExportOscRecording/ExportCANRecording и сохраняет отдельный JSON; Load проверяет выбранный файл и SHA-256, Clear удаляет только objPassport локального файла. Оригинальные Button7, Button8, Button29 и обработчики COM не заменены.

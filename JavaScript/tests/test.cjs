@@ -11904,14 +11904,101 @@ vm.runInContext(`(async()=>{
             replaceChildren(...a){this.children=a;}});return nodes.get(k);}};
         const render=Function("FormatMonitorAddress",strMonitorMapUI+";return renderMonitorChannelMap;")(FormatMonitorAddress);
         render(dialog,m);const el=nodes.get("#monitorOscRows"),prev=el.children;
-        if(prev.length!==24||prev[0].children.map(x=>x.textContent).join("|")!=="Ch1|Edit1|0000 / 0|0968 / 2408|—|0968 / 2408"||
+        if(prev.length!==24||prev[0].children.map(x=>x.textContent).join("|")!=="Ch1|Edit1|0000 / 0|0968 / 2408|—|0968 / 2408|—"||
             nodes.get("#monitorCANRows").children[12].children[2].textContent!=="не назначен"||
             !nodes.get("#monitorMapStatus").textContent.includes("не подтверждена"))throw Error("DOM");
         render(dialog,{...m,nOscFrames:3});if(el.children!==prev||!nodes.get("#monitorOscRecordStatus").textContent.includes("3 кадров"))throw Error("no table rebuild");
         render(dialog,BuildMonitorChannelMap({...s,arrOscConfirmedAddresses:a},{arrAddressValues:local}));
         if(el.children===prev||el.children[0].children[4].textContent!=="0968 / 2408")throw Error("ACK update");
+        render(dialog,m,{osc:{objPassport:{addresses:[...a]}},can:{objPassport:{addresses:[0x900]}}});
+        if(el.children[0].children[6].textContent!=="0968 / 2408"||el.children[0].children[4].textContent!=="—"||
+            nodes.get("#monitorCANRows").children[0].children[4].textContent!=="0900 / 2304"||
+            nodes.get("#monitorCANRows").children[12].children[4].textContent!=="не назначен")throw Error("separate passport column");
         const passive=BuildMonitorChannelMap({nOscFrames:1,nOscRecordedChannels:24,nCANFrames:0},{arrAddressValues:local});
         if(passive.bOscRecorded||passive.arrOsc.some(x=>x.nRecorded!==null||x.nConfirmed!==null))throw Error("unknown 24ch");
     }`,objBrowserContext);
     console.log("7.1.0 read-only monitor map: separate local/plan/ACK/first frame, CAN permutation, unknown 24ch, table updates and address format passed");
+}
+
+
+// 7.2.0 — exact SHA-256 binding to the existing BIN format, no address inference.
+objBrowserContext.crypto=require("node:crypto").webcrypto;
+objBrowserContext.TextEncoder=TextEncoder;
+vm.runInContext(`(async()=>{
+    const a=[...arrCOM4OscMonitorAddresses],r=new TOscRecording(),can=new TOscRecording();
+    r.Begin(20);can.Begin(20);
+    for(const x of [0,50]){r.Append(Uint8Array.from({length:20},(_,i)=>i),x,x+20);
+        can.Append(Uint8Array.from({length:20},(_,i)=>255-i),x,x+20);}
+    const o={strFileName:"osc.bin",bufData:r.Export()},c={strFileName:"can.bin",bufData:exportCANMonitorRecording(can)};
+    const state={nOscRecordedChannels:20,nOscFrames:2,arrOscRecordAddresses:a,nCANFrames:2,nCANRecordedAddress:0x900};
+    const check=(b,s)=>{if(!b)throw Error(s);},fail=async(fn,s)=>{try{await fn();}catch(_){return;}throw Error("expected "+s);};
+    check(await RecordMapSHA256(new Uint8Array([97,98,99]))==="ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad","SHA-256 vector");
+    const p=await BuildRecordMapPassport("osc",o,state),q=await BuildRecordMapPassport("can",c,state);
+    check(p.frameBytes===24&&p.byteLength===48&&p.frameCount===2&&p.addresses.join(",")===a.join(",")&&
+        p.addressSource==="ack22"&&q.frameBytes===28&&q.byteLength===56&&q.addresses.map(n=>n-0x900).join(",")==="0,4,8,1,5,9,2,6,10,3,7,11","shapes");
+    const f={strFileName:"renamed.bin",NumberOsc:20,nFrames:2,bufData:o.bufData};
+    const parsed=ParseRecordMapPassport(JSON.stringify(p));
+    check(Object.isFrozen(parsed)&&Object.isFrozen(parsed.addresses)&&
+        (await MatchRecordMapPassport(parsed,"osc",f)).sha256===p.sha256,"roundtrip renamed");
+    const cf={strFileName:"can.bin",NumberOsc:20,nFrames:2,bufData:c.bufData};
+    check((await MatchRecordMapPassport(q,"can",cf)).addresses.length===12,"CAN match");
+    const altered=f.bufData.slice();altered[5]^=1;
+    await fail(()=>MatchRecordMapPassport(parsed,"osc",{...f,bufData:altered}),"different bytes");
+    await fail(()=>MatchRecordMapPassport(parsed,"can",cf),"kind");
+    await fail(()=>MatchRecordMapPassport(parsed,"osc",{...f,NumberOsc:24}),"format");
+    await fail(()=>MatchRecordMapPassport(parsed,"osc",{...f,nFrames:3}),"frame count");
+    await fail(()=>MatchRecordMapPassport(parsed,"osc",null),"missing BIN");
+    for(const x of [{...p,version:2},{...p,frameCount:100001},{...p,sha256:"x"},{...p,channels:24},
+        {...p,addresses:[0,...a.slice(1)]},{...p,addressSource:"unknown"},{...q,addresses:q.addresses.slice().reverse()},
+        {...q,addresses:[...q.addresses,0]},{...p,evil:true},{...p,binName:"../else.bin"}])
+        await fail(()=>ValidateRecordMapPassport(x),"invalid metadata");
+    await fail(()=>ParseRecordMapPassport(" ".repeat(nRecordMapMaxJSON+1)),"large JSON");
+    await fail(()=>ParseRecordMapPassport("{"),"malformed JSON");
+    const unknown=await BuildRecordMapPassport("osc",o,{...state,arrOscRecordAddresses:null});
+    check(unknown.addresses===null&&unknown.addressSource==="unknown","no invented map");
+    const r24=new TOscRecording();r24.Begin(24);r24.Append(new Uint8Array(24),0,10);
+    const p24=await BuildRecordMapPassport("osc",{strFileName:"24.bin",bufData:r24.Export()},
+        {...state,nOscRecordedChannels:24,nOscFrames:1,arrOscRecordAddresses:null});
+    check(p24.frameBytes===28&&p24.addressSource==="unknown","24 ch unknown");
+    // Mutating the local plan or source copy while a digest is running cannot change its snapshot.
+    let finish;const pending=BuildRecordMapPassport("osc",o,state,()=>new Promise(resolve=>finish=resolve));
+    a[0]=0x1234;finish(p.sha256);const captured=await pending;
+    check(captured.addresses[0]===0x968,"immutable snapshot");
+    check(o.bufData.join(",")===r.Export().join(",")&&c.bufData.join(",")===exportCANMonitorRecording(can).join(","),"BIN unchanged");
+})()`,objBrowserContext).then(()=>console.log("7.2.0 passport SHA-256 vector, exact ordinary/CAN BIN, format, malformed metadata, passive and immutable snapshot passed"))
+.catch(e=>{console.error(e);process.exitCode=1;});
+
+{
+    const src=fs.readFileSync(path.join(__dirname,"../UI.js"),"utf8");
+    objBrowserContext.strPassportUI=src.slice(src.indexOf("        const objPassportUI="),src.indexOf("        const fnOpenMonitorMap="));
+    vm.runInContext(`(async()=>{
+        const map=new Map(),$=id=>{if(!map.has(id))map.set(id,{value:"",files:[],disabled:false,textContent:""});return map.get(id);};
+        const dialog=$("monitorMapReview");dialog.open=true;dialog.querySelector=s=>$(s.slice(1));
+        const bufData=new Uint8Array(24),strFileName="osc.bin",s={strOscState:"idle",nOscFrames:1,nCANFrames:0,
+            nOscRecordedChannels:20,arrOscRecordAddresses:[...arrCOM4OscMonitorAddresses]};
+        const base=()=>({strFileName,bufData:bufData.slice(),NumberOsc:20,nFrames:1});
+        let output=[],rendered=null,commands=0;
+        const live={ViewState:()=>s,ExportOscRecording:()=>s.strOscState==="idle"?{strFileName,bufData}:null,
+            ExportCANRecording:()=>null,Command:()=>{commands++;}};
+        const api=Function("$","objLive","objOscIniSettings","objRoadFile","objCanFile","downloadBinary","renderMonitorChannelMap",
+            "let fnRefreshRecordMapUI=()=>{};"+strPassportUI+
+            ";return {refresh:fnRefreshMonitorMap,replace:(k,f)=>{if(k==='osc')objRoadFile=f;else objCanFile=f;fnRefreshRecordMapUI();},get:()=>objRoadFile};")
+            ($,live,{arrAddressValues:[]},base(),null,(n,b)=>output.push({n,b}),(_e,m,files)=>rendered=files);
+        const load=$("monitorOscPassportLoad"),save=$("monitorOscPassportSave"),clear=$("monitorOscPassportClear"),status=$("monitorOscPassportStatus");
+        const check=(x,msg)=>{if(!x)throw Error(msg+': '+status.textContent);};
+        api.refresh();check(!save.disabled&&!load.disabled&&clear.disabled&&$("monitorCANPassportLoad").disabled,"availability");
+        s.strOscState="running";api.refresh();check(save.disabled,"active guard");await save.onclick();check(!output.length,"no export while running");
+        s.strOscState="idle";await save.onclick();check(output.length===1&&output[0].n==="osc.map.json","save JSON only");
+        const json=new TextDecoder().decode(output[0].b);
+        const loadJSON=t=>{load.files=[{size:t.length,text:async()=>t}];return load.onchange();};
+        await loadJSON(json);check(rendered.osc.objPassport.addresses[0]===0x968&&status.textContent.includes("SHA-256 совпадает")&&!clear.disabled,"load");
+        await loadJSON("{");check(!api.get().objPassport&&status.textContent.includes("отклонён"),"invalid replacement clears");
+        await loadJSON(json);clear.onclick();check(!api.get().objPassport&&clear.disabled,"clear only passport");
+        let release;load.files=[{size:json.length,text:()=>new Promise(r=>release=r)}];
+        const pending=load.onchange();check(load.disabled&&!clear.disabled,"pending");
+        api.replace("osc",base());release(json);await pending;check(!api.get().objPassport&&!load.disabled,"stale file import rejected");
+        await loadJSON(json);api.replace("osc",null);check(load.disabled&&clear.disabled&&!rendered.osc,"file reset");
+        check(commands===0&&output.length===1,"no transport");
+    })()`,objBrowserContext).then(()=>console.log("7.2.0 real passport handlers: pause-only JSON, matched import, malformed replacement, clear, stale generation, source reset and no COM passed"))
+    .catch(e=>{console.error(e);process.exitCode=1;});
 }

@@ -80,7 +80,7 @@ const UI = (() => {
     let fnLoadATMELFile=()=>{},fnClearATMELFile=()=>{},fnSaveATMELFile=()=>{};
     let fnLoadROMFile=()=>{},fnClearROMFile=()=>{},fnROMStart=()=>{},fnROMView=()=>null;
     let strDumpName = "dump.bin";
-    let objRoadFile = null;
+    let objRoadFile = null,fnRefreshRecordMapUI=()=>{};
     let fnConnectPolygon = () => {};
     let fnMainPage = () => {},fnUpdateLivePage=()=>{},fnPagePollToggle=()=>{};
     let strMainPage = "DataSheet";
@@ -313,7 +313,7 @@ const UI = (() => {
     // Draw the original 25-by-25 grid and stored byte traces. The view model
     // owns timing, trace reset, selection and the 599-sample sweep.
     // Presentation only; no writes to the selected map, INI, ECU or files.
-    function renderMonitorChannelMap(elDialog,m) {
+    function renderMonitorChannelMap(elDialog,m,objFiles={}) {
         const q=s=>elDialog.querySelector(s);
         const strSource={current:"Текущий монитор (без 62)",ini:"20 адресов из INI",trace:"COM4 — карта из трассы"}[m.strOscSource];
         q("#monitorMapStatus").textContent="Выбрана: "+strSource+
@@ -329,9 +329,10 @@ const UI = (() => {
             "Записи CAN COM в памяти нет.";
         const addr=FormatMonitorAddress;
         const rows=[
-            [q("#monitorOscRows"),m.arrOsc.map(r=>[r.strChannel,r.strEdit,addr(r.nLocal),addr(r.nPlanned),addr(r.nConfirmed),addr(r.nRecorded)])],
-            [q("#monitorCANRows"),m.arrCAN.map(r=>[r.strChannel,r.bAssigned?addr(r.nHeader):"не назначен",
-                r.bAssigned?addr(r.nConfirmed):"не назначен",r.bAssigned?addr(r.nRecorded):"не назначен"])]
+            [q("#monitorOscRows"),m.arrOsc.map((r,i)=>[r.strChannel,r.strEdit,addr(r.nLocal),addr(r.nPlanned),addr(r.nConfirmed),addr(r.nRecorded),addr(objFiles.osc?.objPassport?.addresses?.[i])])],
+            [q("#monitorCANRows"),m.arrCAN.map((r,i)=>[r.strChannel,r.bAssigned?addr(r.nHeader):"не назначен",
+                r.bAssigned?addr(r.nConfirmed):"не назначен",r.bAssigned?addr(r.nRecorded):"не назначен",
+                !r.bAssigned&&objFiles.can?.objPassport?"не назначен":addr(objFiles.can?.objPassport?.addresses?.[i])])]
         ];
         // Refresh changing counters without rebuilding the table each frame.
         for(const [el,arr] of rows) {
@@ -3416,6 +3417,7 @@ const UI = (() => {
             $("roadPlayback").textContent="";
             $("playRoad").disabled=true;
             objRoadFile=null;
+            if(typeof fnRefreshRecordMapUI==="function")fnRefreshRecordMapUI();
             $("saveRoad").disabled=true;
         }
         $("roadOsc").onchange = () => {
@@ -3446,7 +3448,8 @@ const UI = (() => {
                 // One immutable recording is shared; each view has independent state.
                 loadOscRecording(arrFrames,NumberOsc);
                 objRoadReview.Load(arrFrames,NumberOsc,objFile.name,nMarker);
-                objRoadFile={strFileName:objFile.name,bufData,arrFrames};
+                objRoadFile={strFileName:objFile.name,bufData,arrFrames,NumberOsc,nFrames:arrFrames.length};
+                if(typeof fnRefreshRecordMapUI==="function")fnRefreshRecordMapUI();
                 $("roadOsc").value=String(NumberOsc);
                 $("saveRoad").disabled=false;
                 $("playRoad").disabled=false;
@@ -3559,6 +3562,7 @@ const UI = (() => {
         function resetCanRecording() {
             stopCanTimer();
             if(typeof fnLiveCanAction==="function")fnLiveCanAction("source","file");objCanFile=null;objCANPlayback.Reset();fnRefreshCan();
+            if(typeof fnRefreshRecordMapUI==="function")fnRefreshRecordMapUI();
             $("canSummary").textContent="";
         }
         $("osc").onchange=()=>{
@@ -3576,7 +3580,8 @@ const UI = (() => {
                 const bufData=new Uint8Array(await objFile.arrayBuffer());
                 if (nGeneration!==nCanGeneration) return;
                 objCANPlayback.Load(bufData,NumberOsc);
-                objCanFile={strFileName:objFile.name,bufData};
+                objCanFile={strFileName:objFile.name,bufData,NumberOsc,nFrames:objCANPlayback.arrFrames.length};
+                if(typeof fnRefreshRecordMapUI==="function")fnRefreshRecordMapUI();
                 $("canSummary").textContent=[...objCANPlayback.mapGroups].map(([k,v])=>k+": "+v.length+" кадров").join("\n");
                 $("canState").textContent="CAN: "+objCANPlayback.arrFrames.length+" кадров · ID: "+objCANPlayback.arrIDs.length;
                 fnRefreshCan();status("Запись CAN обработана локально");
@@ -3784,11 +3789,80 @@ const UI = (() => {
             ({...objLive.objOscRecording.View(objOscPlayback.arrSelected,objOscPlayback.arrColors,oscViewState(),objLive.CanStartOscRead()),
                 bConfiguring:oscViewState()==="configuring",strMonitorHint:objLive.strMonitorMode==="can"&&objLive.strOscState!=="idle"?
                     "Остановите CAN и дождитесь завершения кадра":objLive.OscMonitorRestriction(),bReloadMap:!!objLive.arrOscMonitorPlan}):null;
+        // Passports are attached only to the exact currently loaded local
+        // file, never to the COM controller, the INI or a selected 62 plan.
+        const objPassportUI={osc:{nRevision:0,objFile:null,strStatus:""},can:{nRevision:0,objFile:null,strStatus:""}};
+        const fnPassportFile=strKind=>strKind==="osc"?
+            (typeof objRoadFile==="undefined"?null:objRoadFile):(typeof objCanFile==="undefined"?null:objCanFile);
+        const fnPassportPrefix=strKind=>strKind==="osc"?"monitorOscPassport":"monitorCANPassport";
+        const fnPassportSync=(strKind,el=null)=>{
+            const u=objPassportUI[strKind],f=fnPassportFile(strKind);
+            if(u.objFile!==f){
+                u.objFile=f;u.nRevision++;u.strStatus="";u.bLoading=false;
+                const input=el?.querySelector("#"+fnPassportPrefix(strKind)+"Load");
+                if(input)input.value="";
+            }
+            return u;
+        };
         const fnRefreshMonitorMap=(s=objLive.ViewState())=>{
             const el=$("monitorMapReview");
-            if(el?.open===true&&typeof el.querySelector==="function"&&typeof objOscIniSettings!=="undefined")
-                renderMonitorChannelMap(el,BuildMonitorChannelMap(s,objOscIniSettings));
+            if(el?.open!==true||typeof el.querySelector!=="function"||typeof objOscIniSettings==="undefined")return;
+            const objFiles={osc:fnPassportFile("osc"),can:fnPassportFile("can")};
+            for(const strKind of ["osc","can"]){
+                const u=fnPassportSync(strKind,el),f=objFiles[strKind],p=f?.objPassport,prefix=fnPassportPrefix(strKind);
+                const q=s=>el.querySelector("#"+prefix+s);
+                q("Save").disabled=s.strOscState!=="idle"||!(strKind==="osc"?s.nOscFrames:s.nCANFrames)||!!u.bSaving;
+                q("Load").disabled=!f||!!u.bLoading;
+                q("Clear").disabled=!p&&!u.bLoading;
+                q("Status").textContent=(f?"BIN: "+f.strFileName+" · "+f.NumberOsc+" кан. · "+f.nFrames+" кадров":"Локальный BIN не загружен")+
+                    (p?" · SHA-256 совпадает; "+(p.addressSource==="ack22"?"адреса из паспорта (не ACK текущего ЭБУ)":"адреса неизвестны"):
+                        " · паспорт не привязан")+(u.strStatus?" · "+u.strStatus:"");
+            }
+            renderMonitorChannelMap(el,BuildMonitorChannelMap(s,objOscIniSettings),objFiles);
         };
+        if(typeof fnRefreshRecordMapUI!=="undefined")fnRefreshRecordMapUI=()=>fnRefreshMonitorMap();
+        for(const strKind of ["osc","can"]){
+            const prefix=fnPassportPrefix(strKind),elSave=$(prefix+"Save"),elLoad=$(prefix+"Load"),elClear=$(prefix+"Clear");
+            if(elSave)elSave.onclick=async()=>{
+                const u=fnPassportSync(strKind);
+                if(u.bSaving)return;
+                const r=strKind==="osc"?objLive.ExportOscRecording():objLive.ExportCANRecording();
+                if(!r)return;
+                const s=objLive.ViewState();
+                u.bSaving=true;u.strStatus="Вычисление SHA-256…";fnRefreshMonitorMap(s);
+                try{
+                    const p=await BuildRecordMapPassport(strKind,r,s);
+                    downloadBinary(r.strFileName.replace(/\.bin$/i,".map.json"),new TextEncoder().encode(JSON.stringify(p,null,2)+"\n"));
+                    u.strStatus="Паспорт сохранён для "+p.frameCount+" кадров; используйте BIN той же паузы";
+                }catch(e){u.strStatus="Ошибка сохранения: "+e.message;}
+                finally{u.bSaving=false;fnRefreshMonitorMap();}
+            };
+            if(elLoad)elLoad.onchange=async()=>{
+                const file=elLoad.files[0],u=fnPassportSync(strKind),f=u.objFile;
+                if(!file||!f)return;
+                const rev=++u.nRevision;
+                const current=()=>u.nRevision===rev&&fnPassportFile(strKind)===f;
+                delete f.objPassport;u.bLoading=true;u.strStatus="Проверка SHA-256…";fnRefreshMonitorMap();
+                try{
+                    if(file.size>nRecordMapMaxJSON)throw Error("Паспорт: слишком большой JSON");
+                    const p=ParseRecordMapPassport(await file.text());
+                    if(!current())return;
+                    const matched=await MatchRecordMapPassport(p,strKind,f);
+                    if(current()){
+                        f.objPassport=matched;
+                        u.strStatus=matched.binName===f.strFileName?"Паспорт принят":"Имя BIN изменено; байты совпадают";
+                    }
+                }catch(e){if(current())u.strStatus="Паспорт отклонён: "+e.message;}
+                finally{if(current()){u.bLoading=false;elLoad.value="";fnRefreshMonitorMap();}}
+            };
+            if(elClear)elClear.onclick=()=>{
+                const u=fnPassportSync(strKind);
+                u.nRevision++;u.bLoading=false;u.strStatus="Паспорт удалён";
+                if(u.objFile)delete u.objFile.objPassport;
+                if(elLoad)elLoad.value="";
+                fnRefreshMonitorMap();
+            };
+        }
         const fnOpenMonitorMap=()=>{
             const el=$("monitorMapReview");
             if(!el||typeof el.showModal!=="function")return false;

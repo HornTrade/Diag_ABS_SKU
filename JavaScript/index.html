@@ -1,10 +1,10 @@
 <!doctype html><html lang="ru">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width">
-<title>ABS Diag — JavaScript Static 7.1.0</title>
+<title>ABS Diag — JavaScript Static 7.2.0</title>
 <link rel="stylesheet" href="styles.css">
 <body>
-<header><strong>ABS Diag v26.29 / JavaScript Static 7.1.0</strong><div class="zoom-tools"><label for="zoom">Масштаб</label><select id="zoom"><option value="auto">По ширине</option><option value="0.75">75%</option><option value="1" selected>100%</option><option value="1.25">125%</option><option value="1.5">150%</option><option value="2">200%</option></select></div><span>Офлайн / USB-COM · чтение на стенде</span>
+<header><strong>ABS Diag v26.29 / JavaScript Static 7.2.0</strong><div class="zoom-tools"><label for="zoom">Масштаб</label><select id="zoom"><option value="auto">По ширине</option><option value="0.75">75%</option><option value="1" selected>100%</option><option value="1.25">125%</option><option value="1.5">150%</option><option value="2">200%</option></select></div><span>Офлайн / USB-COM · чтение на стенде</span>
 </header>
 <main>
 <aside><label>Форма <select id="forms"></select></label><p id="status" role="status">Обработчики диагностики не реализованы.</p><details id="usbPanel" class="usb-panel">
@@ -92,17 +92,29 @@
     <p>Адреса: HEX / DEC. «—» — адрес неизвестен или не назначен. Локальные значения INI не подтверждают карту ЭБУ. Команда 62 поддерживает только 20 адресов 0080–18FF. Просмотр не запускает и не останавливает опрос.</p>
     <h3>OscBox / RoadTest</h3>
     <p id="monitorOscRecordStatus"></p>
+    <div class="monitor-passport-tools">
+        <button id="monitorOscPassportSave" type="button" disabled>Сохранить паспорт COM (JSON)</button>
+        <label>Паспорт файла <input id="monitorOscPassportLoad" type="file" accept=".json,application/json" disabled></label>
+        <button id="monitorOscPassportClear" type="button" disabled>Удалить паспорт</button>
+    </div>
+    <p id="monitorOscPassportStatus" role="status"></p>
     <div class="monitor-map-table-wrap"><table class="sku-table monitor-map-table">
-        <thead><tr><th scope="col">Канал</th><th scope="col">Поле Delphi</th><th scope="col">Локальный INI</th><th scope="col">Выбранная карта 62</th><th scope="col">Подтверждена 22</th><th scope="col">Запись COM</th></tr></thead>
+        <thead><tr><th scope="col">Канал</th><th scope="col">Поле Delphi</th><th scope="col">Локальный INI</th><th scope="col">Выбранная карта 62</th><th scope="col">Подтверждена 22</th><th scope="col">Запись COM</th><th scope="col">Паспорт BIN</th></tr></thead>
         <tbody id="monitorOscRows"></tbody>
     </table></div>
     <h3>CAN-монитор</h3>
     <p id="monitorCANRecordStatus"></p>
+    <div class="monitor-passport-tools">
+        <button id="monitorCANPassportSave" type="button" disabled>Сохранить паспорт CAN COM (JSON)</button>
+        <label>Паспорт файла <input id="monitorCANPassportLoad" type="file" accept=".json,application/json" disabled></label>
+        <button id="monitorCANPassportClear" type="button" disabled>Удалить паспорт</button>
+    </div>
+    <p id="monitorCANPassportStatus" role="status"></p>
     <div class="monitor-map-table-wrap"><table class="sku-table monitor-map-table">
-        <thead><tr><th scope="col">Raw-канал</th><th scope="col">По заголовку ЭБУ</th><th scope="col">Подтверждена 22</th><th scope="col">Запись CAN COM</th></tr></thead>
+        <thead><tr><th scope="col">Raw-канал</th><th scope="col">По заголовку ЭБУ</th><th scope="col">Подтверждена 22</th><th scope="col">Запись CAN COM</th><th scope="col">Паспорт BIN</th></tr></thead>
         <tbody id="monitorCANRows"></tbody>
     </table></div>
-    <p>CAN: Ch1–Ch12 — исходные адреса Raw; Ch13–Ch20 не назначаются командой 62. Автономный BIN не содержит карты, поэтому здесь показаны только записи COM в памяти текущей страницы. Новое подключение сбрасывает записи.</p>
+    <p>CAN: Ch1–Ch12 — исходные адреса Raw; Ch13–Ch20 не назначаются командой 62. BIN не содержит карты. Сохраните BIN обычной кнопкой и JSON-паспорт на той же паузе; загрузите BIN штатным способом (формат 20/24 для OscBox/RoadTest, 20 для CAN), затем его паспорт. SHA-256 проверяет байты BIN, но не подлинность адресов. Паспорт файла — справочные метаданные, не подтверждение карты текущего ЭБУ. Новое подключение сбрасывает записи COM.</p>
 </dialog>
 <dialog id="skuReview" class="sku-review" aria-labelledby="skuTitle">
     <div class="sku-bar"><h2 id="skuTitle">Конфигурация СКУ — просмотр</h2><button id="skuClose" type="button">Закрыть</button></div>
@@ -214,6 +226,7 @@
 <script src="CarProfiles.js"></script>
 <script src="RoadTest.js"></script>
 <script src="OscIni.js"></script>
+<script src="RecordMap.js"></script>
 <script src="CAN.js"></script>
 <script src="dump.js"></script>
 <script src="ChoiceDir.js"></script>
