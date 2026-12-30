@@ -924,3 +924,7 @@ button[data-lamp-state="on"] { background: #ffcc54; color: #17120a; border: 1px 
 .monitor-passport-tools { display:flex; align-items:center; flex-wrap:wrap; gap:6px 12px; margin:8px 0; }
 .monitor-passport-tools label { display:inline-flex; align-items:center; gap:6px; flex-wrap:wrap; }
 .monitor-passport-tools input { max-width:240px; }
+
+/* Symbol names on the second line of the exact numeric address. */
+.monitor-map-table td { white-space:pre-line; overflow-wrap:anywhere; vertical-align:top; }
+.monitor-map-table td:nth-child(1) { white-space:nowrap; }

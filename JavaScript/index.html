@@ -1,10 +1,10 @@
 <!doctype html><html lang="ru">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width">
-<title>ABS Diag — JavaScript Static 7.3.0</title>
+<title>ABS Diag — JavaScript Static 7.4.0</title>
 <link rel="stylesheet" href="styles.css">
 <body>
-<header><strong>ABS Diag v26.29 / JavaScript Static 7.3.0</strong><div class="zoom-tools"><label for="zoom">Масштаб</label><select id="zoom"><option value="auto">По ширине</option><option value="0.75">75%</option><option value="1" selected>100%</option><option value="1.25">125%</option><option value="1.5">150%</option><option value="2">200%</option></select></div><span>Офлайн / USB-COM · чтение на стенде</span>
+<header><strong>ABS Diag v26.29 / JavaScript Static 7.4.0</strong><div class="zoom-tools"><label for="zoom">Масштаб</label><select id="zoom"><option value="auto">По ширине</option><option value="0.75">75%</option><option value="1" selected>100%</option><option value="1.25">125%</option><option value="1.5">150%</option><option value="2">200%</option></select></div><span>Офлайн / USB-COM · чтение на стенде</span>
 </header>
 <main>
 <aside><label>Форма <select id="forms"></select></label><p id="status" role="status">Обработчики диагностики не реализованы.</p><details id="usbPanel" class="usb-panel">
@@ -90,6 +90,12 @@
     <div class="sku-bar"><h2 id="monitorMapTitle">Карта каналов COM — просмотр</h2><button id="monitorMapClose" type="button">Закрыть</button></div>
     <p id="monitorMapStatus" role="status"></p>
     <p>Адреса: HEX / DEC. «—» — адрес неизвестен или не назначен. Локальные значения INI не подтверждают карту ЭБУ. Команда 62 поддерживает только 20 адресов 0080–18FF. Просмотр не запускает и не останавливает опрос.</p>
+    <div class="monitor-passport-tools">
+        <label>Имена RAM из Abs_Regs.inc <input id="monitorRAMFile" type="file" accept=".inc"></label>
+        <button id="monitorRAMClear" type="button" disabled>Очистить карту RAM</button>
+    </div>
+    <p id="monitorRAMStatus" role="status">Выберите карту Abs_Regs.inc своего ПО.</p>
+    <p>Имена справочные: только точное совпадение адреса из выбранного INC. Карта общая с Motorola MotoGridOss (Panel8), но выбор файла не меняет адреса INI и не настраивает ЭБУ.</p>
     <h3>OscBox / RoadTest</h3>
     <p id="monitorOscRecordStatus"></p>
     <div class="monitor-passport-tools">
@@ -232,6 +238,7 @@
 <script src="OscIni.js"></script>
 <script src="RecordMap.js"></script>
 <script src="RecordCSV.js"></script>
+<script src="MonitorSymbols.js"></script>
 <script src="CAN.js"></script>
 <script src="dump.js"></script>
 <script src="ChoiceDir.js"></script>

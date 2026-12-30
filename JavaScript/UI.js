@@ -57,6 +57,7 @@ const UI = (() => {
     const setLampOscActions=new Set(["LampABS","LampASR","LampVDC"]);
     let fnRefreshSensOsc=()=>{},fnRefreshSensorMemoryButtons=()=>{};
     let fnRefreshOsc=()=>{},fnPauseOsc=()=>{},fnClearOsc=()=>{},fnRewindOsc=()=>{};
+    let fnAttachMonitorSymbols=(_kind,v)=>v,fnNotifyMonitorRAMMap=()=>{};
     let fnLiveOscView=()=>null,fnLiveOscAction=()=>false;
     let fnRefreshCan=()=>{},fnPauseCan=()=>{},fnCanSelect=()=>{},fnCanChannel=()=>{},fnCanClear=()=>{},fnCanRewind=()=>{};
     let fnLiveCanView=()=>null,fnLiveCanAction=()=>false,fnLiveCanStatus=()=>null,fnRefreshLiveCan=()=>{};
@@ -313,7 +314,7 @@ const UI = (() => {
     // Draw the original 25-by-25 grid and stored byte traces. The view model
     // owns timing, trace reset, selection and the 599-sample sweep.
     // Presentation only; no writes to the selected map, INI, ECU or files.
-    function renderMonitorChannelMap(elDialog,m,objFiles={}) {
+    function renderMonitorChannelMap(elDialog,m,objFiles={},objRAMMap=null) {
         const q=s=>elDialog.querySelector(s);
         const strSource={current:"Текущий монитор (без 62)",ini:"20 адресов из INI",trace:"COM4 — карта из трассы"}[m.strOscSource];
         q("#monitorMapStatus").textContent="Выбрана: "+strSource+
@@ -327,7 +328,7 @@ const UI = (() => {
             "Запись CAN COM в памяти: "+m.nCANFrames+" кадров · "+
                 (m.bCANRecorded?"адреса первого принятого кадра":"адреса неизвестны"):
             "Записи CAN COM в памяти нет.";
-        const addr=FormatMonitorAddress;
+        const addr=n=>FormatMonitorSymbolAddress(objRAMMap,n);
         const rows=[
             [q("#monitorOscRows"),m.arrOsc.map((r,i)=>[r.strChannel,r.strEdit,addr(r.nLocal),addr(r.nPlanned),addr(r.nConfirmed),addr(r.nRecorded),addr(objFiles.osc?.objPassport?.addresses?.[i])])],
             [q("#monitorCANRows"),m.arrCAN.map((r,i)=>[r.strChannel,r.bAssigned?addr(r.nHeader):"не назначен",
@@ -341,7 +342,7 @@ const UI = (() => {
             const d=el.ownerDocument;
             el.replaceChildren(...arr.map(a=>{
                 const tr=d.createElement("tr");
-                for(const str of a){const td=d.createElement("td");td.textContent=str;tr.append(td);}
+                for(const str of a){const td=d.createElement("td");td.textContent=str;td.title=str;tr.append(td);}
                 return tr;
             }));
             el.dataset.mapKey=strKey;
@@ -364,6 +365,8 @@ const UI = (() => {
                 elLabel.title=c.Available?(c.Enabled?"Ch"+(i+1)+": "+(objView.arrCaptions[i]||"нет данных"):"Ch"+(i+1)+": скрыт"):
                     "Ch"+(i+1)+": отсутствует в формате записи";
                 elLabel.title+=" · "+c.Color.toUpperCase()+" · двойной щелчок или Enter: цвет";
+                const strDetail=objView.arrMonitorAddressDetails?.[i];
+                if(c.Available&&strDetail)elLabel.title+=" · "+strDetail;
                 elLabel.ariaLabel=elLabel.title;
             }
         });
@@ -480,6 +483,8 @@ const UI = (() => {
             val.textContent=c.Value||"—";
             val.style.borderBottomColor=c.Color;
             el.title=c.Caption+": "+(c.Enabled?(c.Value||"нет данных"):"скрыт");
+            const strDetail=objView.arrMonitorAddressDetails?.[i];
+            if(strDetail)el.title+=" · "+strDetail;
         });
         const elCanvas=get("CANOssBox"),ctx=elCanvas?.getContext?.("2d");
         if (!ctx) return;
@@ -515,7 +520,7 @@ const UI = (() => {
             const el=get(n);
             if (el) {el.textContent=str;el.title=strTitle;}
         };
-        objView.arrChannels.forEach(c=>{
+        objView.arrChannels.forEach((c,i)=>{
             const el=get(c.CheckBox),input=el?.querySelector(":scope > input"),label=el?.querySelector(".control-caption");
             if (!el||!input||!label) return;
             input.disabled=!c.Available;
@@ -523,6 +528,8 @@ const UI = (() => {
             label.textContent=c.Value||c.Caption;
             label.style.borderBottomColor=c.Color;
             el.title=c.Caption+": "+(c.Available?(c.Value||"нет отсчёта"):"нет в формате");
+            const strDetail=objView.arrMonitorAddressDetails?.[i];
+            if(c.Available&&strDetail)el.title+=" · "+strDetail;
         });
         const elScroll=get("ScrollBar1");
         elScroll.min="0";elScroll.max=String(objView.nMaxOffset);
@@ -2087,7 +2094,10 @@ const UI = (() => {
         }
         const liveOscView=()=>typeof fnLiveOscView==="function"?fnLiveOscView():null;
         const liveOscAction=str=>typeof fnLiveOscAction==="function"&&fnLiveOscAction(str);
-        fnRefreshOsc=()=>renderOscilloscope(pageOverlays.get("OscPage"),liveOscView()??objOscPlayback.View());
+        fnRefreshOsc=()=>{
+            const v=liveOscView()??objOscPlayback.View();
+            renderOscilloscope(pageOverlays.get("OscPage"),typeof fnAttachMonitorSymbols==="function"?fnAttachMonitorSymbols("osc",v):v);
+        };
         fnPauseOsc=()=>{
             if(liveOscAction("pause"))return;
             objOscPlayback.Pause();
@@ -3032,9 +3042,11 @@ const UI = (() => {
                 ?"INI осциллографов: значения по умолчанию / RGB: "+objSettings.arrWarnings.join(", ")
                 :"Настройки осциллографа, датчиков и RoadTest загружены из INI";
         }
-        fnRefreshRoadReview=()=>renderRoadReview(pageOverlays.get("RoadTestPage"),
-            (typeof fnRoadLiveModel==="function"&&fnRoadLiveModel()||objRoadReview).DrawRoadTest(),
-            Number($("roadOsc").value),$("roadState").textContent,typeof fnRoadLiveStatus==="function"?fnRoadLiveStatus():null);
+        fnRefreshRoadReview=()=>{
+            const v=(typeof fnRoadLiveModel==="function"&&fnRoadLiveModel()||objRoadReview).DrawRoadTest();
+            renderRoadReview(pageOverlays.get("RoadTestPage"),typeof fnAttachMonitorSymbols==="function"?fnAttachMonitorSymbols("osc",v):v,
+                Number($("roadOsc").value),$("roadState").textContent,typeof fnRoadLiveStatus==="function"?fnRoadLiveStatus():null);
+        };
         // Local RAM map chooser. The file is explicitly selected and is
         // independent of the Gdump map, road bytes and diagnostic snapshots.
         let objOscRAMMap=null,strOscRAMState="Выберите локальную карту RAM",strOscRAMFilter="",
@@ -3170,7 +3182,11 @@ const UI = (() => {
             objOscRAMMap=null;strOscRAMFilter="";nOscRAMPage=0;
             bOscRAMLoading=!!objFile;
             strOscRAMState=objFile?"Чтение карты RAM…":"Выберите локальную карту RAM";
+            const elPickerFile=fnOscRAMPanel()?.querySelector("[data-osc-ram-file]"),elReviewFile=$("monitorRAMFile");
+            if(elPickerFile)elPickerFile.value="";
+            if(elReviewFile)elReviewFile.value="";
             fnRenderOscRAMPicker();
+            if(typeof fnNotifyMonitorRAMMap==="function")fnNotifyMonitorRAMMap();
             if(!objFile)return;
             try {
                 if(objFile.size>4*1024*1024)throw Error("Размер файла превышает 4 МиБ");
@@ -3191,6 +3207,7 @@ const UI = (() => {
             }
             if(nGeneration!==nOscRAMGeneration)return;
             bOscRAMLoading=false;fnRenderOscRAMPicker();
+            if(typeof fnNotifyMonitorRAMMap==="function")fnNotifyMonitorRAMMap();
         };
         fnFilterOscRAM=strFilter=>{strOscRAMFilter=strFilter;nOscRAMPage=0;fnRenderOscRAMPicker();};
         fnPageOscRAM=nDelta=>{nOscRAMPage+=nDelta;fnRenderOscRAMPicker();};
@@ -3519,9 +3536,11 @@ const UI = (() => {
         const objCANPlayback=Form1.objCANPlayback;
         let nCanTimer=null,nCanGeneration=0,objCanFile=null;
         function stopCanTimer() {clearInterval(nCanTimer);nCanTimer=null;}
-        fnRefreshCan=()=>renderCanOscilloscope(pageOverlays.get("TabSheet4"),
-            (typeof fnLiveCanView==="function"&&fnLiveCanView())||objCANPlayback.View(),
-            typeof fnLiveCanStatus==="function"?fnLiveCanStatus():null);
+        fnRefreshCan=()=>{
+            const v=(typeof fnLiveCanView==="function"&&fnLiveCanView())||objCANPlayback.View();
+            renderCanOscilloscope(pageOverlays.get("TabSheet4"),typeof fnAttachMonitorSymbols==="function"?fnAttachMonitorSymbols("can",v):v,
+                typeof fnLiveCanStatus==="function"?fnLiveCanStatus():null);
+        };
         fnPauseCan=()=>{
             if(typeof fnLiveCanAction==="function")fnLiveCanAction("pause");
             objCANPlayback.Pause();stopCanTimer();fnRefreshCan();
@@ -3795,6 +3814,18 @@ const UI = (() => {
         const fnPassportFile=strKind=>strKind==="osc"?
             (typeof objRoadFile==="undefined"?null:objRoadFile):(typeof objCanFile==="undefined"?null:objCanFile);
         const fnPassportPrefix=strKind=>strKind==="osc"?"monitorOscPassport":"monitorCANPassport";
+        const fnMonitorRAMMap=()=>typeof objOscRAMMap==="undefined"?null:objOscRAMMap;
+        if(typeof fnAttachMonitorSymbols!=="undefined")fnAttachMonitorSymbols=(strKind,v)=>{
+            const arr=BuildMonitorRecordingDetails(strKind,v,v.bLive?objLive.ViewState():null,
+                v.bLive?null:fnPassportFile(strKind),fnMonitorRAMMap());
+            return arr.length?{...v,arrMonitorAddressDetails:arr}:v;
+        };
+        const fnRefreshSymbolViews=()=>{
+            if(typeof pageOverlays==="undefined")return;
+            if(pageOverlays.get("OscPage")?.open&&typeof fnRefreshOsc==="function")fnRefreshOsc();
+            if(pageOverlays.get("RoadTestPage")?.open&&typeof fnRefreshRoadReview==="function")fnRefreshRoadReview();
+            if(pageOverlays.get("TabSheet4")?.open&&typeof fnRefreshCan==="function")fnRefreshCan();
+        };
         const fnPassportSync=(strKind,el=null)=>{
             const u=objPassportUI[strKind],f=fnPassportFile(strKind);
             if(u.objFile!==f){
@@ -3822,9 +3853,22 @@ const UI = (() => {
                     (p?" · SHA-256 совпадает; "+(p.addressSource==="ack22"?"адреса из паспорта (не ACK текущего ЭБУ)":"адреса неизвестны"):
                         " · паспорт не привязан")+(u.strStatus?" · "+u.strStatus:"");
             }
-            renderMonitorChannelMap(el,BuildMonitorChannelMap(s,objOscIniSettings),objFiles);
+            const objMap=fnMonitorRAMMap(),strState=typeof strOscRAMState==="undefined"?"Выберите локальную карту RAM":strOscRAMState;
+            el.querySelector("#monitorRAMStatus").textContent=strState;
+            el.querySelector("#monitorRAMClear").disabled=!objMap&&!(typeof bOscRAMLoading!=="undefined"&&bOscRAMLoading)&&
+                strState==="Выберите локальную карту RAM";
+            renderMonitorChannelMap(el,BuildMonitorChannelMap(s,objOscIniSettings),objFiles,objMap);
         };
-        if(typeof fnRefreshRecordMapUI!=="undefined")fnRefreshRecordMapUI=()=>fnRefreshMonitorMap();
+        if(typeof fnRefreshRecordMapUI!=="undefined")fnRefreshRecordMapUI=()=>{fnRefreshMonitorMap();fnRefreshSymbolViews();};
+        if(typeof fnNotifyMonitorRAMMap!=="undefined")fnNotifyMonitorRAMMap=()=>{fnRefreshMonitorMap();fnRefreshSymbolViews();};
+        const elMonitorRAM=$("monitorRAMFile"),elMonitorRAMClear=$("monitorRAMClear");
+        if(elMonitorRAM)elMonitorRAM.onchange=()=>{
+            const f=elMonitorRAM.files[0];
+            if(f&&typeof fnLoadOscRAMFile==="function")return fnLoadOscRAMFile(f);
+        };
+        if(elMonitorRAMClear)elMonitorRAMClear.onclick=()=>{
+            if(typeof fnLoadOscRAMFile==="function")return fnLoadOscRAMFile(null);
+        };
         for(const strKind of ["osc","can"]){
             const prefix=fnPassportPrefix(strKind),elSave=$(prefix+"Save"),elLoad=$(prefix+"Load"),elClear=$(prefix+"Clear");
             if(elSave)elSave.onclick=async()=>{
@@ -3846,7 +3890,7 @@ const UI = (() => {
                 if(!file||!f)return;
                 const rev=++u.nRevision;
                 const current=()=>u.nRevision===rev&&fnPassportFile(strKind)===f;
-                delete f.objPassport;u.bLoading=true;u.strStatus="Проверка SHA-256…";fnRefreshMonitorMap();
+                delete f.objPassport;u.bLoading=true;u.strStatus="Проверка SHA-256…";fnRefreshMonitorMap();fnRefreshSymbolViews();
                 try{
                     if(file.size>nRecordMapMaxJSON)throw Error("Паспорт: слишком большой JSON");
                     const p=ParseRecordMapPassport(await file.text());
@@ -3857,14 +3901,14 @@ const UI = (() => {
                         u.strStatus=matched.binName===f.strFileName?"Паспорт принят":"Имя BIN изменено; байты совпадают";
                     }
                 }catch(e){if(current())u.strStatus="Паспорт отклонён: "+e.message;}
-                finally{if(current()){u.bLoading=false;elLoad.value="";fnRefreshMonitorMap();}}
+                finally{if(current()){u.bLoading=false;elLoad.value="";fnRefreshMonitorMap();fnRefreshSymbolViews();}}
             };
             if(elClear)elClear.onclick=()=>{
                 const u=fnPassportSync(strKind);
                 u.nRevision++;u.bLoading=false;u.strStatus="Паспорт удалён";
                 if(u.objFile)delete u.objFile.objPassport;
                 if(elLoad)elLoad.value="";
-                fnRefreshMonitorMap();
+                fnRefreshMonitorMap();fnRefreshSymbolViews();
             };
             // Export the complete chosen recording, not the current sweep,
             // visible channels or CAN ID filter. No changes to either view.

@@ -2740,6 +2740,9 @@ console.log('2.4.0 real demo files and TForm1 facade preserve byte-for-byte road
         if(field('Label56').textContent!=='255'||field('Label67').textContent!=='244'||field('Label259').textContent!==''||
             !lines.some(([x,y])=>x===1&&y===255)||!lines.some(([x,y])=>x===2&&y===0)||
             btnClear.disabled||!msg.textContent.includes('завершено'))throw Error('trace pixel/captions');
+        draw(dialog,{...m.View(),arrMonitorAddressDetails:["BIN · паспорт · TEST"]});
+        if(!field('Label56').title.includes('BIN · паспорт · TEST')||field('Label56').textContent!=='255')throw Error('osc symbol tooltip');
+        draw(dialog,m.View());if(field('Label56').title.includes('TEST'))throw Error('osc symbol reset');
         const selected=Array(24).fill(false);selected[1]=true;
         m.Osc_Deffinition(selected);draw(dialog,m.View());
         if(field('Label56').textContent!==''||field('Label57').textContent!=='254'||field('CheckBox1').input.checked)throw Error('hidden');
@@ -2909,6 +2912,9 @@ console.log('2.5.0 invalid, empty, incomplete, nonmonotonic CAN and format/state
         m.SetMode(true);m.CANOsc_Read();draw(dialog,m.View());
         if(controls[0].caption.textContent!=='D0'||controls[4].val.textContent!=='44'||!controls[8].hidden||
             map.get('[data-component="Button27"]').textContent!=='Raw'||options.at(-1).includes('*'))throw Error('decoded DOM');
+        draw(dialog,{...m.View(),arrMonitorAddressDetails:["COM · Raw2 · TEST"]});
+        if(!controls[0].title.includes('COM · Raw2 · TEST')||controls[0].caption.textContent!=='D0')throw Error('CAN symbol tooltip');
+        draw(dialog,m.View());if(controls[0].title.includes('TEST'))throw Error('CAN symbol reset');
         m.SetChannel(0,false);draw(dialog,m.View());
         if(controls[0].input.checked||controls[0].val.textContent!=='—')throw Error('hidden DOM');
         m.Reset();draw(dialog,m.View());if(!map.get('[data-component="Button29"]').disabled||!controls[0].input.disabled)throw Error('reset DOM');
@@ -3064,6 +3070,9 @@ console.log('2.6.0 invalid records and timestamp order, atomic reset, independen
         m.Load(d.arrFrames,24,'demo.road',d.nMarker);m.RoadTestBoxMouseMove(0,100);draw(dialog,m.DrawRoadTest(),24);
         if(get('Button7').disabled||get('ScrollBar1').max!=='121'||get('Label85').textContent!=='demo.road'||
             get('Label100').textContent!=='X: 20 ms*'||get('CheckBox13').label.textContent!=='0'||!lines.some(([x,y])=>x===0&&y===260))throw Error('marker/trace DOM');
+        draw(dialog,{...m.DrawRoadTest(),arrMonitorAddressDetails:["BIN · паспорт · TEST"]},24);
+        if(!get('CheckBox13').title.includes('BIN · паспорт · TEST')||get('CheckBox13').label.textContent!=='0')throw Error('road symbol tooltip');
+        draw(dialog,m.DrawRoadTest(),24);if(get('CheckBox13').title.includes('TEST'))throw Error('road symbol reset');
         m.RoadTestBoxMouseDown(10,100);m.RoadTestBoxMouseMove(20,100);draw(dialog,m.DrawRoadTest(),24);
         if(get('Label70').textContent!=='deltaX: 200 ms'||get('Label70').attrs['aria-pressed']!=='true')throw Error('cursor DOM');
         m.SetChannel(1,false);draw(dialog,m.DrawRoadTest(),24);
@@ -8526,7 +8535,7 @@ vm.runInContext(`(async()=>{
 
     const ui=fs.readFileSync(path.join(__dirname,"..","UI.js"),"utf8");
     const slice=(a,b)=>ui.slice(ui.indexOf(a),ui.indexOf(b,ui.indexOf(a)));
-    const block=slice("        fnRefreshOscIniAddresses=()=>{","        fnRefreshRoadReview=()=>renderRoadReview")+
+    const block=slice("        fnRefreshOscIniAddresses=()=>{","        fnRefreshRoadReview=()=>{")+
         slice('        $("saveIni").onclick','        // Separate passive memory viewer')+
         ui.match(/EventRegistry.register\("Form1","CheckBox1Click",Sender=>\{[\s\S]*?\n        \}\);/)[0]+
         ui.match(/EventRegistry.register\("Form1","CheckBox22Click",Sender=>\{[\s\S]*?\n        \}\);/)[0];
@@ -8692,7 +8701,7 @@ vm.runInContext(`(async()=>{
     console.log("5.5.0 actual OscBox/RoadTestBox render color, trace/cursor/selection preservation and short-format color retention passed");
 
     const block=slice("        // Local equivalent of Delphi ColorDialog1.Execute","        function resetRoadRecording()")+
-        slice("        fnRefreshOscIniAddresses=()=>{","        fnRefreshRoadReview=()=>renderRoadReview")+
+        slice("        fnRefreshOscIniAddresses=()=>{","        fnRefreshRoadReview=()=>{")+
         slice('        $("saveIni").onclick','        // Separate passive memory viewer');
     const wire=slice("        if (p.OnDblClick) e.addEventListener","        if (p.OnClick && e.tagName");
     c.wire=wire;
@@ -8870,7 +8879,7 @@ vm.runInContext(`(async()=>{
     const ui=fs.readFileSync(path.join(__dirname,"..","UI.js"),"utf8");
     const slice=(a,b)=>ui.slice(ui.indexOf(a),ui.indexOf(b,ui.indexOf(a)));
     const block=slice("    function renderOscSelectorGrid(","    function openPage(")+
-        slice("        fnRefreshOscIniAddresses=()=>{","        fnRefreshRoadReview=()=>renderRoadReview")+
+        slice("        fnRefreshOscIniAddresses=()=>{","        fnRefreshRoadReview=()=>{")+
         slice("        // Delphi uses Tip_Block<8 for the old selector.","        // Local equivalent of Delphi ColorDialog1.Execute")+
         slice('        $("saveIni").onclick','        // Separate passive memory viewer');
     assert.match(ui,/if \(n.name==="OscPage"\) fnRefreshOscSelectors\(\)/);
@@ -9038,7 +9047,7 @@ vm.runInContext(`(async()=>{
     const ui=fs.readFileSync(path.join(__dirname,"..","UI.js"),"utf8");
     const slice=(a,b)=>ui.slice(ui.indexOf(a),ui.indexOf(b,ui.indexOf(a)));
     const block=slice("    function renderOscSelectorGrid(","    function openPage(")+
-        slice("        fnRefreshOscIniAddresses=()=>{","        fnRefreshRoadReview=()=>renderRoadReview")+
+        slice("        fnRefreshOscIniAddresses=()=>{","        fnRefreshRoadReview=()=>{")+
         slice("        // Local RAM map chooser.","        // Local equivalent of Delphi ColorDialog1.Execute")+
         slice('        $("saveIni").onclick','        // Separate passive memory viewer')+
         slice("        // Local ATMEL and S19 review:","        // Local diagnostic report — PrepRep.");
@@ -11902,7 +11911,7 @@ vm.runInContext(`(async()=>{
         const d={createElement:()=>({children:[],textContent:"",append(x){this.children.push(x)}})};
         const nodes=new Map(),dialog={querySelector(k){if(!nodes.has(k))nodes.set(k,{ownerDocument:d,dataset:{},children:[],
             replaceChildren(...a){this.children=a;}});return nodes.get(k);}};
-        const render=Function("FormatMonitorAddress",strMonitorMapUI+";return renderMonitorChannelMap;")(FormatMonitorAddress);
+        const render=Function("FormatMonitorSymbolAddress",strMonitorMapUI+";return renderMonitorChannelMap;")(FormatMonitorSymbolAddress);
         render(dialog,m);const el=nodes.get("#monitorOscRows"),prev=el.children;
         if(prev.length!==24||prev[0].children.map(x=>x.textContent).join("|")!=="Ch1|Edit1|0000 / 0|0968 / 2408|—|0968 / 2408|—"||
             nodes.get("#monitorCANRows").children[12].children[2].textContent!=="не назначен"||
@@ -11914,6 +11923,13 @@ vm.runInContext(`(async()=>{
         if(el.children[0].children[6].textContent!=="0968 / 2408"||el.children[0].children[4].textContent!=="—"||
             nodes.get("#monitorCANRows").children[0].children[4].textContent!=="0900 / 2304"||
             nodes.get("#monitorCANRows").children[12].children[4].textContent!=="не назначен")throw Error("separate passport column");
+        const inc=LoadMotoRAM("RamStart equ $0960"+String.fromCharCode(10)+"org RamStart"+String.fromCharCode(10)+"X ds 9T");
+        render(dialog,m,{osc:{objPassport:{addresses:[...a]}}},inc);
+        const row=el.children[0].children;
+        if(row[2].textContent!=="0000 / 0"+String.fromCharCode(10)+"нет в INC"||
+            row[3].textContent!=="0968 / 2408"+String.fromCharCode(10)+"X_9"||row[3].title!==row[3].textContent||
+            row[4].textContent!=="—"||row[5].textContent!==row[6].textContent)throw Error("names follow each address");
+        render(dialog,m);if(el.children[0].children[3].textContent!=="0968 / 2408")throw Error("name reset");
         const passive=BuildMonitorChannelMap({nOscFrames:1,nOscRecordedChannels:24,nCANFrames:0},{arrAddressValues:local});
         if(passive.bOscRecorded||passive.arrOsc.some(x=>x.nRecorded!==null||x.nConfirmed!==null))throw Error("unknown 24ch");
     }`,objBrowserContext);
@@ -12089,3 +12105,71 @@ vm.runInContext(`(async()=>{
     await oscFile.onclick();check(output.length===5&&commands===0,"no stale export/COM");
 })()`,objBrowserContext).then(()=>console.log("7.3.0 actual CSV controls: four sources, pause guard, file/passport, independent reset and no COM passed"))
 .catch(e=>{console.error(e);process.exitCode=1;});
+
+// 7.4.0 — local INC names are tied to exact recorded byte addresses.
+objBrowserContext.strMonitorINC=fs.readFileSync(path.join(__dirname,"../examples/Abs_Regs-monitor-demo.inc"),"utf8");
+vm.runInContext(String.raw`{
+    const m=LoadMotoRAM(strMonitorINC),a=[...arrCOM4OscMonitorAddresses],check=(b,s)=>{if(!b)throw Error(s);};
+    check(MonitorRAMSymbol(m,0x968)==="TEST_BYTE_0968"&&MonitorRAMSymbol(m,0x967)==="TEST_BUFFER_8"&&
+        MonitorRAMSymbol(m,0x960)==="TEST_BUFFER_1"&&MonitorRAMSymbol(m,0x403)===null&&MonitorRAMSymbol(m,null)===null,"exact symbols");
+    check(FormatMonitorSymbolAddress(m,0x403)==="0403 / 1027\nнет в INC"&&
+        FormatMonitorSymbolAddress(m,null)==="—"&&FormatMonitorSymbolAddress(null,0x968)==="0968 / 2408","format");
+    const s={nOscFrames:1,nOscRecordedChannels:20,arrOscRecordAddresses:a,arrOscMonitorPlan:a.map(x=>x+1),
+        arrOscConfirmedAddresses:a.map(x=>x+2),nCANFrames:1,nCANRecordedAddress:0x960};
+    const v={bLive:true,NumberOsc:20},get=(kind,view,state,file=null,map=m)=>BuildMonitorRecordingDetails(kind,view,state,file,map);
+    const d=get("osc",v,s);
+    check(d[0].includes("COM · карта записи · 0968 / 2408 · TEST_BYTE_0968")&&d[1].includes("нет в INC")&&
+        d[19].includes("TEST_BUFFER_8")&&d.slice(20).every(x=>!x),"ordinary actual map");
+    check(get("osc",v,{...s,nOscFrames:0}).length===0&&get("osc",{...v,NumberOsc:24},s).length===0&&
+        get("osc",v,{...s,arrOscRecordAddresses:null}).length===0,"no speculative address");
+    const f={NumberOsc:20,nFrames:1,bufData:new Uint8Array(24)},vf={NumberOsc:20};
+    check(!get("osc",vf,s,f).length,"file without passport");
+    const p={kind:"osc",channels:20,frameCount:1,byteLength:24,addressSource:"ack22",addresses:a};
+    f.objPassport=p;
+    check(get("osc",vf,s,f)[0].includes("BIN · паспорт · 0968 / 2408 · TEST_BYTE_0968"),"matched passport only");
+    check(!get("osc",vf,s,{...f,nFrames:2}).length&&!get("osc",vf,s,{...f,objPassport:{...p,addressSource:"unknown"}}).length,"reject mismatch/unknown");
+    const c=get("can",v,s),g=get("can",{...v,bDecoded:true},s);
+    check(c[1].includes("0964 / 2404 · TEST_BUFFER_5")&&g[0].includes("Raw2 · 0964 / 2404 · TEST_BUFFER_5")&&
+        g[4].includes("Raw3 · 0968 / 2408 · TEST_BYTE_0968")&&g.length===8,"CAN raw/decoded permutation");
+    check(get("can",{...v,NumberOsc:24},s).length===0&&get("osc",v,s,null,null)[0]==="COM · карта записи · 0968 / 2408","unknown CAN and no map");
+}`,objBrowserContext);
+console.log("7.4.0 exact RAM symbols, multi-byte suffix, independent provenance, passive unknown, CAN Graph raw mapping and reset passed");
+
+{
+    const src=fs.readFileSync(path.join(__dirname,"../UI.js"),"utf8");
+    objBrowserContext.strMonitorRAMLoader=src.slice(src.indexOf("        fnLoadOscRAMFile=async objFile=>{"),src.indexOf("        fnFilterOscRAM=strFilter=>"));
+    vm.runInContext(String.raw`(async()=>{
+        const map=new Map(),$=id=>{if(!map.has(id))map.set(id,{value:"",files:[],disabled:false,textContent:""});return map.get(id);};
+        const dialog=$("monitorMapReview");dialog.open=true;dialog.querySelector=s=>$(s.slice(1));
+        const state={strOscState:"idle",nOscFrames:1,nCANFrames:0,nOscRecordedChannels:20,
+            arrOscRecordAddresses:[...arrCOM4OscMonitorAddresses]};
+        const settings={arrAddressValues:[...arrCOM4OscMonitorAddresses]},before=JSON.stringify(settings);
+        let rendered=null,picker=0,commands=0;
+        const live={ViewState:()=>state,Command:()=>{commands++;}};
+        const api=Function("$","objLive","objOscIniSettings","objRoadFile","objCanFile","downloadBinary","renderMonitorChannelMap",
+            "fnOscRAMPanel","fnRenderOscRAMPicker",
+            'let objOscRAMMap=null,strOscRAMState="Выберите локальную карту RAM",strOscRAMFilter="",nOscRAMPage=0,nOscRAMGeneration=0,'+
+            'strOscRAMTarget="",bOscRAMLoading=false,nOscRAMPageSize=64,fnLoadOscRAMFile,fnNotifyMonitorRAMMap=()=>{},'+
+            'fnAttachMonitorSymbols=(_k,v)=>v,fnRefreshRecordMapUI=()=>{};'+strMonitorRAMLoader+strPassportUI+
+            ';return {refresh:fnRefreshMonitorMap,load:fnLoadOscRAMFile,attach:v=>fnAttachMonitorSymbols("osc",v),get:()=>objOscRAMMap};')
+            ($,live,settings,null,null,()=>{},(_e,_m,_f,m)=>rendered=m,()=>({querySelector:()=>$("picker")}),()=>{picker++;});
+        const check=(b,s)=>{if(!b)throw Error(s+": "+$("monitorRAMStatus").textContent);};
+        const bytes=Uint8Array.from(strMonitorINC,c=>c.charCodeAt(0)),file={name:"demo.inc",size:bytes.length,arrayBuffer:async()=>bytes.buffer};
+        const input=$("monitorRAMFile"),clear=$("monitorRAMClear");
+        api.refresh();check(clear.disabled,"empty");
+        input.files=[file];input.value="selected";$("picker").value="selected";await input.onchange();
+        check(rendered===api.get()&&MonitorRAMSymbol(rendered,0x968)==="TEST_BYTE_0968"&&!clear.disabled&&
+            input.value===""&&$("picker").value===""&&$("monitorRAMStatus").textContent.includes("demo.inc"),"shared upload");
+        check(api.attach({bLive:true,NumberOsc:20}).arrMonitorAddressDetails[0].includes("TEST_BYTE_0968"),"graph attach");
+        await clear.onclick();check(!rendered&&!api.get()&&clear.disabled&&
+            !api.attach({bLive:true,NumberOsc:20}).arrMonitorAddressDetails[0].includes("TEST"),"clear all");
+        await api.load(file);check(rendered===api.get()&&!clear.disabled,"original picker updates review");
+        let release;input.files=[{name:"slow.inc",size:bytes.length,arrayBuffer:()=>new Promise(r=>release=r)}];
+        const pending=input.onchange();check(!rendered&&!clear.disabled,"loading clears old");
+        await clear.onclick();release(bytes.buffer);await pending;check(!rendered&&clear.disabled,"late load ignored");
+        input.files=[{name:"bad.inc",size:1,arrayBuffer:async()=>new Uint8Array([65]).buffer}];await input.onchange();
+        check(!rendered&&$("monitorRAMStatus").textContent.includes("Ошибка")&&!clear.disabled,"invalid INC");
+        await api.load(file);check(rendered===api.get()&&picker>4&&commands===0&&JSON.stringify(settings)===before,"recovery, no INI/COM");
+    })()`,objBrowserContext).then(()=>console.log("7.4.0 real shared INC upload/clear, stale file, error/recovery, tooltip attach, independent INI and no COM passed"))
+    .catch(e=>{console.error(e);process.exitCode=1;});
+}

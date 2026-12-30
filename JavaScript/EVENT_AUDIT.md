@@ -1299,3 +1299,7 @@ Original Form1.Button3Click (Panel8/MotoGridOss): актуальные лока�
 
 ## 7.3.0 — CSV записей
 Новые monitorOscCSVCOM, monitorOscCSVFile, monitorCANCSVCOM, monitorCANCSVFile вызывают ExportMonitorRecordingCSV локального файла или штатного снимка ExportOscRecording/ExportCANRecording. Отдельные кнопки не заменяют исходные Delphi Button7/8/29, не запускают COM и не меняют источники.
+
+
+## 7.4.0 — локальные имена RAM
+monitorRAMFile/monitorRAMClear вызывают существующий fnLoadOscRAMFile; локальная карта общая с Motorola Panel8/MotoGridOss. fnNotifyMonitorRAMMap обновляет карту и открытые осциллограммы, очищает старую аннотацию при начале новой загрузки. Защита поколением; при удалении паспорта и смене BIN обновляются подсказки. Новый MonitorSymbols.js не вызывает транспорт.
